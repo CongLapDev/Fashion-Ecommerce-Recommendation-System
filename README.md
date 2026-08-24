@@ -201,7 +201,7 @@ cd backend
 
 ## Author
 
-**Hoàng Công Lập** — 22CN2, MSV: 2255010122
+**Hoàng Công Lập**
 
 ---
 
