@@ -1,0 +1,49 @@
+# =============================================================================
+# Fashion E-Commerce Backend — Base Application Configuration
+# =============================================================================
+# This is the base configuration file. Profile-specific overrides are in:
+#   application-dev.yml  (active when spring.profiles.active=dev)
+#   application-prod.yml (active when spring.profiles.active=prod)
+#
+# Environment variables should be defined in .env (local, git-ignored)
+# or injected via Docker Compose / CI/CD pipeline.
+# =============================================================================
+
+spring:
+  application:
+    name: fashion-ecommerce-backend
+
+  # Active profile — override via environment variable or command-line arg:
+  #   SPRING_PROFILES_ACTIVE=dev  (local development)
+  #   SPRING_PROFILES_ACTIVE=prod (production)
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # --------------------------------------------------------------------------
+  # JPA / Hibernate — base settings
+  # --------------------------------------------------------------------------
+  jpa:
+    open-in-view: false
+
+  # --------------------------------------------------------------------------
+  # Flyway — database migration
+  # --------------------------------------------------------------------------
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+# --------------------------------------------------------------------------
+# Server
+# --------------------------------------------------------------------------
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /api
+
+# --------------------------------------------------------------------------
+# Logging — base level (profiles may override)
+# --------------------------------------------------------------------------
+logging:
+  level:
+    root: INFO
+    com.conglapdev.fashionecommerce: DEBUG
