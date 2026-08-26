@@ -1,0 +1,123 @@
+@startuml 01-system-overview
+' ============================================================
+' Fashion E-Commerce — System Use Case Overview
+' Ref: docs/requirements/01-project-overview.md (v2.0)
+' ============================================================
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #FDFDFD
+  BorderColor #4A6785
+}
+
+' ==================== PRIMARY ACTORS ====================
+actor "Guest"    as GUEST
+actor "Customer" as CUST
+actor "Admin"    as ADMIN
+
+' Guest generalizes into Customer after registration/login
+GUEST <|-- CUST
+
+' ==================== EXTERNAL SYSTEM ACTORS ====================
+actor "ZaloPay\n(Payment Gateway)"      as ZALOPAY  <<external system>>
+actor "Cloudinary\n(Image Storage)"     as CLOUD    <<external system>>
+actor "Email Service\n(SMTP)"           as MAIL     <<external system>>
+actor "Google Identity\n(OAuth 2.0)"    as GOOGLE   <<external system>>
+
+rectangle "Fashion E-Commerce System" {
+
+  ' ---------- Public / shared ----------
+  usecase "Browse Products"            as UC_BROWSE
+  usecase "Search Products"            as UC_SEARCH
+  usecase "Filter / Sort Products"     as UC_FILTER
+  usecase "View Product Detail"        as UC_PDP
+  usecase "View Similar Products"      as UC_SIMILAR
+  usecase "View Fallback\nRecommendations" as UC_REC_FB
+  usecase "Register Account"           as UC_REGISTER
+  usecase "Login"                      as UC_LOGIN
+  usecase "Login with Google"          as UC_LOGIN_GG
+  usecase "Merge Session Events\nto User" as UC_MERGE
+
+  ' ---------- Customer ----------
+  usecase "Manage Profile"             as UC_PROFILE
+  usecase "Manage Addresses"           as UC_ADDR
+  usecase "Manage Cart"                as UC_CART
+  usecase "Manage Wishlist"            as UC_WISH
+  usecase "Checkout"                   as UC_CHECKOUT
+  usecase "View Order History"         as UC_ORDERS
+  usecase "Cancel Order"               as UC_CANCEL
+  usecase "Write Review"               as UC_REVIEW
+  usecase "View Notifications"         as UC_NOTIF
+  usecase "View Personalized\nRecommendations" as UC_REC_PERS
+
+  ' ---------- Admin ----------
+  usecase "Manage Catalog"             as UC_CATALOG
+  usecase "Manage Inventory"           as UC_INV
+  usecase "Manage Orders"              as UC_MNG_ORD
+  usecase "Update Order Status"        as UC_UPD_STATUS
+  usecase "Manage Users"               as UC_MNG_USR
+  usecase "Manage Coupons"             as UC_COUPON
+  usecase "Moderate Reviews"           as UC_MOD_REV
+  usecase "View Dashboard"             as UC_DASH
+
+  ' ---------- System-facing ----------
+  usecase "Process Payment"            as UC_PAY
+  usecase "Upload Product Image"       as UC_UPLOAD
+  usecase "Send Transactional Email"   as UC_EMAIL
+}
+
+' ==================== GUEST ====================
+GUEST --> UC_BROWSE
+GUEST --> UC_SEARCH
+GUEST --> UC_PDP
+GUEST --> UC_REC_FB
+GUEST --> UC_REGISTER
+GUEST --> UC_LOGIN
+GUEST --> UC_LOGIN_GG
+
+' ==================== CUSTOMER ====================
+CUST --> UC_PROFILE
+CUST --> UC_ADDR
+CUST --> UC_CART
+CUST --> UC_WISH
+CUST --> UC_CHECKOUT
+CUST --> UC_ORDERS
+CUST --> UC_REVIEW
+CUST --> UC_NOTIF
+CUST --> UC_REC_PERS
+
+' ==================== ADMIN ====================
+ADMIN --> UC_CATALOG
+ADMIN --> UC_INV
+ADMIN --> UC_MNG_ORD
+ADMIN --> UC_MNG_USR
+ADMIN --> UC_COUPON
+ADMIN --> UC_MOD_REV
+ADMIN --> UC_DASH
+
+' ==================== EXTERNAL SYSTEMS ====================
+UC_PAY     --> ZALOPAY : create order / query status
+UC_UPLOAD  --> CLOUD   : upload / delete asset
+UC_EMAIL   --> MAIL    : send mail
+UC_LOGIN_GG --> GOOGLE : verify ID token
+
+' ==================== RELATIONSHIPS ====================
+UC_BROWSE    ..> UC_FILTER    : <<include>>
+UC_PDP       ..> UC_SIMILAR   : <<include>>
+UC_CHECKOUT  ..> UC_PAY       : <<include>>
+UC_CATALOG   ..> UC_UPLOAD    : <<include>>
+UC_MNG_ORD   ..> UC_UPD_STATUS : <<include>>
+UC_LOGIN     ..> UC_MERGE     : <<include>>
+UC_REGISTER  ..> UC_MERGE     : <<include>>
+UC_LOGIN_GG  ..> UC_MERGE     : <<include>>
+
+UC_ORDERS    <.. UC_CANCEL    : <<extend>>\n[status <= CONFIRMED]
+UC_PDP       <.. UC_REC_PERS  : <<extend>>\n[authenticated]
+UC_PDP       <.. UC_REC_FB    : <<extend>>\n[guest]
+UC_CHECKOUT  <.. UC_EMAIL     : <<extend>>\n[order created]
+UC_UPD_STATUS <.. UC_EMAIL    : <<extend>>\n[status changed]
+
+@enduml

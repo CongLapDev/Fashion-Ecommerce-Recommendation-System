@@ -1,0 +1,391 @@
+@startuml 04-erd
+' ============================================================
+' ERD - Fashion E-Commerce (28 tables)
+' Using class diagram mode for maximum compatibility
+' PK = Primary Key | FK = Foreign Key | UK = Unique Key
+' ============================================================
+
+hide circle
+hide empty methods
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam class {
+    BackgroundColor White
+    BorderColor #777777
+    ArrowColor #555555
+}
+
+' ==================== USER & AUTH ====================
+
+package "User & Auth" #DDEEFF {
+
+    class users << (T,#BBDDFF) >> {
+        id : UUID [PK]
+        ..
+        email : VARCHAR [UK]
+        username : VARCHAR [UK]
+        password_hash : VARCHAR
+        full_name : VARCHAR
+        status : VARCHAR
+    }
+
+    class roles << (T,#BBDDFF) >> {
+        id : UUID [PK]
+        ..
+        name : VARCHAR [UK]
+    }
+
+    class user_roles << (J,#BBDDFF) >> {
+        user_id : UUID [FK]
+        role_id : UUID [FK]
+    }
+
+    class refresh_tokens << (T,#BBDDFF) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK]
+        token_hash : VARCHAR [UK]
+        expires_at : TIMESTAMPTZ
+        is_revoked : BOOLEAN
+    }
+
+    class password_reset_tokens << (T,#BBDDFF) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK]
+        token_hash : VARCHAR [UK]
+        is_used : BOOLEAN
+        expires_at : TIMESTAMPTZ
+    }
+
+    class addresses << (T,#BBDDFF) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK]
+        full_name : VARCHAR
+        province : VARCHAR
+        district : VARCHAR
+        street : VARCHAR
+        is_default : BOOLEAN
+    }
+
+    class security_audit_logs << (T,#BBDDFF) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK?]
+        event_type : VARCHAR
+        ip_address : VARCHAR
+        metadata : JSONB
+    }
+}
+
+' ==================== CATALOG ====================
+
+package "Catalog" #FFFACD {
+
+    class categories << (T,#FFE97F) >> {
+        id : UUID [PK]
+        ..
+        parent_id : UUID [FK self-ref]
+        name : VARCHAR
+        slug : VARCHAR [UK]
+        is_active : BOOLEAN
+    }
+
+    class brands << (T,#FFE97F) >> {
+        id : UUID [PK]
+        ..
+        name : VARCHAR [UK]
+        slug : VARCHAR [UK]
+        is_active : BOOLEAN
+    }
+
+    class products << (T,#FFE97F) >> {
+        id : UUID [PK]
+        ..
+        category_id : UUID [FK]
+        brand_id : UUID [FK]
+        name : VARCHAR
+        slug : VARCHAR [UK]
+        status : VARCHAR
+        gender : VARCHAR
+        style : VARCHAR
+        base_price : DECIMAL(12,2)
+        avg_rating : DECIMAL(3,2)
+        review_count : INT
+        total_sold : INT
+    }
+
+    class product_variants << (T,#FFE97F) >> {
+        id : UUID [PK]
+        ..
+        product_id : UUID [FK]
+        sku : VARCHAR [UK]
+        size : VARCHAR
+        color : VARCHAR
+        price : DECIMAL(12,2)
+        is_active : BOOLEAN
+    }
+
+    class product_images << (T,#FFE97F) >> {
+        id : UUID [PK]
+        ..
+        product_id : UUID [FK]
+        image_url : TEXT
+        is_primary : BOOLEAN
+    }
+
+    class tags << (T,#FFE97F) >> {
+        id : UUID [PK]
+        ..
+        name : VARCHAR [UK]
+        slug : VARCHAR [UK]
+    }
+
+    class product_tags << (J,#FFE97F) >> {
+        product_id : UUID [FK]
+        tag_id : UUID [FK]
+    }
+}
+
+' ==================== INVENTORY ====================
+
+package "Inventory" #FFE4B5 {
+
+    class inventory << (T,#FFCC80) >> {
+        id : UUID [PK]
+        ..
+        variant_id : UUID [FK, UK]
+        quantity : INT
+        reserved_quantity : INT
+        reorder_threshold : INT
+        version : BIGINT
+    }
+}
+
+' ==================== CART & WISHLIST ====================
+
+package "Cart & Wishlist" #E8F5E9 {
+
+    class carts << (T,#A5D6A7) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK, UK]
+        created_at : TIMESTAMPTZ
+    }
+
+    class cart_items << (T,#A5D6A7) >> {
+        id : UUID [PK]
+        ..
+        cart_id : UUID [FK]
+        variant_id : UUID [FK]
+        quantity : INT
+    }
+
+    class wishlist_items << (T,#A5D6A7) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK]
+        product_id : UUID [FK]
+        added_at : TIMESTAMPTZ
+    }
+}
+
+' ==================== ORDER & PAYMENT ====================
+
+package "Order & Payment" #F3E5F5 {
+
+    class orders << (T,#CE93D8) >> {
+        id : UUID [PK]
+        ..
+        order_number : VARCHAR [UK]
+        user_id : UUID [FK]
+        -- Address Snapshot --
+        shipping_name : VARCHAR
+        shipping_province : VARCHAR
+        shipping_method : VARCHAR
+        -- Financials --
+        subtotal : DECIMAL(12,2)
+        shipping_fee : DECIMAL(12,2)
+        discount_amount : DECIMAL(12,2)
+        total_amount : DECIMAL(12,2)
+        -- Status --
+        payment_method : VARCHAR
+        payment_status : VARCHAR
+        status : VARCHAR
+        coupon_code : VARCHAR
+    }
+
+    class order_items << (T,#CE93D8) >> {
+        id : UUID [PK]
+        ..
+        order_id : UUID [FK]
+        variant_id : UUID [FK?]
+        product_name_snapshot : VARCHAR
+        unit_price_snapshot : DECIMAL(12,2)
+        quantity : INT
+        subtotal : DECIMAL(12,2)
+    }
+
+    class order_status_history << (T,#CE93D8) >> {
+        id : UUID [PK]
+        ..
+        order_id : UUID [FK]
+        status : VARCHAR
+        note : TEXT
+        changed_by : UUID [FK?]
+    }
+
+    class coupons << (T,#CE93D8) >> {
+        id : UUID [PK]
+        ..
+        code : VARCHAR [UK]
+        type : VARCHAR
+        value : DECIMAL(12,2)
+        min_order_amount : DECIMAL(12,2)
+        max_uses : INT
+        used_count : INT
+        expires_at : TIMESTAMPTZ
+    }
+
+    class payment_transactions << (T,#CE93D8) >> {
+        id : UUID [PK]
+        ..
+        order_id : UUID [FK]
+        app_trans_id : VARCHAR [UK]
+        method : VARCHAR
+        amount : DECIMAL(12,2)
+        status : VARCHAR
+        zp_trans_id : VARCHAR
+        raw_response : JSONB
+    }
+}
+
+' ==================== REVIEW ====================
+
+package "Review" #FFEBEE {
+
+    class reviews << (T,#EF9A9A) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK]
+        product_id : UUID [FK]
+        order_item_id : UUID [FK?]
+        rating : SMALLINT
+        content : TEXT
+        status : VARCHAR
+    }
+}
+
+' ==================== RECOMMENDATION & BEHAVIOR ====================
+
+package "(*) Recommendation & Behavior" #CCFFCC {
+
+    class user_events << (T,#69F0AE) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK?]
+        session_id : VARCHAR
+        event_type : VARCHAR
+        product_id : UUID [FK?]
+        category_id : UUID [FK?]
+        metadata : JSONB
+    }
+
+    class user_preference_snapshots << (T,#69F0AE) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK, UK]
+        category_scores : JSONB
+        brand_scores : JSONB
+        tag_scores : JSONB
+        avg_price_min : DECIMAL(12,2)
+        avg_price_max : DECIMAL(12,2)
+        style_preferences : JSONB
+        computed_at : TIMESTAMPTZ
+    }
+
+    class recommendation_logs << (T,#69F0AE) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK]
+        type : VARCHAR
+        source : VARCHAR
+        product_ids : JSONB
+        clicked_product_id : UUID [FK?]
+    }
+}
+
+' ==================== NOTIFICATION ====================
+
+package "Notification" #FFF3E0 {
+
+    class notifications << (T,#FFCC80) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK]
+        type : VARCHAR
+        title : VARCHAR
+        content : TEXT
+        is_read : BOOLEAN
+        ref_type : VARCHAR
+        ref_id : UUID
+    }
+}
+
+' ==================== RELATIONSHIPS ====================
+
+' --- User & Auth ---
+users        "1" -- "0..*" user_roles           : has >
+roles        "1" -- "0..*" user_roles           : assigned to >
+users        "1" -- "0..*" refresh_tokens       : owns >
+users        "1" -- "0..*" password_reset_tokens: requests >
+users        "1" -- "0..*" addresses            : has >
+users        "1" -- "0..*" security_audit_logs  : generates >
+
+' --- Catalog ---
+categories   "1" -- "0..*" categories           : parent of >
+categories   "1" -- "0..*" products             : contains >
+brands       "1" -- "0..*" products             : makes >
+products     "1" -- "0..*" product_variants     : has >
+products     "1" -- "0..*" product_images       : has >
+products     "1" -- "0..*" product_tags         : tagged >
+tags         "1" -- "0..*" product_tags         : used in >
+
+' --- Inventory ---
+product_variants "1" -- "1" inventory           : tracked by >
+
+' --- Cart & Wishlist ---
+users        "1" -- "1"    carts                : owns >
+carts        "1" -- "0..*" cart_items           : contains >
+product_variants "1" -- "0..*" cart_items       : in cart >
+users        "1" -- "0..*" wishlist_items       : wishlists >
+products     "1" -- "0..*" wishlist_items       : wishlisted >
+
+' --- Order & Payment ---
+users        "1" -- "0..*" orders               : places >
+orders       "1" -- "1..*" order_items          : contains >
+orders       "1" -- "1..*" order_status_history : has >
+orders       "1" -- "0..*" payment_transactions : paid via >
+product_variants "1" -- "0..*" order_items      : snapshot >
+users        "1" -- "0..*" order_status_history : changed by >
+
+' --- Review ---
+users        "1" -- "0..*" reviews              : writes >
+products     "1" -- "0..*" reviews              : receives >
+order_items  "1" -- "0..1" reviews              : verified by >
+
+' --- Recommendation & Behavior ---
+users        "1" -- "0..*" user_events          : generates >
+products     "1" -- "0..*" user_events          : tracked >
+categories   "1" -- "0..*" user_events          : tracked >
+users        "1" -- "1"    user_preference_snapshots : has >
+users        "1" -- "0..*" recommendation_logs  : tracked >
+products     "1" -- "0..*" recommendation_logs  : clicked >
+
+' --- Notification ---
+users        "1" -- "0..*" notifications        : receives >
+
+@enduml

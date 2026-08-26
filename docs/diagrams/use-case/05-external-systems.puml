@@ -1,0 +1,55 @@
+@startuml 05-external-systems
+' ============================================================
+' External Systems Interaction
+' ============================================================
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+rectangle "Fashion E-Commerce System" as SYS {
+
+  rectangle "Checkout Flow" as CK {
+    component "Order Service" as ORD_SVC
+  }
+
+  rectangle "Image Upload" as IMG {
+    component "Product Service" as PROD_SVC
+  }
+
+  rectangle "Async Events" as ASYNC {
+    component "Event Publisher" as EVT
+  }
+
+  rectangle "Auth Flow" as AUTH {
+    component "Auth Service" as AUTH_SVC
+  }
+}
+
+rectangle "External Systems" as EXT {
+  database "ZaloPay\nSandbox"          as ZP
+  database "Cloudinary"                 as CLOUD
+  database "Google Identity"            as GOOGLE
+  database "SMTP / Email Service"       as SMTP
+}
+
+' --- ZaloPay ---
+ORD_SVC --> ZP : POST /create\nGET /query\nsandbox only
+
+' --- Cloudinary ---
+PROD_SVC --> CLOUD : upload / delete\nimage assets
+
+' --- Google ---
+AUTH_SVC --> GOOGLE : verify ID token\nGoogle Sign-In
+
+' --- Email ---
+EVT --> SMTP : send order confirmation\nstatus change\npassword reset
+
+note bottom of EXT
+  Only **ZaloPay** and **Cloudinary** are
+  first-class external system actors.
+  Google Identity is used for OAuth login.
+  Email Service (SMTP) is the mail transport.
+end note
+
+@enduml

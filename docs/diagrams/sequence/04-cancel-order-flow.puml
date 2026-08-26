@@ -1,0 +1,70 @@
+@startuml 04-cancel-order-flow
+' ============================================================
+' Sequence: Cancel Order (State Machine)
+' ============================================================
+
+skinparam shadowing false
+
+actor "Customer" as USER
+participant "React SPA" as FE
+participant "Order Module\n(OrderController)" as ORD
+participant "Inventory Module\n(InventoryService)" as INV
+database "PostgreSQL\n(TRANSACTION)" as DB
+queue "RabbitMQ" as MQ
+participant "Notification Module\n(Consumer)" as NOTIF
+participant "Email Service\n(SMTP)" as SMTP
+
+USER -> FE : Nhấn "Hủy đơn" + lý do (optional)
+FE -> ORD : POST /api/v1/orders/{id}/cancel\n{reason?}
+ORD -> ORD : Xác thực JWT\n(lấy userId)
+
+' Step 1: Lấy thông tin đơn
+ORD -> DB : SELECT orders\nWHERE id = ? AND user_id = ?
+DB --> ORD : OrderDTO\n{status, paymentMethod,\npaymentStatus, items[]}
+
+' Step 2: Kiểm tra state machine
+ORD -> ORD : Kiểm tra\norder.status ∈ {PENDING, CONFIRMED}?
+
+alt [Status > CONFIRMED — không được hủy]
+    ORD --> FE : 400 INVALID_STATUS_TRANSITION\n"Chỉ có thể hủy đơn\nở trạng thái PENDING hoặc CONFIRMED"
+    FE --> USER : Hiển thị lỗi
+else [Status hợp lệ — cho phép hủy]
+    note over DB #FFF3CD
+      BEGIN TRANSACTION
+    end note
+
+    ' Step 3: Cập nhật trạng thái
+    ORD -> DB : UPDATE orders\nSET status = 'CANCELLED',\nupdated_at = NOW()
+
+    ' Step 4: Ghi lịch sử
+    ORD -> DB : INSERT order_status_history\n{status=CANCELLED, note=reason,\nchanged_by=userId}
+
+    ' Step 5: Hoàn lại tồn kho (nếu đã reserve)
+    opt [items có variant_id — sản phẩm vẫn tồn tại]
+        loop [Mỗi order item]
+            ORD -> DB : SELECT quantity, reserved_quantity\nFROM inventory\nWHERE variant_id = ?\nFOR UPDATE
+            ORD -> DB : UPDATE inventory\nSET reserved_quantity =\nreserved_quantity - :itemQty\nWHERE variant_id = ?
+        end
+    end
+
+    ' Step 6: Xử lý thanh toán (nếu đã PAID)
+    alt [paymentStatus = PAID — ZaloPay]
+        ORD -> DB : UPDATE orders\nSET payment_status = 'REFUNDED'
+        note over ORD : Hoàn tiền thủ công\n(out of scope hệ thống)
+    end
+
+    note over DB #D4EDDA
+      COMMIT TRANSACTION
+    end note
+
+    ' Step 7: Publish event (ASYNC)
+    ORD -> MQ : publish order.status.changed\n{orderId, newStatus=CANCELLED, userId}\n··· ASYNC ···
+    MQ -> NOTIF : consume order.status.changed
+    NOTIF -> DB : INSERT notifications\n{type=ORDER_STATUS,\ntitle="Đơn hàng đã bị hủy"}
+    NOTIF -> SMTP : sendCancellationEmail()\n··· ASYNC ···
+
+    ORD --> FE : 200 OK\n{orderId, status=CANCELLED}
+    FE --> USER : Hiển thị "Đơn hàng đã hủy"
+end
+
+@enduml

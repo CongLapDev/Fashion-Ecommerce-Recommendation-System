@@ -1,0 +1,43 @@
+@startuml 01-system-context
+' ============================================================
+' System Context Diagram — Hộp đen (black box)
+' Fashion E-Commerce System
+' ============================================================
+
+skinparam shadowing false
+skinparam rectangle {
+  RoundCorner 15
+  BackgroundColor<<external>> #FFF8E7
+  BackgroundColor<<system>>  #E8F4FD
+  BorderColor #4A6785
+}
+
+rectangle "Guest" as GUEST <<actor>>
+rectangle "Customer" as CUST <<actor>>
+rectangle "Admin" as ADMIN <<actor>>
+
+rectangle "ZaloPay\n(Sandbox Payment Gateway)" as ZP <<external>>
+rectangle "Cloudinary\n(Image CDN / Storage)" as CLOUD <<external>>
+rectangle "Google Identity\n(OAuth 2.0)" as GOOGLE <<external>>
+rectangle "Email Service\n(SMTP)" as SMTP <<external>>
+
+rectangle "Fashion E-Commerce\nSystem" as SYS <<system>>
+
+' --- Primary actors ---
+GUEST --> SYS : Browse / Search\nRegister / Login
+CUST   --> SYS : Buy / Cart / Order\nReview / Profile
+ADMIN  --> SYS : Manage catalog\norders / users / analytics
+
+' --- External systems ---
+ZP      --> SYS  : Payment status\nwebhook / redirect
+SYS     --> ZP   : Create order\nQuery status
+
+CLOUD   --> SYS  : Return image URL
+SYS     --> CLOUD : Upload / delete\nimage assets
+
+GOOGLE  --> SYS  : Verify ID token\nreturn user info
+SYS     --> GOOGLE : Send id_token\nfor verification
+
+SYS     --> SMTP : Send emails\n(order, password, status)\nvia RabbitMQ async
+
+@enduml

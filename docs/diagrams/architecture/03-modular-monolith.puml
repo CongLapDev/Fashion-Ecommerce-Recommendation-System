@@ -1,0 +1,96 @@
+@startuml 03-modular-monolith
+' ============================================================
+' Module Dependency Diagram
+' SYNC = solid line | ASYNC (RabbitMQ event) = dashed line
+' ============================================================
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+skinparam linetype ortho
+
+package "Shared / Cross-cutting" as SHARED <<Rectangle>> {
+  rectangle "Shared Module\nApiResponse\nPageResponse\nGlobalExceptionHandler\nConstants · DTOs" as MOD_SHARED
+}
+
+package "Domain Modules" as DOMAIN <<Rectangle>> {
+  rectangle "Auth Module\nJWT · Register\nLogin · Google OAuth\nForgot/Reset Password" as MOD_AUTH
+  rectangle "User Module\nProfile · Address\nSession Merge" as MOD_USER
+  rectangle "Catalog Module\nProduct · Category\nBrand · Tag · Variant\nImage · Search" as MOD_CAT
+  rectangle "Cart Module\nCart CRUD\nWishlist" as MOD_CART
+  rectangle "Inventory Module\nStock · Reserve\nPessimistic Lock" as MOD_INV
+  rectangle "Order Module\nCheckout\nState Machine\nCancel" as MOD_ORD
+  rectangle "Payment Module\nZaloPay Sandbox\nCreate · Query" as MOD_PAY
+  rectangle "Promotion Module\nCoupon Validate\nApply Discount" as MOD_PROMO
+  rectangle "Review Module\nCreate · Moderate\nRating Aggregation" as MOD_REV
+  rectangle "Recommendation Module\nEvent Tracking\nScoring · Fallback" as MOD_REC
+  rectangle "Notification Module\nIn-App Notification\nRead / Unread" as MOD_NOTIF
+}
+
+' ==================== SYNC DEPENDENCIES (solid lines) ====================
+
+' --- Auth ---
+MOD_AUTH  -down-> MOD_USER     : [SYNC]\nlookup user
+
+' --- User ---
+' (User → Notification: ASYNC, see below)
+
+' --- Cart ---
+MOD_CART  -down-> MOD_CAT      : [SYNC]\nproduct info
+MOD_CART  -down-> MOD_INV      : [SYNC]\ncheck stock
+
+' --- Inventory ---
+MOD_INV   -down-> MOD_CAT      : [SYNC]\nvariant lookup
+
+' --- Order (6 SYNC) ---
+MOD_ORD   -left-> MOD_USER     : [SYNC]\nuser + addresses
+MOD_ORD   -left-> MOD_CART     : [SYNC]\nread cart items
+MOD_ORD   -down-> MOD_INV      : [SYNC]\nSELECT FOR UPDATE
+MOD_ORD   -down-> MOD_CAT      : [SYNC]\nproduct snapshots
+MOD_ORD   -right-> MOD_PROMO   : [SYNC]\nvalidate coupon
+MOD_ORD   -right-> MOD_PAY     : [SYNC]\ninitiate payment
+
+' --- Promotion ---
+MOD_PROMO -up-> MOD_CAT        : [SYNC]\ncategory check
+
+' --- Review (2 SYNC) ---
+MOD_REV   -up-> MOD_USER       : [SYNC]\nreviewer info
+MOD_REV   -up-> MOD_CAT        : [SYNC]\nproduct lookup
+
+' --- Recommendation (thông qua read port interface) ---
+MOD_REC   -left-> MOD_CAT      : [SYNC]\nread products
+MOD_REC   -up-> MOD_USER       : [SYNC]\nUserBehaviorReader\n+ PreferenceSnapshot
+
+' ==================== ASYNC DEPENDENCIES (dashed lines — RabbitMQ) ====================
+
+MOD_ORD   .down.> MOD_NOTIF    : [ASYNC]\norder.created\norder.status.changed
+MOD_REV   .down.> MOD_NOTIF    : [ASYNC]\nreview.created
+MOD_AUTH  .right.> MOD_NOTIF   : [ASYNC]\npassword.changed
+MOD_USER  .right.> MOD_NOTIF   : [ASYNC]\npassword.reset
+
+' Payment → Order: async callback via RabbitMQ (DIP pattern)
+MOD_PAY   .up.> MOD_ORD        : [ASYNC callback]\npayment.completed\n(via PaymentCallbackHandler\ninterface — DIP)
+
+' ==================== SHARED MODULE ====================
+
+MOD_SHARED <.. MOD_AUTH
+MOD_SHARED <.. MOD_USER
+MOD_SHARED <.. MOD_CAT
+MOD_SHARED <.. MOD_CART
+MOD_SHARED <.. MOD_INV
+MOD_SHARED <.. MOD_ORD
+MOD_SHARED <.. MOD_PAY
+MOD_SHARED <.. MOD_PROMO
+MOD_SHARED <.. MOD_REV
+MOD_SHARED <.. MOD_REC
+MOD_SHARED <.. MOD_NOTIF
+
+' ==================== LEGEND ====================
+
+legend bottom right
+  |= Kiểu line |= Ý nghĩa |
+  | **Solid (→)** | **SYNC** — method call trực tiếp, cần kết quả ngay |
+  | **Dashed (..>)** | **ASYNC** — publish event qua RabbitMQ, không block |
+endlegend
+
+@enduml

@@ -1,0 +1,60 @@
+@startuml 02-guest-use-cases
+' ============================================================
+' Guest Use Cases — detailed include/extend
+' ============================================================
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Guest" as GUEST
+
+rectangle "Fashion E-Commerce System" {
+
+  ' --- Authentication ---
+  usecase "Register Account"            as UC_REG
+  usecase "Login"                       as UC_LOGIN
+  usecase "Login with Google"           as UC_LOGIN_GG
+  usecase "Merge Session Events\nto User" as UC_MERGE
+
+  ' --- Product Discovery ---
+  usecase "Browse Products"             as UC_BROWSE
+  usecase "Filter / Sort"               as UC_FILTER
+  usecase "Search Products"             as UC_SEARCH
+  usecase "View Product Detail"         as UC_PDP
+  usecase "View Similar Products"       as UC_SIMILAR
+  usecase "View Popular / Trending"     as UC_POPULAR
+  usecase "View Fallback\nRecommendations" as UC_REC_FB
+
+  ' --- Tracking ---
+  usecase "Track Page View Event"       as UC_EVENT
+
+  usecase "Generate Guest\nSession ID" as UC_SESSION
+}
+
+' ==================== ACTOR LINKS ====================
+GUEST --> UC_REG
+GUEST --> UC_LOGIN
+GUEST --> UC_LOGIN_GG
+GUEST --> UC_BROWSE
+GUEST --> UC_SEARCH
+GUEST --> UC_PDP
+GUEST --> UC_REC_FB
+GUEST --> UC_POPULAR
+GUEST --> UC_EVENT
+
+' ==================== INCLUDE ====================
+UC_BROWSE  ..> UC_FILTER    : <<include>>
+UC_PDP     ..> UC_SIMILAR   : <<include>>
+
+' ==================== EXTEND ====================
+UC_LOGIN    ..> UC_MERGE    : <<include>>
+UC_REG     ..> UC_MERGE     : <<include>>
+UC_LOGIN_GG ..> UC_MERGE    : <<include>>
+
+UC_BROWSE  <.. UC_REC_FB    : <<extend>>\n[on homepage / first visit]
+UC_PDP     <.. UC_REC_FB    : <<extend>>\n[guest detail page]
+
+UC_EVENT   <.. UC_SESSION   : <<extend>>\n[first visit, no sessionId]
+
+@enduml

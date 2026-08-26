@@ -1,0 +1,99 @@
+@startuml 04-admin-use-cases
+' ============================================================
+' Admin Use Cases — detailed include/extend
+' Ref: 01-project-overview.md §5.2 + §5.4
+' ============================================================
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Admin" as ADMIN
+actor "Cloudinary" as CLOUD <<external system>>
+actor "Email Service" as MAIL <<external system>>
+
+rectangle "Fashion E-Commerce System" {
+
+  ' --- Product Management ---
+  usecase "CRUD Products"               as UC_CRUD_PROD
+  usecase "CRUD Variants"               as UC_CRUD_VAR
+  usecase "Upload Product Image"        as UC_UPLOAD
+  usecase "Delete Product Image"        as UC_DEL_IMG
+  usecase "CRUD Categories"             as UC_CRUD_CAT
+  usecase "CRUD Brands"                 as UC_CRUD_BRAND
+
+  ' --- Inventory ---
+  usecase "View Inventory"              as UC_VIEW_INV
+  usecase "Update Inventory"            as UC_UPD_INV
+  usecase "View Low Stock Alerts"       as UC_LOW_STOCK
+
+  ' --- Order Management ---
+  usecase "View All Orders"             as UC_VIEW_ORD
+  usecase "View Order Detail"           as UC_ORD_DETAIL
+  usecase "Update Order Status"         as UC_UPD_STATUS
+  usecase "Process Return"              as UC_RETURN
+
+  ' --- User Management ---
+  usecase "View User List"              as UC_VIEW_USR
+  usecase "Ban / Activate User"         as UC_BAN_USR
+
+  ' --- Promotions ---
+  usecase "CRUD Coupons"                as UC_CRUD_COUPON
+
+  ' --- Moderation ---
+  usecase "View Pending Reviews"        as UC_VIEW_REV
+  usecase "Approve / Reject Review"     as UC_MOD_REV
+
+  ' --- Analytics ---
+  usecase "View Dashboard"              as UC_DASH
+  usecase "View Revenue Report"         as UC_REVENUE
+  usecase "View Top Products"           as UC_TOP_PROD
+  usecase "View Stats Overview"         as UC_STATS
+
+  ' --- Async ---
+  usecase "Send Transactional Email"    as UC_EMAIL
+}
+
+' ==================== PRODUCT MANAGEMENT ====================
+ADMIN --> UC_CRUD_PROD
+ADMIN --> UC_CRUD_CAT
+ADMIN --> UC_CRUD_BRAND
+
+UC_CRUD_PROD ..> UC_CRUD_VAR  : <<include>>
+UC_CRUD_PROD ..> UC_UPLOAD    : <<include>>
+UC_UPLOAD    --> CLOUD         : upload asset
+UC_CRUD_PROD <.. UC_DEL_IMG   : <<extend>>
+
+' ==================== INVENTORY ====================
+ADMIN --> UC_VIEW_INV
+ADMIN --> UC_UPD_INV
+
+UC_VIEW_INV <.. UC_LOW_STOCK  : <<extend>>\n[query param: lowStock=true]
+
+' ==================== ORDER MANAGEMENT ====================
+ADMIN --> UC_VIEW_ORD
+ADMIN --> UC_UPD_STATUS
+ADMIN --> UC_RETURN
+
+UC_VIEW_ORD ..> UC_ORD_DETAIL : <<include>>
+UC_UPD_STATUS <.. UC_EMAIL    : <<extend>>\n[async — status change notice]
+
+' ==================== USER MANAGEMENT ====================
+ADMIN --> UC_VIEW_USR
+ADMIN --> UC_BAN_USR
+
+' ==================== PROMOTIONS ====================
+ADMIN --> UC_CRUD_COUPON
+
+' ==================== MODERATION ====================
+ADMIN --> UC_VIEW_REV
+ADMIN --> UC_MOD_REV
+
+' ==================== ANALYTICS ====================
+ADMIN --> UC_DASH
+
+UC_DASH ..> UC_STATS      : <<include>>
+UC_DASH ..> UC_REVENUE    : <<include>>
+UC_DASH ..> UC_TOP_PROD   : <<include>>
+
+@enduml

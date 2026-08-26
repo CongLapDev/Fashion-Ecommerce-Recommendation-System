@@ -1,0 +1,79 @@
+@startuml 01-login-flow
+' ============================================================
+' Sequence: Login Flow (Email + Google)
+' ============================================================
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor "Guest/Customer" as USER
+participant "React SPA" as FE
+participant "Security Layer\n(JwtAuthFilter)" as SEC
+participant "Auth Module\n(AuthController)" as AUTH
+participant "User Module\n(UserService)" as USR
+participant "User Events\n(EventService)" as EVT
+database "PostgreSQL" as DB
+database "Redis" as REDIS
+
+== Đăng nhập Email/Password ==
+
+USER -> FE : Nhập email + password
+FE -> SEC : POST /api/v1/auth/login\n{email, password}
+SEC -> AUTH : Xác thực request\n(chưa có JWT)
+
+AUTH -> DB : SELECT user WHERE email = ?
+DB --> AUTH : UserDTO
+
+AUTH -> AUTH : So sánh password\n(BCrypt)
+
+alt [Đăng nhập thành công]
+    AUTH -> DB : INSERT refresh_token
+    DB --> AUTH : OK
+    AUTH -> DB : INSERT security_audit_log\n(LOGIN_SUCCESS)
+    AUTH -> AUTH : Tạo JWT Access Token\n+ Refresh Token
+
+    opt [Guest có session_id]
+        AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC — trong cùng request]
+        EVT -> DB : UPDATE user_events\nSET user_id = :userId\nWHERE session_id = :sessionId
+    end
+
+    AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
+    FE -> REDIS : Cache user profile\n(tùy chọn)
+    FE --> USER : Hiển thị trang đã đăng nhập
+else [Sai email hoặc password]
+    AUTH -> DB : INSERT security_audit_log\n(LOGIN_FAILED)
+    AUTH --> FE : 401 INVALID_CREDENTIALS
+    FE --> USER : Hiển thị lỗi
+end
+
+== Đăng nhập Google ==
+
+USER -> FE : Nhấn "Login with Google"
+FE -> FE : Google Sign-In SDK\nlấy id_token
+FE -> SEC : POST /api/v1/auth/login/google\n{idToken}
+SEC -> AUTH : Xác thực request
+
+AUTH -> AUTH : Gọi Google tokeninfo API\nGET https://oauth2.googleapis.com/tokeninfo?id_token=...
+AUTH -> AUTH : Verify audience + expiry
+
+alt [Google token hợp lệ]
+    AUTH -> DB : SELECT user WHERE email = google_email
+    alt [User đã tồn tại]
+        AUTH -> AUTH : Tạo JWT + Refresh Token
+    else [User chưa có — tự đăng ký]
+        AUTH -> DB : INSERT user\n(email, fullName, avatar từ Google)
+        AUTH -> DB : INSERT user_role (ROLE_CUSTOMER)
+        AUTH -> AUTH : Tạo JWT + Refresh Token
+    end
+
+    opt [Guest có session_id]
+        AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC]
+        EVT -> DB : UPDATE user_events
+    end
+
+    AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
+else [Google token không hợp lệ]
+    AUTH --> FE : 401 INVALID_GOOGLE_TOKEN
+end
+
+@enduml
