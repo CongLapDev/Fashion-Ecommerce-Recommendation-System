@@ -1,0 +1,64 @@
+@startuml 01-order-fulfillment
+title Luồng hoạt động - Xử lý đơn hàng từ đầu đến cuối
+
+skinparam shadowing false
+
+start
+:Khách hàng gửi yêu cầu thanh toán;
+:Kiểm tra giỏ hàng, giá hiện tại,
+địa chỉ, vận chuyển và coupon;
+if (Dữ liệu hợp lệ?) then (có)
+  :Bắt đầu database transaction;
+  :Khóa các bản ghi tồn kho và
+  kiểm tra số lượng khả dụng;
+  if (Còn đủ hàng?) then (có)
+    :Giữ trước tồn kho;
+    :Tạo Order và snapshot
+    sản phẩm/địa chỉ/giá;
+    :Xóa Cart;
+    :Commit transaction;
+    :Publish order.created sau khi commit;
+  else (không)
+    :Rollback transaction;
+    :Trả về lỗi không đủ hàng;
+    stop
+  endif
+else (không)
+  :Trả về lỗi dữ liệu không hợp lệ;
+  stop
+endif
+
+if (Phương thức thanh toán?) then (COD)
+  :Giữ trạng thái thanh toán PENDING;
+else (ZaloPay)
+  :Tạo giao dịch ZaloPay sandbox;
+  :Chuyển Khách hàng tới trang thanh toán;
+  :Nhận kết quả đã xác minh qua
+  webhook hoặc luồng reconciliation;
+  :Cập nhật Order qua PaymentCallbackHandler;
+endif
+
+if (Có yêu cầu hủy khi Order đang
+PENDING hoặc CONFIRMED?) then (có)
+  :Chuyển sang CANCELLED và ghi lịch sử;
+  :Hoàn trả tồn kho đã giữ trước;
+  :Publish order.status.changed sau khi commit;
+  stop
+else (không)
+  :Admin xác nhận Order;
+  :Admin chuyển Order sang PROCESSING;
+  :Admin chuyển Order sang SHIPPED;
+  :Admin xác nhận DELIVERED;
+endif
+
+if (Có xử lý sau giao hàng thuộc Should Have?) then (auto-complete)
+  :Chuyển sang COMPLETED;
+elseif (hoàn hàng) then (có)
+  :Admin chuyển sang RETURNED;
+  :Khôi phục tồn kho và ghi trạng thái hoàn tiền;
+else (không)
+  :Giữ DELIVERED (luồng cốt lõi đã hoàn tất);
+endif
+
+stop
+@enduml

@@ -1,0 +1,62 @@
+@startuml 05-deployment
+title Kiến trúc Triển khai Docker Compose - Mục tiêu Demo/Development
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+actor "Trình duyệt người dùng" as USER
+cloud "Dịch vụ bên ngoài" as EXT {
+  component "Google Identity" as GOOGLE
+  component "ZaloPay Sandbox" as ZP
+  component "Cloudinary" as CLOUD
+  component "SMTP" as SMTP
+}
+
+node "Máy chủ Docker" as HOST {
+  frame "fashion-net (bridge riêng)" as NET {
+    node "frontend" as FE {
+      component "Nginx + React SPA\ncontainer :80" as NGINX
+    }
+    node "backend" as BE {
+      component "Spring Boot Modular Monolith\ncontainer :8080" as APP
+    }
+    database "postgres\nPostgreSQL 16\n:5432" as PG
+    database "redis\nRedis 7\n:6379" as REDIS
+    queue "rabbitmq\nAMQP :5672\nQuản trị :15672" as MQ
+  }
+  folder "Named volume" as VOL {
+    artifact "postgres-data" as PGVOL
+    artifact "rabbitmq-data" as MQVOL
+  }
+}
+
+USER --> NGINX : HTTP(S)\nhost :80 / reverse proxy
+NGINX --> APP : /api/*\nservice name :8080
+ZP --> APP : signed webhook\nđường dẫn HTTPS công khai
+APP --> ZP : tạo payment / query fallback
+APP --> GOOGLE : xác minh Google ID token
+APP --> CLOUD : thao tác ảnh Product
+APP --> SMTP : gửi email qua MQ consumer
+APP --> PG : JDBC :5432
+APP --> REDIS : RESP :6379
+APP --> MQ : AMQP :5672
+PG -- PGVOL
+MQ -- MQVOL
+
+note right of PG
+  Port chỉ dùng nội bộ.
+  Bắt buộc cho core state.
+end note
+
+note right of REDIS
+  Port chỉ dùng nội bộ.
+  Cache có thể tái tạo.
+end note
+
+note bottom of MQ
+  Chỉ publish :15672 lên host
+  khi demo/quản trị cục bộ.
+end note
+
+@enduml

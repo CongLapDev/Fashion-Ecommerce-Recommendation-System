@@ -1,0 +1,30 @@
+@startuml 03-review-state
+title Máy trạng thái của Review
+
+hide empty description
+skinparam shadowing false
+
+[*] --> PENDING : người mua đã xác minh gửi Review
+PENDING --> APPROVED : Admin duyệt
+PENDING --> REJECTED : Admin từ chối
+
+APPROVED --> [*]
+REJECTED --> [*]
+
+note left of PENDING
+  Guard: xác minh đã mua Product
+  qua order_item_id khi có.
+  Quy tắc unique: một Review cho mỗi User/Product.
+end note
+
+note right of APPROVED
+  Hiển thị công khai và được tính vào
+  products.avg_rating/review_count.
+end note
+
+note right of REJECTED
+  Giữ lại cho lịch sử kiểm duyệt;
+  không tính vào aggregate công khai.
+end note
+
+@enduml

@@ -12,7 +12,7 @@ skinparam component {
 }
 
 ' ==================== EXTERNAL SYSTEMS ====================
-rectangle "External Systems" as EXT {
+rectangle "Hệ thống bên ngoài" as EXT {
   component "ZaloPay\nSandbox" as ZP
   component "Cloudinary" as CLOUD
   component "Google\nIdentity" as GOOGLE
@@ -37,25 +37,25 @@ package "Spring Boot 3 — Modular Monolith" as BACKEND {
 
   ' --- Domain Modules ---
   package "Domain Modules" {
-    rectangle "Auth Module\nRegister · Login\nGoogle OAuth · JWT"      as MOD_AUTH
-    rectangle "User Module\nProfile · Address\nPassword Reset"          as MOD_USER
+    rectangle "Auth Module\nĐăng ký · Đăng nhập\nGoogle ID Token · JWT"      as MOD_AUTH
+    rectangle "User Module\nProfile · Address\nĐặt lại mật khẩu"          as MOD_USER
     rectangle "Catalog Module\nProduct · Category\nBrand · Tag · Image" as MOD_CAT
-    rectangle "Cart Module\nAdd · Update\nRemove · Wishlist"            as MOD_CART
-    rectangle "Inventory Module\nStock · Reserve\nPessimistic Locking"  as MOD_INV
-    rectangle "Order Module\nCheckout · Status\nCancel · State Machine" as MOD_ORD
-    rectangle "Payment Module\nZaloPay Sandbox\nCreate · Query Status"  as MOD_PAY
-    rectangle "Promotion Module\nCoupon Validate\nApply Discount"       as MOD_PROMO
-    rectangle "Review Module\nCreate · Moderate\nRating Aggregation"    as MOD_REV
-    rectangle "Recommendation Module\nEvent Tracking\nScoring · Cache"  as MOD_REC
-    rectangle "Notification Module\nIn-App Notification\nRead / Unread" as MOD_NOTIF
+    rectangle "Cart Module\nThêm · Cập nhật\nXóa · Wishlist"            as MOD_CART
+    rectangle "Inventory Module\nTồn kho · Giữ trước\nPessimistic Locking"  as MOD_INV
+    rectangle "Order Module\nCheckout · Trạng thái\nHủy · State Machine" as MOD_ORD
+    rectangle "Payment Module\nZaloPay Sandbox\nTạo · Verify Webhook\nQuery Reconciliation"  as MOD_PAY
+    rectangle "Promotion Module\nValidate Coupon\nÁp dụng Discount"       as MOD_PROMO
+    rectangle "Review Module\nTạo · Kiểm duyệt\nTổng hợp Rating"    as MOD_REV
+    rectangle "Recommendation Module\nPreference Snapshot\nScoring · Cache"  as MOD_REC
+    rectangle "Notification Module\nThông báo In-App\nĐã đọc / Chưa đọc" as MOD_NOTIF
     rectangle "Shared / Cross-cutting\nGlobalExceptionHandler\nApiResponse · DTO" as MOD_SHARED
   }
 
   ' --- Infrastructure ---
-  rectangle "Infrastructure Layer" as INFRA {
-    rectangle "PostgreSQL 16\n(Primary DB)\nFlyway Migrations"  as DB
-    rectangle "Redis 7\n(Cache Layer)\n+ Rate Limiting"          as REDIS
-    rectangle "RabbitMQ 3.13\n(Async Messaging)\nEmail · Events" as MQ
+  rectangle "Tầng hạ tầng" as INFRA {
+    rectangle "PostgreSQL 16\n(Database chính)\nFlyway Migration"  as DB
+    rectangle "Redis 7\n(Tầng Cache)\n+ Rate Limiting"          as REDIS
+    rectangle "RabbitMQ 3.13\n(Messaging bất đồng bộ)\nEmail · Event" as MQ
   }
 }
 
@@ -64,7 +64,7 @@ SPA -down-> AXIOS
 AXIOS -down-> SEC : HTTP/JSON\nREST API
 
 ' --- Security → API ---
-SEC -down-> API : Authenticated\nRequest
+SEC -down-> API : Request đã\nxác thực
 
 ' --- API → Modules ---
 API -down-> MOD_AUTH
@@ -88,30 +88,31 @@ MOD_REV   -down-> DB : JPA/Hibernate
 MOD_REC   -down-> DB : user_events\n+ preference
 MOD_NOTIF -down-> DB : notifications
 
-MOD_REC   -down-> REDIS : Cache\nrecommendation\nresults (30min)
-MOD_PROMO -down-> REDIS : Cache\nactive coupons
-MOD_NOTIF -down-> REDIS : Cache\nunread count
+MOD_REC   -down-> REDIS : Cache kết quả\nrecommendation (30 phút)
+MOD_PROMO -down-> REDIS : Cache coupon\nđang active
+MOD_NOTIF -down-> REDIS : Cache số lượng\nchưa đọc
 
 MOD_ORD   -down-> MQ : OrderCreatedEvent\nOrderStatusChangedEvent
-MOD_PAY   -down-> MQ : PaymentCompletedEvent
-MOD_NOTIF -down-> MQ : (consumed)\nNotificationCreatedEvent
+  MOD_ORD   -down-> MQ : PaymentCompletedEvent\n(sau khi cập nhật Order sync)
+MOD_NOTIF -down-> MQ : Consume\nNotificationCreatedEvent
 MOD_AUTH  -down-> MQ : PasswordChangedEvent
 
 ' --- Modules → External ---
-MOD_PAY  -right-> ZP : HTTP\n(ZaloPay API)
-MOD_CAT  -right-> CLOUD : Upload/Delete\nimage (Cloudinary SDK)
-MOD_AUTH -right-> GOOGLE : Verify\nid_token
-MOD_NOTIF -right-> SMTP : Send email\n(async consumer)
+MOD_PAY  -right-> ZP : Tạo / Query dự phòng
+ZP       -left-> MOD_PAY : Kết quả webhook\n(kênh chính)
+MOD_CAT  -right-> CLOUD : Upload/Xóa\nimage (Cloudinary SDK)
+MOD_AUTH -right-> GOOGLE : Xác minh\nid_token
+MOD_NOTIF -right-> SMTP : Gửi email\n(async consumer)
 
 ' --- Redis Cache What ---
 note bottom of REDIS
   **Cache:**
-  · Recommendation results (30min TTL)
-  · Popular / Trending products
-  · Product detail (frequent reads)
-  · Active coupons list
-  · Notification unread count
-  · Rate limiting counters (auth)
+  · rec:{userId} (30min)
+  · rec:trending (15min)
+  · product:{slug} (10min)
+  · coupon:active (10min)
+  · notif:unread:{userId} (5min)
+  · ratelimit:auth:{ip} (1min)
 end note
 
 ' --- RabbitMQ Events ---
@@ -119,9 +120,12 @@ note bottom of MQ
   **Queues / Events:**
   · order.created → EmailConsumer, NotificationConsumer
   · order.status.changed → EmailConsumer, NotificationConsumer
-  · payment.completed → OrderService (confirm payment)
+  · payment.completed → Notification, Recommendation logging
+    (Order đã được cập nhật đồng bộ)
   · auth.password.changed → EmailConsumer
-  · recommendation.impression → CTR logging (Should Have)
+  · review.created → NotificationConsumer
+  · Behavior Must Have ghi user_events trực tiếp vào PostgreSQL
+  · Impression/click Customer là nhánh CTR Should Have độc lập
 end note
 
 @enduml

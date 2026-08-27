@@ -1,0 +1,79 @@
+@startuml 07-recommendation-data-flow
+title Luồng Dữ liệu Recommendation
+left to right direction
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+actor "Guest / Customer" as USER
+actor "Customer\n(đã đăng nhập)" as CUSTOMER
+component "Behavior Event API\n(User Module)" as EVENT_API
+database "user_events\nPostgreSQL" as EVENTS
+component "Merge Guest vào User" as MERGE
+component "UserBehaviorReader\nread port" as UBR
+component "Tính Preference\ntheo lịch" as PREF_JOB
+database "user_preference_snapshots\nPostgreSQL" as PREF
+component "Candidate Generation" as CAND
+component "Weighted Scoring" as SCORE
+component "Lọc điều kiện hợp lệ" as FILTER
+component "Diversity Re-ranking" as RERANK
+database "Catalog + Inventory\nPostgreSQL" as CATALOG
+database "Redis\nrec:{userId} 30 phút\nrec:trending 15 phút" as CACHE
+component "Recommendation API" as REC_API
+component "CTR Logging API\n[Should Have]" as CTR_API
+database "recommendation_logs\nPostgreSQL" as LOGS
+
+USER --> EVENT_API : xem / tìm kiếm / cart / wishlist / mua / review
+EVENT_API --> EVENTS : INSERT trực tiếp
+MERGE --> EVENTS : liên kết session event sau login
+EVENTS --> UBR : dữ liệu behavior
+UBR --> PREF_JOB : user_events có trọng số\n@Scheduled mỗi 6 giờ
+PREF_JOB --> PREF : UPSERT snapshot tùy chọn
+
+USER --> REC_API : yêu cầu recommendation
+REC_API --> CACHE : tra cứu cache
+CACHE --> REC_API : hit: danh sách product ID đã sắp xếp
+REC_API --> CAND : miss: bắt đầu pipeline
+PREF --> CAND : điểm category / brand / tag / price / style
+UBR --> CAND : tương tác gần đây
+CATALOG --> CAND : Candidate đa nguồn + độ phổ biến
+CAND --> FILTER : khoảng 100-200 candidate
+CATALOG --> FILTER : Product ACTIVE + còn tồn kho
+FILTER --> SCORE : candidate hợp lệ
+PREF --> SCORE : preference dài hạn
+UBR --> SCORE : recent context
+SCORE --> RERANK : sắp xếp theo final_score
+RERANK --> CACHE : cache ID cuối cùng
+RERANK --> REC_API : danh sách cuối
+REC_API --> USER : Product cá nhân hóa hoặc fallback
+CUSTOMER --> CTR_API : impression / click\nrequest riêng, không block
+CTR_API --> LOGS : INSERT với user_id
+
+note bottom of EVENTS
+  Behavior ingestion không dùng RabbitMQ.
+  Recommendation chỉ đọc qua UserBehaviorReader.
+end note
+
+note bottom of CACHE
+  Dữ liệu dẫn xuất, có thể tái tạo.
+  Guest/Customer cold-start chỉ dùng rec:trending.
+  Trending chỉ gồm product ACTIVE còn hàng.
+  Invalidation chỉ dựa trên TTL.
+end note
+
+note bottom of SCORE
+  Chuẩn hóa 0..1 trước khi tính:
+  score = 0.30×categoryMatch + 0.20×brandMatch
+        + 0.20×interaction + 0.15×popularity + 0.15×rating
+  final_score = score × priceMatchMultiplier × recentContextBoost
+  recentContextBoost là multiplier: 1.3 nếu category thuộc
+  5 lượt xem gần nhất trong 1 giờ; ngược lại 1.0.
+end note
+
+note bottom of LOGS
+  Chỉ phục vụ đo lường CTR.
+  Không làm input cho snapshot hoặc scoring.
+  Không ghi log cho Guest vì user_id NOT NULL.
+end note
+
+@enduml

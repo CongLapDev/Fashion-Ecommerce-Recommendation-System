@@ -16,28 +16,28 @@ rectangle "Guest" as GUEST <<actor>>
 rectangle "Customer" as CUST <<actor>>
 rectangle "Admin" as ADMIN <<actor>>
 
-rectangle "ZaloPay\n(Sandbox Payment Gateway)" as ZP <<external>>
-rectangle "Cloudinary\n(Image CDN / Storage)" as CLOUD <<external>>
+rectangle "ZaloPay\n(Cổng thanh toán Sandbox)" as ZP <<external>>
+rectangle "Cloudinary\n(CDN / Lưu trữ ảnh)" as CLOUD <<external>>
 rectangle "Google Identity\n(OAuth 2.0)" as GOOGLE <<external>>
 rectangle "Email Service\n(SMTP)" as SMTP <<external>>
 
 rectangle "Fashion E-Commerce\nSystem" as SYS <<system>>
 
 ' --- Primary actors ---
-GUEST --> SYS : Browse / Search\nRegister / Login
-CUST   --> SYS : Buy / Cart / Order\nReview / Profile
-ADMIN  --> SYS : Manage catalog\norders / users / analytics
+GUEST --> SYS : Duyệt / Tìm kiếm\nĐăng ký / Đăng nhập
+CUST   --> SYS : Mua hàng / Cart / Order\nReview / Profile
+ADMIN  --> SYS : Quản lý catalog\norder / user / analytics
 
 ' --- External systems ---
-ZP      --> SYS  : Payment status\nwebhook / redirect
-SYS     --> ZP   : Create order\nQuery status
+ZP      --> SYS  : Kết quả payment\nwebhook chính / redirect
+SYS     --> ZP   : Tạo payment\nQuery reconciliation\ndự phòng
 
-CLOUD   --> SYS  : Return image URL
-SYS     --> CLOUD : Upload / delete\nimage assets
+CLOUD   --> SYS  : Trả image URL
+SYS     --> CLOUD : Upload / xóa\nimage asset
 
-GOOGLE  --> SYS  : Verify ID token\nreturn user info
-SYS     --> GOOGLE : Send id_token\nfor verification
+GOOGLE  --> SYS  : Xác minh ID token\nvà trả user info
+SYS     --> GOOGLE : Gửi id_token\nđể xác minh
 
-SYS     --> SMTP : Send emails\n(order, password, status)\nvia RabbitMQ async
+SYS     --> SMTP : Gửi email\n(order, mật khẩu, trạng thái)\nqua RabbitMQ async
 
 @enduml

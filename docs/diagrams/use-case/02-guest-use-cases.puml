@@ -44,13 +44,13 @@ GUEST --> UC_POPULAR
 GUEST --> UC_EVENT
 
 ' ==================== INCLUDE ====================
-UC_BROWSE  ..> UC_FILTER    : <<include>>
 UC_PDP     ..> UC_SIMILAR   : <<include>>
 
 ' ==================== EXTEND ====================
-UC_LOGIN    ..> UC_MERGE    : <<include>>
-UC_REG     ..> UC_MERGE     : <<include>>
-UC_LOGIN_GG ..> UC_MERGE    : <<include>>
+UC_FILTER   ..> UC_BROWSE   : <<extend>>\n[filter/sort selected]
+UC_MERGE    ..> UC_LOGIN    : <<extend>>\n[sessionId exists]
+UC_MERGE    ..> UC_REG      : <<extend>>\n[sessionId exists]
+UC_MERGE    ..> UC_LOGIN_GG : <<extend>>\n[sessionId exists]
 
 UC_BROWSE  <.. UC_REC_FB    : <<extend>>\n[on homepage / first visit]
 UC_PDP     <.. UC_REC_FB    : <<extend>>\n[guest detail page]

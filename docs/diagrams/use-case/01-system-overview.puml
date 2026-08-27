@@ -1,7 +1,7 @@
 @startuml 01-system-overview
 ' ============================================================
 ' Fashion E-Commerce — System Use Case Overview
-' Ref: docs/requirements/01-project-overview.md (v2.0)
+' Ref: docs/requirements/01-project-overview.md (v2.1)
 ' ============================================================
 
 left to right direction
@@ -99,20 +99,20 @@ ADMIN --> UC_MOD_REV
 ADMIN --> UC_DASH
 
 ' ==================== EXTERNAL SYSTEMS ====================
-UC_PAY     --> ZALOPAY : create order / query status
+UC_PAY     --> ZALOPAY : create payment / webhook result\nquery reconciliation fallback
 UC_UPLOAD  --> CLOUD   : upload / delete asset
 UC_EMAIL   --> MAIL    : send mail
 UC_LOGIN_GG --> GOOGLE : verify ID token
 
 ' ==================== RELATIONSHIPS ====================
-UC_BROWSE    ..> UC_FILTER    : <<include>>
+UC_FILTER    ..> UC_BROWSE    : <<extend>>\n[filter/sort selected]
 UC_PDP       ..> UC_SIMILAR   : <<include>>
 UC_CHECKOUT  ..> UC_PAY       : <<include>>
-UC_CATALOG   ..> UC_UPLOAD    : <<include>>
-UC_MNG_ORD   ..> UC_UPD_STATUS : <<include>>
-UC_LOGIN     ..> UC_MERGE     : <<include>>
-UC_REGISTER  ..> UC_MERGE     : <<include>>
-UC_LOGIN_GG  ..> UC_MERGE     : <<include>>
+UC_UPLOAD    ..> UC_CATALOG   : <<extend>>\n[image supplied]
+UC_UPD_STATUS ..> UC_MNG_ORD  : <<extend>>\n[status action selected]
+UC_MERGE     ..> UC_LOGIN     : <<extend>>\n[sessionId exists]
+UC_MERGE     ..> UC_REGISTER  : <<extend>>\n[sessionId exists]
+UC_MERGE     ..> UC_LOGIN_GG  : <<extend>>\n[sessionId exists]
 
 UC_ORDERS    <.. UC_CANCEL    : <<extend>>\n[status <= CONFIRMED]
 UC_PDP       <.. UC_REC_PERS  : <<extend>>\n[authenticated]

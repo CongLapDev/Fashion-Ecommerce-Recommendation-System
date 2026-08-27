@@ -1,4 +1,4 @@
-# 03 — Module Dependency Diagram
+# 03 — Sơ đồ phụ thuộc giữa các module
 
 > **Diagram:** [`03-modular-monolith.puml`](../diagrams/architecture/03-modular-monolith.puml)
 > **Tham chiếu:** [mo-ta-do-an.md §9](../mo-ta-do-an.md) · [detailed_design.md](../detailed_design.md)
@@ -16,17 +16,17 @@ Diagram liệt kê tất cả **11 domain modules** + **1 shared module** và de
 | # | Module | Responsibility | Entity chính (DB) |
 |---|--------|---------------|-------------------|
 | 1 | **Auth** | Register, Login (email + Google), JWT, Refresh Token, Forgot/Reset Password | `users`, `roles`, `refresh_tokens`, `password_reset_tokens` |
-| 2 | **User** | Profile CRUD, Address CRUD, merge session events (synchronous) | `users`, `addresses` |
+| 2 | **User** | Profile CRUD, Address CRUD, ghi behavior event và merge session events (synchronous) | `users`, `addresses`, `user_events` |
 | 3 | **Catalog** | Product, Category, Brand, Tag, Variant, Image CRUD + Search (tsvector) | `products`, `categories`, `brands`, `tags`, `product_variants`, `product_images` |
 | 4 | **Cart** | Cart CRUD, Wishlist CRUD, Move Wishlist → Cart | `carts`, `cart_items`, `wishlist_items` |
 | 5 | **Inventory** | Stock management, Pessimistic Locking (`SELECT FOR UPDATE`) | `inventory` |
 | 6 | **Order** | Checkout flow (atomic transaction), State machine, Cancel, Status history | `orders`, `order_items`, `order_status_history` |
-| 7 | **Payment** | ZaloPay sandbox — create order, query status, track transactions | `payment_transactions` |
-| 8 | **Promotion** | Coupon validate + apply, PERCENTAGE / FIXED_AMOUNT | `coupons` |
+| 7 | **Payment** | ZaloPay sandbox: tạo payment, verify webhook, query reconciliation dự phòng, theo dõi transaction | `payment_transactions` |
+| 8 | **Promotion** | Validate và áp dụng coupon loại PERCENTAGE/FIXED_AMOUNT | `coupons` |
 | 9 | **Review** | Create review (PENDING), Admin moderate (SYNC — rating aggregation trong cùng transaction), notification | `reviews` |
-| 10 | **Recommendation** | Preference scoring, fallback chain. Đọc user_events qua **UserBehaviorReader** interface (read port do User Module cung cấp) | `user_preference_snapshots`, `recommendation_logs` |
-| 11 | **Notification** | In-app notification (DB-based), read/unread tracking | `notifications` |
-| 12 | **Shared** | GlobalExceptionHandler, ApiResponse, PageResponse, Constants, DTOs | _(không có table riêng)_ |
+| 10 | **Recommendation** | Tính preference mỗi 6 giờ chỉ từ `user_events`, hard filter trước scoring và xử lý fallback một tầng `rec:trending`. Đọc behavior qua **UserBehaviorReader**; `recommendation_logs` chỉ đo CTR Customer thuộc Should Have | `user_preference_snapshots`, `recommendation_logs` |
+| 11 | **Notification** | Thông báo in-app lưu trong DB, theo dõi trạng thái đọc/chưa đọc | `notifications` |
+| 12 | **Shared** | GlobalExceptionHandler, ApiResponse, PageResponse, Constants, DTOs và cross-module ports như `PaymentCallbackHandler` | _(không có table riêng)_ |
 
 ---
 
@@ -36,32 +36,33 @@ Diagram liệt kê tất cả **11 domain modules** + **1 shared module** và de
 Module A        → depends on Module B       | Lý do
 ─────────────────────────────────────────────────────────────────────
 Auth            → User                      | lookup user by email (authenticate)
-Auth            → Notification              | send password-changed email (async)
-User            → Notification              | send password-reset email (async)
-Catalog         → (không gọi domain module nào)  | leaf module — chỉ gọi infrastructure (DB, Redis)
-Cart            → User                      | cart belongs to user
-Cart            → Catalog                   | get product/variant info for display + validation
-Cart            → Inventory                 | check available stock before add/update
-Inventory       → Catalog                   | variant lookup (get SKU, price)
-Order           → User                      | get user info + addresses for order snapshot
-Order           → Cart                      | read cart items → create order_items → clear cart
-Order           → Inventory                 | reserve stock on checkout, release on cancel
-Order           → Catalog                   | product snapshots (name, image, price at order time)
-Order           → Promotion                 | validate coupon + calculate discount
-Order           → Payment                   | initiate ZaloPay when paymentMethod = ZALOPAY
-Order           → Notification              | send order-created/status-changed events
-Payment         → Order                     | update order.payment_status (callback after query)
-Promotion       → Catalog                   | category-specific coupon validation
-Review          → User                      | reviewer info
-Review          → Catalog                   | product lookup + update avg_rating, review_count (SYNC, cùng transaction)
-Review          → Notification              | notify admin of new pending review
-Recommendation  → Catalog                   | read products for scoring + candidate generation
-Recommendation  → User                      | UserBehaviorReader (read port) + PreferenceSnapshot
+Auth            → Notification              | gửi email thông báo đổi mật khẩu (async)
+User            → Notification              | gửi email đặt lại mật khẩu (async)
+Catalog         → (không gọi domain module nào)  | leaf module, chỉ gọi infrastructure (DB, Redis)
+Cart            → User                      | xác minh chủ sở hữu cart
+Cart            → Catalog                   | lấy thông tin product/variant để hiển thị và validation
+Cart            → Inventory                 | kiểm tra tồn kho khả dụng trước khi thêm/cập nhật
+Inventory       → Catalog                   | tra cứu variant để lấy SKU và giá
+Order           → User                      | lấy thông tin user và địa chỉ cho order snapshot
+Order           → Cart                      | đọc cart item, tạo `order_items`, rồi xóa cart
+Order           → Inventory                 | giữ trước tồn kho khi checkout, hoàn trả khi hủy
+Order           → Catalog                   | lấy product snapshot gồm tên, ảnh và giá tại thời điểm đặt
+Order           → Promotion                 | validate coupon và tính discount
+Order           → Payment                   | khởi tạo ZaloPay khi `paymentMethod = ZALOPAY`
+Order           → Notification              | publish các event tạo đơn, đổi trạng thái và hoàn tất thanh toán
+Order           → Recommendation            | publish `payment.completed` để ghi behavior logging (async)
+Payment         → Order                     | gọi đồng bộ `PaymentCallbackHandler` sau khi xác minh kết quả webhook/query
+Promotion       → Catalog                   | validate coupon theo category
+Review          → User                      | lấy thông tin người đánh giá
+Review          → Catalog                   | tra cứu product và cập nhật `avg_rating`, `review_count` (SYNC, cùng transaction)
+Review          → Notification              | thông báo cho Admin về review mới đang chờ duyệt
+Recommendation  → Catalog                   | đọc product để scoring và candidate generation
+Recommendation  → User                      | dùng `UserBehaviorReader` (read port) và PreferenceSnapshot
 ```
 
 ---
 
-## Dependency graph — Hierarchical view
+## Đồ thị phụ thuộc theo phân cấp
 
 ```
                         ┌──────────────┐
@@ -84,8 +85,8 @@ Recommendation  → User                      | UserBehaviorReader (read port) +
     │
     ├─── Cart ──→ User, Catalog, Inventory
     ├─── Inventory ──→ Catalog
-    ├─── Order ──→ User, Cart, Inventory, Catalog, Promotion, Payment, Notification
-    ├─── Payment ──→ Order (callback)
+    ├─── Order ──→ User, Cart, Inventory, Catalog, Promotion, Payment; async → Notification, Recommendation
+    ├─── Payment ──→ PaymentCallbackHandler (Shared port, Order implementation)
     ├─── Promotion ──→ Catalog
     ├─── Review ──→ User, Catalog, Notification
     └─── Recommendation ──→ Catalog, User
@@ -93,17 +94,18 @@ Recommendation  → User                      | UserBehaviorReader (read port) +
 
 ---
 
-## Phân tích Circular Dependency
+## Phân tích circular dependency
 
-### Kết quả: ✅ KHÔNG CÓ circular dependency tại module level
+### Kết quả: ✅ Không có circular dependency ở cấp module
 
 **Phân tích Payment ↔ Order:**
 
-- `Order → Payment` **[SYNC]**: CheckoutService gọi PaymentService để initiate ZaloPay, cần kết quả ngay (paymentUrl) trước khi trả response cho client.
-- `Payment → Order` **[ASYNC]**: Sau khi query ZaloPay thành công, Payment publish event `payment.completed` → RabbitMQ → Order handler cập nhật `order.payment_status`. Payment **KHÔNG** gọi trực tiếp Order service.
+- `Order → Payment` **[SYNC]**: CheckoutService gọi PaymentService để tạo giao dịch ZaloPay và nhận `paymentUrl` trước khi trả response.
+- `Payment → Order` **[SYNC, in-process]**: Khi webhook đã được verify (hoặc query reconciliation có kết quả), Payment gọi `PaymentCallbackHandler` để Order cập nhật `payment_status` ngay trong request xử lý kết quả.
+- `Order → RabbitMQ` **[ASYNC, post-update]**: Sau khi cập nhật Order thành công, Order publish `payment.completed`; Notification và Recommendation logging tiêu thụ side effect này. Event không được dùng để cập nhật Order lần thứ hai.
 
-→ **Dependency Inversion Pattern:** Order khai báo interface `PaymentCallbackHandler`, implement trong chính Order module. Payment inject interface này (DIP), không import Order module trực tiếp.
-→ **Không có circular dependency ở package level.**
+→ **Dependency Inversion Pattern:** contract `PaymentCallbackHandler` nằm trong Shared contracts và được Order implement. Payment chỉ phụ thuộc contract, không import `OrderService` hay repository của Order.
+→ Hai chiều gọi tồn tại ở runtime nhưng **không tạo circular dependency khi biên dịch package/module**.
 
 ---
 
@@ -112,22 +114,23 @@ Recommendation  → User                      | UserBehaviorReader (read port) +
 ```
 Order → Module        | Loại    | Lý do
 ──────────────────────────────────────────────────────────────────────
-User                  | SYNC    | Cần user info + addresses để tạo order snapshot
-Cart                  | SYNC    | Đọc cart items → tạo order_items → xóa cart
-Inventory             | SYNC    | Reserve stock (SELECT FOR UPDATE) — bắt buộc synchronous
-Catalog               | SYNC    | Lấy product snapshot (tên, ảnh, giá tại thời điểm đặt)
-Promotion             | SYNC    | Validate coupon + tính discount trước khi tạo order
-Payment               | SYNC    | Initiate ZaloPay, cần redirect URL ngay
-Notification          | ASYNC   | Publish order.created → RabbitMQ, không block checkout flow
+User                  | SYNC    | Cần thông tin user và địa chỉ để tạo order snapshot
+Cart                  | SYNC    | Đọc cart item → tạo `order_items` → xóa cart
+Inventory             | SYNC    | Giữ trước tồn kho bằng SELECT FOR UPDATE, bắt buộc xử lý đồng bộ
+Catalog               | SYNC    | Lấy product snapshot gồm tên, ảnh và giá tại thời điểm đặt
+Promotion             | SYNC    | Validate coupon và tính discount trước khi tạo order
+Payment               | SYNC    | Khởi tạo ZaloPay; cần redirect URL ngay
+Notification          | ASYNC   | Publish `order.created`, `order.status.changed`, `payment.completed` lên RabbitMQ mà không chặn core transaction
+Recommendation        | ASYNC   | Consume `payment.completed` để ghi nhận hành vi sau thanh toán
 ```
 
-> **Pattern:** Tất cả sync dependencies đều là **trước khi tạo order** (data collection + validation + atomic write). Async dependency chỉ là **sau khi tạo order thành công** (side-effect notification).
+> **Pattern:** Sync dùng khi core state phải đúng ngay; async chỉ chạy sau commit/update thành công cho email, notification và behavior logging.
 
 ---
 
 ## UserBehaviorReader — Read Port Pattern
 
-**Vấn đề:** Recommendation Module cần đọc dữ liệu `user_events` để sinh candidatge. Nếu query trực tiếp bảng `user_events` (thuộc User Module theo bảng phân công), Recommendation sẽ vi phạm module boundary — đọc data của module khác mà không qua interface.
+**Vấn đề:** Recommendation Module cần đọc dữ liệu `user_events` để tính snapshot và sinh candidate. Nếu query trực tiếp bảng `user_events` (thuộc User Module theo bảng phân công), Recommendation sẽ vi phạm module boundary — đọc data của module khác mà không qua interface.
 
 **Giải pháp: Read Port (Dependency Inversion)**
 
@@ -167,7 +170,7 @@ public class CandidateGenerator {
 }
 ```
 
-→ Recommendation **KHÔNG** import hoặc query trực tiếp bảng `user_events`. Chỉ thông qua `UserBehaviorReader` interface.
+→ Recommendation **KHÔNG** import hoặc query trực tiếp bảng `user_events`. Snapshot và dữ liệu scoring chỉ đọc behavior thông qua `UserBehaviorReader`; `recommendation_logs` không được đọc cho các bước này.
 
 ---
 
@@ -185,10 +188,10 @@ public class CandidateGenerator {
 | **Cart** | 3 | 3 (User, Catalog, Inventory) | 0 | **3** ✅ |
 | **Review** | 3 | 2 (User, Catalog) | 1 (Notification) | **2** ✅ |
 | **Recommendation** | 2 | 2 (Catalog, User) | 0 | **2** ✅ |
-| **Payment** | 1 | 0 | 1 (Order) | **0** ✅ |
-| **Order** | 7 | **6** | 1 (Notification) | **6** ⚠️ |
+| **Payment** | 1 | 1 (Order qua Shared port) | 0 | **1** ✅ |
+| **Order** | 8 | **6** | 2 (Notification, Recommendation) | **6** (accepted trade-off) |
 
-> **Order sync count = 6** — Vẫn cao hơn ngưỡng 4-5, nhưng **đã giảm từ 7** (bằng cách chuyển Notification sang async). Checkout là nghiệp vụ tự nhiên đòi hỏi nhiều sync call (cần kết quả ngay trước khi commit transaction). Đây là mức **chấp nhận được** cho Checkout Flow trong monolith — olacağı cần theo dõi nếu module tiếp tục phát triển.
+> **Số lời gọi sync của Order = 6** — Vẫn cao hơn ngưỡng 4-5, nhưng **đã giảm từ 7** bằng cách chuyển Notification sang async. Checkout vốn cần nhiều lời gọi sync vì phải có kết quả ngay trước khi commit transaction. Đây là mức **chấp nhận được** cho luồng checkout trong monolith và cần được theo dõi nếu module tiếp tục phát triển.
 
 ---
 
@@ -196,25 +199,25 @@ public class CandidateGenerator {
 
 | Antipattern | Kết quả | Ghi chú |
 |-------------|---------|---------|
-| **Circular Dependency** | ✅ Không có | Payment → Order qua event (async), dùng DIP interface |
-| **God Module** | ⚠️ Order (6 sync + 1 async) | Sync count = 6, cao hơn ngưỡng 4-5 nhưng hợp lý cho Checkout; cần theo dõi |
-| **Dependency Inversion Violation** | ✅ OK | Payment inject `PaymentCallbackHandler` interface từ Order module |
+| **Circular Dependency** | ✅ Không có ở compile-time | Payment gọi Order đồng bộ qua Shared port; không import Order implementation |
+| **God Module** | Accepted trade-off: Order (6 sync + 1 async) | Sync count = 6, cao hơn ngưỡng 4-5 nhưng hợp lý cho Checkout; chỉ xem xét lại nếu phạm vi tăng |
+| **Dependency Inversion Violation** | ✅ OK | Payment inject `PaymentCallbackHandler` từ Shared contracts; Order cung cấp implementation |
 | **Missing Module** | ✅ Không thiếu | Tất cả 28 tables đều có module tương ứng |
 | **Shared Module Poisoning** | ✅ OK | Shared chỉ chứa DTO/response/exception — không chứa business logic |
 
 ---
 
-## ⚠️ Cần xác nhận
+## Quyết định đã chốt
 
 > Tất cả 4 điểm đã được xác nhận và áp dụng vào thiết kế.
 
 | # | Vấn đề | Trạng thái |
 |---|--------|-----------|
-| 1 | **Payment → Order callback** | ✅ Dùng `PaymentCallbackHandler` interface (DIP) trong Order module. Payment inject interface, không gọi Order service trực tiếp. Async callback qua RabbitMQ `payment.completed` event. |
+| 1 | **Payment → Order callback** | ✅ Payment gọi `PaymentCallbackHandler` SYNC để cập nhật Order; sau đó Order phát `payment.completed` ASYNC cho side effect. |
 | 2 | **Review → Notification** | ✅ Async — Review publish `review.created` event → RabbitMQ → NotificationConsumer. |
 | 3 | **Recommendation cache invalidation** | ✅ TTL-based (30 min), không listen Catalog events. |
 | 4 | **Cart → Inventory double-check** | ✅ Đúng design — optimistic check ở cart, pessimistic lock ở checkout. |
 
 ---
 
-*Document version: 1.0 — 2026-08-26*
+*Phiên bản tài liệu: 1.1 — 2026-08-27*

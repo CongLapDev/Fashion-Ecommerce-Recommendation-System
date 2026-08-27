@@ -10,11 +10,12 @@ actor "Guest / Customer" as USER
 participant "React SPA" as FE
 participant "Recommendation Module\n(RecommendationController)" as REC
 participant "CandidateGenerator" as CAND
+participant "EligibilityFilter" as FILTER
 participant "UserBehaviorReader\n(read port, do User Module cung cấp)" as UBR
 participant "WeightedScoringEngine" as SCORE
 participant "DiversityReranker" as RERANK
 participant "Catalog Module\n(ProductService)" as CAT
-participant "User Module\n(PreferenceService)" as USR
+participant "PreferenceSnapshotStore\n(Recommendation Module)" as PREF
 database "Redis\n(Cache)" as REDIS
 database "PostgreSQL" as DB
 
@@ -38,7 +39,7 @@ alt [Guest — không có userId]
         REDIS --> REC : List<ProductDTO>\n(trending 15 phút TTL)
     else [Cache MISS]
         REC -> CAT : getTrendingProducts(limit)\n★ SYNC
-        CAT -> DB : SELECT products\nWHERE status='ACTIVE'\nORDER BY total_sold DESC\nLIMIT ?
+        CAT -> DB : SELECT products\nWHERE status='ACTIVE'\nAND EXISTS inventory còn hàng\nORDER BY total_sold DESC\nLIMIT ?
         CAT --> REC : List<ProductDTO>
         REC -> REDIS : SET rec:trending\nTTL = 15 phút
     end
@@ -51,8 +52,8 @@ alt [Guest — không có userId]
 
 else [Customer — có userId]
     note over REC #FFF9E6
-      Nhánh Customer: full pipeline
-      Candidate → Scoring → Rerank
+      Nhánh Customer: chạy toàn bộ pipeline
+      Candidate → Hard Filter → Scoring → Rerank
     end note
 
     ' Step 1: Kiểm tra cache
@@ -63,16 +64,22 @@ else [Customer — có userId]
     else [Cache MISS — chạy pipeline]
 
         ' Step 2: Lấy hồ sơ sở thích
-        REC -> USR : getPreferenceSnapshot(userId)\n★ SYNC
-        USR -> DB : SELECT * FROM user_preference_snapshots\nWHERE user_id = ?
-        USR --> REC : PreferenceDTO\n{categoryScores, brandScores,\ntagScores, priceRange, stylePrefs}
+        REC -> PREF : getPreferenceSnapshot(userId)\n★ SYNC, nội bộ module
+        PREF -> DB : SELECT * FROM user_preference_snapshots\nWHERE user_id = ?
+        PREF --> REC : PreferenceDTO\n{categoryScores, brandScores,\ntagScores, priceRange, stylePrefs}
 
-        alt [Chưa có preference — Cold Start]
-            note over REC : Fallback chain:\nOnboarding → Popular → Trending → Newest
-            REC -> CAT : getPopularProducts(limit)\n★ SYNC
-            CAT --> REC : List<ProductDTO>
-            REC -> REDIS : SET rec:{userId}\nTTL = 30 phút
-            REC --> FE : 200 OK\n{products[], source: "cold-start-popular"}
+        alt [Chưa có preference — Customer Cold Start]
+            note over REC : Dùng cùng fallback với Guest:\nchỉ trending, không onboarding\nkhông partial personalization
+            REC -> REDIS : GET rec:trending
+            alt [Trending cache HIT]
+                REDIS --> REC : List<ProductDTO>\n(TTL 15 phút)
+            else [Trending cache MISS]
+                REC -> CAT : getTrendingProducts(limit)\n★ SYNC
+                CAT -> DB : SELECT products\nWHERE status='ACTIVE'\nAND EXISTS inventory còn hàng\nORDER BY total_sold DESC\nLIMIT ?
+                CAT --> REC : List<ProductDTO>
+                REC -> REDIS : SET rec:trending\nTTL = 15 phút
+            end
+            REC --> FE : 200 OK\n{products[], source: "cold-start-trending"}
         else [Có preference — chạy scoring]
 
             ' Step 3: Candidate Generation (multi-source funnel)
@@ -87,19 +94,34 @@ else [Customer — có userId]
             UBR --> CAND : List<UserEvent>\n(sản phẩm đã xem gần đây)
             CAND --> REC : Set<ProductCandidate>\n(~100-200 candidates)
 
-            ' Step 4: Weighted Scoring
-            REC -> SCORE : scoreProducts(candidates, preference)\n★ SYNC
-            loop [Mỗi candidate]
-                SCORE -> SCORE : score = w1×categoryMatch\n+ w2×brandMatch\n+ w3×priceMatch\n+ w4×popularity\n+ w5×stockAvailability\n+ w6×recentInteraction
-            end
-            SCORE --> REC : List<ScoredProduct>\n(sorted by score DESC)
+            ' Step 4: Hard Filter trước scoring
+            REC -> FILTER : filterEligible(candidates)\n★ SYNC
+            FILTER -> CAT : lấy product ACTIVE\nvà stock khả dụng
+            CAT -> DB : SELECT DISTINCT products\nJOIN variants + inventory\nWHERE product.status='ACTIVE'\nAND quantity-reserved_quantity > 0
+            CAT --> FILTER : Set<ProductCandidate> hợp lệ
+            FILTER --> REC : eligibleCandidates
 
-            ' Step 5: Diversity Re-ranking
+            ' Step 5: Weighted Scoring chuẩn duy nhất
+            REC -> SCORE : scoreProducts(eligibleCandidates, preference)\n★ SYNC
+            loop [Mỗi candidate hợp lệ]
+                SCORE -> SCORE : Chuẩn hóa categoryMatch, brandMatch,\ninteraction, popularity, rating về 0..1
+                SCORE -> SCORE : score = 0.30×categoryMatch\n+ 0.20×brandMatch\n+ 0.20×interaction\n+ 0.15×popularity\n+ 0.15×rating
+                SCORE -> SCORE : final_score = score × priceMatchMultiplier × recentContextBoost
+                note right of SCORE
+                  recentContextBoost = 1.3 nếu category
+                  thuộc 5 lượt xem gần nhất trong 1 giờ;
+                  ngược lại = 1.0.
+                  Inventory không nằm trong công thức.
+                end note
+            end
+            SCORE --> REC : List<ScoredProduct>\n(sorted by final_score DESC)
+
+            ' Step 6: Diversity Re-ranking
             REC -> RERANK : rerank(scoredProducts, limit)\n★ SYNC
             RERANK -> RERANK : Giới hạn max N sản phẩm\ncùng category / brand\n(tránh gợi ý đơn điệu)
             RERANK --> REC : List<ProductDTO>\n(final, đã đa dạng hóa)
 
-            ' Step 6: Cache kết quả
+            ' Step 7: Cache kết quả
             REC -> REDIS : SET rec:{userId}\nTTL = 30 phút
 
             REC --> FE : 200 OK\n{products[], source: "personalized"}
@@ -109,8 +131,16 @@ end
 
 FE --> USER : Hiển thị danh sách gợi ý
 
-' Impression tracking (tách riêng, async)
-FE -> REC : POST /api/v1/recommendations/impression\n{productIds[], source}
-REC -> DB : INSERT recommendation_logs\n{type=IMPRESSION}
+opt [Should Have — chỉ Customer có userId]
+    note over FE,DB #E8F5E9
+      Nhánh đo lường độc lập sau core response.
+      Không block pipeline và không làm input cho snapshot/scoring.
+    end note
+    FE -> REC : POST /api/v1/recommendations/impression\n{productIds[], source}
+    REC -> DB : INSERT recommendation_logs\n{user_id, type=IMPRESSION}
+    USER -> FE : Click product được gợi ý
+    FE -> REC : POST /api/v1/recommendations/click\n{productId, source}
+    REC -> DB : INSERT recommendation_logs\n{user_id, type=CLICK, clicked_product_id}
+end
 
 @enduml

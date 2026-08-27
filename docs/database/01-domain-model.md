@@ -1,13 +1,13 @@
-# 01 — Logical Domain Model
+# 01 — Mô hình domain logic
 
 > **Tham chiếu:** [`detailed_design.md §3`](../detailed_design.md) · [`03-modular-monolith.md`](../architecture/03-modular-monolith.md)
-> **Ngày:** 2026-08-26 · **Version:** 1.0
+> **Ngày:** 2026-08-26 · **Phiên bản:** 1.0
 
 ---
 
 ## Tổng quan cấu trúc dữ liệu
 
-Hệ thống fashion e-commerce được tổ chức thành **7 domain**, tổng cộng **28 bảng** trong PostgreSQL. Trục trung tâm là **`users`** — kết nối trực tiếp với hầu hết domain thông qua FK. Domain **Catalog** đóng vai trò "leaf node": được tham chiếu từ mọi domain nghiệp vụ nhưng không phụ thuộc ngược lại, tạo ra mô hình phân tầng không có circular dependency. Domain **Recommendation & Behavior** là điểm nhấn kỹ thuật của đồ án: bảng `user_events` ghi nhận hành vi guest lẫn customer (phân biệt qua `session_id` / `user_id`), `user_preference_snapshots` lưu hồ sơ sở thích đã tính sẵn, và `recommendation_logs` theo dõi impression/click để đánh giá hiệu quả gợi ý. Domain **Order & Payment** sử dụng address snapshot (sao chép địa chỉ vào lúc đặt hàng) để đảm bảo tính bất biến lịch sử đơn hàng.
+Hệ thống fashion e-commerce được tổ chức thành **8 domain**, tổng cộng **28 bảng** trong PostgreSQL. Trục trung tâm là **`users`** — kết nối trực tiếp với hầu hết domain thông qua FK. Domain **Catalog** đóng vai trò "leaf node": được tham chiếu từ mọi domain nghiệp vụ nhưng không phụ thuộc ngược lại, tạo ra mô hình phân tầng không có circular dependency. Domain **Recommendation & Behavior** là điểm nhấn kỹ thuật của đồ án: bảng `user_events` ghi nhận hành vi Guest lẫn Customer (phân biệt qua `session_id` / `user_id`), `user_preference_snapshots` lưu hồ sơ sở thích được tính mỗi 6 giờ chỉ từ `user_events`, còn `recommendation_logs` là dữ liệu đo lường CTR thuộc Should Have và không tham gia tính gợi ý. Domain **Order & Payment** sử dụng address snapshot (sao chép địa chỉ vào lúc đặt hàng) để đảm bảo tính bất biến lịch sử đơn hàng.
 
 ---
 
@@ -16,7 +16,7 @@ Hệ thống fashion e-commerce được tổ chức thành **7 domain**, tổng
 > **Module:** Auth + User  
 > **Bảng:** `users`, `roles`, `user_roles`, `refresh_tokens`, `password_reset_tokens`, `addresses`, `security_audit_logs`
 
-### Entities & Relationships
+### Entity và quan hệ
 
 | Entity | Mô tả |
 |--------|-------|
@@ -44,7 +44,7 @@ User  ──1:n──  SecurityAuditLog  (nullable user_id — guest cũng sinh 
 > **Module:** Catalog  
 > **Bảng:** `categories`, `brands`, `products`, `product_variants`, `product_images`, `tags`, `product_tags`
 
-### Entities & Relationships
+### Entity và quan hệ
 
 | Entity | Mô tả |
 |--------|-------|
@@ -73,18 +73,18 @@ Product   ──n:n──  Tag           (qua bảng trung gian product_tags)
 > **Module:** Cart  
 > **Bảng:** `carts`, `cart_items`, `wishlist_items`
 
-### Entities & Relationships
+### Entity và quan hệ
 
 | Entity | Mô tả |
 |--------|-------|
-| **Cart** | Giỏ hàng — quan hệ 1:1 với User |
+| **Cart** | Giỏ hàng — mỗi User có tối đa một Cart; user mới có thể chưa tạo cart |
 | **CartItem** | Dòng sản phẩm trong giỏ; tham chiếu đến ProductVariant |
 | **WishlistItem** | Danh sách yêu thích; gắn trực tiếp với User (không có bảng Wishlist riêng) |
 
 ### Quan hệ
 
 ```
-User         ──1:1──  Cart
+User         ──1:0..1──  Cart
 Cart         ──1:n──  CartItem
 CartItem     ──n:1──  ProductVariant
 User         ──1:n──  WishlistItem
@@ -98,7 +98,7 @@ WishlistItem ──n:1──  Product         (wishlist theo product, không ph�
 > **Module:** Order + Payment + Promotion  
 > **Bảng:** `orders`, `order_items`, `order_status_history`, `coupons`, `payment_transactions`
 
-### Entities & Relationships
+### Entity và quan hệ
 
 | Entity | Mô tả |
 |--------|-------|
@@ -128,7 +128,7 @@ OrderStatusHistory  ──n:1──  User                  (changed_by, nullable
 > **Module:** Inventory  
 > **Bảng:** `inventory`
 
-### Entities & Relationships
+### Entity và quan hệ
 
 | Entity | Mô tả |
 |--------|-------|
@@ -147,7 +147,7 @@ ProductVariant  ──1:1──  Inventory   (strict 1:1, unique constraint trê
 > **Module:** Review  
 > **Bảng:** `reviews`
 
-### Entities & Relationships
+### Entity và quan hệ
 
 | Entity | Mô tả |
 |--------|-------|
@@ -170,13 +170,13 @@ OrderItem   ──1:1──  Review   (nullable; xác minh đã mua, ON DELETE S
 
 > ⭐ **Điểm nhấn kỹ thuật của đồ án**
 
-### Entities & Relationships
+### Entity và quan hệ
 
 | Entity | Mô tả |
 |--------|-------|
 | **UserEvent** | Sự kiện hành vi (VIEW, ADD_TO_CART, PURCHASE...); có cả `user_id` (Customer) và `session_id` (Guest). Khi Guest đăng nhập → `mergeSessionEvents` cập nhật `user_id` SYNC |
-| **UserPreferenceSnapshot** | Hồ sơ sở thích đã tính sẵn (category/brand/tag scores, price range, style prefs); TTL-based invalidation |
-| **RecommendationLog** | Log impression & click; dùng để đánh giá hiệu quả gợi ý |
+| **UserPreferenceSnapshot** | Hồ sơ sở thích đã tính sẵn (category/brand/tag scores, price range, style prefs); `@Scheduled` mỗi 6 giờ chỉ tổng hợp từ `user_events` |
+| **RecommendationLog** | Log impression/click thuộc Should Have, chỉ ghi cho Customer để đo CTR; không làm input cho snapshot, candidate hoặc scoring |
 
 ### Quan hệ
 
@@ -184,7 +184,7 @@ OrderItem   ──1:1──  Review   (nullable; xác minh đã mua, ON DELETE S
 User     ──1:n──  UserEvent                    (nullable user_id — Guest có session_id)
 Product  ──1:n──  UserEvent                    (nullable product_id)
 Category ──1:n──  UserEvent                    (nullable category_id)
-User     ──1:1──  UserPreferenceSnapshot
+User     ──1:0..1──  UserPreferenceSnapshot
 User     ──1:n──  RecommendationLog
 Product  ──1:n──  RecommendationLog            (nullable clicked_product_id)
 ```
@@ -198,7 +198,7 @@ Product  ──1:n──  RecommendationLog            (nullable clicked_product
 > **Module:** Notification  
 > **Bảng:** `notifications`
 
-### Entities & Relationships
+### Entity và quan hệ
 
 | Entity | Mô tả |
 |--------|-------|
@@ -212,14 +212,14 @@ User  ──1:n──  Notification
 
 ---
 
-## Cross-Domain Relationship Overview
+## Tổng quan quan hệ giữa các domain
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                              USER (trục trung tâm)                          │
 │                                                                             │
 │  ──1:n──▶ RefreshToken, PasswordResetToken, Address, SecurityAuditLog      │
-│  ──1:1──▶ Cart, UserPreferenceSnapshot                                      │
+│  ──1:0..1──▶ Cart, UserPreferenceSnapshot                                   │
 │  ──1:n──▶ WishlistItem, Order, Review, UserEvent, RecommendationLog         │
 │  ──1:n──▶ Notification                                                      │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -240,16 +240,16 @@ COMMERCE:
 
 ---
 
-## ⚠️ Cần xác nhận
+## Các điểm phạm vi đã xác nhận
 
 | # | Vấn đề | Trạng thái |
 |---|--------|-----------|
 | 1 | `security_audit_logs` trong ERD | ✅ Có trong SQL (V1), nên thể hiện trong ERD audit trail |
 | 2 | `Coupon` → `Order` relationship | ✅ Chủ ý dùng `coupon_code` text snapshot thay vì FK — đúng thiết kế |
-| 3 | Guest Cart (cart không có user_id) | ⚠️ Cart hiện yêu cầu `user_id NOT NULL`; Guest Cart chưa được thiết kế (chưa yêu cầu) |
+| 3 | Guest Cart (cart không có user_id) | ✅ Ngoài phạm vi; Cart chỉ được tạo cho Customer đã đăng nhập và vì vậy `user_id NOT NULL` |
 | 4 | GiftCard / Voucher | ✅ Không có trong SQL schema — ngoài scope đồ án |
 | 5 | `ShippingMethod` bảng riêng | ✅ Chủ ý dùng VARCHAR enum trong `orders.shipping_method` — phù hợp scope |
 
 ---
 
-*Document version: 1.0 — 2026-08-26*
+*Phiên bản tài liệu: 1.1 — 2026-08-27*

@@ -1,32 +1,32 @@
-# 02 — Logical Data Model (ERD)
+# 02 — Mô hình dữ liệu logic (ERD)
 
-> **Tham chiếu:** [`detailed_design.md §2-3`](../detailed_design.md) · [`01-domain-model.md`](01-domain-model.md)  
-> **Diagram file:** [`docs/diagrams/architecture/04-erd.puml`](../diagrams/architecture/04-erd.puml)  
-> **Ngay:** 2026-08-26 · **Version:** 1.3
-
----
-
-## Mo ta tong quan
-
-ERD bieu dien **28 bang** trong he thong fashion e-commerce, nhom theo 7 domain nghiep vu. Toan bo entity va thuoc tinh duoc doi chieu truc tiep voi SQL schema trong `detailed_design.md §3` — khong them entity moi. Cac bang lien quan den **Recommendation & Behavior** duoc tach nhom rieng va danh dau `(*)` vi day la diem nhan ky thuat cua do an.
-
-He thong su dung UUID lam PK tren tat ca bang, `TIMESTAMPTZ` cho moi truong thoi gian. Quan he n:n deu co bang junction rieng (`user_roles`, `product_tags`). Address snapshot trong `orders` dam bao tinh bat bien lich su don hang.
+> **Tham chiếu:** [`detailed_design.md §2-3`](../detailed_design.md) · [`01-domain-model.md`](01-domain-model.md)
+> **File sơ đồ:** [`docs/diagrams/architecture/04-erd.puml`](../diagrams/architecture/04-erd.puml)
+> **Ngày:** 2026-08-26 · **Phiên bản:** 1.3
 
 ---
 
-## ERD Diagram
+## Mô tả tổng quan
 
-> **Render file nay:** Mo `04-erd.puml` bang PlantUML plugin (VS Code / IntelliJ) hoac paste noi dung vao https://www.plantuml.com/plantuml/uml/
+ERD biểu diễn **28 bảng** trong hệ thống fashion e-commerce, được nhóm theo 8 domain nghiệp vụ. Toàn bộ entity và thuộc tính được đối chiếu trực tiếp với SQL schema trong `detailed_design.md §3`, không bổ sung entity mới. Các bảng thuộc **Recommendation & Behavior** được tách thành nhóm riêng và đánh dấu `(*)` vì đây là điểm nhấn kỹ thuật của đồ án.
+
+Hệ thống dùng UUID làm PK cho tất cả bảng và `TIMESTAMPTZ` cho mọi trường thời gian. Mỗi quan hệ n:n có một bảng liên kết riêng (`user_roles`, `product_tags`). Address snapshot trong `orders` bảo đảm tính bất biến của lịch sử đơn hàng.
+
+---
+
+## Sơ đồ ERD
+
+> **Render file này:** Mở `04-erd.puml` bằng PlantUML plugin (VS Code/IntelliJ) hoặc dán nội dung vào https://www.plantuml.com/plantuml/uml/
 >
-> File su dung **class diagram mode** voi cardinality labels — tuong thich voi moi version PlantUML.
+> File dùng **class diagram mode** với nhãn cardinality để tương thích với các phiên bản PlantUML.
 
-**Xem file diagram:** [`04-erd.puml`](../diagrams/architecture/04-erd.puml)
+**Xem file sơ đồ:** [`04-erd.puml`](../diagrams/architecture/04-erd.puml)
 
 ---
 
-## Bang tong hop entity theo domain
+## Bảng tổng hợp entity theo domain
 
-| Domain | Bang | FK den domain khac |
+| Domain | Bảng | FK đến domain khác |
 |--------|------|--------------------|
 | **User & Auth** | users, roles, user_roles, refresh_tokens, password_reset_tokens, addresses, security_audit_logs | — |
 | **Catalog** | categories, brands, products, product_variants, product_images, tags, product_tags | — |
@@ -36,44 +36,44 @@ He thong su dung UUID lam PK tren tat ca bang, `TIMESTAMPTZ` cho moi truong thoi
 | **Review** | reviews | User, Catalog, Order |
 | **(*) Rec & Behavior** | user_events, user_preference_snapshots, recommendation_logs | User, Catalog |
 | **Notification** | notifications | User |
-| **Tong** | **28 bang** | |
+| **Tổng** | **28 bảng** | |
 
 ---
 
-## Cardinality Summary
+## Tổng hợp cardinality
 
-| Cap quan he | Cardinality | Ghi chu |
+| Cặp quan hệ | Cardinality | Ghi chú |
 |-------------|-------------|---------|
-| User -- Role | n:n | Bang junction `user_roles` |
-| Product -- Tag | n:n | Bang junction `product_tags` |
-| User -- Cart | 1:1 | UNIQUE constraint `carts.user_id` |
+| User -- Role | n:n | Bảng liên kết `user_roles` |
+| Product -- Tag | n:n | Bảng liên kết `product_tags` |
+| User -- Cart | 1:0..1 | UNIQUE constraint `carts.user_id`; user mới có thể chưa tạo cart |
 | ProductVariant -- Inventory | 1:1 | UNIQUE constraint `inventory.variant_id` |
-| User -- UserPreferenceSnapshot | 1:1 | UNIQUE constraint `user_preference_snapshots.user_id` |
-| User -> RefreshToken | 1:n | Nhieu thiet bi |
+| User -- UserPreferenceSnapshot | 1:0..1 | UNIQUE constraint `user_preference_snapshots.user_id`; snapshot chỉ có sau lần tính đầu tiên |
+| User -> RefreshToken | 1:n | Nhiều thiết bị |
 | User -> Address | 1:n | — |
 | User -> Order | 1:n | — |
 | Order -> OrderItem | 1:n | — |
-| Order -> PaymentTransaction | 1:n | Retry co the tao nhieu transaction |
-| Order -> OrderStatusHistory | 1:n | State machine history |
+| Order -> PaymentTransaction | 1:n | Retry có thể tạo nhiều transaction |
+| Order -> OrderStatusHistory | 1:n | Lịch sử state machine |
 | Product -> ProductVariant | 1:n | — |
 | Cart -> CartItem | 1:n | — |
-| User -> Review | 1:n | UNIQUE (user_id, product_id) — 1 review/product |
-| User -> UserEvent | 1:n | nullable user_id — Guest dung session_id |
+| User -> Review | 1:n | UNIQUE (`user_id`, `product_id`) — một review trên mỗi product |
+| User -> UserEvent | 1:n | `user_id` nullable; Guest dùng `session_id` |
 | User -> RecommendationLog | 1:n | — |
 
 ---
 
-## Ghi chu thiet ke quan trong
+## Ghi chú thiết kế quan trọng
 
-| # | Van de | Danh gia |
+| # | Vấn đề | Đánh giá |
 |---|--------|---------|
-| 1 | `order_items.variant_id` la nullable FK | `ON DELETE SET NULL` — giu lich su don khi variant bi xoa |
-| 2 | `security_audit_logs.user_id` la nullable | Guest cung sinh login-failed audit log |
-| 3 | `user_events` — constraint `user_id IS NOT NULL OR session_id IS NOT NULL` | Dam bao moi event thuoc user hoac guest session |
-| 4 | `orders.coupon_code` khong co FK den `coupons` | Snapshot text — coupon co the bi deactivate sau khi dung |
-| 5 | `recommendation_logs.clicked_product_id` la nullable | Chi co gia tri khi type = CLICK |
-| 6 | Guest Cart chua duoc thiet ke | `carts.user_id NOT NULL` — Guest khong co cart trong DB; can Redis/localStorage neu muon ho tro |
+| 1 | `order_items.variant_id` là nullable FK | `ON DELETE SET NULL` để giữ lịch sử đơn khi variant bị xóa |
+| 2 | `security_audit_logs.user_id` là nullable | Guest cũng có thể sinh audit log khi đăng nhập thất bại |
+| 3 | `user_events` có constraint `user_id IS NOT NULL OR session_id IS NOT NULL` | Bảo đảm mỗi event thuộc một user hoặc guest session |
+| 4 | `orders.coupon_code` không có FK đến `coupons` | Lưu text snapshot vì coupon có thể bị vô hiệu hóa sau khi dùng |
+| 5 | `recommendation_logs.clicked_product_id` là nullable | Chỉ có giá trị khi `type = CLICK`; bảng thuộc nhánh CTR Should Have cho Customer và không làm input tính recommendation |
+| 6 | Guest Cart chưa được thiết kế | `carts.user_id NOT NULL`; Guest không có cart trong DB. Redis/localStorage chỉ được xem xét nếu phạm vi này được bổ sung sau. |
 
 ---
 
-*Document version: 1.3 — 2026-08-26*
+*Phiên bản tài liệu: 1.4 — 2026-08-27*

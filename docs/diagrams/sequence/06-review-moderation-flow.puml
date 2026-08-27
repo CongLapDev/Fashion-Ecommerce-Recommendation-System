@@ -49,7 +49,7 @@ FE_A -> REV : GET /api/v1/admin/reviews\n?status=PENDING
 REV -> DB : SELECT reviews\nWHERE status = 'PENDING'\nJOIN users, products
 REV --> FE_A : List<ReviewDTO>
 
-ADMIN -> FE_A : Chọn review → Approve hoặc Reject
+ADMIN -> FE_A : Chọn review → Duyệt hoặc Từ chối
 FE_A -> REV : PUT /api/v1/admin/reviews/{id}/status\n{status: "APPROVED" hoặc "REJECTED"}
 
 note over DB #FFF3CD
@@ -71,11 +71,6 @@ note over DB #D4EDDA
   COMMIT TRANSACTION
 end note
 
-REV --> FE_A : 200 OK\n{reviewId, status: "APPROVED"}
-
-' Step 7: Notify customer (ASYNC — ngoài transaction)
-REV -> MQ : publish review.moderated\n{reviewId, userId, newStatus}\n··· ASYNC ···
-MQ -> NOTIF : consume review.moderated
-NOTIF -> DB : INSERT notifications\n{type=SYSTEM,\ntitle="Đánh giá đã được duyệt"\nhoặc "Đánh giá không được duyệt"}
+REV --> FE_A : 200 OK\n{reviewId, status: newStatus}
 
 @enduml

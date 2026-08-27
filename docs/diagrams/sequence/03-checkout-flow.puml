@@ -82,7 +82,7 @@ end
 
 ' Step 7: Create Order
 ORD -> ORD : Tạo order_number\nFS-YYYYMMDD-NNNNN
-ORD -> ORD : Snapshot shipping address\nfrom AddressService
+ORD -> ORD : Tạo shipping address snapshot\ntừ AddressService
 
 ORD -> DB : INSERT orders\n{orderNumber, userId, addressSnapshot,\nshippingMethod, subtotal, shippingFee,\ndiscountAmount, totalAmount,\npaymentMethod, status=PENDING}
 

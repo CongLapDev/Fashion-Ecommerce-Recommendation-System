@@ -1,0 +1,38 @@
+@startuml 02-payment-state
+title Máy trạng thái của Payment Transaction
+
+hide empty description
+skinparam shadowing false
+
+[*] --> PENDING : đã tạo ZaloPay transaction
+PENDING --> SUCCESS : xác minh kết quả thành công cuối cùng
+PENDING --> FAILED : xác minh kết quả thất bại cuối cùng
+PENDING --> PENDING : reconciliation báo đang xử lý\n<<Fallback Should Have>>
+
+SUCCESS --> SUCCESS : webhook/query trùng\nidempotent no-op
+FAILED --> FAILED : webhook/query trùng\nidempotent no-op
+
+SUCCESS --> [*]
+FAILED --> [*]
+
+note left of PENDING
+  Input chính thuộc Must Have:
+  signed webhook của ZaloPay.
+
+  Fallback thuộc Should Have:
+  scheduled reconciliation cho PENDING quá hạn.
+end note
+
+note right of SUCCESS
+  Ánh xạ orders.payment_status thành PAID
+  qua PaymentCallbackHandler (SYNC).
+  Order chỉ publish payment.completed
+  sau khi cập nhật thành công (ASYNC).
+end note
+
+note right of FAILED
+  Ánh xạ orders.payment_status thành FAILED
+  qua cùng verified handler.
+end note
+
+@enduml

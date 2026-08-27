@@ -1,0 +1,46 @@
+@startuml 02-payment-webhook-reconciliation
+title Luồng hoạt động - ZaloPay Webhook và Reconciliation
+
+skinparam shadowing false
+
+start
+if (Nguồn kết quả?) then (Webhook - Must Have)
+  :Nhận ZaloPay webhook có chữ ký;
+  :Xác minh chữ ký/MAC và payload;
+else (Reconciliation định kỳ - Should Have)
+  :Chọn các giao dịch PENDING quá hạn;
+  :Gọi ZaloPay Query Order API;
+  :Xác minh MAC và response;
+endif
+
+if (Kết quả xác minh hợp lệ?) then (có)
+  :Tìm giao dịch theo app_trans_id;
+  if (Giao dịch đã có kết quả cuối?) then (có)
+    :Trả về xác nhận idempotent;
+    stop
+  else (không)
+    if (Kết quả cuối?) then (thành công)
+      :Chuyển giao dịch sang SUCCESS;
+      :Chuẩn bị trạng thái thanh toán PAID cho Order;
+    elseif (thất bại) then (có)
+      :Chuyển giao dịch sang FAILED;
+      :Chuẩn bị trạng thái thanh toán FAILED cho Order;
+    else (đang xử lý)
+      :Giữ PENDING cho lần reconciliation tiếp theo;
+      stop
+    endif
+    :Payment gọi PaymentCallbackHandler;
+    :Order cập nhật đồng bộ;
+    if (Cập nhật Order thành công?) then (có)
+      :Order publish payment.completed;
+      :Notification/Recommendation xử lý bất đồng bộ;
+    else (không)
+      :Rollback xử lý kết quả và retry an toàn;
+    endif
+  endif
+else (không)
+  :Từ chối và ghi audit kết quả không hợp lệ;
+endif
+
+stop
+@enduml

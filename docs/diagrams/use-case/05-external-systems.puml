@@ -9,8 +9,8 @@ skinparam componentStyle rectangle
 
 rectangle "Fashion E-Commerce System" as SYS {
 
-  rectangle "Checkout Flow" as CK {
-    component "Order Service" as ORD_SVC
+  rectangle "Payment Flow" as CK {
+    component "Payment Service" as PAY_SVC
   }
 
   rectangle "Image Upload" as IMG {
@@ -34,7 +34,9 @@ rectangle "External Systems" as EXT {
 }
 
 ' --- ZaloPay ---
-ORD_SVC --> ZP : POST /create\nGET /query\nsandbox only
+PAY_SVC --> ZP : POST /create\nsandbox
+ZP --> PAY_SVC : signed webhook\n(primary)
+PAY_SVC ..> ZP : GET /query\nreconciliation fallback\n(Should Have)
 
 ' --- Cloudinary ---
 PROD_SVC --> CLOUD : upload / delete\nimage assets
@@ -46,10 +48,10 @@ AUTH_SVC --> GOOGLE : verify ID token\nGoogle Sign-In
 EVT --> SMTP : send order confirmation\nstatus change\npassword reset
 
 note bottom of EXT
-  Only **ZaloPay** and **Cloudinary** are
-  first-class external system actors.
-  Google Identity is used for OAuth login.
-  Email Service (SMTP) is the mail transport.
+  ZaloPay, Cloudinary, Google Identity and SMTP
+  are external systems at the system boundary.
+  PostgreSQL, Redis and RabbitMQ are infrastructure,
+  not use-case actors.
 end note
 
 @enduml

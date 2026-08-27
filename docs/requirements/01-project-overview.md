@@ -1,10 +1,10 @@
-# 01 — Project Overview
+# 01 — Tổng quan dự án
 
 **Fashion E-Commerce System tích hợp Personalization & Recommendation**
 
 > **Tác giả:** Hoàng Công Lập (22CN2 — 2255010122)
 > **Ngày:** 2026-08-26
-> **Phiên bản:** 2.0 (final — đã chốt các quyết định thiết kế)
+> **Phiên bản:** 2.1 (final — đồng bộ kiến trúc report-ready)
 > **Tham chiếu:** [mo-ta-do-an.md](../mo-ta-do-an.md) · [detailed_design.md](../detailed_design.md)
 
 ---
@@ -19,10 +19,10 @@ Fashion E-Commerce là nền tảng TMĐT trên Web chuyên về thời trang (q
 
 | Actor                    | Vai trò                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------- |
-| **Guest**                | Chưa đăng nhập — xem sản phẩm, tìm kiếm, lọc, đăng ký tài khoản, nhận gợi ý fallback theo phiên |
+| **Guest**                | Chưa đăng nhập — xem sản phẩm, tìm kiếm, lọc, đăng ký tài khoản, nhận danh sách trending dùng chung |
 | **Customer**             | Đã đăng nhập — mua hàng, quản lý đơn, đánh giá, nhận gợi ý cá nhân hóa             |
 | **Admin**                | Quản trị viên — quản lý toàn bộ hệ thống (sản phẩm, đơn hàng, người dùng, báo cáo) |
-| **ZaloPay** _(External)_ | Cổng thanh toán bên thứ ba — tạo thanh toán, truy vấn trạng thái giao dịch         |
+| **ZaloPay** _(External)_ | Cổng thanh toán bên thứ ba — tạo thanh toán, gửi webhook kết quả; query dùng để đối soát dự phòng |
 
 ---
 
@@ -32,7 +32,7 @@ Fashion E-Commerce là nền tảng TMĐT trên Web chuyên về thời trang (q
 - **Mục tiêu chính:**
   - Xây dựng hệ thống TMĐT đầy đủ chức năng với kiến trúc chuẩn, bảo mật nhiều lớp.
   - Thu thập hành vi người dùng (xem, tìm kiếm, thêm giỏ hàng, mua, đánh giá) để xây dựng hồ sơ sở thích.
-  - Áp dụng thuật toán tính điểm đa yếu tố (danh mục, thương hiệu, giá, phổ biến, tồn kho) để gợi ý sản phẩm phù hợp cho từng người dùng.
+  - Áp dụng thuật toán tính điểm đa yếu tố theo category, brand, interaction, popularity và rating; price và recent context là multiplier, còn inventory là hard filter trước scoring.
   - Xử lý bất đồng bộ với RabbitMQ để giảm thời gian chờ và tách nghiệp vụ phụ.
 
 ---
@@ -61,7 +61,7 @@ Xây dựng hệ thống TMĐT thời trang trên Web gồm **Backend RESTful AP
 - Thêm / cập nhật / xóa sản phẩm trong giỏ hàng
 - Thêm / xóa sản phẩm khỏi danh sách yêu thích; chuyển từ wishlist sang cart
 - Đặt hàng từ giỏ hàng (kiểm tra tồn kho, áp dụng coupon, chọn phương thức vận chuyển)
-- Thanh toán **COD** và **ZaloPay** (tạo order → redirect → query status)
+- Thanh toán **COD** và **ZaloPay** (tạo order → redirect → nhận webhook kết quả)
 - Theo dõi lịch sử đơn hàng, xem chi tiết đơn, trạng thái đơn hàng, hủy đơn theo điều kiện
 - Viết đánh giá sản phẩm (sau khi mua)
 - Xem thông báo trong ứng dụng
@@ -85,7 +85,7 @@ Xây dựng hệ thống TMĐT thời trang trên Web gồm **Backend RESTful AP
 - Rate Limiting trên auth endpoints
 - Ghi nhận sự kiện bảo mật quan trọng (security audit logs)
 - Transaction + Pessimistic Locking cho nghiệp vụ đặt hàng / tồn kho
-- **Tích hợp ZaloPay sandbox:** bảng `payment_transactions`, create order API, query status API
+- **Tích hợp ZaloPay sandbox:** bảng `payment_transactions`, create order API, webhook xác nhận kết quả; query status API dành cho reconciliation (Should Have)
 - **Tính phí vận chuyển theo rule cố định** (xem §5.5)
 - **Thu thập hành vi cho cả Customer (`user_id`) và Guest (`session_id`)**, merge event khi Guest login/register
 - Gửi email bất đồng bộ qua RabbitMQ (xác nhận đơn hàng, thay đổi trạng thái, thay đổi mật khẩu)
@@ -103,12 +103,12 @@ Xây dựng hệ thống TMĐT thời trang trên Web gồm **Backend RESTful AP
 **Luồng chính:**
 
 ```
-PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED → COMPLETED
+PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED
 ```
 
-**Nhánh phụ:** `CANCELLED`, `RETURNED`
+**Nhánh phụ:** `CANCELLED`. Hai chuyển trạng thái `DELIVERED → COMPLETED` và `DELIVERED → RETURNED` thuộc **Should Have**.
 
-> ⚠️ Enum chuẩn dùng **`SHIPPED`** (dạng quá khứ, đồng nhất với `DELIVERED`/`CANCELLED`). Mọi chỗ đang ghi `SHIPPING` phải đổi thành `SHIPPED`.
+> **Quy ước đã chốt:** Enum chuẩn dùng **`SHIPPED`** (dạng quá khứ, đồng nhất với `DELIVERED`/`CANCELLED`).
 
 **Bảng chuyển trạng thái hợp lệ:**
 
@@ -118,13 +118,13 @@ PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED → COMPLETED
 | `CONFIRMED`         | `PROCESSING`, `CANCELLED`       | Admin / Customer¹ |
 | `PROCESSING`        | `SHIPPED`                       | Admin             |
 | `SHIPPED`           | `DELIVERED`                     | Admin             |
-| `DELIVERED`         | `COMPLETED`, `RETURNED`         | Admin / System²   |
+| `DELIVERED`         | `COMPLETED`², `RETURNED`²       | Admin / System²   |
 | `COMPLETED`         | — _(terminal)_                  | —                 |
 | `CANCELLED`         | — _(terminal)_                  | —                 |
 | `RETURNED`          | — _(terminal)_                  | —                 |
 
 ¹ Customer chỉ được chuyển sang `CANCELLED`.
-² `DELIVERED → COMPLETED` có thể do Admin xác nhận hoặc tự động sau N ngày (nếu triển khai `@Scheduled`).
+² Các transition sau giao hàng là Should Have: `DELIVERED → COMPLETED` có thể do Admin hoặc tác vụ `@Scheduled`; `DELIVERED → RETURNED` do Admin xử lý.
 
 **Điều kiện hủy đơn (`CANCELLED`):**
 
@@ -137,7 +137,7 @@ PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED → COMPLETED
 
 - Chỉ từ `DELIVERED`, do Admin thao tác.
 - Hoàn lại tồn kho, `payment_status = REFUNDED`.
-- Mức độ: đã có trong enum và state machine; luồng xử lý chi tiết là **Should Have**.
+- Mức độ: giữ giá trị enum để thiết kế có thể mở rộng, nhưng transition và luồng xử lý là **Should Have**, không thuộc core flow.
 
 ### 5.5 Shipping Fee — Rule cố định
 
@@ -165,16 +165,36 @@ total_amount    = subtotal + shipping_fee − discount_amount
 > Ngưỡng miễn phí tính trên `subtotal` (trước giảm giá), không tính trên `total_amount` — tránh việc coupon làm mất quyền freeship.
 > Các giá trị 30.000 / 50.000 / 500.000 được cấu hình qua `application.yml` (`app.shipping.*`) để dễ điều chỉnh khi demo.
 
-### 5.6 Guest Recommendation theo phiên (Simplified)
+### 5.6 Recommendation Scoring và Fallback
 
-> ⚠️ Đây là **phiên bản đơn giản hóa**, **không phải** personalized recommendation đầy đủ. Guest chỉ nhận gợi ý fallback, không chạy weighted scoring engine.
+> **Phạm vi đã chốt:** Customer có preference snapshot chạy weighted scoring; Guest và Customer cold-start chỉ nhận danh sách trending dùng chung, không chạy weighted scoring engine.
+
+**Công thức scoring chuẩn duy nhất:**
+
+```text
+score = 0.30 × categoryMatch
+      + 0.20 × brandMatch
+      + 0.20 × interaction
+      + 0.15 × popularity
+      + 0.15 × rating
+
+final_score = score × priceMatchMultiplier × recentContextBoost
+```
+
+- `categoryMatch`, `brandMatch`, `interaction`, `popularity` và `rating` phải được chuẩn hóa về thang `0..1` trước khi nhân trọng số.
+- `priceMatchMultiplier` điều chỉnh theo khoảng giá sở thích.
+- `recentContextBoost = 1.3` khi category của product thuộc 5 lượt xem gần nhất trong 1 giờ; các trường hợp khác dùng `1.0`. Đây là multiplier của `final_score`, không phải thành phần cộng trong `score`.
+- Product không `ACTIVE` hoặc không còn tồn kho khả dụng bị loại bằng hard filter **trước khi scoring**. Inventory không nằm trong công thức và không được dùng để trừ điểm.
 
 **Cơ chế:**
 
 1. **Tracking:** Bảng behavior event (`user_events`) có thêm cột `session_id` (nullable) song song với `user_id` (chuyển thành nullable). Guest gửi event kèm `session_id`; Customer gửi kèm `user_id`.
-2. **Gợi ý cho Guest:** Trả về **fallback chain** — trending → best-seller → new arrivals. Không tính `user_preference_snapshots`, không chạy weighted scoring, không diversity re-ranking.
-3. **Merge khi login/register:** Khi Guest đăng nhập hoặc đăng ký, hệ thống gán `user_id` cho toàn bộ event có `session_id` tương ứng trong phiên đó (`UPDATE user_events SET user_id = ? WHERE session_id = ? AND user_id IS NULL`). Nhờ đó hành vi trước khi đăng nhập vẫn được tính vào hồ sơ sở thích.
-4. **Ràng buộc dữ liệu:** Mỗi event phải có ít nhất một trong hai — `user_id` hoặc `session_id` (CHECK constraint).
+2. **Gợi ý cho Guest:** Chỉ trả danh sách trending từ `rec:trending` với TTL 15 phút; danh sách này chỉ gồm product `ACTIVE` còn tồn kho khả dụng. Không tính `user_preference_snapshots`, không chạy weighted scoring và không diversity re-ranking.
+3. **Customer cold-start:** Khi chưa có behavior data hoặc preference snapshot, dùng cùng danh sách `rec:trending`; không có onboarding preference hoặc partial personalization.
+4. **Merge khi login/register:** Khi Guest đăng nhập hoặc đăng ký, hệ thống gán `user_id` cho toàn bộ event có `session_id` tương ứng trong phiên đó (`UPDATE user_events SET user_id = ? WHERE session_id = ? AND user_id IS NULL`). Nhờ đó hành vi trước khi đăng nhập vẫn được tính vào hồ sơ sở thích.
+5. **Ràng buộc dữ liệu:** Mỗi event phải có ít nhất một trong hai — `user_id` hoặc `session_id` (CHECK constraint).
+6. **Tính snapshot:** Job `@Scheduled` mỗi 6 giờ chỉ đọc `user_events` và UPSERT `user_preference_snapshots`; không có trigger theo số lượng event.
+7. **Đo lường Should Have:** Impression/click chỉ ghi `recommendation_logs` cho Customer ở nhánh độc lập, không block core response và không làm input cho snapshot, candidate hoặc scoring. Guest không ghi log này.
 
 **Giới hạn đã biết (nêu rõ trong báo cáo):**
 
@@ -196,9 +216,9 @@ _Làm nếu còn thời gian, không bắt buộc:_
 - Prometheus + Grafana cho monitoring
 - CI/CD tự động hóa bằng GitHub Actions
 - Testcontainers cho integration test
-- Polling tự động kiểm tra trạng thái thanh toán ZaloPay (`@Scheduled`)
+- Polling tự động đối soát trạng thái thanh toán ZaloPay khi webhook bị trễ/không tới (`@Scheduled` reconciliation fallback)
 - Seed data script Python để demo và test recommendation
-- Impression / Click tracking + tính CTR cho recommendation metrics
+- Impression / Click tracking và CTR dashboard cho Customer; `recommendation_logs` độc lập với pipeline tính gợi ý
 
 ---
 
@@ -214,7 +234,7 @@ _Không làm trong đồ án này:_
 | Hoàn tiền tự động                | `REFUNDED` chỉ là trạng thái ghi nhận — không gọi Refund API của ZaloPay                     |
 | Mobile app                       | Không phát triển iOS/Android — backend API có thể tái sử dụng sau                            |
 | ML/AI Recommendation             | Gợi ý dựa trên rule-based scoring, không dùng mô hình học máy                                 |
-| Personalized rec cho Guest       | Guest chỉ nhận fallback (trending/best-seller), không có hồ sơ sở thích riêng                 |
+| Personalized rec cho Guest       | Guest chỉ nhận `rec:trending`, không có hồ sơ sở thích riêng                                  |
 | Personalized ranking trong Search | Kết quả search hiển thị theo relevance cơ bản (text match + filter), không dùng personalized scoring |
 | Data Lakehouse / Big Data        | Không xây dựng module phân tích dữ liệu lớn                                                  |
 | Real-time notification           | Không dùng WebSocket/SSE — hiển thị khi user fetch                                            |
@@ -276,4 +296,4 @@ Container hóa bằng Docker Compose gồm các dịch vụ: Web Frontend, Sprin
 
 ---
 
-*Document version: 2.0 (final) — 2026-08-26*
+*Phiên bản tài liệu: 2.1 (bản cuối) — 2026-08-27*

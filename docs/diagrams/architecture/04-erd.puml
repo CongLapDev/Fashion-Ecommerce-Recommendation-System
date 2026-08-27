@@ -358,7 +358,7 @@ tags         "1" -- "0..*" product_tags         : used in >
 product_variants "1" -- "1" inventory           : tracked by >
 
 ' --- Cart & Wishlist ---
-users        "1" -- "1"    carts                : owns >
+users        "1" -- "0..1" carts                : owns >
 carts        "1" -- "0..*" cart_items           : contains >
 product_variants "1" -- "0..*" cart_items       : in cart >
 users        "1" -- "0..*" wishlist_items       : wishlists >
@@ -381,7 +381,7 @@ order_items  "1" -- "0..1" reviews              : verified by >
 users        "1" -- "0..*" user_events          : generates >
 products     "1" -- "0..*" user_events          : tracked >
 categories   "1" -- "0..*" user_events          : tracked >
-users        "1" -- "1"    user_preference_snapshots : has >
+users        "1" -- "0..1" user_preference_snapshots : has >
 users        "1" -- "0..*" recommendation_logs  : tracked >
 products     "1" -- "0..*" recommendation_logs  : clicked >
 

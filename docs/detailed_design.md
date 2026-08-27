@@ -1,8 +1,8 @@
 # DETAILED DESIGN DOCUMENT
 ## Use Case · ERD · Database · API · Implementation Plan
 
-> **Tham chiếu:** [FINAL SYSTEM DESIGN ANALYSIS](file:///C:/Users/ADMIN/.gemini/antigravity-ide/brain/eddbb0f8-a608-49d8-b682-82d3e2d51ccc/implementation_plan.md)
-> **Ngày:** 2026-08-25 · **Cập nhật:** 2026-08-26 (v1.1 — đồng bộ quyết định thiết kế)
+> **Tham chiếu:** [FINAL SYSTEM DESIGN ANALYSIS](implementation_plan.md)
+> **Ngày:** 2026-08-25 · **Cập nhật:** 2026-08-27 (v1.2 — đồng bộ report-ready baseline)
 
 ---
 
@@ -17,6 +17,7 @@ graph LR
     subgraph AUTH["Authentication"]
         UC_REG["Register"]
         UC_LOGIN["Login"]
+        UC_LOGIN_GOOGLE["Login with Google"]
         UC_LOGOUT["Logout"]
         UC_CHPW["Change Password"]
         UC_FORGOT["Forgot Password"]
@@ -51,9 +52,11 @@ graph LR
         UC_VALIDATE_STOCK["Validate Stock"]
         UC_APPLY_COUPON["Apply Coupon"]
         UC_CREATE_ORDER["Create Order"]
+        UC_PROCESS_PAY["Process Payment"]
         UC_PAY_COD["Pay COD"]
         UC_PAY_ZALO["Pay ZaloPay"]
-        UC_QUERY_PAY["Query Payment Status"]
+        UC_WEBHOOK_PAY["Handle Signed Webhook"]
+        UC_QUERY_PAY["Reconcile Payment Status"]
         UC_VIEW_ORDERS["View Order History"]
         UC_VIEW_ORDER_D["View Order Detail"]
         UC_CANCEL["Cancel Order"]
@@ -66,6 +69,7 @@ graph LR
 
     CUST --- UC_REG
     CUST --- UC_LOGIN
+    CUST --- UC_LOGIN_GOOGLE
     CUST --- UC_LOGOUT
     CUST --- UC_CHPW
     CUST --- UC_FORGOT
@@ -82,18 +86,19 @@ graph LR
     CUST --- UC_NOTIF
     CUST --- UC_REC
 
-    UC_BROWSE -.->|"includes"| UC_FILTER
+    UC_FILTER -.->|"extends"| UC_BROWSE
     UC_DETAIL -.->|"includes"| UC_SIMILAR
     UC_CHECKOUT -.->|"includes"| UC_VALIDATE_CART
     UC_CHECKOUT -.->|"includes"| UC_VALIDATE_STOCK
-    UC_CHECKOUT -.->|"includes"| UC_APPLY_COUPON
+    UC_APPLY_COUPON -.->|"extends"| UC_CHECKOUT
+    UC_CHECKOUT -.->|"includes"| UC_PROCESS_PAY
     UC_CHECKOUT -.->|"includes"| UC_CREATE_ORDER
-    UC_CHECKOUT -.->|"extends"| UC_PAY_COD
-    UC_CHECKOUT -.->|"extends"| UC_PAY_ZALO
-    UC_PAY_ZALO -.->|"includes"| UC_QUERY_PAY
-    UC_VIEW_ORDER_D -.->|"extends"| UC_CANCEL
-    UC_VIEW_ORDER_D -.->|"extends"| UC_REVIEW
-    UC_DEL_WISH -.->|"extends"| UC_WISH2CART
+    UC_PAY_COD -.->|"extends"| UC_PROCESS_PAY
+    UC_PAY_ZALO -.->|"extends"| UC_PROCESS_PAY
+    UC_PAY_ZALO -.->|"includes"| UC_WEBHOOK_PAY
+    UC_QUERY_PAY -.->|"extends — Should Have"| UC_PAY_ZALO
+    UC_VIEW_ORDER_D -.->|"extends"| UC_VIEW_ORDERS
+    UC_CANCEL -.->|"extends"| UC_VIEW_ORDER_D
 ```
 
 ### 1.2 Admin Use Cases
@@ -136,9 +141,7 @@ graph LR
     ADMIN --- UC_MOD_REVIEW
     ADMIN --- UC_DASHBOARD
 
-    UC_CRUD_PROD -.->|"includes"| UC_CRUD_VAR
-    UC_CRUD_PROD -.->|"includes"| UC_CRUD_IMG
-    UC_MANAGE_ORD -.->|"includes"| UC_UPDATE_STATUS
+    UC_UPDATE_STATUS -.->|"extends"| UC_MANAGE_ORD
 ```
 
 ### 1.3 Guest Use Cases
@@ -150,7 +153,7 @@ graph LR
     UC_BROWSE_G["Browse Products"]
     UC_SEARCH_G["Search Products"]
     UC_DETAIL_G["View Product Detail"]
-    UC_POPULAR["View Popular/Trending"]
+    UC_POPULAR["View Trending"]
     UC_REC_FALLBACK["View Fallback Recommendations"]
     UC_REGISTER["Register → Customer"]
 
@@ -172,10 +175,12 @@ graph LR
 
     UC_CREATE_ZP["Create Order API"]
     UC_QUERY_ZP["Query Order Status API"]
+    UC_WEBHOOK_ZP["Signed Payment Webhook"]
     UC_REDIRECT["Redirect User to Payment"]
 
     ZALOPAY --- UC_CREATE_ZP
     ZALOPAY --- UC_QUERY_ZP
+    ZALOPAY --- UC_WEBHOOK_ZP
     ZALOPAY --- UC_REDIRECT
 ```
 
@@ -346,7 +351,7 @@ erDiagram
     %% ==================== COMMERCE ====================
     carts {
         uuid id PK
-        uuid user_id FK_UK "1:1"
+        uuid user_id FK_UK "User has 0..1 Cart"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -474,7 +479,7 @@ erDiagram
 
     user_preference_snapshots {
         uuid id PK
-        uuid user_id FK_UK "1:1"
+        uuid user_id FK_UK "User has 0..1 Snapshot"
         jsonb category_scores
         jsonb brand_scores
         jsonb tag_scores
@@ -543,7 +548,7 @@ erDiagram
     products ||--o{ reviews : "receives"
 
     users ||--o{ user_events : "generates"
-    users ||--|| user_preference_snapshots : "has"
+    users ||--o| user_preference_snapshots : "has"
     users ||--o{ recommendation_logs : "tracked"
 
     users ||--o{ notifications : "receives"
@@ -840,7 +845,7 @@ CREATE TABLE inventory (
 -- V4__create_commerce.sql
 
 -- ============================================================
--- CARTS (1:1 with users)
+-- CARTS (each User has 0..1 Cart; each Cart belongs to 1 User)
 -- ============================================================
 CREATE TABLE carts (
     id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1286,7 +1291,8 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | Method | Path | Auth | Description | Response |
 |--------|------|------|-------------|---------|
 | POST | `/api/v1/payments/zalopay/create-order` | Customer | Tạo ZaloPay order | → `{paymentUrl, appTransId}` |
-| GET | `/api/v1/payments/zalopay/status` | Customer | Query payment status | `?appTransId=...` → `{status, message}` |
+| POST | `/api/v1/payments/zalopay/webhook` | ZaloPay signature | Nhận kết quả chính, verify MAC rồi cập nhật Order qua `PaymentCallbackHandler` | → acknowledgement |
+| GET | `/api/v1/payments/zalopay/status` | Customer/System | Query reconciliation fallback (Should Have) | `?appTransId=...` → `{status, message}` |
 
 ### 4.9 Review Endpoints
 
@@ -1299,13 +1305,34 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/v1/recommendations` | Optional (JWT or `X-Session-Id` header) | Gợi ý cá nhân hóa (Customer) hoặc fallback trending/best-seller (Guest) `?limit=20` |
+| GET | `/api/v1/recommendations` | Optional (JWT hoặc `X-Session-Id` header) | Gợi ý cá nhân hóa cho Customer có preference; Guest và Customer cold-start chỉ nhận `rec:trending` `?limit=20` |
 | GET | `/api/v1/products/{id}/similar` | — | Sản phẩm tương tự `?limit=8` |
 | GET | `/api/v1/recommendations/popular` | — | Sản phẩm phổ biến |
 | GET | `/api/v1/recommendations/trending` | — | Sản phẩm trending (7 ngày) |
 | GET | `/api/v1/recommendations/new-arrivals` | — | Sản phẩm mới |
-| POST | `/api/v1/recommendations/impression` | Customer | Track impression ← `{productIds[], source}` |
-| POST | `/api/v1/recommendations/click` | Customer | Track click ← `{productId, source}` |
+| POST | `/api/v1/recommendations/impression` | Customer | Should Have — ghi impression độc lập ← `{productIds[], source}` |
+| POST | `/api/v1/recommendations/click` | Customer | Should Have — ghi click độc lập ← `{productId, source}` |
+
+**Core recommendation contract (Must Have):**
+
+1. Candidate Generation tạo khoảng 100-200 candidate từ preference, recent context và popularity.
+2. Hard filter loại product không `ACTIVE` hoặc có `quantity - reserved_quantity <= 0` **trước khi scoring**. Inventory không nằm trong công thức.
+3. Chuẩn hóa `categoryMatch`, `brandMatch`, `interaction`, `popularity`, `rating` về `0..1`, sau đó áp dụng đúng một công thức:
+
+   ```text
+   score = 0.30 × categoryMatch
+         + 0.20 × brandMatch
+         + 0.20 × interaction
+         + 0.15 × popularity
+         + 0.15 × rating
+
+   final_score = score × priceMatchMultiplier × recentContextBoost
+   ```
+
+4. `recentContextBoost = 1.3` khi category thuộc 5 lượt xem gần nhất trong 1 giờ, ngược lại bằng `1.0`; đây là multiplier của `final_score`, không phải thành phần cộng.
+5. Kết quả personalized dùng `rec:{userId}` với TTL 30 phút. Guest và Customer cold-start chỉ dùng `rec:trending` với TTL 15 phút.
+
+**Snapshot và CTR logging:** `user_preference_snapshots` chỉ được UPSERT từ `user_events` bởi `@Scheduled` mỗi 6 giờ. Hai endpoint impression/click thuộc Should Have, chỉ dành cho Customer và ghi `recommendation_logs` bằng request riêng sau core response. Log này chỉ phục vụ đo lường CTR, không làm input cho snapshot, candidate hoặc scoring.
 
 ### 4.11 Notification Endpoints
 
@@ -1375,10 +1402,10 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 **Luồng chính:**
 
 ```
-PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED → COMPLETED
+PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED
 ```
 
-**Luồng phụ:** `CANCELLED` (từ `PENDING` hoặc `CONFIRMED`), `RETURNED` (từ `DELIVERED`)
+**Luồng phụ core:** `CANCELLED` (từ `PENDING` hoặc `CONFIRMED`). `DELIVERED → COMPLETED` và `DELIVERED → RETURNED` là Should Have.
 
 | From | → Allowed To | Actor |
 |------|-------------|-------|
@@ -1386,10 +1413,12 @@ PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED → COMPLETED
 | `CONFIRMED` | `PROCESSING`, `CANCELLED` | Admin / Customer (cancel) |
 | `PROCESSING` | `SHIPPED` | Admin |
 | `SHIPPED` | `DELIVERED` | Admin |
-| `DELIVERED` | `COMPLETED`, `RETURNED` | Admin |
+| `DELIVERED` | `COMPLETED`*, `RETURNED`* | Admin / System |
 | `COMPLETED` | _(terminal)_ | — |
 | `CANCELLED` | _(terminal)_ | — |
 | `RETURNED` | _(terminal)_ | — |
+
+\* Should Have, không thuộc core delivery flow.
 
 **Business rules:**
 
@@ -1450,8 +1479,9 @@ WHERE  session_id = :sessionId AND user_id IS NULL;
 
 **Recommendation fallback:**
 
-- `GET /api/v1/recommendations` · Guest: trả trending + best-seller (không personalized scoring).
-- Customer: chạy full weighted scoring pipeline.
+- Guest: chỉ trả `rec:trending` với TTL 15 phút; danh sách chỉ gồm product `ACTIVE` còn hàng, không personalized scoring và không ghi `recommendation_logs`.
+- Customer cold-start: dùng cùng `rec:trending`; không onboarding preference hoặc partial personalization.
+- Customer có preference: chạy full weighted scoring pipeline theo công thức chuẩn tại §4.10.
 
 ### 4.17 Payment Callback Pattern (DIP)
 
@@ -1459,10 +1489,10 @@ WHERE  session_id = :sessionId AND user_id IS NULL;
 
 **Vấn đề:** Order gọi Payment (sync) + Payment cần cập nhật order status (callback) → circular dependency nếu Payment inject OrderService trực tiếp.
 
-**Giải pháp: Dependency Inversion Pattern**
+**Giải pháp: Dependency Inversion Pattern.** `PaymentCallbackHandler` là contract dùng chung, Order cung cấp implementation; Payment không import `OrderService` hay repository của Order.
 
 ```java
-// 1. Order module khai báo interface
+// 1. Shared contracts khai báo interface
 public interface PaymentCallbackHandler {
     void onPaymentCompleted(String orderId, String paymentStatus, String transactionId);
     void onPaymentFailed(String orderId, String reason);
@@ -1480,14 +1510,15 @@ public class OrderPaymentCallback implements PaymentCallbackHandler {
 // 3. Payment module inject interface (KHÔNG inject OrderService)
 @Service
 public class ZaloPayService {
-    private final PaymentCallbackHandler callbackHandler; // interface từ Order
+    private final PaymentCallbackHandler callbackHandler; // shared contract, Order implements
 }
 ```
 
-**Flow:**
+**Luồng xử lý:**
 1. CheckoutService (Order) gọi `zaloPayService.createOrder()` → **[SYNC]**, cần redirect URL.
-2. ZaloPayService sau khi query sandbox thành công → publish `payment.completed` event → RabbitMQ.
-3. PaymentCompletedListener (Order) consume event → gọi `paymentCallbackHandler.onPaymentCompleted()` → update `order.payment_status` → **[ASYNC]**.
+2. ZaloPay gửi signed webhook (Must Have). Payment verify kết quả rồi gọi `paymentCallbackHandler.onPaymentCompleted()` → Order cập nhật `payment_status` **[SYNC, in-process]**.
+3. Chỉ sau khi Order update thành công, Order publish `payment.completed` → RabbitMQ cho Notification và Recommendation logging **[ASYNC]**.
+4. Query/polling chỉ là reconciliation fallback Should Have khi webhook bị trễ hoặc không tới.
 
 → **Không có circular dependency** ở package/module level.
 
@@ -1499,7 +1530,7 @@ public class ZaloPayService {
 |-------|----------------|-----------------|--------|
 | `order.created` | Order | Notification | Gửi email xác nhận + tạo notification in-app |
 | `order.status.changed` | Order | Notification | Gửi email thay đổi trạng thái + notification |
-| `payment.completed` | Payment | Order | Cập nhật `payment_status = PAID` (qua DIP callback) |
+| `payment.completed` | Order | Notification, Recommendation | Side effect sau khi `PaymentCallbackHandler` đã cập nhật Order đồng bộ |
 | `auth.password.changed` | Auth | Notification | Gửi email thông báo thay đổi mật khẩu |
 | `review.created` | Review | Notification | Tạo notification cho Admin khi có review PENDING |
 
@@ -1583,7 +1614,7 @@ public class ZaloPayService {
 | ✅ payment_transactions table | Track ZaloPay transactions |
 | ✅ Frontend | ZaloPay payment redirect + result page |
 
-**Milestone 5:** User can checkout with ZaloPay → redirect → pay → status confirmed via Query API.
+**Milestone 5:** User có thể checkout bằng ZaloPay, được redirect để thanh toán và nhận trạng thái xác nhận qua Query API.
 
 ---
 
@@ -1593,17 +1624,17 @@ public class ZaloPayService {
 |-------------|---------|
 | ✅ User event tracking | UserEventService (INSERT on view/cart/wishlist/purchase/review) — supports both `user_id` (Customer) and `session_id` (Guest) |
 | ✅ Guest event merge | On login/register: `UPDATE user_events SET user_id=? WHERE session_id=? AND user_id IS NULL` |
-| ✅ Guest fallback | Trending + Best-seller recommendation when `user_id IS NULL` (no personalization) |
-| ✅ Preference computation | UserPreferenceService + @Scheduled batch (6h) |
+| ✅ Guest fallback | Chỉ `rec:trending` khi `user_id IS NULL`; không personalization |
+| ✅ Preference computation | UserPreferenceService chỉ đọc `user_events` + `@Scheduled` mỗi 6 giờ |
 | ✅ Candidate generation | CandidateGenerator (multi-source funnel) |
 | ✅ Weighted scoring | WeightedScoringEngine (formula from design doc) |
 | ✅ Diversity re-ranking | DiversityReranker (category/brand limits) |
-| ✅ Fallback chain | Guest → Trending/Best-seller · Cold start → Onboarding → Partial → Popular → Trending → Newest |
-| ✅ Redis cache | Recommendation results (30min TTL), Popular/Trending cache |
+| ✅ Fallback | Guest và Customer cold-start → chỉ `rec:trending` (TTL 15 phút) |
+| ✅ Redis cache | Personalized result `rec:{userId}` TTL 30 phút; `rec:trending` TTL 15 phút |
 | ✅ Similar products | Same category + similar price query |
 | ✅ Frontend | Personalized section (homepage), similar products (PDP), Guest sees trending fallback |
 
-**Milestone 6:** Logged-in user sees personalized recommendations. Guest sees trending fallback. Guest events merge into profile on login. Cache hit < 100ms.
+**Milestone 6:** User đã đăng nhập thấy recommendation cá nhân hóa; Guest nhận trending fallback. Guest event được merge vào profile khi đăng nhập và cache hit dưới 100 ms.
 
 > [!WARNING]
 > **RISK GATE — Week 11:** Test với seed data. User Group A (streetwear) phải nhận ≥60% streetwear products. Nếu không → adjust weights.
@@ -1636,7 +1667,7 @@ public class ZaloPayService {
 | ✅ Admin Dashboard | Basic stats (total orders, revenue, users) |
 | ✅ Frontend Admin | All admin pages |
 
-**Milestone 8:** Admin can manage entire system. Reviews work.
+**Milestone 8:** Admin có thể quản lý toàn bộ hệ thống và luồng review hoạt động đúng.
 
 ---
 
@@ -1644,14 +1675,14 @@ public class ZaloPayService {
 
 | Deliverable | Details |
 |-------------|---------|
-| ✅ Recommendation metrics | Impression/Click tracking, CTR computation |
+| ◻ Should Have — Recommendation metrics | Impression/Click của Customer và CTR; độc lập với snapshot/scoring |
 | ✅ OpenAPI/Swagger | API documentation |
 | ✅ Spring Actuator | Health checks |
 | ✅ Integration tests | Key flows: register → login → browse → checkout → recommendation |
 | ✅ Seed data | Python script generating master + behavioral data |
 | ✅ Frontend polish | Loading states, error handling, responsive design |
 
-**Milestone 9:** Full E2E flow works. Seed data demonstrates recommendation quality.
+**Milestone 9:** Toàn bộ luồng E2E hoạt động; seed data thể hiện được chất lượng recommendation.
 
 ---
 
@@ -1666,7 +1697,7 @@ public class ZaloPayService {
 | ✅ Demo preparation | Seed data loaded, key scenarios prepared |
 | ✅ Final testing | Smoke test all critical paths |
 
-**Milestone 10 (FINAL):** System deployed via Docker, fully functional, documented, ready for thesis defense.
+**Milestone 10 (CUỐI):** Hệ thống được triển khai bằng Docker, hoạt động đầy đủ, có tài liệu và sẵn sàng để báo cáo đồ án.
 
 ---
 
@@ -1675,7 +1706,7 @@ public class ZaloPayService {
 | Checkpoint | Condition | Action |
 |-----------|-----------|--------|
 | Week 8 | Behind by >1 week | Drop: Coupon, Review moderation. Simplify: Admin → CRUD only |
-| Week 11 | Behind by >1 week | Drop: CTR metrics. Simplify: Recommendation → Popular + Category filter only |
+| Week 11 | Behind by >1 week | Drop CTR metrics thuộc Should Have; giữ nguyên công thức scoring và fallback `rec:trending` thuộc core scope |
 | Week 12 | Behind by >2 weeks | Drop: Email/RabbitMQ → Log only. Drop: Rate limiting |
 | Week 13 | Behind by >2 weeks | Simplify: Admin → Product CRUD + Order management only |
 
@@ -1690,5 +1721,5 @@ public class ZaloPayService {
 
 ---
 
-*Document version: 1.1 — 2026-08-26 (synced with 01-project-overview.md v2.0)*
+*Phiên bản tài liệu: 1.2 — 2026-08-27 (đã đồng bộ với 01-project-overview.md v2.1)*
 *Ref: FINAL SYSTEM DESIGN ANALYSIS v1.0*

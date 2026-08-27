@@ -56,13 +56,13 @@ rectangle "Fashion E-Commerce System" {
 
 ' ==================== PRODUCT MANAGEMENT ====================
 ADMIN --> UC_CRUD_PROD
+ADMIN --> UC_CRUD_VAR
+ADMIN --> UC_UPLOAD
+ADMIN --> UC_DEL_IMG
 ADMIN --> UC_CRUD_CAT
 ADMIN --> UC_CRUD_BRAND
 
-UC_CRUD_PROD ..> UC_CRUD_VAR  : <<include>>
-UC_CRUD_PROD ..> UC_UPLOAD    : <<include>>
 UC_UPLOAD    --> CLOUD         : upload asset
-UC_CRUD_PROD <.. UC_DEL_IMG   : <<extend>>
 
 ' ==================== INVENTORY ====================
 ADMIN --> UC_VIEW_INV
@@ -75,8 +75,10 @@ ADMIN --> UC_VIEW_ORD
 ADMIN --> UC_UPD_STATUS
 ADMIN --> UC_RETURN
 
-UC_VIEW_ORD ..> UC_ORD_DETAIL : <<include>>
+UC_ORD_DETAIL ..> UC_VIEW_ORD : <<extend>>\n[order selected]
+UC_RETURN ..> UC_UPD_STATUS   : <<extend>>\n[DELIVERED; Should Have]
 UC_UPD_STATUS <.. UC_EMAIL    : <<extend>>\n[async — status change notice]
+UC_EMAIL --> MAIL             : send mail
 
 ' ==================== USER MANAGEMENT ====================
 ADMIN --> UC_VIEW_USR

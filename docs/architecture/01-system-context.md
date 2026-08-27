@@ -1,44 +1,44 @@
-# 01 — System Context Diagram
+# 01 — Sơ đồ bối cảnh hệ thống
 
-> **Diagram:** [`01-system-context.puml`](../diagrams/architecture/01-system-context.puml)
+> **Sơ đồ:** [`01-system-context.puml`](../diagrams/architecture/01-system-context.puml)
 > **Tham chiếu:** [01-project-overview.md §2](../requirements/01-project-overview.md)
 
 ---
 
 ## Mô tả
 
-Diagram hộp đen (black-box) thể hiện ranh giới giữa **Fashion E-Commerce System** và các thực thể bên ngoài tương tác với nó. Hệ thống đóng vai trò trung tâm — nhận request từ người dùng và gọi/nhận phản hồi từ các external system.
+Sơ đồ hộp đen (black-box) thể hiện ranh giới giữa **Fashion E-Commerce System** và các thực thể bên ngoài. Hệ thống là thành phần trung tâm, nhận request từ người dùng và trao đổi dữ liệu với external system.
 
 ---
 
-## Primary Actors (người dùng trực tiếp)
+## Actor chính (người dùng trực tiếp)
 
 | Actor | Vai trò | Giao diện với hệ thống |
 |-------|---------|------------------------|
 | **Guest** | Khách chưa đăng nhập | Xem sản phẩm, tìm kiếm, lọc, đăng ký, đăng nhập |
 | **Customer** | Khách hàng đã đăng nhập | Mua hàng, quản lý giỏ hàng/đơn, đánh giá, nhận gợi ý cá nhân hóa |
-| **Admin** | Quản trị viên | Quản lý toàn bộ hệ thống: sản phẩm, đơn hàng, người dùng, dashboard |
+| **Admin** | Quản trị viên | Quản lý sản phẩm, đơn hàng, người dùng và dashboard |
 
 ---
 
-## External System Actors (hệ thống bên ngoài)
+## Actor là hệ thống bên ngoài
 
 | Hệ thống | Loại | Vai trò | Hướng tương tác |
 |----------|------|---------|-----------------|
-| **ZaloPay** (Sandbox) | Payment Gateway | Tạo thanh toán, truy vấn trạng thái giao dịch | System → ZaloPay: `POST /v1/create` · ZaloPay → System: redirect + callback |
-| **Cloudinary** | Image CDN | Lưu trữ hình ảnh sản phẩm và avatar | System → Cloudinary: upload/delete asset · Cloudinary → System: image URL |
-| **Google Identity** | OAuth 2.0 | Xác minh ID token khi đăng nhập Google | System → Google: `GET /tokeninfo?id_token=...` · Google → System: user info |
-| **Email Service** (SMTP) | Mail Transport | Gửi email xác nhận đơn, thay đổi trạng thái, reset password | System → Email Service (qua RabbitMQ async): send mail |
+| **ZaloPay** (Sandbox) | Cổng thanh toán | Tạo thanh toán và gửi kết quả giao dịch | System → ZaloPay: tạo payment · ZaloPay → System: redirect + webhook; System chỉ query ZaloPay để reconciliation dự phòng |
+| **Cloudinary** | CDN hình ảnh | Lưu trữ hình ảnh sản phẩm và avatar | System → Cloudinary: upload/delete asset · Cloudinary → System: trả image URL |
+| **Google Identity** | OAuth 2.0 | Xác minh ID token khi đăng nhập Google | System → Google: `GET /tokeninfo?id_token=...` · Google → System: trả user info |
+| **Email Service** (SMTP) | Dịch vụ chuyển thư | Gửi email xác nhận đơn, thay đổi trạng thái, reset password | System → Email Service qua RabbitMQ async: gửi email |
 
 ---
 
 ## Lưu ý khi viết báo cáo
 
-- **Không** đưa PostgreSQL, Redis, RabbitMQ vào diagram này — đây là infrastructure, không phải actor trong Use Case / Context Diagram.
-- External actors là các hệ thống mà hệ thống **giao tiếp trực tiếp** qua HTTP API hoặc SMTP.
-- ZaloPay ở chế độ **sandbox** — không có production payment flow thực sự.
+- **Không** đưa PostgreSQL, Redis, RabbitMQ vào sơ đồ này vì đây là infrastructure, không phải actor trong use case/context diagram.
+- External actor là các hệ thống mà ứng dụng **giao tiếp trực tiếp** qua HTTP API hoặc SMTP.
+- ZaloPay ở chế độ **sandbox**. Webhook là cơ chế Must Have nhận kết quả; polling/query định kỳ chỉ là Should Have để đối soát webhook bị trễ hoặc thất lạc.
 - Email gửi **bất đồng bộ** qua RabbitMQ — không phải gọi trực tiếp từ request handler.
 
 ---
 
-*Document version: 1.0 — 2026-08-26*
+*Phiên bản tài liệu: 1.1 — 2026-08-27*

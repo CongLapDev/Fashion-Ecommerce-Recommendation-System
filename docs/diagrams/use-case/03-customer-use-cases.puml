@@ -27,7 +27,7 @@ rectangle "Fashion E-Commerce System" {
   usecase "View Product Detail"         as UC_PDP
   usecase "View Similar Products"       as UC_SIMILAR
   usecase "View Personalized\nRecommendations" as UC_REC
-  usecase "Track Impression / Click"    as UC_IMPR
+  usecase "Track Impression / Click\n(Should Have)" as UC_IMPR
 
   ' --- Shopping ---
   usecase "Add to Cart"                 as UC_ADD_CART
@@ -46,7 +46,8 @@ rectangle "Fashion E-Commerce System" {
   usecase "Process Payment"             as UC_PAY
   usecase "Pay with COD"                as UC_COD
   usecase "Pay with ZaloPay"            as UC_ZP
-  usecase "Query Payment Status"        as UC_QUERY
+  usecase "Handle ZaloPay Webhook"      as UC_WEBHOOK
+  usecase "Reconcile Payment Status\n(Should Have)" as UC_QUERY
   usecase "Create Order"                as UC_CREATE_ORD
   usecase "Cancel Order"                as UC_CANCEL
 
@@ -55,7 +56,6 @@ rectangle "Fashion E-Commerce System" {
   usecase "View Order Detail"           as UC_ORD_DETAIL
   usecase "Write Review"                as UC_REVIEW
   usecase "View Notifications"          as UC_NOTIF
-  usecase "Merge Session Events\nto User" as UC_MERGE
   usecase "Send Transactional Email"    as UC_EMAIL
 }
 
@@ -72,16 +72,17 @@ CUST --> UC_PDP
 CUST --> UC_REC
 CUST --> UC_IMPR
 
-UC_BROWSE ..> UC_FILTER    : <<include>>
+UC_FILTER ..> UC_BROWSE    : <<extend>>\n[filter/sort selected]
 UC_PDP    ..> UC_SIMILAR   : <<include>>
 UC_PDP    <.. UC_REC       : <<extend>>\n[on PDP — similar section]
-UC_IMPR   <.. UC_MERGE     : <<extend>>\n[post-login, merge session events]
 
 ' ==================== SHOPPING ====================
 CUST --> UC_ADD_CART
+CUST --> UC_UPD_CART
+CUST --> UC_DEL_CART
 CUST --> UC_ADD_WISH
-
-UC_ADD_WISH <.. UC_WISH2CART : <<extend>>
+CUST --> UC_DEL_WISH
+CUST --> UC_WISH2CART
 
 ' ==================== CHECKOUT ====================
 CUST --> UC_CHECKOUT
@@ -89,15 +90,17 @@ CUST --> UC_CHECKOUT
 UC_CHECKOUT ..> UC_VAL_CART  : <<include>>
 UC_CHECKOUT ..> UC_VAL_STOCK : <<include>>
 UC_CHECKOUT ..> UC_SHIP      : <<include>>
-UC_CHECKOUT ..> UC_COUPON    : <<include>>\n[optional, if coupon provided]
 UC_CHECKOUT ..> UC_PAY       : <<include>>
 UC_CHECKOUT ..> UC_CREATE_ORD : <<include>>
+UC_COUPON   ..> UC_CHECKOUT  : <<extend>>\n[coupon provided]
 
-UC_PAY ..> UC_COD  : <<extend>>\n[paymentMethod = COD]
-UC_PAY ..> UC_ZP   : <<extend>>\n[paymentMethod = ZALOPAY]
-UC_ZP  ..> UC_QUERY : <<include>>\n[async polling / redirect callback]
+UC_COD ..> UC_PAY  : <<extend>>\n[paymentMethod = COD]
+UC_ZP  ..> UC_PAY  : <<extend>>\n[paymentMethod = ZALOPAY]
+UC_ZP  ..> UC_WEBHOOK : <<include>>\n[primary result mechanism]
+UC_QUERY ..> UC_ZP : <<extend>>\n[webhook missing/delayed]
 
 UC_ZP --> ZP : create order API\nto sandbox
+ZP --> UC_WEBHOOK : signed payment result
 
 ' ==================== ORDER MANAGEMENT ====================
 CUST --> UC_ORDERS
@@ -112,5 +115,6 @@ CUST --> UC_NOTIF
 
 UC_CREATE_ORD <.. UC_EMAIL  : <<extend>>\n[async — order confirmation]
 UC_CANCEL    <.. UC_EMAIL   : <<extend>>\n[async — cancellation notice]
+UC_EMAIL --> MAIL : send mail
 
 @enduml

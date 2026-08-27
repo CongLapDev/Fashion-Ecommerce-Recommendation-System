@@ -1,0 +1,39 @@
+@startuml 01-order-state
+title Máy trạng thái của Order
+
+hide empty description
+skinparam shadowing false
+
+[*] --> PENDING : checkout đã commit
+PENDING --> CONFIRMED : Admin xác nhận
+PENDING --> CANCELLED : Customer/Admin hủy\n[guard payment/order cho phép]
+CONFIRMED --> PROCESSING : Admin bắt đầu xử lý
+CONFIRMED --> CANCELLED : Customer/Admin hủy\n[trước PROCESSING]
+PROCESSING --> SHIPPED : Admin gửi hàng
+SHIPPED --> DELIVERED : Admin xác nhận đã giao
+
+DELIVERED --> COMPLETED : Admin/scheduled job tự hoàn tất\n<<Should Have>>
+DELIVERED --> RETURNED : Admin xử lý trả hàng\n<<Should Have>>
+
+CANCELLED --> [*]
+COMPLETED --> [*]
+RETURNED --> [*]
+
+note right of CANCELLED
+  Giải phóng tồn kho đã giữ chỗ.
+  Ghi thêm order_status_history.
+  Nếu đã PAID, ghi nhận REFUNDED;
+  tự động refund qua gateway nằm ngoài phạm vi.
+end note
+
+note right of DELIVERED
+  DELIVERED là trạng thái kết thúc
+  của core flow Must Have.
+end note
+
+note bottom of PROCESSING
+  Không cho phép hủy từ
+  PROCESSING trở đi.
+end note
+
+@enduml
