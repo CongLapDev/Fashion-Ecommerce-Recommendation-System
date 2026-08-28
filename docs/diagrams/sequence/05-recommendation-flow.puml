@@ -7,8 +7,12 @@ skinparam shadowing false
 skinparam sequenceMessageAlign center
 
 actor "Guest / Customer" as USER
+actor "Admin" as ADMIN
 participant "React SPA" as FE
+participant "Admin UI\n(User Management)" as ADMIN_FE
+participant "AdminRecommendationController\n(ROLE_ADMIN)" as ADMIN_REC
 participant "Recommendation Module\n(RecommendationController)" as REC
+participant "PreferenceComputationService" as PREF_COMP
 participant "CandidateGenerator" as CAND
 participant "EligibilityFilter" as FILTER
 participant "UserBehaviorReader\n(read port, do User Module cung cấp)" as UBR
@@ -19,6 +23,38 @@ participant "PreferenceSnapshotStore\n(Recommendation Module)" as PREF
 database "Redis\n(Cache)" as REDIS
 database "PostgreSQL" as DB
 
+group Admin chạy preference job ngay cho một User
+    ADMIN -> ADMIN_FE : Chọn User + bấm\n"Chạy job ngay lập tức"
+    ADMIN_FE -> ADMIN_REC : POST /api/v1/admin/recommendations/\nusers/{userId}/recompute
+    ADMIN_REC -> ADMIN_REC : Kiểm tra ROLE_ADMIN
+    ADMIN_REC -> PREF_COMP : recomputeUser(userId)\nđồng bộ
+    PREF_COMP -> UBR : getEligibleEvents(userId)\nqua read port
+    UBR -> DB : SELECT user_events\nWHERE user_id = ?
+    UBR --> PREF_COMP : List<UserEvent>
+    alt [Có event hợp lệ]
+        PREF_COMP -> DB : UPSERT user_preference_snapshots\ntrong transaction
+        DB --> PREF_COMP : COMMIT
+        PREF_COMP -> REDIS : DEL rec:{userId}\n[sau commit]
+        REDIS --> PREF_COMP : deleted hoặc unavailable
+        PREF_COMP --> ADMIN_REC : RECOMPUTED, eventCount,\ncomputedAt, cacheInvalidated
+    else [Không có event hợp lệ]
+        PREF_COMP -> DB : DELETE snapshot cũ nếu có\ntrong transaction
+        DB --> PREF_COMP : COMMIT
+        PREF_COMP -> REDIS : DEL rec:{userId}\n[sau commit]
+        REDIS --> PREF_COMP : deleted hoặc unavailable
+        PREF_COMP --> ADMIN_REC : COLD_START_NO_EVENTS,\neventCount=0, cacheInvalidated
+    end
+    ADMIN_REC --> ADMIN_FE : 200 RecomputePreferenceResponse
+    ADMIN_FE --> ADMIN : Hiện kết quả và refresh\nvùng recommendation khi demo
+end
+
+note over PREF_COMP,SCORE #F3F8FF
+  Scheduler 6 giờ và Admin recompute tạo cùng snapshot chuẩn hóa.
+  Request personalized kế tiếp luôn dùng cùng WeightedScoringEngine
+  và công thức scoring chuẩn duy nhất.
+end note
+
+group [Must Have] Core serving: Candidate -> Hard Filter -> Score -> Cache -> Return
 USER -> FE : Truy cập Trang chủ hoặc PDP
 FE -> REC : GET /api/v1/recommendations?limit=20\n(kèm JWT nếu đã đăng nhập,\nhoặc X-Session-Id nếu là Guest)
 
@@ -66,7 +102,7 @@ else [Customer — có userId]
         ' Step 2: Lấy hồ sơ sở thích
         REC -> PREF : getPreferenceSnapshot(userId)\n★ SYNC, nội bộ module
         PREF -> DB : SELECT * FROM user_preference_snapshots\nWHERE user_id = ?
-        PREF --> REC : PreferenceDTO\n{categoryScores, brandScores,\ntagScores, priceRange, stylePrefs}
+        PREF --> REC : PreferenceDTO\n{categoryScores, brandScores, priceRange;\ntag/style chỉ hỗ trợ candidate}
 
         alt [Chưa có preference — Customer Cold Start]
             note over REC : Dùng cùng fallback với Guest:\nchỉ trending, không onboarding\nkhông partial personalization
@@ -111,6 +147,8 @@ else [Customer — có userId]
                   recentContextBoost = 1.3 nếu category
                   thuộc 5 lượt xem gần nhất trong 1 giờ;
                   ngược lại = 1.0.
+                  Đây là multiplier của final_score,
+                  không phải thành phần cộng trong score.
                   Inventory không nằm trong công thức.
                 end note
             end
@@ -130,8 +168,9 @@ else [Customer — có userId]
 end
 
 FE --> USER : Hiển thị danh sách gợi ý
+end
 
-opt [Should Have — chỉ Customer có userId]
+opt [Should Have — request độc lập, chỉ Customer có userId]
     note over FE,DB #E8F5E9
       Nhánh đo lường độc lập sau core response.
       Không block pipeline và không làm input cho snapshot/scoring.

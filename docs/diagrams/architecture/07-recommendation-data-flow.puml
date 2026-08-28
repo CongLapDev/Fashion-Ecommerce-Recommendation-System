@@ -7,11 +7,15 @@ skinparam componentStyle rectangle
 
 actor "Guest / Customer" as USER
 actor "Customer\n(đã đăng nhập)" as CUSTOMER
+actor "Admin" as ADMIN
 component "Behavior Event API\n(User Module)" as EVENT_API
 database "user_events\nPostgreSQL" as EVENTS
 component "Merge Guest vào User" as MERGE
 component "UserBehaviorReader\nread port" as UBR
-component "Tính Preference\ntheo lịch" as PREF_JOB
+component "Preference Scheduler\n@Scheduled mỗi 6 giờ" as PREF_JOB
+component "Admin UI\nQuản lý User" as ADMIN_UI
+component "Admin Recommendation API\nROLE_ADMIN" as ADMIN_API
+component "PreferenceComputationService\nfull recompute · idempotent" as PREF_SERVICE
 database "user_preference_snapshots\nPostgreSQL" as PREF
 component "Candidate Generation" as CAND
 component "Weighted Scoring" as SCORE
@@ -20,6 +24,7 @@ component "Diversity Re-ranking" as RERANK
 database "Catalog + Inventory\nPostgreSQL" as CATALOG
 database "Redis\nrec:{userId} 30 phút\nrec:trending 15 phút" as CACHE
 component "Recommendation API" as REC_API
+component "Trending Fallback\n[Must Have]" as TRENDING
 component "CTR Logging API\n[Should Have]" as CTR_API
 database "recommendation_logs\nPostgreSQL" as LOGS
 
@@ -27,20 +32,29 @@ USER --> EVENT_API : xem / tìm kiếm / cart / wishlist / mua / review
 EVENT_API --> EVENTS : INSERT trực tiếp
 MERGE --> EVENTS : liên kết session event sau login
 EVENTS --> UBR : dữ liệu behavior
-UBR --> PREF_JOB : user_events có trọng số\n@Scheduled mỗi 6 giờ
-PREF_JOB --> PREF : UPSERT snapshot tùy chọn
+PREF_JOB --> PREF_SERVICE : batch user mỗi 6 giờ
+ADMIN --> ADMIN_UI : chọn User + bấm\n"Chạy job ngay lập tức"
+ADMIN_UI --> ADMIN_API : POST .../users/{userId}/recompute
+ADMIN_API --> PREF_SERVICE : recomputeUser(userId) đồng bộ
+UBR --> PREF_SERVICE : user_events có trọng số
+PREF_SERVICE --> PREF : UPSERT snapshot\nhoặc xóa nếu không có event
+PREF_SERVICE --> CACHE : DEL rec:{userId}\n[manual, sau commit]
+PREF_SERVICE --> ADMIN_API : RECOMPUTED hoặc\nCOLD_START_NO_EVENTS
 
 USER --> REC_API : yêu cầu recommendation
-REC_API --> CACHE : tra cứu cache
-CACHE --> REC_API : hit: danh sách product ID đã sắp xếp
-REC_API --> CAND : miss: bắt đầu pipeline
-PREF --> CAND : điểm category / brand / tag / price / style
+REC_API --> TRENDING : Guest hoặc Customer cold-start
+TRENDING --> CACHE : GET/SET rec:trending\nTTL 15 phút
+TRENDING --> REC_API : product ACTIVE còn hàng
+REC_API --> CACHE : Customer có snapshot:\nGET rec:{userId}
+CACHE --> REC_API : personalized hit:\ndanh sách product ID đã sắp xếp
+REC_API --> CAND : personalized miss:\nbắt đầu pipeline
+PREF --> CAND : category / brand / tag / price / style\n[tag/style chỉ tạo candidate]
 UBR --> CAND : tương tác gần đây
 CATALOG --> CAND : Candidate đa nguồn + độ phổ biến
 CAND --> FILTER : khoảng 100-200 candidate
 CATALOG --> FILTER : Product ACTIVE + còn tồn kho
 FILTER --> SCORE : candidate hợp lệ
-PREF --> SCORE : preference dài hạn
+PREF --> SCORE : category / brand / price inputs
 UBR --> SCORE : recent context
 SCORE --> RERANK : sắp xếp theo final_score
 RERANK --> CACHE : cache ID cuối cùng
@@ -58,7 +72,16 @@ note bottom of CACHE
   Dữ liệu dẫn xuất, có thể tái tạo.
   Guest/Customer cold-start chỉ dùng rec:trending.
   Trending chỉ gồm product ACTIVE còn hàng.
-  Invalidation chỉ dựa trên TTL.
+  Bình thường invalidation dựa trên TTL.
+  Manual recompute xóa rec:{userId} sau commit.
+end note
+
+note bottom of PREF_SERVICE
+  Scheduler và Admin endpoint dùng chung service.
+  Cả hai tạo cùng snapshot chuẩn hóa.
+  Request sau đó dùng cùng WeightedScoringEngine.
+  Không có recompute-all endpoint trong MVP.
+  Redis lỗi không rollback snapshot đã commit.
 end note
 
 note bottom of SCORE
@@ -68,6 +91,7 @@ note bottom of SCORE
   final_score = score × priceMatchMultiplier × recentContextBoost
   recentContextBoost là multiplier: 1.3 nếu category thuộc
   5 lượt xem gần nhất trong 1 giờ; ngược lại 1.0.
+  Không phải thành phần cộng; inventory là hard filter riêng.
 end note
 
 note bottom of LOGS

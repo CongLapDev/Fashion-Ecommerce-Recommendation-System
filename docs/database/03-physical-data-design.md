@@ -1,6 +1,6 @@
 # Tóm tắt Thiết kế Dữ liệu Vật lý
 
-Tài liệu này tóm tắt các quyết định thiết kế vật lý trên PostgreSQL cho mô hình 8 domain và 28 bảng. Nội dung chủ động không lặp lại DDL; xem [`../detailed_design.md`](../detailed_design.md) để có định nghĩa bảng đầy đủ, SQL theo hướng Flyway, kiểu cột và câu lệnh tạo index.
+Tài liệu này tóm tắt các quyết định thiết kế vật lý trên PostgreSQL cho mô hình 8 domain và 29 bảng. Nội dung chủ động không lặp lại DDL; xem [`../detailed_design.md`](../detailed_design.md) để có định nghĩa bảng đầy đủ, SQL theo hướng Flyway, kiểu cột và câu lệnh tạo index.
 
 ## Quy ước lưu trữ
 
@@ -13,7 +13,7 @@ Tài liệu này tóm tắt các quyết định thiết kế vật lý trên Po
 
 | Nhóm | Tóm tắt constraint |
 |---------|--------------------|
-| Identity | Email và username unique; role name unique; token hash unique |
+| Identity | Email và username unique; role name unique; refresh/reset/verification token hash unique; `email_verified_at` nullable |
 | Catalog | Slug của category/brand/product/tag và SKU của variant là unique; giá không âm; rating trong khoảng 0-5 |
 | Inventory | Mỗi variant có một row; số lượng không âm; `reserved_quantity <= quantity`; cột version hỗ trợ phát hiện thay đổi |
 | Cart/Wishlist | Mỗi User có tối đa một Cart; mỗi cặp Cart/Variant có một CartItem; mỗi cặp User/Product có một WishlistItem; quantity phải dương |
@@ -33,7 +33,7 @@ Application service tiếp tục thực thi quy tắc state transition và busin
 | Behavior/recommendation | User + event type + date, User + created date, product event, partial Guest session index; recommendation log theo User/type/date chỉ phục vụ CTR Should Have và không làm input cho snapshot/scoring |
 | Review | Tra cứu theo Product và Product/status để tổng hợp review đã duyệt |
 | Notification | Tra cứu theo User và partial index `(user_id, is_read)` cho notification chưa đọc |
-| Vòng đời token/audit | Owner và expiry của refresh/reset token; audit index theo User/type/date |
+| Vòng đời token/audit | Owner và expiry của refresh/reset/verification token; partial index `users(created_at) WHERE email_verified_at IS NULL` cho cleanup; audit index theo User/type/date |
 
 Composite index đặt cột equality/filter trước cột date/range và phải khớp query shape đã chứng minh. Index mới cần có bằng chứng từ `EXPLAIN ANALYZE`; tránh standalone index có cardinality thấp và JSONB index mang tính dự đoán.
 
@@ -48,7 +48,7 @@ Composite index đặt cột equality/filter trước cột date/range và phả
 
 - Checkout dùng pessimistic lock trên inventory row và cập nhật tổng số lượng giữ chỗ trong cùng transaction tạo Order.
 - Theo góc nhìn ứng dụng, `order_status_history` chỉ được append.
-- Expiry job dọn refresh/reset token; behavior event có retention policy giới hạn; preference snapshot và Redis cache là dữ liệu dẫn xuất có thể tái tạo.
+- Expiry job dọn refresh/reset/verification token. Scheduled job hằng ngày xóa account chưa xác minh quá 7 ngày; account này chưa được login nên không có Order cần giữ. Behavior event có retention policy giới hạn; preference snapshot và Redis cache là dữ liệu dẫn xuất có thể tái tạo.
 - Partial index được dùng cho hot path theo trạng thái active/unread/session để giảm kích thước index.
 
 ## Quyền sở hữu dữ liệu

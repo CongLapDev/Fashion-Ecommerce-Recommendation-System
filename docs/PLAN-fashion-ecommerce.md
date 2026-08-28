@@ -89,8 +89,9 @@
 - Product metadata cho Recommendation (style, gender, material, tags)
 
 **User Domain:**
-- Đăng ký / Đăng nhập / Đổi mật khẩu
-- Đăng nhập Google với backend verify ID token
+- Đăng ký bằng email/password, xác minh email qua link trước khi được đăng nhập
+- Đăng nhập / Đổi mật khẩu; resend verification và tự xóa tài khoản chưa xác minh sau 7 ngày
+- Đăng nhập Google với backend verify ID token và bắt buộc claim `email_verified=true`
 - Profile, Address management
 - Role: CUSTOMER + ADMIN (2 roles chính)
 
@@ -103,7 +104,7 @@
 
 **Personalization Domain:**
 - User behavior tracking (VIEW_PRODUCT, ADD_TO_CART, ADD_TO_WISHLIST, PURCHASE, REVIEW)
-- Guest `session_id` tracking và merge event khi login/register; Guest chỉ nhận fallback
+- Guest `session_id` tracking và chỉ merge event sau password login đã xác minh hoặc Google login thành công; Guest chỉ nhận fallback
 - User preference profile calculation
 - Weighted Scoring recommendation algorithm
 - Cold start fallback dùng chung `rec:trending` (TTL 15 phút)
@@ -116,7 +117,8 @@
 
 **Infrastructure:**
 - Redis cache theo 6 key patterns chuẩn của `02-high-level-architecture.md`
-- RabbitMQ cho `order.created`, `order.status.changed`, `payment.completed`, `auth.password.changed`, `review.created`
+- RabbitMQ cho bảy event: `auth.email.verification.requested`, `auth.password.reset.requested`, `auth.password.changed`, `order.created`, `order.status.changed`, `payment.completed`, `review.created`
+- Brevo SMTP (`smtp-relay.brevo.com:587`, STARTTLS) cho email xác minh và email nghiệp vụ
 - Flyway database migration
 - Docker + Docker Compose
 - OpenAPI / Swagger UI
@@ -136,7 +138,7 @@
 **MUST HAVE** (Không được thiếu):
 - [ ] Spring Boot API đầy đủ CRUD
 - [ ] PostgreSQL với advanced features
-- [ ] Authentication/Authorization (JWT + RBAC)
+- [ ] Authentication/Authorization (JWT + RBAC), bắt buộc verify email trước password login
 - [ ] Product Catalog với metadata
 - [ ] Cart + Wishlist
 - [ ] Order + Checkout flow với Transaction
@@ -149,7 +151,8 @@
 - [ ] Guest session event tracking + merge
 - [ ] Redis và RabbitMQ theo scope kiến trúc chuẩn
 - [ ] Flyway migration
-- [ ] Email notification (JavaMailSender)
+- [ ] Notification module + email thật qua Brevo SMTP; ngoài email xác minh, chỉ gửi tới địa chỉ đã xác minh
+- [ ] Tự động xóa tài khoản chưa xác minh sau 7 ngày
 - [ ] Review system
 - [ ] Basic Admin Dashboard
 - [ ] Rate limiting (auth endpoints + Redis)
@@ -178,120 +181,127 @@
 
 ### 3.1 High-Level Architecture
 
-```mermaid
-graph TB
-    subgraph CLIENT["Client Layer"]
-        BROWSER["Browser\nReact + TypeScript + Vite"]
-    end
+```plantuml
+@startuml
+top to bottom direction
+skinparam shadowing false
 
-    subgraph CDN["External Services"]
-        CLOUDINARY["Cloudinary\nFile Storage"]
-        SMTP["SMTP\nEmail Service"]
-    end
+package "Client Layer" as CLIENT {
+    rectangle "Browser\nReact + TypeScript + Vite" as BROWSER
+}
 
-    subgraph BACKEND["Backend — Modular Monolith (Spring Boot 3.x)"]
-        direction TB
-        GATEWAY["API Gateway Layer\nSpring Security + CORS + Rate Limiting"]
+package "External Services" as CDN {
+    rectangle "Cloudinary\nFile Storage" as CLOUDINARY
+    rectangle "Brevo SMTP\nsmtp-relay.brevo.com:587\nSTARTTLS" as SMTP
+}
 
-        subgraph MODULES["Domain Modules"]
-            AUTH["auth\nJWT · Refresh · Password"]
-            USER["user\nProfile · Address · Preferences"]
-            CATALOG["catalog\nCategory · Brand · Product · Variant"]
-            INVENTORY["inventory\nStock · Reserve · Release"]
-            CART["cart\nCart Items · Session"]
-            WISHLIST["wishlist"]
-            ORDER["order\nCheckout · OrderItem · Status Flow"]
-            REVIEW["review\nRatings · Moderation"]
-            RECOMMENDATION["recommendation\nAlgorithm · Scoring · Cache"]
-            NOTIFICATION["notification\nEmail · DB Notification"]
-            ADMIN["admin\nDashboard · Management"]
-        end
+package "Backend — Modular Monolith (Spring Boot 3.x)" as BACKEND {
+    rectangle "API Gateway Layer\nSpring Security + CORS + Rate Limiting" as GATEWAY
 
-        subgraph INFRA["Shared Infrastructure"]
-            EVENTS["Application Events\nSpring ApplicationEvent"]
-            EXCEPTION["Global Exception Handler"]
-            AUDIT["Audit / Security Log"]
-        end
-    end
+    package "Domain Modules" as MODULES {
+        rectangle "auth\nJWT · Refresh · Email Verification" as AUTH
+        rectangle "user\nProfile · Address · Preferences" as USER
+        rectangle "catalog\nCategory · Brand · Product · Variant" as CATALOG
+        rectangle "inventory\nStock · Reserve · Release" as INVENTORY
+        rectangle "cart\nCart Items · Session" as CART
+        rectangle "wishlist" as WISHLIST
+        rectangle "order\nCheckout · OrderItem · Status Flow" as ORDER
+        rectangle "review\nRatings · Moderation" as REVIEW
+        rectangle "recommendation\nAlgorithm · Scoring · Cache" as RECOMMENDATION
+        rectangle "notification\nBrevo Email · DB Notification" as NOTIFICATION
+        rectangle "admin\nDashboard · Management" as ADMIN
+    }
 
-    subgraph DATASTORES["Data Stores"]
-        PG[("PostgreSQL\nPrimary DB")]
-        REDIS[("Redis\nCache · Rate Limit")]
-        MQ["RabbitMQ\nMessage Broker"]
-    end
+    package "Shared Infrastructure" as INFRA {
+        rectangle "Application Events\nSpring ApplicationEvent" as EVENTS
+        rectangle "Global Exception Handler" as EXCEPTION
+        rectangle "Audit / Security Log" as AUDIT
+    }
+}
 
-    BROWSER -->|HTTPS REST API| GATEWAY
-    GATEWAY --> AUTH
-    GATEWAY --> USER
-    GATEWAY --> CATALOG
-    GATEWAY --> INVENTORY
-    GATEWAY --> CART
-    GATEWAY --> WISHLIST
-    GATEWAY --> ORDER
-    GATEWAY --> REVIEW
-    GATEWAY --> RECOMMENDATION
-    GATEWAY --> ADMIN
+package "Data Stores" as DATASTORES {
+    database "PostgreSQL\nPrimary DB" as PG
+    database "Redis\nCache · Rate Limit" as REDIS
+    queue "RabbitMQ\nMessage Broker" as MQ
+}
 
-    AUTH --> PG
-    USER --> PG
-    CATALOG --> PG
-    CATALOG --> CLOUDINARY
-    INVENTORY --> PG
-    CART --> PG
-    ORDER --> PG
-    REVIEW --> PG
-    RECOMMENDATION --> PG
-    RECOMMENDATION --> REDIS
+BROWSER --> GATEWAY : HTTPS REST API
+GATEWAY --> AUTH
+GATEWAY --> USER
+GATEWAY --> CATALOG
+GATEWAY --> INVENTORY
+GATEWAY --> CART
+GATEWAY --> WISHLIST
+GATEWAY --> ORDER
+GATEWAY --> REVIEW
+GATEWAY --> RECOMMENDATION
+GATEWAY --> ADMIN
 
-    ORDER -->|Publish Event| MQ
-    AUTH -->|Security Event| MQ
-    MQ -->|Consume| NOTIFICATION
-    NOTIFICATION --> SMTP
-    NOTIFICATION --> PG
+AUTH --> PG
+USER --> PG
+CATALOG --> PG
+CATALOG --> CLOUDINARY
+INVENTORY --> PG
+CART --> PG
+ORDER --> PG
+REVIEW --> PG
+RECOMMENDATION --> PG
+RECOMMENDATION --> REDIS
 
-    CATALOG --> REDIS
-    RECOMMENDATION --> REDIS
+ORDER --> MQ : Publish Event
+AUTH --> MQ : Verification / Security Event
+MQ --> NOTIFICATION : Consume
+NOTIFICATION --> SMTP : STARTTLS
+NOTIFICATION --> PG
+
+CATALOG --> REDIS
+RECOMMENDATION --> REDIS
+@enduml
 ```
 
 ### 3.2 Modular Monolith — Module Structure
 
-```mermaid
-graph LR
-    subgraph SHARED["shared (infrastructure)"]
-        COMMON["common\n(DTOs, Utils, Enums)"]
-        SECURITY["security\n(JWT, Filters)"]
-        EVENTS_SHARED["events\n(Domain Events)"]
-        MESSAGING["messaging\n(RabbitMQ Producer)"]
-        CACHE_SHARED["cache\n(Redis)"]
-    end
+```plantuml
+@startuml
+left to right direction
+skinparam shadowing false
 
-    subgraph DOMAIN["Domain Modules"]
-        AUTH_M["auth"]
-        USER_M["user"]
-        CATALOG_M["catalog"]
-        INVENTORY_M["inventory"]
-        CART_M["cart"]
-        WISHLIST_M["wishlist"]
-        ORDER_M["order"]
-        REVIEW_M["review"]
-        RECOMMENDATION_M["recommendation"]
-        NOTIFICATION_M["notification"]
-        ADMIN_M["admin"]
-    end
+package "shared (infrastructure)" as SHARED {
+    rectangle "common\n(DTOs, Utils, Enums)" as COMMON
+    rectangle "security\n(JWT, Filters)" as SECURITY
+    rectangle "events\n(Domain Events)" as EVENTS_SHARED
+    rectangle "messaging\n(RabbitMQ Producer)" as MESSAGING
+    rectangle "cache\n(Redis)" as CACHE_SHARED
+}
 
-    CATALOG_M --> INVENTORY_M
-    CART_M --> CATALOG_M
-    ORDER_M --> CATALOG_M
-    ORDER_M --> INVENTORY_M
-    ORDER_M --> CART_M
-    RECOMMENDATION_M --> CATALOG_M
-    RECOMMENDATION_M --> USER_M
-    REVIEW_M --> CATALOG_M
-    ADMIN_M --> CATALOG_M
-    ADMIN_M --> USER_M
-    ADMIN_M --> ORDER_M
+package "Domain Modules" as DOMAIN {
+    rectangle "auth" as AUTH_M
+    rectangle "user" as USER_M
+    rectangle "catalog" as CATALOG_M
+    rectangle "inventory" as INVENTORY_M
+    rectangle "cart" as CART_M
+    rectangle "wishlist" as WISHLIST_M
+    rectangle "order" as ORDER_M
+    rectangle "review" as REVIEW_M
+    rectangle "recommendation" as RECOMMENDATION_M
+    rectangle "notification" as NOTIFICATION_M
+    rectangle "admin" as ADMIN_M
+}
 
-    DOMAIN --> SHARED
+CATALOG_M --> INVENTORY_M
+CART_M --> CATALOG_M
+ORDER_M --> CATALOG_M
+ORDER_M --> INVENTORY_M
+ORDER_M --> CART_M
+RECOMMENDATION_M --> CATALOG_M
+RECOMMENDATION_M --> USER_M
+REVIEW_M --> CATALOG_M
+ADMIN_M --> CATALOG_M
+ADMIN_M --> USER_M
+ADMIN_M --> ORDER_M
+
+DOMAIN --> SHARED
+@enduml
 ```
 
 ### 3.3 Module Dependency Rules
@@ -358,13 +368,19 @@ com.fashionshop
 │   │   ├── ConflictException.java
 │   │   └── ErrorResponse.java
 │   ├── event/
+│   │   ├── EmailVerificationRequestedEvent.java
+│   │   ├── PasswordResetRequestedEvent.java
 │   │   ├── OrderCreatedEvent.java
 │   │   ├── OrderStatusChangedEvent.java
 │   │   ├── PasswordChangedEvent.java
+│   │   ├── PaymentCompletedEvent.java
+│   │   ├── ReviewCreatedEvent.java
 │   │   └── SecurityAlertEvent.java
 │   ├── messaging/
 │   │   ├── RabbitMQProducer.java
 │   │   └── dto/
+│   │       ├── EmailVerificationRequestedMessage.java
+│   │       ├── PasswordResetRequestedMessage.java
 │   │       ├── OrderCreatedMessage.java
 │   │       └── SecurityEventMessage.java
 │   ├── cache/
@@ -376,13 +392,25 @@ com.fashionshop
 │
 ├── auth/
 │   ├── controller/AuthController.java
-│   ├── service/AuthService.java
+│   ├── service/
+│   │   ├── AuthService.java
+│   │   ├── EmailVerificationService.java
+│   │   └── UnverifiedAccountCleanupJob.java
 │   ├── dto/
 │   │   ├── LoginRequest.java
 │   │   ├── RegisterRequest.java
+│   │   ├── VerifyEmailRequest.java
+│   │   ├── ResendVerificationRequest.java
 │   │   ├── AuthResponse.java
 │   │   └── RefreshTokenRequest.java
-│   └── repository/RefreshTokenRepository.java
+│   ├── entity/
+│   │   ├── RefreshToken.java
+│   │   ├── EmailVerificationToken.java
+│   │   └── PasswordResetToken.java
+│   └── repository/
+│       ├── RefreshTokenRepository.java
+│       ├── EmailVerificationTokenRepository.java
+│       └── PasswordResetTokenRepository.java
 │
 ├── user/
 │   ├── controller/
@@ -395,8 +423,7 @@ com.fashionshop
 │   ├── entity/
 │   │   ├── User.java
 │   │   ├── Role.java
-│   │   ├── Address.java
-│   │   └── RefreshToken.java
+│   │   └── Address.java
 │   ├── mapper/UserMapper.java
 │   └── repository/
 │       ├── UserRepository.java
@@ -468,11 +495,14 @@ com.fashionshop
 │   └── repository/ReviewRepository.java
 │
 ├── recommendation/
-│   ├── controller/RecommendationController.java
+│   ├── controller/
+│   │   ├── RecommendationController.java
+│   │   └── AdminRecommendationController.java
 │   ├── service/
 │   │   ├── RecommendationService.java
 │   │   ├── UserEventService.java
-│   │   └── UserPreferenceService.java
+│   │   ├── PreferenceComputationService.java
+│   │   └── PreferenceRecomputeScheduler.java
 │   ├── algorithm/
 │   │   ├── WeightedScoringEngine.java
 │   │   └── PopularityEngine.java
@@ -486,7 +516,9 @@ com.fashionshop
 │   ├── service/NotificationService.java
 │   ├── consumer/
 │   │   ├── OrderEventConsumer.java
-│   │   └── SecurityEventConsumer.java
+│   │   ├── SecurityEventConsumer.java
+│   │   └── EmailVerificationConsumer.java
+│   ├── mail/BrevoEmailService.java
 │   ├── entity/Notification.java
 │   └── repository/NotificationRepository.java
 │
@@ -580,11 +612,17 @@ Success Response:
 
 ## 5. Database Architecture
 
-### 5.1 Logical ERD (Mermaid)
+### 5.1 Logical ERD (PlantUML)
 
-```mermaid
-erDiagram
-    users {
+```plantuml
+@startuml
+hide circle
+hide empty methods
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+
+    class users {
         uuid id PK
         string email UK
         string username UK
@@ -593,22 +631,23 @@ erDiagram
         string phone
         string avatar_url
         string status
+        timestamptz email_verified_at nullable
         timestamptz created_at
         timestamptz updated_at
     }
 
-    roles {
+    class roles {
         uuid id PK
         string name UK
         string description
     }
 
-    user_roles {
+    class user_roles {
         uuid user_id FK
         uuid role_id FK
     }
 
-    refresh_tokens {
+    class refresh_tokens {
         uuid id PK
         uuid user_id FK
         string token_hash UK
@@ -618,7 +657,16 @@ erDiagram
         timestamptz created_at
     }
 
-    addresses {
+    class email_verification_tokens {
+        uuid id PK
+        uuid user_id FK
+        string token_hash UK
+        timestamptz expires_at
+        boolean is_used
+        timestamptz created_at
+    }
+
+    class addresses {
         uuid id PK
         uuid user_id FK
         string recipient_name
@@ -631,7 +679,7 @@ erDiagram
         timestamptz created_at
     }
 
-    security_audit_logs {
+    class security_audit_logs {
         uuid id PK
         uuid user_id FK_nullable
         string event_type
@@ -641,7 +689,7 @@ erDiagram
         timestamptz created_at
     }
 
-    categories {
+    class categories {
         uuid id PK
         uuid parent_id FK_self_nullable
         string name UK
@@ -654,7 +702,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    brands {
+    class brands {
         uuid id PK
         string name UK
         string slug UK
@@ -665,7 +713,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    products {
+    class products {
         uuid id PK
         uuid category_id FK
         uuid brand_id FK
@@ -684,7 +732,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    product_variants {
+    class product_variants {
         uuid id PK
         uuid product_id FK
         string sku UK
@@ -699,7 +747,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    product_images {
+    class product_images {
         uuid id PK
         uuid product_id FK
         string url
@@ -709,18 +757,18 @@ erDiagram
         timestamptz created_at
     }
 
-    tags {
+    class tags {
         uuid id PK
         string name UK
         string slug UK
     }
 
-    product_tags {
+    class product_tags {
         uuid product_id FK
         uuid tag_id FK
     }
 
-    inventory {
+    class inventory {
         uuid id PK
         uuid variant_id FK_UK
         int quantity
@@ -730,14 +778,14 @@ erDiagram
         bigint version
     }
 
-    carts {
+    class carts {
         uuid id PK
         uuid user_id FK_UK
         timestamptz created_at
         timestamptz updated_at
     }
 
-    cart_items {
+    class cart_items {
         uuid id PK
         uuid cart_id FK
         uuid variant_id FK
@@ -746,20 +794,20 @@ erDiagram
         timestamptz updated_at
     }
 
-    wishlists {
+    class wishlists {
         uuid id PK
         uuid user_id FK_UK
         timestamptz created_at
     }
 
-    wishlist_items {
+    class wishlist_items {
         uuid id PK
         uuid wishlist_id FK
         uuid product_id FK
         timestamptz added_at
     }
 
-    orders {
+    class orders {
         uuid id PK
         string order_number UK
         uuid user_id FK
@@ -776,7 +824,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    order_items {
+    class order_items {
         uuid id PK
         uuid order_id FK
         uuid variant_id FK_nullable
@@ -789,7 +837,7 @@ erDiagram
         decimal subtotal
     }
 
-    order_status_history {
+    class order_status_history {
         uuid id PK
         uuid order_id FK
         string status
@@ -798,7 +846,7 @@ erDiagram
         timestamptz created_at
     }
 
-    coupons {
+    class coupons {
         uuid id PK
         string code UK
         string type
@@ -812,7 +860,7 @@ erDiagram
         timestamptz created_at
     }
 
-    reviews {
+    class reviews {
         uuid id PK
         uuid user_id FK
         uuid product_id FK
@@ -824,7 +872,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    user_events {
+    class user_events {
         uuid id PK
         uuid user_id FK
         string event_type
@@ -835,7 +883,7 @@ erDiagram
         timestamptz created_at
     }
 
-    user_preference_snapshots {
+    class user_preference_snapshots {
         uuid id PK
         uuid user_id FK_UK
         jsonb category_scores
@@ -847,7 +895,7 @@ erDiagram
         timestamptz computed_at
     }
 
-    notifications {
+    class notifications {
         uuid id PK
         uuid user_id FK
         string type
@@ -860,33 +908,35 @@ erDiagram
         timestamptz read_at
     }
 
-    users ||--o{ user_roles : has
-    roles ||--o{ user_roles : assigned
-    users ||--o{ refresh_tokens : owns
-    users ||--o{ addresses : has
-    users ||--o{ security_audit_logs : generates
-    categories ||--o{ categories : parent
-    categories ||--o{ products : contains
-    brands ||--o{ products : makes
-    products ||--o{ product_variants : has
-    products ||--o{ product_images : has
-    products ||--o{ product_tags : tagged
-    tags ||--o{ product_tags : tags
-    product_variants ||--|| inventory : tracked_in
-    users ||--|| carts : owns
-    carts ||--o{ cart_items : contains
-    product_variants ||--o{ cart_items : in
-    users ||--|| wishlists : owns
-    wishlists ||--o{ wishlist_items : has
-    products ||--o{ wishlist_items : wishlisted
-    users ||--o{ orders : places
-    orders ||--o{ order_items : contains
-    orders ||--o{ order_status_history : has
-    users ||--o{ reviews : writes
-    products ||--o{ reviews : receives
-    users ||--o{ user_events : generates
-    users ||--o| user_preference_snapshots : has
-    users ||--o{ notifications : receives
+    users "1" -- "0..*" user_roles : has
+    roles "1" -- "0..*" user_roles : assigned
+    users "1" -- "0..*" refresh_tokens : owns
+    users "1" -- "0..*" email_verification_tokens : verifies
+    users "1" -- "0..*" addresses : has
+    users "1" -- "0..*" security_audit_logs : generates
+    categories "1" -- "0..*" categories : parent
+    categories "1" -- "0..*" products : contains
+    brands "1" -- "0..*" products : makes
+    products "1" -- "0..*" product_variants : has
+    products "1" -- "0..*" product_images : has
+    products "1" -- "0..*" product_tags : tagged
+    tags "1" -- "0..*" product_tags : tags
+    product_variants "1" -- "1" inventory : tracked_in
+    users "1" -- "1" carts : owns
+    carts "1" -- "0..*" cart_items : contains
+    product_variants "1" -- "0..*" cart_items : in
+    users "1" -- "1" wishlists : owns
+    wishlists "1" -- "0..*" wishlist_items : has
+    products "1" -- "0..*" wishlist_items : wishlisted
+    users "1" -- "0..*" orders : places
+    orders "1" -- "0..*" order_items : contains
+    orders "1" -- "0..*" order_status_history : has
+    users "1" -- "0..*" reviews : writes
+    products "1" -- "0..*" reviews : receives
+    users "1" -- "0..*" user_events : generates
+    users "1" -- "0..1" user_preference_snapshots : has
+    users "1" -- "0..*" notifications : receives
+@enduml
 ```
 
 ### 5.2 Danh Sách Bảng Chi Tiết
@@ -899,6 +949,7 @@ erDiagram
 | `roles` | Reference | Danh sách vai trò (CUSTOMER, ADMIN) |
 | `user_roles` | Junction | Many-to-many users ↔ roles |
 | `refresh_tokens` | Transactional | Quản lý refresh token (lưu hash) |
+| `email_verification_tokens` | Transactional | Token xác minh email một lần, lưu SHA-256 hash, hết hạn sau 24 giờ |
 | `addresses` | Master | Địa chỉ giao hàng của user |
 | `security_audit_logs` | Event/Log | Ghi nhận các sự kiện bảo mật |
 
@@ -914,6 +965,7 @@ CREATE TABLE users (
     avatar_url      TEXT,
     status          VARCHAR(20)     NOT NULL DEFAULT 'ACTIVE'
                         CHECK (status IN ('ACTIVE', 'INACTIVE', 'BANNED')),
+    email_verified_at TIMESTAMPTZ,
     created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW()
 );
@@ -921,7 +973,10 @@ CREATE TABLE users (
 -- idx_users_email (email) — login lookup
 -- idx_users_username (username) — profile lookup
 -- idx_users_status (status) — admin filter
+-- idx_users_unverified_cleanup (created_at) WHERE email_verified_at IS NULL — cleanup sau 7 ngày
 ```
+
+`status` biểu diễn trạng thái vận hành của tài khoản và độc lập với xác minh email. Password login chỉ được cấp token khi `status = 'ACTIVE'` và `email_verified_at IS NOT NULL`.
 
 **Chi tiết `refresh_tokens`:**
 ```sql
@@ -939,6 +994,24 @@ CREATE TABLE refresh_tokens (
 -- idx_refresh_tokens_token_hash (unique lookup)
 -- idx_refresh_tokens_expires_at (cleanup job)
 ```
+
+**Chi tiết `email_verification_tokens`:**
+```sql
+CREATE TABLE email_verification_tokens (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id         UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash      VARCHAR(64) NOT NULL UNIQUE, -- SHA-256 hex; không lưu raw token
+    is_used         BOOLEAN     NOT NULL DEFAULT FALSE,
+    expires_at      TIMESTAMPTZ NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_email_verification_user_id
+    ON email_verification_tokens(user_id);
+CREATE INDEX idx_email_verification_expires_at
+    ON email_verification_tokens(expires_at);
+```
+
+Token raw là random 256-bit, chỉ xuất hiện trong link `${FRONTEND_BASE_URL}/verify-email?token=...`; resend vô hiệu toàn bộ token cũ của user trước khi tạo token mới. Scheduler xóa user có `email_verified_at IS NULL` và `created_at < NOW() - INTERVAL '7 days'`; các token bị xóa theo `ON DELETE CASCADE`.
 
 #### 5.2.2 CATALOG Domain
 
@@ -1280,7 +1353,9 @@ Bước 3: Chuẩn hóa các score cần dùng về thang 0..1
 
 Bước 4: Lưu vào user_preference_snapshots
 
-Bước 5: `@Scheduled` tính lại mỗi 6 giờ
+Bước 5: `PreferenceComputationService` tính lại snapshot
+    → `@Scheduled` gọi mỗi 6 giờ cho batch user
+    → Admin endpoint gọi đồng bộ cho một user khi cần demo/vận hành
     → Chỉ đọc user_events và UPSERT user_preference_snapshots
 ```
 
@@ -1327,9 +1402,9 @@ Không có onboarding preference, partial personalization, best-seller hoặc ne
 
 ### 6.5 Luồng xử lý Recommendation
 
-Customer đã có preference snapshot được kiểm tra cache `rec:{userId}` trước; khi cache miss, hệ thống tạo candidate, hard filter sản phẩm không hợp lệ hoặc hết hàng, áp dụng công thức scoring chuẩn, re-ranking và cache kết quả trong 30 phút. Guest và Customer cold-start đi thẳng tới `rec:trending` với TTL 15 phút. Cache chỉ hết hạn theo TTL, không bị xóa khi phát sinh event mới.
+Customer đã có preference snapshot được kiểm tra cache `rec:{userId}` trước; khi cache miss, hệ thống tạo candidate, hard filter sản phẩm không hợp lệ hoặc hết hàng, áp dụng công thức scoring chuẩn, re-ranking và cache kết quả trong 30 phút. Guest và Customer cold-start đi thẳng tới `rec:trending` với TTL 15 phút. Behavior event mới không xóa cache; ngoại lệ là Admin recompute một User, khi đó `rec:{userId}` bị xóa sau commit để request kế tiếp phản ánh snapshot mới.
 
-Snapshot được tính mỗi 6 giờ chỉ từ `user_events`. `recommendation_logs` là nhánh Should Have độc lập dành cho impression/click của Customer, không block core response và không làm input cho snapshot, candidate hoặc scoring; Guest không được ghi vào bảng này.
+Snapshot chỉ được tính từ `user_events`: theo lịch 6 giờ hoặc chạy ngay cho một User qua `POST /api/v1/admin/recommendations/users/{userId}/recompute`. Hai trigger dùng chung `PreferenceComputationService`, tạo cùng cấu trúc snapshot chuẩn hóa; endpoint yêu cầu `ROLE_ADMIN`, chạy đồng bộ và idempotent. Request personalized kế tiếp luôn dùng cùng `WeightedScoringEngine` và công thức chuẩn tại §6.3, bất kể snapshot vừa được scheduler hay Admin cập nhật. `recommendation_logs` là nhánh Should Have độc lập dành cho impression/click của Customer, không block core response và không làm input cho snapshot, candidate hoặc scoring; Guest không được ghi vào bảng này.
 
 ### 6.6 Similar Products (Product Detail Page)
 
@@ -1352,53 +1427,56 @@ Similar Products cho product P:
 
 ### 7.1 Checkout Sequence Diagram
 
-```mermaid
-sequenceDiagram
-    participant C as Customer
-    participant API as OrderController
-    participant SVC as CheckoutService
-    participant DB as PostgreSQL
-    participant MQ as RabbitMQ
-    participant CACHE as Redis
+```plantuml
+@startuml
+skinparam shadowing false
 
-    C->>API: POST /api/v1/orders/checkout
-    API->>SVC: checkout(userId, CheckoutRequest)
+actor Customer as C
+participant OrderController as API
+participant CheckoutService as SVC
+database PostgreSQL as DB
+queue RabbitMQ as MQ
+database Redis as CACHE
 
-    Note over SVC,DB: @Transactional(isolation = REPEATABLE_READ)
+C -> API: POST /api/v1/orders/checkout
+API -> SVC: checkout(userId, CheckoutRequest)
 
-    SVC->>DB: SELECT cart + cart_items (WITH JOIN variants)
-    DB-->>SVC: CartData
+note over SVC,DB: @Transactional(isolation = REPEATABLE_READ)
 
-    SVC->>SVC: Validate cart not empty
+SVC -> DB: SELECT cart + cart_items (WITH JOIN variants)
+DB --> SVC: CartData
 
-    loop For each CartItem
-        SVC->>DB: SELECT * FROM inventory\nWHERE variant_id = ?\nFOR UPDATE  [PESSIMISTIC LOCK]
-        DB-->>SVC: Inventory row (locked)
-        SVC->>SVC: available = quantity - reserved
-        alt available < requested
-            SVC->>DB: ROLLBACK
-            SVC-->>API: throw InsufficientStockException
-            API-->>C: 409 Conflict "Sản phẩm [X] không đủ hàng"
-        else available >= requested
-            SVC->>DB: UPDATE inventory SET reserved_quantity = reserved_quantity + ?
-        end
+SVC -> SVC: Validate cart not empty
+
+loop For each CartItem
+    SVC -> DB: SELECT * FROM inventory\nWHERE variant_id = ?\nFOR UPDATE  [PESSIMISTIC LOCK]
+    DB --> SVC: Inventory row (locked)
+    SVC -> SVC: available = quantity - reserved
+    alt available < requested
+        SVC -> DB: ROLLBACK
+        SVC --> API: throw InsufficientStockException
+        API --> C: 409 Conflict "Sản phẩm [X] không đủ hàng"
+    else available >= requested
+        SVC -> DB: UPDATE inventory SET reserved_quantity = reserved_quantity + ?
     end
+end
 
-    SVC->>SVC: Calculate subtotal, shipping, discount
-    SVC->>SVC: Generate order_number (FS-YYYYMMDD-NNNNN)
-    SVC->>DB: INSERT INTO orders (...)
-    SVC->>DB: INSERT INTO order_items (...) [with product snapshots]
-    SVC->>DB: DELETE FROM cart_items WHERE cart_id = ?
-    SVC->>DB: COMMIT
+SVC -> SVC: Calculate subtotal, shipping, discount
+SVC -> SVC: Generate order_number (FS-YYYYMMDD-NNNNN)
+SVC -> DB: INSERT INTO orders (...)
+SVC -> DB: INSERT INTO order_items (...) [with product snapshots]
+SVC -> DB: DELETE FROM cart_items WHERE cart_id = ?
+SVC -> DB: COMMIT
 
-    Note over SVC: Transaction committed ✓
+note over SVC: Transaction committed ✓
 
-    SVC->>SVC: publishEvent(OrderCreatedEvent)
+SVC -> SVC: publishEvent(OrderCreatedEvent)
 
-    SVC-->>MQ: Publish order.created message (async after commit)
+SVC --> MQ: Publish order.created message (async after commit)
 
-    SVC-->>API: OrderResponse
-    API-->>C: 201 Created { orderId, orderNumber, status: PENDING }
+SVC --> API: OrderResponse
+API --> C: 201 Created { orderId, orderNumber, status: PENDING }
+@enduml
 ```
 
 ### 7.2 Inventory Concurrency Strategy
@@ -1526,7 +1604,7 @@ Trong scope đồ án, **không implement Idempotency Key** đầy đủ. Thay v
 | Use Case | Key Pattern | TTL | Invalidation |
 |----------|-------------|-----|--------------|
 | Product Detail | `product:{slug}` | 10 phút | Khi Admin update product |
-| Recommendation | `rec:{userId}` | 30 phút | TTL-based |
+| Recommendation | `rec:{userId}` | 30 phút | TTL-based; Admin recompute xóa đúng key sau commit |
 | Trending fallback | `rec:trending` | 15 phút | TTL-based |
 | Active Coupons | `coupon:active` | 10 phút | Khi Admin CRUD coupon |
 | Notification Unread | `notif:unread:{userId}` | 5 phút | Khi read/create notification |
@@ -1572,13 +1650,13 @@ TẠI SAO cache-aside thay vì write-through?
 - `product:{slug}` bị xóa khi Admin cập nhật hoặc vô hiệu hóa đúng Product đó.
 - `coupon:active` bị xóa khi cấu hình coupon thay đổi.
 - `notif:unread:{userId}` bị xóa khi tạo thông báo hoặc đánh dấu đã đọc.
-- `rec:{userId}` chỉ hết hạn theo TTL 30 phút; không xóa khi có behavior event mới.
+- `rec:{userId}` không bị xóa khi có behavior event mới và bình thường hết hạn theo TTL 30 phút; Admin recompute xóa đúng key này sau khi cập nhật snapshot thành công.
 - `rec:trending` chỉ hết hạn theo TTL 15 phút; khi cache miss thì query PostgreSQL và ghi cache lại.
 
 ### 8.5 Rate Limiting
 
 ```java
-// Áp dụng cho: /auth/login, /auth/register, /auth/forgot-password
+// Áp dụng cho: /auth/login, /auth/register, /auth/verification/resend, /auth/forgot-password
 // Giới hạn: 5 attempts / minute / IP
 
 @Component
@@ -1617,6 +1695,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
 | Event | Có hay không | Consumer |
 |-------|-------------|---------|
+| `auth.email.verification.requested` | Có | EmailConsumer |
+| `auth.password.reset.requested` | Có | EmailConsumer |
 | `order.created` | Có | EmailConsumer + NotificationConsumer |
 | `order.status.changed` | Có | EmailConsumer + NotificationConsumer |
 | `payment.completed` | Có | NotificationConsumer + RecommendationConsumer |
@@ -1630,7 +1710,8 @@ Exchange: fashionshop.events (type: TOPIC)
 
 Queues:
 ├── fashionshop.email.queue
-│   Routing keys: order.created, order.status.changed, auth.password.changed
+│   Routing keys: auth.email.verification.requested, auth.password.reset.requested,
+│                 auth.password.changed, order.created, order.status.changed
 │   Consumer: EmailConsumer
 │
 ├── fashionshop.notification.queue
@@ -1665,6 +1746,8 @@ public class RabbitMQConfig {
     public static final String RK_ORDER_STATUS = "order.status.changed";
     public static final String RK_PAYMENT_COMPLETED = "payment.completed";
     public static final String RK_PASSWORD_CHANGED = "auth.password.changed";
+    public static final String RK_EMAIL_VERIFICATION = "auth.email.verification.requested";
+    public static final String RK_PASSWORD_RESET = "auth.password.reset.requested";
     public static final String RK_REVIEW_CREATED = "review.created";
 
     @Bean TopicExchange eventExchange() {
@@ -1701,7 +1784,13 @@ public class RabbitMQConfig {
     @Bean Binding emailOrderCreated(Queue emailQueue, TopicExchange exchange) {
         return BindingBuilder.bind(emailQueue).to(exchange).with(RK_ORDER_CREATED);
     }
-    // ... thêm bindings ...
+    @Bean Binding emailVerification(Queue emailQueue, TopicExchange exchange) {
+        return BindingBuilder.bind(emailQueue).to(exchange).with(RK_EMAIL_VERIFICATION);
+    }
+    @Bean Binding emailPasswordReset(Queue emailQueue, TopicExchange exchange) {
+        return BindingBuilder.bind(emailQueue).to(exchange).with(RK_PASSWORD_RESET);
+    }
+    // ... bindings cho các routing key còn lại ...
 }
 ```
 
@@ -1737,6 +1826,13 @@ Consumer Retry:
         emailService.sendOrderConfirmation(msg);
     }
     // Sau 3 lần retry thất bại → message vào Dead Letter Queue
+
+Email delivery invariant:
+    - `auth.email.verification.requested` là email duy nhất được phép gửi khi
+      `users.email_verified_at IS NULL`.
+    - Mọi email nghiệp vụ khác phải kiểm tra `email_verified_at IS NOT NULL`
+      tại consumer trước khi gọi Brevo SMTP.
+    - SMTP endpoint: smtp-relay.brevo.com:587, STARTTLS; credential lấy từ env.
 ```
 
 ### 9.5 Message DTO Schema
@@ -1791,17 +1887,47 @@ REGISTER:
     Input: email, username, password, fullName
     → Validate format + uniqueness
     → BCrypt hash password (strength=12)
-    → Save user với status=ACTIVE
+    → Save user với status=ACTIVE, email_verified_at=NULL
     → Assign ROLE_CUSTOMER
-    → Return 201 (không auto-login, cần login riêng)
+    → Generate random token 256-bit; chỉ lưu SHA-256 hash, expire sau 24 giờ
+    → Publish auth.email.verification.requested lên RabbitMQ
+    → EmailConsumer gửi link qua Brevo SMTP
+    → Return 201 { verificationRequired: true } (không auto-login)
+
+VERIFY EMAIL:
+    User mở /verify-email?token=... trên React
+    → React chỉ hiển thị trang xác nhận; không gọi backend tự động khi vừa mở link
+    → User bấm Xác nhận
+    → POST /auth/verify-email { token }
+    → Hash token rồi kiểm tra tồn tại, chưa dùng, chưa hết hạn
+    → Set users.email_verified_at=NOW(), vô hiệu tất cả token verification của user
+    → Return 200; user vẫn phải login riêng
+
+RESEND VERIFICATION:
+    POST /auth/verification/resend { email }
+    → Rate limit; trả response chung để không lộ tài khoản
+    → Nếu user tồn tại và chưa verify: vô hiệu token cũ, tạo token mới hạn 24 giờ
+    → Publish auth.email.verification.requested
 
 LOGIN:
     Input: email + password
     → Load UserDetails by email
     → BCrypt.matches(inputPw, storedHash)
+    → Nếu email_verified_at=NULL: trả 403 EMAIL_NOT_VERIFIED, không cấp token
     → Generate JWT Access Token (15 phút expire)
     → Generate Refresh Token (7 ngày expire, lưu hash vào DB)
+    → Merge Guest session events nếu request có sessionId
     → Return { accessToken, refreshToken, expiresIn }
+
+GOOGLE LOGIN:
+    → Backend verify Google ID token và bắt buộc email_verified=true
+    → Tạo/cập nhật local user với email_verified_at=NOW()
+    → Merge Guest session events nếu request có sessionId
+    → Cấp token; không dùng luồng verification email nội bộ
+
+CLEANUP:
+    Scheduled job xóa user email_verified_at=NULL đã tạo quá 7 ngày
+    → FK ON DELETE CASCADE xóa verification token và dữ liệu auth liên quan
 
 JWT PAYLOAD (không nhạy cảm):
     { "sub": "userId", "email": "user@...", "roles": ["ROLE_CUSTOMER"], "iat": ..., "exp": ... }
@@ -1851,12 +1977,15 @@ Resource Ownership Check (service layer):
 ✅ Global Exception Handler: không leak stack trace
 ✅ CORS: chỉ allow origin của frontend (cấu hình qua env var)
 ✅ Security headers: X-Content-Type-Options, X-Frame-Options, Cache-Control (Spring Security defaults)
-✅ Rate limiting: /auth/login, /auth/register, /auth/forgot-password
+✅ Rate limiting: /auth/login, /auth/register, /auth/verification/resend, /auth/forgot-password
 ✅ HTTPS: enforce trong production Docker
 ✅ Parameterized queries: JPA + Spring Data (KHÔNG string concat SQL)
 ✅ Không log sensitive data: không log password, không log full JWT
 ✅ Password policy: min 8 chars, validation ở DTO
 ✅ Refresh token rotation: mỗi lần refresh → issue new pair, revoke old
+✅ Link verify không tự gọi POST khi page load, tránh mail scanner xác minh hộ user
+✅ Token verify 256-bit, lưu SHA-256 hash, dùng một lần, TTL 24 giờ; resend vô hiệu token cũ
+✅ Password login từ chối user chưa verify; cleanup user chưa verify sau 7 ngày
 ```
 
 ### 10.5 Forgot Password Flow
@@ -1865,9 +1994,10 @@ Resource Ownership Check (service layer):
 1. POST /auth/forgot-password { email }
    → Rate limit: 3 requests/hour/email
    → Lookup user by email (không reveal nếu email tồn tại hay không → same response)
+   → Chỉ xử lý nếu user đã có email_verified_at; user chưa verify vẫn nhận response chung
    → Generate secure random token (256-bit)
    → Hash và lưu vào DB (reset_password_tokens table) với expire = 15 phút
-   → Publish PasswordResetEvent → RabbitMQ → EmailConsumer gửi email link
+   → Publish auth.password.reset.requested → RabbitMQ → EmailConsumer gửi link qua Brevo SMTP
    → Response: 200 OK "Nếu email tồn tại, bạn sẽ nhận được link..."
 
 2. POST /auth/reset-password { token, newPassword }
@@ -1891,7 +2021,12 @@ Resource Ownership Check (service layer):
     RABBITMQ_PASSWORD=mq_pass
     CLOUDINARY_API_KEY=...
     CLOUDINARY_API_SECRET=...
-    MAIL_PASSWORD=...
+    MAIL_HOST=smtp-relay.brevo.com
+    MAIL_PORT=587
+    MAIL_USERNAME=brevo_smtp_login
+    MAIL_PASSWORD=brevo_smtp_key
+    MAIL_FROM=no-reply@example.com
+    FRONTEND_BASE_URL=http://localhost:3000
 
 .gitignore:
     .env
@@ -1913,6 +2048,7 @@ src/
 │   ├── auth/
 │   │   ├── pages/LoginPage.tsx
 │   │   ├── pages/RegisterPage.tsx
+│   │   ├── pages/VerifyEmailPage.tsx
 │   │   ├── pages/ForgotPasswordPage.tsx
 │   │   ├── components/LoginForm.tsx
 │   │   └── hooks/useAuth.ts
@@ -1987,7 +2123,8 @@ src/
 │       │   └── UserManagePage.tsx
 │       └── components/
 │           ├── AdminLayout.tsx
-│           └── StatCard.tsx
+│           ├── StatCard.tsx
+│           └── RecomputePreferenceButton.tsx
 │
 ├── shared/
 │   ├── components/
@@ -2033,6 +2170,7 @@ const routes = [
     { path: "/search",         element: <SearchResultPage /> },
     { path: "/login",          element: <LoginPage /> },
     { path: "/register",       element: <RegisterPage /> },
+    { path: "/verify-email",   element: <VerifyEmailPage /> },
     { path: "/forgot-password",element: <ForgotPasswordPage /> },
 
     // Protected — CUSTOMER
@@ -2047,6 +2185,7 @@ const routes = [
     // Protected — ADMIN
     { path: "/admin",          element: <AdminRoute><DashboardPage /></AdminRoute> },
     { path: "/admin/products", element: <AdminRoute><ProductManagePage /></AdminRoute> },
+    { path: "/admin/users",    element: <AdminRoute><UserManagePage /></AdminRoute> },
     // ... admin routes ...
 ];
 ```
@@ -2562,6 +2701,8 @@ spring.flyway.locations: classpath:db/migration,classpath:db/seed
 - [ ] Setup Docker Compose (Postgres, Redis, RabbitMQ)
 - [ ] Flyway setup + V1 migrations (users, auth tables)
 - [ ] Cấu hình Spring Security skeleton
+- [ ] Cấu hình RabbitMQ exchange/email queue tối thiểu và kết nối Brevo SMTP qua STARTTLS
+- [ ] Khai báo mail env + `FRONTEND_BASE_URL`, không commit credential
 - [ ] Setup React + Vite + TypeScript + Router
 
 **Technical Learning:**
@@ -2571,8 +2712,8 @@ spring.flyway.locations: classpath:db/migration,classpath:db/seed
 - UUID vs Auto-increment trade-offs
 
 **Deliverables:**
-- ERD diagram (Mermaid hoặc dbdiagram.io)
-- Docker Compose chạy được (Postgres, Redis, RabbitMQ accessible)
+- ERD diagram (PlantUML hoặc dbdiagram.io)
+- Docker Compose chạy được (Postgres, Redis, RabbitMQ accessible) và backend kết nối được Brevo SMTP bằng cấu hình env
 - Spring Boot app khởi động không lỗi
 - V1 migration chạy thành công
 - README cơ bản
@@ -2593,13 +2734,18 @@ spring.flyway.locations: classpath:db/migration,classpath:db/seed
 **Features:**
 - [ ] User Entity + Repository
 - [ ] Register API (validation, BCrypt hash)
+- [ ] Email verification token 256-bit, SHA-256 hash, TTL 24 giờ
+- [ ] Verify Email + Resend Verification API; resend vô hiệu token cũ
+- [ ] Publish verification event qua RabbitMQ và gửi link thật qua Brevo SMTP
+- [ ] Chặn password login khi `email_verified_at IS NULL`
+- [ ] Scheduled cleanup tài khoản chưa xác minh sau 7 ngày
 - [ ] Login API (JWT Access + Refresh Token)
 - [ ] Refresh Token API
 - [ ] Logout API
 - [ ] JWT Filter + Spring Security config
 - [ ] Global Exception Handler
 - [ ] API Response wrapper
-- [ ] React: Login + Register pages + AuthContext
+- [ ] React: Login + Register + Verify Email pages + AuthContext
 
 **Technical Learning:**
 - Spring Security filter chain
@@ -2608,13 +2754,14 @@ spring.flyway.locations: classpath:db/migration,classpath:db/seed
 - Refresh Token rotation pattern
 
 **Deliverables:**
-- POST /auth/register, /auth/login, /auth/refresh, /auth/logout hoạt động
+- POST /auth/register, /auth/verify-email, /auth/verification/resend, /auth/login, /auth/refresh, /auth/logout hoạt động
 - JWT validated trên protected routes
 - Swagger UI accessible tại /swagger-ui.html
-- React Login/Register functional
+- React Login/Register/Verify Email functional
 
 **Definition of Done:**
-- Register → Login → Access protected endpoint → Refresh → Logout flow hoàn chỉnh
+- Register → nhận email Brevo → mở link → bấm xác nhận → Login → Access protected endpoint → Refresh → Logout hoàn chỉnh
+- Login trước khi verify trả `403 EMAIL_NOT_VERIFIED`; cleanup xóa đúng tài khoản chưa verify quá 7 ngày
 - Invalid token → 401 response
 
 ---
@@ -2772,7 +2919,9 @@ spring.flyway.locations: classpath:db/migration,classpath:db/seed
 
 **Features:**
 - [ ] UserPreferenceSnapshot entity + computation
-- [ ] Scheduled preference recalculation (@Scheduled)
+- [ ] `PreferenceComputationService` dùng chung cho scheduler và manual trigger
+- [ ] Scheduled preference recalculation (`@Scheduled` mỗi 6 giờ)
+- [ ] Admin endpoint recompute một User + nút “Chạy job ngay lập tức” trong User Management
 - [ ] Category/Brand/Tag scoring logic
 - [ ] Price preference calculation
 - [ ] Time decay implementation
@@ -2785,6 +2934,7 @@ spring.flyway.locations: classpath:db/migration,classpath:db/seed
 
 **Deliverables:**
 - user_preference_snapshots được tính đúng cho seeded data
+- Admin chạy lại một User và thấy recommendation mới mà không chờ 6 giờ/TTL; cold-start trả trạng thái rõ ràng
 - SQL query verified với EXPLAIN ANALYZE
 
 ---
@@ -2818,18 +2968,20 @@ spring.flyway.locations: classpath:db/migration,classpath:db/seed
 
 ### Phase 5: Async & Security (Tuần 10-11)
 
-#### Tuần 10 — RabbitMQ Integration
+#### Tuần 10 — RabbitMQ & Notification Expansion
 
-**Main Goal:** Async event processing
+**Main Goal:** Mở rộng nền RabbitMQ/Brevo tối thiểu đã có từ Auth thành Notification module đầy đủ
 
 **Features:**
-- [ ] RabbitMQ config (Exchange, Queues, DLQ)
+- [ ] Hoàn thiện RabbitMQ config (các Queue, retry, DLQ)
+- [ ] Duy trì consumer cho `auth.email.verification.requested` và `auth.password.reset.requested`
 - [ ] OrderCreatedEvent → RabbitMQ → EmailConsumer
-- [ ] Email template (HTML) + JavaMailSender
+- [ ] Email template (HTML) + Brevo SMTP qua Spring Mail
 - [ ] PasswordChangedEvent → Email notification
 - [ ] PaymentCompletedEvent và ReviewCreatedEvent → các consumer tương ứng
 - [ ] Notification entity + API
 - [ ] Dead Letter Queue setup
+- [ ] Enforce: ngoài verification mail, chỉ gửi email khi `email_verified_at IS NOT NULL`
 
 **Technical Learning:**
 - Spring AMQP / RabbitMQ
@@ -2849,7 +3001,7 @@ spring.flyway.locations: classpath:db/migration,classpath:db/seed
 **Main Goal:** Bổ sung security layers
 
 **Features:**
-- [ ] Rate limiting (Redis-based, login/register endpoints)
+- [ ] Rate limiting bằng Redis cho login, register, resend verification và forgot-password
 - [ ] Forgot password flow
 - [ ] Login attempt tracking (soft lock: 5 fails → 15 min cooldown)
 - [ ] Security audit logging
@@ -3006,7 +3158,7 @@ KHÔNG làm 14 trước 13
 
 | Feature | Status |
 |---------|--------|
-| Đăng ký / Đăng nhập (JWT) | ✅ |
+| Đăng ký / Xác minh email / Đăng nhập (JWT) | ✅ |
 | Browse products (category, filter, sort) | ✅ |
 | Product detail | ✅ |
 | Cart (add, update, remove) | ✅ |
@@ -3020,7 +3172,7 @@ KHÔNG làm 14 trước 13
 | Admin: basic product + order management | ✅ |
 
 **MVP KHÔNG cần:**
-- RabbitMQ / Email
+- Retry/DLQ nâng cao và template email nghiệp vụ nâng cao; RabbitMQ + Brevo cho verification vẫn bắt buộc
 - Forgot password
 - Rate limiting
 - Review system cơ bản; chưa cần workflow moderation nâng cao
@@ -3044,14 +3196,16 @@ KHÔNG làm 14 trước 13
 5. Testcontainers → chỉ dùng @SpringBootTest với H2 hoặc embedded
 
 **Cắt tiếp theo (SHOULD HAVE có thể giảm scope):**
-1. RabbitMQ → giữ nguyên 5 event chuẩn; giảm retry/DLQ nâng cao trước nếu thiếu thời gian
-2. Email notification → chỉ log thay vì gửi thật
+1. RabbitMQ → giữ nguyên bảy event chuẩn; giảm retry/DLQ nâng cao trước nếu thiếu thời gian
+2. Email notification → giữ email verification và email thiết yếu qua Brevo; chỉ giảm template/nội dung nâng cao
 3. Rate limiting → chỉ implement login endpoint
 4. Coupon/Promotion → giữ luồng cơ bản; giảm phần quản trị nâng cao trước
 5. Review moderation → auto-approve tất cả
 
 **Giữ đến cuối cùng (MUST HAVE — KHÔNG được cắt):**
 - Authentication/Authorization
+- Email verification trước login + cleanup tài khoản chưa verify sau 7 ngày
+- RabbitMQ + Brevo SMTP tối thiểu cho Notification module
 - Product Catalog với filter/sort
 - Cart + Checkout + Order (với concurrency handling)
 - User Behavior Tracking
@@ -3061,7 +3215,7 @@ KHÔNG làm 14 trước 13
 
 **Nếu chậm > 3 tuần:**
 - Recommendation: giữ công thức scoring chuẩn duy nhất và fallback `rec:trending`
-- RabbitMQ: giữ `order.created` và `payment.completed`; các side effect khác có thể trì hoãn
+- RabbitMQ: luôn giữ `auth.email.verification.requested`; có thể trì hoãn consumer không thiết yếu nhưng danh mục bảy event không đổi
 - Redis: giữ `rec:{userId}`, `rec:trending` và các key Must Have trong danh mục đóng
 
 **Tuyệt đối KHÔNG ảnh hưởng:**
@@ -3149,7 +3303,7 @@ fashionshop/                           (Root repository)
 | Rủi ro | Xác suất | Ảnh hưởng | Mitigation |
 |--------|----------|-----------|------------|
 | **Recommendation mất nhiều thời gian debug** | Cao | Cao | Bắt đầu từ simple rule-based, mở rộng dần |
-| **RabbitMQ setup phức tạp hơn dự kiến** | Trung bình | Thấp | Giữ 5 event chuẩn; giảm retry/DLQ nâng cao trước nếu thiếu thời gian |
+| **RabbitMQ/Brevo setup phức tạp hơn dự kiến** | Trung bình | Cao | Hoàn thành verification queue + Brevo ở tuần 1–2; giữ bảy event chuẩn, giảm retry/DLQ nâng cao trước |
 | **Frontend mất quá nhiều thời gian** | Cao | Trung bình | Dùng component library (shadcn/ui), không custom quá nhiều |
 | **Database migration conflicts** | Thấp | Cao | Không xóa migration cũ, chỉ thêm V mới |
 | **Concurrency test khó reproduce** | Trung bình | Trung bình | Dùng CountDownLatch để synchronize threads |
@@ -3160,7 +3314,7 @@ fashionshop/                           (Root repository)
 2. **Event sourcing:** Đừng biến OrderStatusHistory thành Event Sourcing pattern
 3. **Microservices:** Giữ Modular Monolith, đừng bị cám dỗ tách services
 4. **Repository abstraction:** Spring Data JPA là đủ, không cần thêm layer generic repository
-5. **Message choreography phức tạp:** Chỉ cần 2-3 event types là đủ demo async
+5. **Message choreography phức tạp:** Giữ đúng bảy event đã chốt, không mở rộng thành event bus tổng quát
 6. **Authentication:** JWT đủ, không cần OAuth2 hay session + JWT hybrid
 
 ### Điều Cần Làm Sâu
@@ -3203,7 +3357,7 @@ fashionshop/                           (Root repository)
 | D4 | **Promotion/Coupon trong MVP?** | ✅ Có luồng coupon cơ bản | Không mở rộng promotion engine |
 | D5 | **Payment thật hay Mock?** | ✅ COD + ZaloPay sandbox | Webhook Must Have; polling reconciliation Should Have |
 | D6 | **Permission riêng ngoài Role?** | ❌ Không — 2 Roles là đủ | Permission table thêm complexity không cần thiết cho đồ án |
-| D7 | **Guest behavior tracking (`session_id`)?** | ✅ Có | Merge event khi login/register; không đồng nghĩa cá nhân hóa Guest đầy đủ |
+| D7 | **Guest behavior tracking (`session_id`)?** | ✅ Có | Chỉ merge sau password login đã verify hoặc Google login thành công; registration chưa merge |
 | D8 | **Customer cold-start xử lý thế nào?** | Dùng `rec:trending` | Cùng cơ chế một tầng với Guest, TTL 15 phút |
 
 ### 🟢 Kỹ thuật — Đã chốt
@@ -3215,6 +3369,7 @@ fashionshop/                           (Root repository)
 | D11 | **Login attempt lock?** | ✅ Soft lock 5 fails → 15 min (Redis-based) | Chỉ làm nếu Rate Limiting đã xong |
 | D12 | **Recommendation cache: User-level hay Global?** | ✅ `rec:{userId}` + `rec:trending` fallback | TTL lần lượt 30 phút và 15 phút |
 | D13 | **Seeder: Python hay Java?** | ✅ Python (Faker + flexible output) | Java DataFaker nếu muốn tất cả trong 1 project |
+| D14 | **Email verification và provider?** | ✅ Link xác nhận qua RabbitMQ + Brevo SMTP | Password login bắt buộc verify; token hash TTL 24 giờ; cleanup sau 7 ngày |
 
 ### 📋 Trạng thái
 

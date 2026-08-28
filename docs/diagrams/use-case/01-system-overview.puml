@@ -18,13 +18,13 @@ actor "Guest"    as GUEST
 actor "Customer" as CUST
 actor "Admin"    as ADMIN
 
-' Guest generalizes into Customer after registration/login
+' Guest generalizes into Customer after verified login
 GUEST <|-- CUST
 
 ' ==================== EXTERNAL SYSTEM ACTORS ====================
 actor "ZaloPay\n(Payment Gateway)"      as ZALOPAY  <<external system>>
 actor "Cloudinary\n(Image Storage)"     as CLOUD    <<external system>>
-actor "Email Service\n(SMTP)"           as MAIL     <<external system>>
+actor "Brevo SMTP\n(STARTTLS :587)"     as MAIL     <<external system>>
 actor "Google Identity\n(OAuth 2.0)"    as GOOGLE   <<external system>>
 
 rectangle "Fashion E-Commerce System" {
@@ -37,6 +37,8 @@ rectangle "Fashion E-Commerce System" {
   usecase "View Similar Products"      as UC_SIMILAR
   usecase "View Fallback\nRecommendations" as UC_REC_FB
   usecase "Register Account"           as UC_REGISTER
+  usecase "Verify Email"               as UC_VERIFY
+  usecase "Resend Verification"        as UC_RESEND
   usecase "Login"                      as UC_LOGIN
   usecase "Login with Google"          as UC_LOGIN_GG
   usecase "Merge Session Events\nto User" as UC_MERGE
@@ -59,6 +61,7 @@ rectangle "Fashion E-Commerce System" {
   usecase "Manage Orders"              as UC_MNG_ORD
   usecase "Update Order Status"        as UC_UPD_STATUS
   usecase "Manage Users"               as UC_MNG_USR
+  usecase "Recompute User\nPreference" as UC_RECOMPUTE
   usecase "Manage Coupons"             as UC_COUPON
   usecase "Moderate Reviews"           as UC_MOD_REV
   usecase "View Dashboard"             as UC_DASH
@@ -75,6 +78,8 @@ GUEST --> UC_SEARCH
 GUEST --> UC_PDP
 GUEST --> UC_REC_FB
 GUEST --> UC_REGISTER
+GUEST --> UC_VERIFY
+GUEST --> UC_RESEND
 GUEST --> UC_LOGIN
 GUEST --> UC_LOGIN_GG
 
@@ -94,6 +99,7 @@ ADMIN --> UC_CATALOG
 ADMIN --> UC_INV
 ADMIN --> UC_MNG_ORD
 ADMIN --> UC_MNG_USR
+ADMIN --> UC_RECOMPUTE
 ADMIN --> UC_COUPON
 ADMIN --> UC_MOD_REV
 ADMIN --> UC_DASH
@@ -101,7 +107,7 @@ ADMIN --> UC_DASH
 ' ==================== EXTERNAL SYSTEMS ====================
 UC_PAY     --> ZALOPAY : create payment / webhook result\nquery reconciliation fallback
 UC_UPLOAD  --> CLOUD   : upload / delete asset
-UC_EMAIL   --> MAIL    : send mail
+UC_EMAIL   --> MAIL    : send via RabbitMQ consumer
 UC_LOGIN_GG --> GOOGLE : verify ID token
 
 ' ==================== RELATIONSHIPS ====================
@@ -110,14 +116,21 @@ UC_PDP       ..> UC_SIMILAR   : <<include>>
 UC_CHECKOUT  ..> UC_PAY       : <<include>>
 UC_UPLOAD    ..> UC_CATALOG   : <<extend>>\n[image supplied]
 UC_UPD_STATUS ..> UC_MNG_ORD  : <<extend>>\n[status action selected]
+UC_RECOMPUTE ..> UC_MNG_USR   : <<extend>>\n[user selected]
 UC_MERGE     ..> UC_LOGIN     : <<extend>>\n[sessionId exists]
-UC_MERGE     ..> UC_REGISTER  : <<extend>>\n[sessionId exists]
 UC_MERGE     ..> UC_LOGIN_GG  : <<extend>>\n[sessionId exists]
+UC_REGISTER  ..> UC_EMAIL     : <<include>>\n[verification link]
+UC_RESEND    ..> UC_EMAIL     : <<include>>\n[new verification link]
 
 UC_ORDERS    <.. UC_CANCEL    : <<extend>>\n[status <= CONFIRMED]
 UC_PDP       <.. UC_REC_PERS  : <<extend>>\n[authenticated]
 UC_PDP       <.. UC_REC_FB    : <<extend>>\n[guest]
 UC_CHECKOUT  <.. UC_EMAIL     : <<extend>>\n[order created]
 UC_UPD_STATUS <.. UC_EMAIL    : <<extend>>\n[status changed]
+
+note right of UC_LOGIN
+  Password login requires
+  verified email.
+end note
 
 @enduml

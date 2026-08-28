@@ -9,13 +9,13 @@
 
 | Actor | Loại | Mô tả |
 |-------|------|-------|
-| **Guest** | Primary | Chưa đăng nhập — xem sản phẩm, tìm kiếm, nhận gợi ý fallback, đăng ký/đăng nhập |
+| **Guest** | Primary | Chưa đăng nhập — xem sản phẩm, nhận fallback, đăng ký/xác minh/đăng nhập |
 | **Customer** | Primary | Đã đăng nhập — mua hàng, quản lý đơn, đánh giá, nhận gợi ý cá nhân hóa |
 | **Admin** | Primary | Quản trị viên — quản lý toàn bộ hệ thống |
 | **ZaloPay** | External System | Cổng thanh toán sandbox — tạo thanh toán, gửi webhook kết quả; query chỉ dùng đối soát dự phòng |
 | **Cloudinary** | External System | Lưu trữ hình ảnh sản phẩm/avatar |
-| **Google Identity** | External System | OAuth 2.0 cho login bằng Google |
-| **Email Service (SMTP)** | External System | Gửi email bất đồng bộ (xác nhận đơn, thay đổi trạng thái, reset MK) |
+| **Google Identity** | External System | OAuth 2.0; backend bắt buộc claim `email_verified=true` |
+| **Brevo SMTP** | External System | Gửi verification link và email nghiệp vụ bất đồng bộ qua STARTTLS :587 |
 
 > **Không** đưa PostgreSQL, Redis, RabbitMQ vào danh sách actor — đây là infrastructure.
 
@@ -23,7 +23,7 @@
 
 ## 2. Use case theo actor
 
-### Guest (11 use cases)
+### Guest (13 use cases)
 
 | # | Use Case | Ghi chú |
 |---|----------|---------|
@@ -33,11 +33,13 @@
 | G4 | View Product Detail | — |
 | G5 | View Similar Products | `<<include>>` trong G4 |
 | G6 | View Fallback Recommendations | `<<extend>>` homepage + PDP; chỉ trả `rec:trending` với TTL 15 phút |
-| G7 | Register Account | Khi thành công và có `sessionId` → merge session events (`<<extend>>`) |
-| G8 | Login (email/password) | Khi thành công và có `sessionId` → merge session events (`<<extend>>`) |
-| G9 | Login with Google | Backend verify Google token; có `sessionId` thì merge events (`<<extend>>`) |
-| G10 | Track Page View Event | Guest gửi `sessionId`; lưu vào `user_events` |
-| G11 | Generate Guest Session ID | `<<extend>>` trong G10 khi lần đầu visit (chưa có `sessionId` trong `localStorage`) |
+| G7 | Register Account | Tạo user chưa verify, phát verification event; không auto-login và chưa merge session |
+| G8 | Verify Email | User mở link rồi bấm xác nhận; token hash one-time, TTL 24 giờ |
+| G9 | Resend Verification | Rate limit; vô hiệu token cũ và gửi link mới |
+| G10 | Login (email/password) | Chỉ thành công khi `email_verified_at` có giá trị; có `sessionId` thì merge |
+| G11 | Login with Google | Backend verify token + `email_verified=true`; có `sessionId` thì merge |
+| G12 | Track Page View Event | Guest gửi `sessionId`; lưu vào `user_events` |
+| G13 | Generate Guest Session ID | `<<extend>>` trong G12 khi lần đầu visit (chưa có `sessionId` trong `localStorage`) |
 
 #### Diễn giải các use case chính của Guest
 
@@ -49,11 +51,11 @@
 
 **View Fallback Recommendations.** Luồng này giải quyết cold start cho Guest bằng danh sách `rec:trending` dùng chung với TTL 15 phút. Nó mở rộng homepage hoặc trang chi tiết, không chạy weighted scoring, không tạo hồ sơ sở thích riêng và không ghi impression/click vào `recommendation_logs`. Customer chưa có behavior data hoặc preference snapshot cũng dùng đúng fallback trending này.
 
-**Register Account.** Guest tạo tài khoản Customer để lưu hồ sơ, địa chỉ và sử dụng các luồng mua hàng cá nhân. Nếu request có `sessionId`, merge hành vi trước đăng ký chạy đồng bộ trước khi trả response để không mất ngữ cảnh khám phá. Merge là extension có điều kiện vì một Guest mới không nhất thiết đã phát sinh session event.
+**Register Account, Verify Email và Resend Verification.** Registration tạo user với `email_verified_at = NULL`, sinh token random 256-bit nhưng chỉ lưu SHA-256 hash, rồi publish `auth.email.verification.requested` để Brevo SMTP gửi link. Link TTL 24 giờ mở trang React; chỉ khi user bấm xác nhận frontend mới POST token, tránh mail scanner tự xác minh. Resend vô hiệu token cũ trước khi tạo token mới. Verify thành công không auto-login, còn account chưa verify quá 7 ngày bị scheduler xóa.
 
-**Login bằng email/password.** Guest cung cấp thông tin xác thực để nhận access token và refresh token của hệ thống. Quy tắc quan trọng là kiểm tra trạng thái tài khoản, ghi security audit log và chỉ merge session events sau khi credentials hợp lệ. Thiết kế đồng bộ phần xác thực và merge vì kết quả phải nhất quán trước khi client chuyển sang phiên Customer.
+**Login bằng email/password.** Guest cung cấp thông tin xác thực để nhận access token và refresh token của hệ thống. Backend kiểm tra account status và `email_verified_at`; user chưa verify nhận `403 EMAIL_NOT_VERIFIED` và không được cấp token. Session events chỉ merge sau login đã xác minh thành công.
 
-**Login with Google.** Guest dùng Google Sign-In để giảm thao tác tạo mật khẩu nhưng backend vẫn phải verify ID token server-side. Sau khi Google token hợp lệ, hệ thống tìm hoặc tạo User rồi phát hành JWT riêng, không dùng token Google làm session nội bộ. Đây là ranh giới tin cậy quan trọng: frontend chỉ chuyển token, backend mới quyết định danh tính.
+**Login with Google.** Guest dùng Google Sign-In nhưng backend vẫn verify ID token server-side, gồm signature, issuer, audience, expiry và `email_verified=true`. User local được đánh dấu `email_verified_at=NOW()` rồi mới phát hành JWT riêng. Session events chỉ merge sau bước này.
 
 **Track Page View Event và Generate Guest Session ID.** Luồng này ghi nhận hành vi khám phá để phục vụ thống kê và merge về sau, với `sessionId` thay cho `userId`. Session ID chỉ được tạo khi browser chưa có nên Generate Session ID là extension của tracking. Event được ghi trực tiếp vào PostgreSQL; RabbitMQ không được dùng cho hot path này để tránh tăng độ phức tạp không cần thiết.
 
@@ -70,7 +72,7 @@
 | C7 | Search Products | — |
 | C8 | View Product Detail | — |
 | C9 | View Similar Products | `<<include>>` trong C8 |
-| C10 | View Personalized Recommendations | `<<extend>>` trên C8 (PDP section) |
+| C10 | View Personalized Recommendations | `<<extend>>` trên C8 khi hiển thị recommendation section ở homepage/PDP |
 | C11 | Track Impression / Click | Should Have; request độc lập chỉ cho Customer, không block core response và không làm input cho snapshot/scoring |
 | C12 | Add to Cart | — |
 | C13 | Update Cart Item | — |
@@ -96,13 +98,13 @@
 | C33 | Reconcile Payment Status | `<<extend>>` C25 khi webhook trễ/không tới; polling Should Have |
 
 > Customer kế thừa khả năng truy cập công khai của Guest như Browse, Search và xem chi tiết sản phẩm.
-> Session events chỉ được merge khi login/register thành công và request có `sessionId`.
+> Session events chỉ được merge khi password login đã verify hoặc Google login thành công và request có `sessionId`; registration chưa merge.
 
 #### Diễn giải các use case chính của Customer
 
 **Manage Profile và Manage Addresses.** Customer quản lý thông tin nhận diện và các địa chỉ giao hàng dùng khi checkout. Order không giữ FK đến Address đã chọn mà tạo address snapshot để lịch sử đơn không đổi khi Customer sửa địa chỉ về sau. Việc tách profile và address giúp mỗi phần có vòng đời, validation và quyền sở hữu rõ ràng.
 
-**Change Password và Forgot Password.** Hai use case bảo vệ khả năng truy cập tài khoản trong trường hợp chủ động đổi mật khẩu hoặc mất thông tin đăng nhập. Thao tác thay đổi state xác thực diễn ra đồng bộ, còn email thông báo/reset được đẩy qua RabbitMQ để không giữ request chờ SMTP. Token reset là one-time, có thời hạn và chỉ lưu dạng hash để giảm rủi ro lộ dữ liệu.
+**Change Password và Forgot Password.** Thao tác thay đổi state xác thực diễn ra đồng bộ, còn email thông báo/reset được đẩy qua RabbitMQ tới Brevo. Forgot Password chỉ phát event cho account đã verify nhưng luôn trả response chung để tránh lộ email tồn tại. Token reset là one-time, có thời hạn và chỉ lưu dạng hash.
 
 **Browse, Filter/Sort và Search Products.** Customer dùng cùng catalog công khai như Guest, với filter/sort là hành vi tùy chọn và search không bị recommendation can thiệp. Giữ discovery cơ bản ổn định giúp người dùng kiểm soát kết quả thay vì mọi danh sách đều bị cá nhân hóa. Recommendation được đặt ở các vùng riêng trên homepage/PDP để ranh giới này dễ giải thích trong báo cáo.
 
@@ -126,9 +128,9 @@
 
 **Write Review.** Customer đánh giá sản phẩm đã mua, review khởi tạo ở `PENDING` để Admin kiểm duyệt trước khi công khai. Liên kết order item hỗ trợ xác minh mua hàng, còn ràng buộc một review trên user/product giữ mô hình đơn giản. Rating aggregate chỉ cập nhật đồng bộ khi review được approve để số liệu sản phẩm luôn nhất quán.
 
-**View Notifications.** Customer đọc các thông báo in-app liên quan đến đơn hàng, thanh toán và hệ thống. Notification là read model trong PostgreSQL, không dùng WebSocket/SSE vì real-time push nằm ngoài phạm vi. RabbitMQ tách việc tạo thông báo và gửi email khỏi core transaction nhưng chấp nhận eventual consistency ngắn.
+**View Notifications.** Customer đọc thông báo in-app liên quan đến đơn hàng, thanh toán và hệ thống. RabbitMQ tách việc tạo thông báo và gửi email khỏi core transaction. Verification mail là email duy nhất được gửi tới địa chỉ chưa xác minh; mọi email nghiệp vụ khác phải kiểm tra `email_verified_at IS NOT NULL` trước khi gọi Brevo.
 
-### Admin (22 use cases)
+### Admin (23 use cases)
 
 | # | Use Case | Ghi chú |
 |---|----------|---------|
@@ -154,6 +156,7 @@
 | A20 | View Stats Overview | `<<include>>` trong A19 |
 | A21 | View Revenue Report | `<<include>>` trong A19 |
 | A22 | View Top Products | `<<include>>` trong A19 |
+| A23 | Recompute User Preference | `<<extend>>` A14 khi Admin chọn User; chạy đồng bộ và xóa `rec:{userId}` sau commit |
 
 #### Diễn giải các use case chính của Admin
 
@@ -166,6 +169,8 @@
 **Process Return.** Admin xử lý `DELIVERED → RETURNED` như một extension Should Have của Update Order Status. Luồng phải hoàn kho và ghi nhận `REFUNDED`, nhưng không gọi refund API tự động vì phần đó ngoài phạm vi. Việc giữ enum trong mô hình cho phép trình bày state machine đầy đủ mà không biến return thành core delivery flow.
 
 **Manage Users.** Admin xem danh sách tài khoản và khóa/kích hoạt khi có rủi ro hoặc vi phạm. Quyền này chỉ thay đổi account status, không xóa lịch sử Order, Review hay security audit. RBAC giới hạn use case cho `ROLE_ADMIN`, trong khi audit log giúp giải thích các thay đổi nhạy cảm.
+
+**Recompute User Preference.** Từ danh sách User, Admin chọn một tài khoản và bấm **“Chạy job ngay lập tức”**. Endpoint `POST /api/v1/admin/recommendations/users/{userId}/recompute` chạy đồng bộ cùng `PreferenceComputationService` mà scheduler 6 giờ sử dụng, chỉ đọc `user_events`, rồi UPSERT snapshot và xóa `rec:{userId}` sau commit. Nếu không có event hợp lệ, hệ thống giữ đúng cold-start bằng cách không lưu snapshot rỗng và trả `COLD_START_NO_EVENTS`; thao tác là idempotent và được audit.
 
 **Manage Coupons.** Admin tạo, cập nhật hoặc vô hiệu hóa coupon với thời hạn, giới hạn sử dụng và điều kiện giá trị đơn. Order chỉ lưu `coupon_code` snapshot để lịch sử không phụ thuộc coupon còn tồn tại hay active. Coupon validation vẫn chạy đồng bộ trong checkout vì discount ảnh hưởng trực tiếp tổng tiền phải trả.
 
@@ -181,8 +186,8 @@
 |----------------|---------------|-----------|--------|
 | **ZaloPay** | C25/C32/C33 | Hai chiều | System tạo payment; ZaloPay gửi signed webhook (primary); System query reconciliation khi webhook trễ (Should Have) |
 | **Cloudinary** | A3 Upload Product Image | System → External | Upload/delete hình ảnh sản phẩm, avatar |
-| **Google Identity** | G9 Login with Google | External → System | Verify Google ID token → trả user info |
-| **Email Service (SMTP)** | C26 Create Order, A12 Update Order Status, C4 Forgot Password | System → External | Gửi email xác nhận đơn hàng, thay đổi trạng thái, reset password (bất đồng bộ qua RabbitMQ) |
+| **Google Identity** | G11 Login with Google | External → System | Verify Google ID token và claim `email_verified` → trả user info |
+| **Brevo SMTP** | G7/G9 verification, C26 Create Order, A12 Update Order Status, C4 Forgot Password | System → External | Gửi mail thật qua RabbitMQ consumer và STARTTLS :587 |
 
 ---
 
@@ -216,7 +221,8 @@
 | Process Payment | Pay with COD | `paymentMethod = COD` |
 | Process Payment | Pay with ZaloPay | `paymentMethod = ZALOPAY` |
 | Pay with ZaloPay | Reconcile Payment Status | Webhook trễ/không tới; Should Have |
-| Login / Register / Google Login | Merge Session Events | Request có `sessionId` |
+| Login / Google Login | Merge Session Events | Login thành công và request có `sessionId`; registration không merge |
+| Register / Resend Verification | Send Verification Link | User chưa verify; async qua RabbitMQ + Brevo |
 | Update Order Status | Process Return | Đơn đang `DELIVERED`; Should Have |
 | Create Order (async) | Send Email | Sau khi transaction thành công |
 | Update Order Status (async) | Send Email | Khi trạng thái thay đổi |
@@ -229,10 +235,11 @@ Dưới đây là các điểm đã được chốt và đã phản ánh trong d
 
 | # | Vấn đề | Chi tiết | Trạng thái |
 |---|--------|----------|-------------|
-| 1 | **Google Login — scope xác thực** | UC `Login with Google` cần verify ID token ở **backend** qua Google's tokeninfo endpoint (không chỉ decode JWT ở client). Backend nhận `idToken` từ frontend, gọi `https://oauth2.googleapis.com/tokeninfo?id_token=...` để xác minh, sau đó tạo JWT của hệ thống. | ✅ Đã xác nhận — backend verify server-side. |
+| 1 | **Google Login — scope xác thực** | Backend verify Google ID token và bắt buộc `email_verified=true`, sau đó set local `email_verified_at` trước khi cấp JWT hệ thống. | ✅ Đã xác nhận — backend verify server-side. |
 | 2 | **Forgot Password — async email** | UC `Forgot Password` gửi email reset password qua RabbitMQ async — cùng pattern với order confirmation và status update emails. | ✅ Đã xác nhận — async qua RabbitMQ. |
-| 3 | **Merge Session Events — timing** | `Merge Session Events to User` là `<<extend>>` có điều kiện `sessionId`; khi chạy thì thực hiện **đồng bộ** trước login response. | ✅ Đã xác nhận. |
+| 3 | **Merge Session Events — timing** | Chỉ merge đồng bộ sau password login đã verify hoặc Google login thành công; registration chưa merge. | ✅ Đã xác nhận. |
 | 4 | **Cancel Order — ai gửi email?** | UC `Cancel Order` extend `Send Email` — nhưng `Cancel Order` do Customer thực hiện, còn email send async. Actor thực tế: ai trigger email? | Rõ ràng: System trigger email sau khi cancel transaction thành công (không phải Customer gửi email trực tiếp). |
 | 5 | **Review Status mặc định** | DB schema default đã sửa thành `'PENDING'` (sửa bug từ `'APPROVED'`). Admin cần approve/reject trước khi review hiển thị công khai. | ✅ Đã fix — default `'PENDING'` trong V6 SQL. |
 | 6 | **Search page personalization** | Không. Personalized rec chỉ ở PDP và Homepage. Search dùng relevance cơ bản (text match + filter), không personalized scoring. | ✅ Đã xác nhận — thêm vào Out of Scope. |
 | 7 | **Kết quả ZaloPay** | Signed webhook là Must Have; query/polling chỉ reconciliation fallback khi webhook trễ/không tới. | ✅ Đã xác nhận. |
+| 8 | **Email verification** | Link qua RabbitMQ + Brevo; token 256-bit lưu hash, TTL 24 giờ, resend invalidates old token, cleanup sau 7 ngày, không auto-login. | ✅ Đã chốt. |

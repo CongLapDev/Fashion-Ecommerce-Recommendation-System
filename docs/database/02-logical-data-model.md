@@ -8,7 +8,7 @@
 
 ## Mô tả tổng quan
 
-ERD biểu diễn **28 bảng** trong hệ thống fashion e-commerce, được nhóm theo 8 domain nghiệp vụ. Toàn bộ entity và thuộc tính được đối chiếu trực tiếp với SQL schema trong `detailed_design.md §3`, không bổ sung entity mới. Các bảng thuộc **Recommendation & Behavior** được tách thành nhóm riêng và đánh dấu `(*)` vì đây là điểm nhấn kỹ thuật của đồ án.
+ERD biểu diễn **29 bảng** trong hệ thống fashion e-commerce, được nhóm theo 8 domain nghiệp vụ. Toàn bộ entity và thuộc tính được đối chiếu trực tiếp với SQL schema trong `detailed_design.md §3`, không bổ sung entity mới. Các bảng thuộc **Recommendation & Behavior** được tách thành nhóm riêng và đánh dấu `(*)` vì đây là điểm nhấn kỹ thuật của đồ án.
 
 Hệ thống dùng UUID làm PK cho tất cả bảng và `TIMESTAMPTZ` cho mọi trường thời gian. Mỗi quan hệ n:n có một bảng liên kết riêng (`user_roles`, `product_tags`). Address snapshot trong `orders` bảo đảm tính bất biến của lịch sử đơn hàng.
 
@@ -28,7 +28,7 @@ Hệ thống dùng UUID làm PK cho tất cả bảng và `TIMESTAMPTZ` cho mọ
 
 | Domain | Bảng | FK đến domain khác |
 |--------|------|--------------------|
-| **User & Auth** | users, roles, user_roles, refresh_tokens, password_reset_tokens, addresses, security_audit_logs | — |
+| **User & Auth** | users, roles, user_roles, refresh_tokens, email_verification_tokens, password_reset_tokens, addresses, security_audit_logs | — |
 | **Catalog** | categories, brands, products, product_variants, product_images, tags, product_tags | — |
 | **Inventory** | inventory | Catalog (variant_id) |
 | **Cart & Wishlist** | carts, cart_items, wishlist_items | User, Catalog |
@@ -36,7 +36,7 @@ Hệ thống dùng UUID làm PK cho tất cả bảng và `TIMESTAMPTZ` cho mọ
 | **Review** | reviews | User, Catalog, Order |
 | **(*) Rec & Behavior** | user_events, user_preference_snapshots, recommendation_logs | User, Catalog |
 | **Notification** | notifications | User |
-| **Tổng** | **28 bảng** | |
+| **Tổng** | **29 bảng** | |
 
 ---
 
@@ -50,6 +50,7 @@ Hệ thống dùng UUID làm PK cho tất cả bảng và `TIMESTAMPTZ` cho mọ
 | ProductVariant -- Inventory | 1:1 | UNIQUE constraint `inventory.variant_id` |
 | User -- UserPreferenceSnapshot | 1:0..1 | UNIQUE constraint `user_preference_snapshots.user_id`; snapshot chỉ có sau lần tính đầu tiên |
 | User -> RefreshToken | 1:n | Nhiều thiết bị |
+| User -> EmailVerificationToken | 1:n | Token hash one-time, 24 giờ; resend vô hiệu token cũ |
 | User -> Address | 1:n | — |
 | User -> Order | 1:n | — |
 | Order -> OrderItem | 1:n | — |
@@ -73,6 +74,7 @@ Hệ thống dùng UUID làm PK cho tất cả bảng và `TIMESTAMPTZ` cho mọ
 | 4 | `orders.coupon_code` không có FK đến `coupons` | Lưu text snapshot vì coupon có thể bị vô hiệu hóa sau khi dùng |
 | 5 | `recommendation_logs.clicked_product_id` là nullable | Chỉ có giá trị khi `type = CLICK`; bảng thuộc nhánh CTR Should Have cho Customer và không làm input tính recommendation |
 | 6 | Guest Cart chưa được thiết kế | `carts.user_id NOT NULL`; Guest không có cart trong DB. Redis/localStorage chỉ được xem xét nếu phạm vi này được bổ sung sau. |
+| 7 | Email verification tách khỏi account status | `users.email_verified_at` nullable; login yêu cầu trường này khác NULL. Account chưa xác minh bị xóa sau 7 ngày. |
 
 ---
 

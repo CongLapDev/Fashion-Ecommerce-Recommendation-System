@@ -28,7 +28,7 @@ Sơ đồ hộp đen (black-box) thể hiện ranh giới giữa **Fashion E-Com
 | **ZaloPay** (Sandbox) | Cổng thanh toán | Tạo thanh toán và gửi kết quả giao dịch | System → ZaloPay: tạo payment · ZaloPay → System: redirect + webhook; System chỉ query ZaloPay để reconciliation dự phòng |
 | **Cloudinary** | CDN hình ảnh | Lưu trữ hình ảnh sản phẩm và avatar | System → Cloudinary: upload/delete asset · Cloudinary → System: trả image URL |
 | **Google Identity** | OAuth 2.0 | Xác minh ID token khi đăng nhập Google | System → Google: `GET /tokeninfo?id_token=...` · Google → System: trả user info |
-| **Email Service** (SMTP) | Dịch vụ chuyển thư | Gửi email xác nhận đơn, thay đổi trạng thái, reset password | System → Email Service qua RabbitMQ async: gửi email |
+| **Brevo SMTP** | Dịch vụ chuyển thư thật | Xác minh email, reset/thay đổi mật khẩu, xác nhận đơn và thay đổi trạng thái | System → Brevo qua RabbitMQ async; verification mail được phép gửi tới địa chỉ chưa xác minh, các mail nghiệp vụ khác chỉ gửi tới email đã xác minh |
 
 ---
 
@@ -37,7 +37,7 @@ Sơ đồ hộp đen (black-box) thể hiện ranh giới giữa **Fashion E-Com
 - **Không** đưa PostgreSQL, Redis, RabbitMQ vào sơ đồ này vì đây là infrastructure, không phải actor trong use case/context diagram.
 - External actor là các hệ thống mà ứng dụng **giao tiếp trực tiếp** qua HTTP API hoặc SMTP.
 - ZaloPay ở chế độ **sandbox**. Webhook là cơ chế Must Have nhận kết quả; polling/query định kỳ chỉ là Should Have để đối soát webhook bị trễ hoặc thất lạc.
-- Email gửi **bất đồng bộ** qua RabbitMQ — không phải gọi trực tiếp từ request handler.
+- Email gửi **bất đồng bộ** qua RabbitMQ và Brevo SMTP — không phải gọi trực tiếp từ request handler. Link xác minh mở trang frontend, sau đó người dùng chủ động `POST` token để tránh email scanner tự kích hoạt tài khoản.
 
 ---
 

@@ -10,7 +10,7 @@ skinparam shadowing false
 
 actor "Customer" as CUST
 actor "ZaloPay" as ZP <<external system>>
-actor "Email Service" as MAIL <<external system>>
+actor "Brevo SMTP" as MAIL <<external system>>
 
 rectangle "Fashion E-Commerce System" {
 
@@ -74,7 +74,13 @@ CUST --> UC_IMPR
 
 UC_FILTER ..> UC_BROWSE    : <<extend>>\n[filter/sort selected]
 UC_PDP    ..> UC_SIMILAR   : <<include>>
-UC_PDP    <.. UC_REC       : <<extend>>\n[on PDP — similar section]
+UC_PDP    <.. UC_REC       : <<extend>>\n[homepage / PDP recommendation section]
+UC_IMPR   ..> UC_REC       : <<extend>>\n[Customer only; request after response]
+
+note right of UC_IMPR
+  Độc lập, không block core response.
+  Chỉ đo CTR; không làm input scoring.
+end note
 
 ' ==================== SHOPPING ====================
 CUST --> UC_ADD_CART
@@ -115,6 +121,6 @@ CUST --> UC_NOTIF
 
 UC_CREATE_ORD <.. UC_EMAIL  : <<extend>>\n[async — order confirmation]
 UC_CANCEL    <.. UC_EMAIL   : <<extend>>\n[async — cancellation notice]
-UC_EMAIL --> MAIL : send mail
+UC_EMAIL --> MAIL : send via RabbitMQ consumer\n[verified recipient]
 
 @enduml

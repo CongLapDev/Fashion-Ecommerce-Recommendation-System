@@ -15,8 +15,8 @@ Diagram liệt kê tất cả **11 domain modules** + **1 shared module** và de
 
 | # | Module | Responsibility | Entity chính (DB) |
 |---|--------|---------------|-------------------|
-| 1 | **Auth** | Register, Login (email + Google), JWT, Refresh Token, Forgot/Reset Password | `users`, `roles`, `refresh_tokens`, `password_reset_tokens` |
-| 2 | **User** | Profile CRUD, Address CRUD, ghi behavior event và merge session events (synchronous) | `users`, `addresses`, `user_events` |
+| 1 | **Auth** | Register, email verification link, login gate, Google login, JWT, Refresh Token, Forgot/Reset Password, cleanup unverified account sau 7 ngày | `refresh_tokens`, `email_verification_tokens`, `password_reset_tokens` |
+| 2 | **User** | Account/Profile/Role CRUD, Address CRUD, ghi behavior event và merge session events (synchronous) | `users`, `roles`, `user_roles`, `addresses`, `user_events` |
 | 3 | **Catalog** | Product, Category, Brand, Tag, Variant, Image CRUD + Search (tsvector) | `products`, `categories`, `brands`, `tags`, `product_variants`, `product_images` |
 | 4 | **Cart** | Cart CRUD, Wishlist CRUD, Move Wishlist → Cart | `carts`, `cart_items`, `wishlist_items` |
 | 5 | **Inventory** | Stock management, Pessimistic Locking (`SELECT FOR UPDATE`) | `inventory` |
@@ -24,8 +24,8 @@ Diagram liệt kê tất cả **11 domain modules** + **1 shared module** và de
 | 7 | **Payment** | ZaloPay sandbox: tạo payment, verify webhook, query reconciliation dự phòng, theo dõi transaction | `payment_transactions` |
 | 8 | **Promotion** | Validate và áp dụng coupon loại PERCENTAGE/FIXED_AMOUNT | `coupons` |
 | 9 | **Review** | Create review (PENDING), Admin moderate (SYNC — rating aggregation trong cùng transaction), notification | `reviews` |
-| 10 | **Recommendation** | Tính preference mỗi 6 giờ chỉ từ `user_events`, hard filter trước scoring và xử lý fallback một tầng `rec:trending`. Đọc behavior qua **UserBehaviorReader**; `recommendation_logs` chỉ đo CTR Customer thuộc Should Have | `user_preference_snapshots`, `recommendation_logs` |
-| 11 | **Notification** | Thông báo in-app lưu trong DB, theo dõi trạng thái đọc/chưa đọc | `notifications` |
+| 10 | **Recommendation** | Tính preference từ `user_events` qua job 6 giờ hoặc endpoint Admin theo từng User, cùng dùng `PreferenceComputationService`; hard filter trước scoring và fallback một tầng `rec:trending`. Đọc behavior qua **UserBehaviorReader**; `recommendation_logs` chỉ đo CTR Customer thuộc Should Have | `user_preference_snapshots`, `recommendation_logs` |
+| 11 | **Notification** | Gửi email thật qua Brevo SMTP và lưu thông báo in-app; mail nghiệp vụ chỉ gửi tới email đã xác minh | `notifications` |
 | 12 | **Shared** | GlobalExceptionHandler, ApiResponse, PageResponse, Constants, DTOs và cross-module ports như `PaymentCallbackHandler` | _(không có table riêng)_ |
 
 ---
@@ -36,8 +36,7 @@ Diagram liệt kê tất cả **11 domain modules** + **1 shared module** và de
 Module A        → depends on Module B       | Lý do
 ─────────────────────────────────────────────────────────────────────
 Auth            → User                      | lookup user by email (authenticate)
-Auth            → Notification              | gửi email thông báo đổi mật khẩu (async)
-User            → Notification              | gửi email đặt lại mật khẩu (async)
+Auth            → Notification              | publish verification/reset/password-changed email event (async)
 Catalog         → (không gọi domain module nào)  | leaf module, chỉ gọi infrastructure (DB, Redis)
 Cart            → User                      | xác minh chủ sở hữu cart
 Cart            → Catalog                   | lấy thông tin product/variant để hiển thị và validation
@@ -202,7 +201,7 @@ public class CandidateGenerator {
 | **Circular Dependency** | ✅ Không có ở compile-time | Payment gọi Order đồng bộ qua Shared port; không import Order implementation |
 | **God Module** | Accepted trade-off: Order (6 sync + 1 async) | Sync count = 6, cao hơn ngưỡng 4-5 nhưng hợp lý cho Checkout; chỉ xem xét lại nếu phạm vi tăng |
 | **Dependency Inversion Violation** | ✅ OK | Payment inject `PaymentCallbackHandler` từ Shared contracts; Order cung cấp implementation |
-| **Missing Module** | ✅ Không thiếu | Tất cả 28 tables đều có module tương ứng |
+| **Missing Module** | ✅ Không thiếu | Tất cả 29 tables đều có module tương ứng |
 | **Shared Module Poisoning** | ✅ OK | Shared chỉ chứa DTO/response/exception — không chứa business logic |
 
 ---
@@ -215,7 +214,7 @@ public class CandidateGenerator {
 |---|--------|-----------|
 | 1 | **Payment → Order callback** | ✅ Payment gọi `PaymentCallbackHandler` SYNC để cập nhật Order; sau đó Order phát `payment.completed` ASYNC cho side effect. |
 | 2 | **Review → Notification** | ✅ Async — Review publish `review.created` event → RabbitMQ → NotificationConsumer. |
-| 3 | **Recommendation cache invalidation** | ✅ TTL-based (30 min), không listen Catalog events. |
+| 3 | **Recommendation cache invalidation** | ✅ Bình thường TTL-based (30 min), không listen Catalog/behavior events; ngoại lệ là Admin recompute xóa `rec:{userId}` sau commit. |
 | 4 | **Cart → Inventory double-check** | ✅ Đúng design — optimistic check ở cart, pessimistic lock ở checkout. |
 
 ---

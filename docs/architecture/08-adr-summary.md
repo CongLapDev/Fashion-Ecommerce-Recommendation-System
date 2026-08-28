@@ -54,7 +54,7 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Context:** Email, in-app notification và một số logging là các side effect có thể retry.
 
-**Decision:** Chỉ publish `order.created`, `order.status.changed`, `payment.completed`, `auth.password.changed` và `review.created`; behavior ingestion ghi trực tiếp vào PostgreSQL.
+**Decision:** Event catalog gồm `auth.email.verification.requested`, `auth.password.reset.requested`, `auth.password.changed`, `order.created`, `order.status.changed`, `payment.completed` và `review.created`; behavior ingestion ghi trực tiếp vào PostgreSQL.
 
 **Rationale:** Event catalog đóng cho phép thể hiện xử lý bất đồng bộ bền vững mà không đặt core state transition sau eventual consistency.
 
@@ -62,7 +62,7 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Context:** Báo cáo cần chứng minh khả năng cá nhân hóa với dữ liệu giới hạn và không có ML platform.
 
-**Decision:** Snapshot được tính mỗi 6 giờ chỉ từ `user_events`. Candidate bị hard filter theo trạng thái và tồn kho trước khi áp dụng `score = 0.30 × categoryMatch + 0.20 × brandMatch + 0.20 × interaction + 0.15 × popularity + 0.15 × rating`, sau đó tính `final_score = score × priceMatchMultiplier × recentContextBoost`; năm thành phần weighted được chuẩn hóa về `0..1`. Guest và Customer cold-start chỉ dùng `rec:trending`; `recommendation_logs` là nhánh đo CTR Customer thuộc Should Have, độc lập với pipeline.
+**Decision:** Snapshot chỉ được tính từ `user_events`: tự động mỗi 6 giờ hoặc đồng bộ cho một User qua endpoint `ROLE_ADMIN`, cả hai dùng chung `PreferenceComputationService`. Manual recompute xóa `rec:{userId}` sau commit; behavior event bình thường không invalidate cache. Candidate bị hard filter theo trạng thái và tồn kho trước khi áp dụng `score = 0.30 × categoryMatch + 0.20 × brandMatch + 0.20 × interaction + 0.15 × popularity + 0.15 × rating`, sau đó tính `final_score = score × priceMatchMultiplier × recentContextBoost`; năm thành phần weighted được chuẩn hóa về `0..1`. Guest và Customer cold-start chỉ dùng `rec:trending`; `recommendation_logs` là nhánh đo CTR Customer thuộc Should Have, độc lập với pipeline.
 
 **Rationale:** Cách tiếp cận này có thể giải thích, kiểm thử và phù hợp quy mô catalog; embedding, vector database và model training vẫn nằm ngoài phạm vi.
 
@@ -81,6 +81,14 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 **Decision:** Chạy frontend, backend, PostgreSQL, Redis và RabbitMQ dưới dạng container trong một private Compose network; dùng external service được quản lý cho identity, payment, image và email.
 
 **Rationale:** Cách này tạo môi trường cài đặt lặp lại được và ranh giới network rõ ràng mà không cần Kubernetes, service mesh hoặc chi phí của distributed deployment.
+
+## ADR-011 - Xác minh Email trước Login
+
+**Context:** Kiểm tra định dạng hoặc MX không chứng minh mailbox tồn tại; gửi notification đến địa chỉ giả làm giảm độ tin cậy của demo và lãng phí quota email.
+
+**Decision:** Dùng Brevo SMTP qua RabbitMQ để gửi link xác minh. Email/password account chỉ được login khi `email_verified_at IS NOT NULL`; token 256-bit chỉ lưu hash, dùng một lần trong 24 giờ. Link mở trang frontend và cần thao tác `POST` xác nhận để tránh email scanner tự kích hoạt. Google login yêu cầu claim `email_verified=true`. Scheduled job xóa account chưa xác minh sau 7 ngày.
+
+**Rationale:** Click verification là bằng chứng sở hữu mailbox đáng tin cậy nhất trong phạm vi đồ án. Tách `email_verified_at` khỏi account `status` giữ rõ hai concern; cleanup ngăn dữ liệu giả chiếm email/username lâu dài, còn RabbitMQ giữ request đăng ký không phụ thuộc độ trễ SMTP.
 
 ---
 

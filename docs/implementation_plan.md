@@ -151,37 +151,44 @@ Hệ thống là một **nền tảng thương mại điện tử thời trang s
 | **Customer** | Người dùng đã đăng nhập (ROLE_CUSTOMER) | JWT |
 | **Admin** | Quản trị viên (ROLE_ADMIN) | JWT |
 | **ZaloPay** | External payment gateway | Signed webhook + MAC verification; Query Order chỉ dùng đối soát dự phòng |
-| **SMTP Server** | Gửi email thông báo | System-to-system |
+| **Brevo SMTP** | Gửi email xác minh và email nghiệp vụ qua `smtp-relay.brevo.com:587` STARTTLS | System-to-system |
 
 ### System Boundaries
 
-```mermaid
-graph TB
-    subgraph EXTERNAL["External Systems"]
-        ZALOPAY["ZaloPay Sandbox"]
-        SMTP["SMTP Email Service"]
-        CLOUDINARY["Cloudinary / MinIO<br/>File Storage"]
-    end
+```plantuml
+@startuml
+top to bottom direction
+skinparam shadowing false
 
-    subgraph SYSTEM["Fashion E-Commerce Platform"]
-        BACKEND["Spring Boot Backend<br/>Modular Monolith"]
-        FRONTEND["React SPA<br/>TypeScript + Vite"]
-        PG[("PostgreSQL")]
-        REDIS[("Redis")]
-        MQ["RabbitMQ"]
-    end
+package "External Systems" as EXTERNAL {
+    rectangle "ZaloPay Sandbox" as ZALOPAY
+    rectangle "Brevo SMTP\nSTARTTLS :587" as SMTP
+    rectangle "Cloudinary / MinIO\nFile Storage" as CLOUDINARY
+}
 
-    GUEST["👤 Guest"] --> FRONTEND
-    CUSTOMER["👤 Customer"] --> FRONTEND
-    ADMIN["👤 Admin"] --> FRONTEND
-    FRONTEND <-->|REST API| BACKEND
+package "Fashion E-Commerce Platform" as SYSTEM {
+    rectangle "Spring Boot Backend\nModular Monolith" as BACKEND
+    rectangle "React SPA\nTypeScript + Vite" as FRONTEND
+    database "PostgreSQL" as PG
+    database "Redis" as REDIS
+    queue "RabbitMQ" as MQ
+}
 
-    BACKEND --> PG
-    BACKEND --> REDIS
-    BACKEND --> MQ
-    BACKEND <-->|"Payment API"| ZALOPAY
-    MQ --> SMTP
-    BACKEND --> CLOUDINARY
+actor Guest as GUEST
+actor Customer as CUSTOMER
+actor Admin as ADMIN
+GUEST --> FRONTEND
+CUSTOMER --> FRONTEND
+ADMIN --> FRONTEND
+FRONTEND <--> BACKEND : REST API
+
+BACKEND --> PG
+BACKEND --> REDIS
+BACKEND --> MQ
+BACKEND <--> ZALOPAY : Payment API
+MQ --> SMTP
+BACKEND --> CLOUDINARY
+@enduml
 ```
 
 ---
@@ -192,7 +199,7 @@ graph TB
 
 | # | Feature Group | Requirements |
 |---|--------------|-------------|
-| F1 | **Auth** | Đăng ký, đăng nhập, đăng xuất, đổi mật khẩu, quên mật khẩu (email reset) |
+| F1 | **Auth** | Đăng ký, xác minh email bằng link, resend verification, đăng nhập sau verify, đăng xuất, đổi/quên mật khẩu; cleanup tài khoản chưa verify sau 7 ngày |
 | F2 | **Profile** | Xem/sửa thông tin cá nhân, quản lý địa chỉ giao hàng (CRUD, set default) |
 | F3 | **Catalog Browse** | Xem danh sách sản phẩm theo category, filter (category, brand, price range, gender, style), sort (price, newest, popularity, rating), phân trang |
 | F4 | **Search** | Tìm kiếm sản phẩm theo keyword (PostgreSQL ILIKE/tsvector), filter results |
@@ -204,7 +211,7 @@ graph TB
 | F10 | **Order** | Xem lịch sử đơn hàng, xem chi tiết đơn, hủy đơn (PENDING/CONFIRMED) |
 | F11 | **Review** | Đánh giá sản phẩm đã mua (rating 1-5 + text), 1 review/product/user |
 | F12 | **Recommendation** | Customer có preference nhận personalized recommendation; Product Detail có similar products; Guest và Customer cold-start chỉ nhận `rec:trending` |
-| F13 | **Notification** | Nhận thông báo trong app (DB-based) về order status changes |
+| F13 | **Notification** | Nhận thông báo trong app và email thật qua Brevo; ngoài verification mail chỉ gửi tới email đã xác minh |
 
 ### 5.2 Admin Functional Requirements
 
@@ -226,11 +233,11 @@ graph TB
 | G1 | Browse catalog | Xem sản phẩm, filter, sort, search |
 | G2 | View product detail | Xem chi tiết, hình ảnh, reviews |
 | G3 | View trending recommendation | Chỉ `rec:trending` dùng chung, không personalized |
-| G4 | Register/Login | Chuyển thành Customer |
+| G4 | Register/Verify/Login | Đăng ký → xác minh email → đăng nhập để chuyển thành Customer |
 
 **FINAL DECISION — Guest Personalization: NO.**
 - Không session-based recommendation cho guest
-- Có `session_id` behavior tracking để merge vào Customer khi login/register, nhưng không dùng để scoring cho Guest
+- Có `session_id` behavior tracking để merge vào Customer sau password login đã verify hoặc Google login thành công; registration chưa merge
 - Guest chỉ nhận `rec:trending` với TTL 15 phút và không ghi `recommendation_logs`
 - Customer cold-start dùng cùng fallback trending, không onboarding preference hoặc partial personalization
 
@@ -246,7 +253,7 @@ graph TB
 | **Checkout** | Price consistency (price tại checkout = price hiển thị) | Price revalidation trong transaction |
 | **Order** | Order data immutable sau khi tạo (snapshot) | Product/price snapshot tại order time |
 | **Payment** | ZaloPay MAC checksum verification, idempotent Query Order handling | Verify mọi response, check duplicate |
-| **Auth** | Password không lưu plaintext, JWT signature valid | BCrypt + HMAC-SHA256 |
+| **Auth** | Password không lưu plaintext, JWT signature valid, password login chỉ sau email verification | BCrypt + HMAC-SHA256 + `email_verified_at` gate |
 
 ### BEST-EFFORT (Chấp nhận eventual consistency)
 
@@ -273,37 +280,57 @@ graph TB
 
 ## 7. User Journey Overview
 
-```mermaid
-graph LR
-    subgraph DISCOVERY["Discovery Flow (Read-heavy)"]
-        A["Browse / Search"] --> B["View Product"]
-        B --> C["View Similar Products"]
-        B --> D["View Recommendations"]
-    end
+```plantuml
+@startuml
+left to right direction
+skinparam shadowing false
 
-    subgraph ENGAGEMENT["Engagement Flow"]
-        B --> E["Add to Cart"]
-        B --> F["Add to Wishlist"]
-        F --> E
-    end
+package "Discovery Flow (Read-heavy)" as DISCOVERY {
+    rectangle "Browse / Search" as A
+    rectangle "View Product" as B
+    rectangle "View Similar Products" as C
+    rectangle "View Recommendations" as D
+    A --> B
+    B --> C
+    B --> D
+}
 
-    subgraph TRANSACTION["Transaction Flow (Write-heavy, ACID)"]
-        E --> G["Checkout"]
-        G --> H{"Payment Method?"}
-        H -->|COD| I["Create Order"]
-        H -->|ZaloPay| J["ZaloPay Redirect"]
-        J --> K["Payment Success"]
-        K --> I
-        I --> L["Order Created"]
-    end
+package "Engagement Flow" as ENGAGEMENT {
+    rectangle "Add to Cart" as E
+    rectangle "Add to Wishlist" as F
+    B --> E
+    B --> F
+    F --> E
+}
 
-    subgraph POST_ORDER["Post-Order"]
-        L --> M["Email Notification"]
-        L --> N["Track Order"]
-        N --> O["Receive & Review"]
-        O --> P["Behavior → Preference Update"]
-        P --> D
-    end
+package "Transaction Flow (Write-heavy, ACID)" as TRANSACTION_FLOW {
+    rectangle "Checkout" as CHECKOUT
+    hexagon "Payment Method?" as PAYMENT_METHOD
+    rectangle "Create Order" as CREATE_ORDER
+    rectangle "ZaloPay Redirect" as ZALOPAY_REDIRECT
+    rectangle "Payment Success" as PAYMENT_SUCCESS
+    rectangle "Order Created" as ORDER_CREATED
+    E --> CHECKOUT
+    CHECKOUT --> PAYMENT_METHOD
+    PAYMENT_METHOD --> CREATE_ORDER : COD
+    PAYMENT_METHOD --> ZALOPAY_REDIRECT : ZaloPay
+    ZALOPAY_REDIRECT --> PAYMENT_SUCCESS
+    PAYMENT_SUCCESS --> CREATE_ORDER
+    CREATE_ORDER --> ORDER_CREATED
+}
+
+package "Post-Order" as POST_ORDER {
+    rectangle "Email Notification" as M
+    rectangle "Track Order" as N
+    rectangle "Receive & Review" as O
+    rectangle "Behavior → Preference Update" as P
+    ORDER_CREATED --> M
+    ORDER_CREATED --> N
+    N --> O
+    O --> P
+    P --> D
+}
+@enduml
 ```
 
 **Nhận định chính:** Discovery flow thiên về đọc và chấp nhận dữ liệu cũ trong thời gian ngắn nên có thể cache. Transaction flow thiên về ghi và phụ thuộc ACID nên cần strong consistency.
@@ -312,61 +339,64 @@ graph LR
 
 ## 8. Final High-Level Architecture
 
-```mermaid
-graph TB
-    subgraph CLIENT["Client Layer"]
-        BROWSER["React SPA<br/>TypeScript + Vite"]
-    end
+```plantuml
+@startuml
+top to bottom direction
+skinparam shadowing false
 
-    subgraph EXTERNAL["External Services"]
-        CLOUDINARY["Cloudinary<br/>Image Storage"]
-        SMTP["SMTP<br/>Email Service"]
-        ZALOPAY["ZaloPay Sandbox<br/>Payment Gateway"]
-    end
+package "Client Layer" as CLIENT {
+    rectangle "React SPA\nTypeScript + Vite" as BROWSER
+}
 
-    subgraph BACKEND["Spring Boot 3.x — Modular Monolith"]
-        direction TB
-        SECURITY["Security Layer<br/>JWT Filter · CORS · Rate Limiting"]
+package "External Services" as EXTERNAL {
+    rectangle "Cloudinary\nImage Storage" as CLOUDINARY
+    rectangle "Brevo SMTP\nSTARTTLS :587" as SMTP
+    rectangle "ZaloPay Sandbox\nPayment Gateway" as ZALOPAY
+}
 
-        subgraph MODULES["Domain Modules"]
-            AUTH["auth"]
-            USER["user"]
-            CATALOG["catalog"]
-            INVENTORY["inventory"]
-            CART["cart"]
-            WISHLIST["wishlist"]
-            ORDER["order"]
-            PAYMENT["payment"]
-            REVIEW["review"]
-            RECOMMENDATION["recommendation"]
-            NOTIFICATION["notification"]
-        end
+package "Spring Boot 3.x — Modular Monolith" as BACKEND {
+    rectangle "Security Layer\nJWT Filter · CORS · Rate Limiting" as SECURITY
 
-        subgraph SHARED["Shared Infrastructure"]
-            EVENTS["Spring Application Events"]
-            EXCEPTION["Global Exception Handler"]
-            SCHEDULER["@Scheduled Jobs"]
-        end
-    end
+    package "Domain Modules" as MODULES {
+        rectangle "auth" as AUTH
+        rectangle "user" as USER
+        rectangle "catalog" as CATALOG
+        rectangle "inventory" as INVENTORY
+        rectangle "cart" as CART
+        rectangle "wishlist" as WISHLIST
+        rectangle "order" as ORDER
+        rectangle "payment" as PAYMENT
+        rectangle "review" as REVIEW
+        rectangle "recommendation" as RECOMMENDATION
+        rectangle "notification" as NOTIFICATION
+    }
 
-    subgraph DATA["Data Layer"]
-        PG[("PostgreSQL<br/>System of Record")]
-        REDIS[("Redis<br/>Cache + Rate Limit")]
-        MQ["RabbitMQ<br/>Async Notification"]
-    end
+    package "Shared Infrastructure" as SHARED {
+        rectangle "Spring Application Events" as EVENTS
+        rectangle "Global Exception Handler" as EXCEPTION
+        rectangle "@Scheduled Jobs" as SCHEDULER
+    }
+}
 
-    BROWSER <-->|"HTTPS REST API"| SECURITY
-    SECURITY --> MODULES
-    MODULES --> PG
-    RECOMMENDATION --> REDIS
-    CATALOG --> REDIS
-    CATALOG --> CLOUDINARY
-    ORDER --> EVENTS
-    EVENTS --> MQ
-    MQ --> NOTIFICATION
-    NOTIFICATION --> SMTP
-    PAYMENT <-->|"ZaloPay API"| ZALOPAY
-    SECURITY --> REDIS
+package "Data Layer" as DATA {
+    database "PostgreSQL\nSystem of Record" as PG
+    database "Redis\nCache + Rate Limit" as REDIS
+    queue "RabbitMQ\nAsync Notification" as MQ
+}
+
+BROWSER <--> SECURITY : HTTPS REST API
+SECURITY --> MODULES
+MODULES --> PG
+RECOMMENDATION --> REDIS
+CATALOG --> REDIS
+CATALOG --> CLOUDINARY
+ORDER --> EVENTS
+EVENTS --> MQ
+MQ --> NOTIFICATION
+NOTIFICATION --> SMTP
+PAYMENT <--> ZALOPAY : ZaloPay API
+SECURITY --> REDIS
+@enduml
 ```
 
 ---
@@ -391,7 +421,7 @@ graph TB
 
 | Module | Responsibility | Owns (Tables) | Depends On |
 |--------|---------------|---------------|------------|
-| `auth` | Login, Register, JWT, Refresh Token, Password Reset | `refresh_tokens`, `password_reset_tokens` | `user` (read User) |
+| `auth` | Register, email verification, Login, JWT, Refresh Token, Password Reset, cleanup unverified account | `refresh_tokens`, `email_verification_tokens`, `password_reset_tokens` | `user` (read/update verification state) |
 | `user` | Profile, Address, Role management, behavior event và merge Guest session | `users`, `roles`, `user_roles`, `addresses`, `user_events` | — |
 | `catalog` | Product, Category, Brand, Tag, Image management | `categories`, `brands`, `products`, `product_variants`, `product_images`, `tags`, `product_tags` | — |
 | `inventory` | Stock tracking, Reserve/Release | `inventory` | — |
@@ -401,41 +431,45 @@ graph TB
 | `payment` | ZaloPay integration, COD handling, Payment status | `payment_transactions` | `order` (update payment status) |
 | `review` | Product reviews, Rating aggregation | `reviews` | `catalog` (update avg_rating) |
 | `recommendation` | Preference computation, hard filter, scoring, fallback trending và CTR logging Should Have | `user_preference_snapshots`, `recommendation_logs` | `catalog` (read products), `user` qua `UserBehaviorReader` |
-| `notification` | Email sending, In-app notifications | `notifications` | — (event-driven consumer) |
+| `notification` | Brevo email sending, In-app notifications; enforce verified-recipient invariant | `notifications` | — (event-driven consumer) |
 | `coupon` | Coupon/Promotion management | `coupons` | — |
 
 ### 10.2 Module Dependency Diagram
 
-```mermaid
-graph TD
-    AUTH["auth"] --> USER["user"]
-    CART["cart"] --> CATALOG["catalog"]
-    WISHLIST["wishlist"] --> CATALOG
-    ORDER["order"] --> CATALOG
-    ORDER --> INVENTORY["inventory"]
-    ORDER --> CART
-    ORDER --> COUPON["coupon"]
-    PAYMENT["payment"] --> ORDER
-    REVIEW["review"] --> CATALOG
-    REC["recommendation"] --> CATALOG
-    REC --> USER
+```plantuml
+@startuml
+top to bottom direction
+skinparam shadowing false
 
-    ORDER -.->|"ApplicationEvent"| NOTIFICATION["notification"]
-    ORDER -.->|"ApplicationEvent"| REC
-    AUTH -.->|"ApplicationEvent"| NOTIFICATION
+rectangle "auth" as AUTH #e1f5fe
+rectangle "user" as USER #e1f5fe
+rectangle "catalog" as CATALOG #fff3e0
+rectangle "inventory" as INVENTORY #fff3e0
+rectangle "cart" as CART #e8f5e9
+rectangle "wishlist" as WISHLIST #e8f5e9
+rectangle "order" as ORDER #fce4ec
+rectangle "payment" as PAYMENT #fce4ec
+rectangle "review" as REVIEW #f3e5f5
+rectangle "recommendation" as REC #f3e5f5
+rectangle "notification" as NOTIFICATION #eceff1
+rectangle "coupon" as COUPON #eceff1
 
-    style AUTH fill:#e1f5fe
-    style USER fill:#e1f5fe
-    style CATALOG fill:#fff3e0
-    style INVENTORY fill:#fff3e0
-    style CART fill:#e8f5e9
-    style WISHLIST fill:#e8f5e9
-    style ORDER fill:#fce4ec
-    style PAYMENT fill:#fce4ec
-    style REVIEW fill:#f3e5f5
-    style REC fill:#f3e5f5
-    style NOTIFICATION fill:#eceff1
-    style COUPON fill:#eceff1
+AUTH --> USER
+CART --> CATALOG
+WISHLIST --> CATALOG
+ORDER --> CATALOG
+ORDER --> INVENTORY
+ORDER --> CART
+ORDER --> COUPON
+PAYMENT --> ORDER
+REVIEW --> CATALOG
+REC --> CATALOG
+REC --> USER
+
+ORDER ..> NOTIFICATION : ApplicationEvent
+ORDER ..> REC : ApplicationEvent
+AUTH ..> NOTIFICATION : ApplicationEvent
+@enduml
 ```
 
 **Dependency Rules:**
@@ -486,16 +520,18 @@ graph TD
 
 ### 12.1 Checkout Flow (Sequence Diagram)
 
-```mermaid
-sequenceDiagram
-    participant C as Customer
-    participant API as OrderController
-    participant SVC as CheckoutService
-    participant INV as InventoryService
-    participant PAY as PaymentService
-    participant DB as PostgreSQL
-    participant MQ as RabbitMQ
-    participant CACHE as Redis
+```plantuml
+@startuml
+skinparam shadowing false
+
+actor Customer as C
+participant OrderController as API
+participant CheckoutService as SVC
+participant InventoryService as INV
+participant PaymentService as PAY
+database PostgreSQL as DB
+queue RabbitMQ as MQ
+database Redis as CACHE
 
     C->>API: POST /api/v1/orders/checkout
     API->>SVC: checkout(userId, CheckoutRequest)
@@ -546,17 +582,20 @@ sequenceDiagram
         SVC-->>API: {orderId, zaloPayUrl}
         API-->>C: 200 OK → Frontend redirects to ZaloPay
     end
+@enduml
 ```
 
 ### 12.2 ZaloPay Payment Flow (Webhook chính + Reconciliation fallback)
 
-```mermaid
-sequenceDiagram
-    participant C as Customer Browser
-    participant FE as React Frontend
-    participant BE as Spring Boot
-    participant ZP as ZaloPay Sandbox
-    participant POLL as @Scheduled Polling
+```plantuml
+@startuml
+skinparam shadowing false
+
+actor "Customer Browser" as C
+participant "React Frontend" as FE
+participant "Spring Boot" as BE
+participant "ZaloPay Sandbox" as ZP
+participant "@Scheduled Polling" as POLL
 
     C->>FE: Click "Thanh toán ZaloPay"
     FE->>BE: POST /api/v1/payments/zalopay/create-order
@@ -592,6 +631,7 @@ sequenceDiagram
             POLL->>POLL: Continue polling
         end
     end
+@enduml
 ```
 
 > [!TIP]
@@ -601,80 +641,108 @@ sequenceDiagram
 
 ### 12.3 Recommendation Request Flow
 
-```mermaid
-sequenceDiagram
-    participant C as Customer
-    participant API as RecommendationController
-    participant SVC as RecommendationService
-    participant REDIS as Redis
-    participant ENGINE as ScoringEngine
-    participant DB as PostgreSQL
+```plantuml
+@startuml
+skinparam shadowing false
 
-    C->>API: GET /api/v1/recommendations?limit=20
-    API->>SVC: getRecommendations(userId, limit)
+actor "Guest / Customer" as C
+participant "React SPA" as FE
+participant RecommendationController as API
+participant RecommendationService as SVC
+database Redis as REDIS
+participant ScoringEngine as ENGINE
+database PostgreSQL as DB
 
-    SVC->>REDIS: GET rec:{userId}
-    alt Cache HIT
-        REDIS-->>SVC: List<ProductId>
-        SVC->>DB: SELECT products WHERE id IN (cached_ids)
-        SVC-->>API: List<ProductSummary>
-        API-->>C: 200 OK (< 100ms)
-    else Cache MISS
-        SVC->>DB: Load UserPreferenceSnapshot
-        SVC->>DB: Count user_events
+group [Must Have] Core recommendation
+    C->>FE: Mở trang có recommendation
+    FE->>API: GET /api/v1/recommendations?limit=20\nJWT hoặc X-Session-Id
+    API->>SVC: getRecommendations(identity, limit)
 
-        alt Chưa có behavior data hoặc preference (Cold Start)
-            SVC->>REDIS: GET rec:trending
-            alt Trending cache MISS
-                SVC->>DB: Query trending products
-                SVC->>REDIS: SET rec:trending TTL=15min
-            end
-        else Có preference (Full Personalized)
-            SVC->>ENGINE: generateCandidates(userId, pref)
-            ENGINE->>DB: Stage 1: Candidate Generation SQL (~150 products)
-            ENGINE->>ENGINE: Stage 2: Hard Filter (ACTIVE, stock, duplicates)
-            ENGINE->>ENGINE: Stage 3: Weighted Scoring (in Java)
-            ENGINE->>ENGINE: Stage 4: Re-ranking (diversity rules)
-            ENGINE-->>SVC: Top N products
+    alt Guest
+        SVC->>REDIS: GET rec:trending
+        alt Trending cache MISS
+            SVC->>DB: Query product ACTIVE còn hàng\nORDER BY total_sold DESC
+            SVC->>REDIS: SET rec:trending TTL=15min
         end
-
-        SVC->>REDIS: SET rec:{userId} TTL=30min
-        SVC-->>API: List<ProductSummary>
-        API-->>C: 200 OK (< 2s)
+    else Customer
+        SVC->>REDIS: GET rec:{userId}
+        alt Personalized cache HIT
+            REDIS-->>SVC: List<ProductId>
+            SVC->>DB: SELECT products WHERE id IN (cached_ids)
+        else Personalized cache MISS
+            SVC->>DB: Load UserPreferenceSnapshot
+            alt Chưa có behavior data hoặc preference (Cold Start)
+                SVC->>REDIS: GET rec:trending
+                alt Trending cache MISS
+                    SVC->>DB: Query product ACTIVE còn hàng\nORDER BY total_sold DESC
+                    SVC->>REDIS: SET rec:trending TTL=15min
+                end
+            else Có preference (Full Personalized)
+                SVC->>ENGINE: generateCandidates(userId, pref)
+                ENGINE->>DB: Stage 1: Candidate Generation SQL (~150 products)
+                ENGINE->>ENGINE: Stage 2: Hard Filter (ACTIVE, stock, duplicates)
+                ENGINE->>ENGINE: Stage 3: Chuẩn hóa 5 signal về 0..1\nvà áp dụng công thức chuẩn duy nhất
+                ENGINE->>ENGINE: Stage 4: Re-ranking (diversity rules)
+                ENGINE-->>SVC: Top N products
+                SVC->>REDIS: SET rec:{userId} TTL=30min
+            end
+        end
     end
+
+    SVC-->>API: List<ProductSummary>
+    API-->>FE: 200 OK
+    FE-->>C: Render recommendation
+end
+
+opt [Should Have — request riêng, chỉ Customer]
+    FE->>API: POST /api/v1/recommendations/impression\n{productIds[], source}
+    API->>DB: INSERT recommendation_logs (IMPRESSION)
+    C->>FE: Click product được gợi ý
+    FE->>API: POST /api/v1/recommendations/click\n{productId, source}
+    API->>DB: INSERT recommendation_logs (CLICK)
+    note over FE,DB
+      Không block core response.
+      Không làm input cho snapshot, candidate hoặc scoring.
+      Guest không gọi hai endpoint này.
+    end note
+end
+@enduml
 ```
 
 ### 12.4 Async Notification Flow (RabbitMQ)
 
-```mermaid
-sequenceDiagram
-    participant SVC as OrderService
-    participant EVT as Spring ApplicationEvent
-    participant PUB as RabbitMQ Producer
-    participant MQ as RabbitMQ
-    participant EMAIL as EmailConsumer
-    participant NOTIF as NotificationConsumer
-    participant DB as PostgreSQL
-    participant SMTP as SMTP Server
+```plantuml
+@startuml
+skinparam shadowing false
+
+participant OrderService as SVC
+participant "Spring ApplicationEvent" as EVT
+participant "RabbitMQ Producer" as PUB
+queue RabbitMQ as MQ
+participant EmailConsumer as EMAIL
+participant NotificationConsumer as NOTIF
+database PostgreSQL as DB
+participant "Brevo SMTP" as SMTP
 
     SVC->>EVT: publish(OrderCreatedEvent)
 
     par Event Listeners
         EVT->>PUB: handleOrderCreated()
         PUB->>MQ: Publish to fashionshop.events (routing: order.created)
-    and
+    else
         EVT->>NOTIF: saveInAppNotification()
         NOTIF->>DB: INSERT INTO notifications
     end
 
     MQ->>EMAIL: Consume from fashionshop.email.queue
-    EMAIL->>SMTP: Send order confirmation email
+    EMAIL->>SMTP: Send order confirmation via STARTTLS :587
     alt Email fails
         EMAIL->>EMAIL: Retry (3 attempts, exponential backoff)
         alt Still fails
             EMAIL->>MQ: Message → Dead Letter Queue
         end
     end
+@enduml
 ```
 
 ---
@@ -773,41 +841,45 @@ Admin restock:
 
 ## 15. Order State Machine
 
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING: Customer places order
+```plantuml
+@startuml
+hide empty description
+skinparam shadowing false
 
-    PENDING --> CONFIRMED: Admin confirms<br/>or auto-confirm after payment
-    PENDING --> CANCELLED: Customer cancels<br/>or payment timeout
+[*] --> PENDING: Customer places order
 
-    CONFIRMED --> PROCESSING: Admin starts processing
-    CONFIRMED --> CANCELLED: Customer/Admin cancels
+PENDING --> CONFIRMED: Admin confirms\nor auto-confirm after payment
+PENDING --> CANCELLED: Customer cancels\nor payment timeout
 
-    PROCESSING --> SHIPPED: Admin ships order
-    SHIPPED --> DELIVERED: Admin marks delivered
+CONFIRMED --> PROCESSING: Admin starts processing
+CONFIRMED --> CANCELLED: Customer/Admin cancels
 
-    DELIVERED --> COMPLETED: Should Have<br/>auto-complete after N days
-    DELIVERED --> RETURNED: Should Have<br/>Admin processes return
+PROCESSING --> SHIPPED: Admin ships order
+SHIPPED --> DELIVERED: Admin marks delivered
 
-    CANCELLED --> [*]
-    COMPLETED --> [*]
-    RETURNED --> [*]
+DELIVERED --> COMPLETED: Should Have\nauto-complete after N days
+DELIVERED --> RETURNED: Should Have\nAdmin processes return
 
-    note right of PENDING
-        Payment = PENDING (COD)
-        or PENDING → ZaloPay → PAID
-    end note
+CANCELLED --> [*]
+COMPLETED --> [*]
+RETURNED --> [*]
 
-    note right of CANCELLED
-        Inventory released
-        reserved -= quantity
-    end note
+note right of PENDING
+    Payment = PENDING (COD)
+    or PENDING → ZaloPay → PAID
+end note
 
-    note right of COMPLETED
-        Inventory deducted
-        quantity -= amount
-        reserved -= amount
-    end note
+note right of CANCELLED
+    Inventory released
+    reserved -= quantity
+end note
+
+note right of COMPLETED
+    Inventory deducted
+    quantity -= amount
+    reserved -= amount
+end note
+@enduml
 ```
 
 ### Allowed Transitions
@@ -838,49 +910,72 @@ stateDiagram-v2
 
 ### 16.1 Overall Data Flow
 
-```mermaid
-graph LR
-    subgraph INPUT["User Signals"]
-        VIEW["VIEW_PRODUCT"]
-        CART["ADD_TO_CART"]
-        WISH["ADD_TO_WISHLIST"]
-        BUY["PURCHASE"]
-        RATE["REVIEW"]
-    end
+```plantuml
+@startuml
+left to right direction
+skinparam shadowing false
 
-    subgraph STORAGE["Data Storage"]
-        EVENTS[("user_events<br/>(raw events)")]
-        PREFS[("user_preference_snapshots<br/>(computed profile)")]
-    end
+package "User Signals" as INPUT {
+    rectangle "VIEW_PRODUCT" as VIEW
+    rectangle "ADD_TO_CART" as CART
+    rectangle "ADD_TO_WISHLIST" as WISH
+    rectangle "PURCHASE" as BUY
+    rectangle "REVIEW" as RATE
+}
 
-    subgraph PIPELINE["Recommendation Pipeline"]
-        CANDIDATE["Stage 1: Candidate Generation<br/>~100-200 products"]
-        FILTER["Stage 2: Hard Filtering<br/>ACTIVE, Stock, Duplicates"]
-        SCORING["Stage 3: Weighted Scoring<br/>Công thức chuẩn duy nhất"]
-        RERANK["Stage 4: Re-Ranking<br/>Category Diversity"]
-    end
+package "Data Storage" as STORAGE {
+    database "user_events\n(raw events)" as EVENTS
+    database "user_preference_snapshots\n(computed profile)" as PREFS
+}
 
-    subgraph OUTPUT["Serving"]
-        CACHE[("Redis Cache<br/>TTL=30min")]
-        API["REST API Response<br/>Top N Products"]
-    end
+component "PreferenceComputationService\nScheduler 6 giờ + Admin per-user" as PREF_COMP
 
-    INPUT --> EVENTS
-    EVENTS -->|"@Scheduled batch"| PREFS
-    PREFS --> CANDIDATE
-    EVENTS -->|"recent events"| CANDIDATE
-    CANDIDATE --> FILTER
-    FILTER --> SCORING
-    SCORING --> RERANK
-    RERANK --> CACHE
-    CACHE --> API
-    RERANK -->|"cache miss"| API
+package "Recommendation Pipeline" as PIPELINE {
+    rectangle "Stage 1: Candidate Generation\n~100-200 products" as CANDIDATE
+    rectangle "Stage 2: Hard Filtering\nACTIVE, Stock, Duplicates" as FILTER
+    rectangle "Stage 3: Weighted Scoring\nCông thức chuẩn duy nhất" as SCORING
+    rectangle "Stage 4: Re-Ranking\nCategory Diversity" as RERANK
+}
 
-    subgraph FALLBACK["Fallback một tầng"]
-        F1["rec:trending<br/>TTL 15 phút"]
-    end
+package "Serving" as OUTPUT {
+    database "Redis Cache\nTTL=30min" as CACHE
+    rectangle "REST API Response\nTop N Products" as API
+}
 
-    CANDIDATE -.->|"insufficient data"| FALLBACK
+INPUT --> EVENTS
+EVENTS --> PREF_COMP : nguồn duy nhất
+PREF_COMP --> PREFS : cùng snapshot chuẩn hóa
+PREFS --> CANDIDATE
+EVENTS --> CANDIDATE : recent events
+CANDIDATE --> FILTER
+FILTER --> SCORING
+SCORING --> RERANK
+RERANK --> CACHE
+CACHE --> API
+RERANK --> API : cache miss
+
+package "Fallback một tầng" as FALLBACK {
+    rectangle "rec:trending\nTTL 15 phút" as F1
+}
+
+rectangle "Guest / Customer cold-start" as COLD
+COLD --> F1
+F1 --> API
+
+package "CTR Measurement [Should Have]" as CTR {
+    actor "Customer" as CTR_CUSTOMER
+    rectangle "Impression / Click API\nCustomer only" as CTR_API
+    database "recommendation_logs\nkhông làm input tính toán" as CTR_LOGS
+}
+
+CTR_CUSTOMER --> CTR_API : request riêng sau core response
+CTR_API --> CTR_LOGS : INSERT với user_id
+
+note bottom of PREF_COMP
+  Scheduler và Admin recompute không có scoring formula riêng.
+  Personalized request kế tiếp luôn dùng cùng WeightedScoringEngine.
+end note
+@enduml
 ```
 
 ### 16.2 Behavior Signals Collected
@@ -926,7 +1021,9 @@ UserEvent {
 | Price range preference | Products user interacted with | Percentile 25-75 of prices |
 | Style preference | Products' style attribute from events | Most frequent styles |
 
-**Tính lại:** Batch job `@Scheduled` chạy mỗi 6 giờ, chỉ đọc `user_events` và UPSERT `user_preference_snapshots`.
+**Tính lại:** Batch job `@Scheduled` chạy mỗi 6 giờ và endpoint `POST /api/v1/admin/recommendations/users/{userId}/recompute` cùng gọi `PreferenceComputationService`. Cả hai chỉ đọc `user_events` và tạo cùng cấu trúc snapshot chuẩn hóa; scheduler xử lý batch, còn endpoint full recompute đồng bộ một User để demo/vận hành. Chúng không có công thức xếp hạng riêng: personalized request kế tiếp luôn dùng công thức duy nhất của `WeightedScoringEngine` tại Stage 3.
+
+`tag_scores` và `style_preferences` là metadata phục vụ candidate generation, không phải term thứ sáu trong weighted sum. Stage 3 chỉ có đúng năm signal trong công thức FINAL bên dưới.
 
 **Time Decay Formula:**
 ```
@@ -1115,12 +1212,15 @@ Không có onboarding preference, partial personalization, best-seller hoặc ne
 
 | Job | Frequency | Input | Output | Idempotent? |
 |-----|-----------|-------|--------|-------------|
-| **Recompute User Preferences** | Every 6 hours | `user_events` (90 days) | `user_preference_snapshots` (UPSERT) | ✅ Yes (full recompute) |
+| **Recompute User Preferences** | Every 6 hours; Admin có thể chạy ngay cho một User | `user_events` (90 days) | `user_preference_snapshots` (UPSERT hoặc xóa nếu không còn event hợp lệ) | ✅ Yes (full recompute) |
 | **Update Product avg_rating** | Every 1 hour or on review submit | `reviews` aggregate | `products.avg_rating`, `products.review_count` | ✅ Yes |
 | **Cleanup expired refresh tokens** | Daily at 3:00 AM | `refresh_tokens.expires_at < NOW()` | DELETE expired rows | ✅ Yes |
+| **Cleanup unverified accounts** | Daily at 3:15 AM | `users.email_verified_at IS NULL` và `created_at < NOW() - 7 days` | DELETE user; auth tokens cascade | ✅ Yes |
 | **Cleanup old user events** | Weekly | `user_events.created_at < NOW() - 6 months` | DELETE old events | ✅ Yes |
 
 **Xử lý khi lỗi:** Mọi batch job đều idempotent. Job lỗi sẽ chạy lại ở lịch kế tiếp và không làm hỏng dữ liệu.
+
+Scheduler và Admin endpoint không chứa hai bản thuật toán: cả hai gọi `PreferenceComputationService.recomputeUser(userId)`. Endpoint yêu cầu `ROLE_ADMIN`, chạy đồng bộ, xóa `rec:{userId}` sau commit và trả `RECOMPUTED` hoặc `COLD_START_NO_EVENTS`. Không cung cấp recompute-all endpoint trong phạm vi MVP.
 
 **NOT batch:**
 - ❌ Không precompute recommendation cho mọi user vì chi phí cao và phần lớn user không hoạt động.
@@ -1142,7 +1242,7 @@ Không có onboarding preference, partial personalization, best-seller hoặc ne
 | **Value** | JSON array of product IDs (20 items) |
 | **TTL** | 30 minutes |
 | **Write** | After recommendation computation |
-| **Invalidation** | Chỉ dựa trên TTL 30 phút; không xóa key khi có event mới |
+| **Invalidation** | Behavior event không xóa key; Admin recompute xóa `rec:{userId}` sau commit, các trường hợp còn lại dựa trên TTL 30 phút |
 | **Cache Miss** | Compute recommendation, cache, return |
 | **Redis Failure** | Compute directly from DB (slower but functional) |
 | **Complexity** | Low — simple GET/SET |
@@ -1214,16 +1314,17 @@ Không có onboarding preference, partial personalization, best-seller hoặc ne
 | **Email notification** | ❌ Blocks response 2-5s | Loss risk if app crashes mid-send | ✅ Durable, retry, DLQ |
 | **In-app notification** | ✅ Fast INSERT | ✅ Works fine | ✅ Chosen for post-commit order/payment/review events |
 | **User behavior tracking** | ✅ Fast INSERT | ✅ Works fine | Overkill |
-| **Recommendation cache refresh** | ✅ TTL-based | ✅ Works fine | Không dùng event-driven invalidation |
+| **Recommendation cache refresh** | ✅ TTL-based + explicit Admin refresh | ✅ Works fine | Không dùng event-driven invalidation; manual recompute xóa đúng key của User |
 | **Security audit logging** | ✅ Direct INSERT | ✅ Works fine | Không dùng trong scope MQ chuẩn |
 
 ### 20.2 FINAL RABBITMQ DECISION
 
 > **YES — RabbitMQ mang các domain event sau core transaction:**
-> 1. `order.created` và `order.status.changed` → email + in-app notification
-> 2. `payment.completed` do Order phát sau sync callback → Notification + Recommendation logging
-> 3. `auth.password.changed` → email
-> 4. `review.created` → notification cho Admin
+> 1. `auth.email.verification.requested` → email verification qua Brevo
+> 2. `auth.password.reset.requested` và `auth.password.changed` → email bảo mật
+> 3. `order.created` và `order.status.changed` → email + in-app notification
+> 4. `payment.completed` do Order phát sau sync callback → Notification + Recommendation logging
+> 5. `review.created` → notification cho Admin
 
 **Why RabbitMQ over pure @Async:**
 - **Durability:** Email send failure doesn't lose the message. RabbitMQ persists the message.
@@ -1243,7 +1344,8 @@ Exchange: fashionshop.events (TOPIC, durable)
 
 Queues:
   fashionshop.email.queue
-    Bindings: order.created, order.status.changed, auth.password.changed
+    Bindings: auth.email.verification.requested, auth.password.reset.requested,
+              auth.password.changed, order.created, order.status.changed
     Consumer: EmailConsumer
     DLQ: fashionshop.dlq
 
@@ -1258,6 +1360,8 @@ Queues:
 Dead Letter Exchange: fashionshop.dlx (DIRECT)
 Dead Letter Queue: fashionshop.dlq (for inspection)
 ```
+
+`auth.email.verification.requested` là event email duy nhất được phép gửi khi `users.email_verified_at IS NULL`. Trước mọi email nghiệp vụ khác, consumer phải xác nhận `email_verified_at IS NOT NULL`; email không đủ điều kiện bị bỏ qua có log lý do, không gọi Brevo.
 
 ### 20.4 DB Commit + MQ Publish Failure
 
@@ -1289,19 +1393,25 @@ Strategy:
 
 ### FINAL Fallback Decision Tree
 
-```mermaid
-graph TD
-    START["Recommendation Request"] --> CHECK_PERSONALIZED{"Customer có đủ dữ liệu<br/>và snapshot?"}
-    CHECK_PERSONALIZED -->|No - Guest hoặc cold-start| TRENDING["Đọc rec:trending<br/>TTL 15 phút"]
-    CHECK_PERSONALIZED -->|Yes| FULL["Personalized:<br/>Multi-Stage Funnel"]
+```plantuml
+@startuml
+skinparam shadowing false
 
-    FULL --> CHECK_REDIS{"Redis available?"}
-    CHECK_REDIS -->|Yes| CACHE["Check/Store in Redis"]
-    CHECK_REDIS -->|No| DIRECT["Compute directly from DB<br/>(slower, but works)"]
-
-    CACHE --> RESULT["Return Top N"]
-    DIRECT --> RESULT
-    TRENDING --> RESULT
+start
+:Recommendation Request;
+if (Customer có đủ dữ liệu\nvà snapshot?) then (No - Guest hoặc cold-start)
+    :Đọc rec:trending\nTTL 15 phút;
+else (Yes)
+    :Personalized:\nMulti-Stage Funnel;
+    if (Redis available?) then (Yes)
+        :Check/Store in Redis;
+    else (No)
+        :Compute directly from DB\n(slower, but works);
+    endif
+endif
+:Return Top N;
+stop
+@enduml
 ```
 
 ### Specific Scenarios
@@ -1360,7 +1470,7 @@ Aggregation: on-demand query cho Admin dashboard
 Time range: Last 7 days, 30 days
 ```
 
-Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest không ghi impression/click vào `recommendation_logs`. Snapshot sở thích chỉ được tính từ `user_events` theo lịch 6 giờ và không đọc bảng log đo lường này.
+Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest không ghi impression/click vào `recommendation_logs`. Snapshot sở thích chỉ được tính từ `user_events` theo lịch 6 giờ hoặc lệnh Admin recompute một User và không đọc bảng log đo lường này.
 
 > [!TIP]
 > **Admin Dashboard hiển thị CTR là một điểm cộng lớn khi bảo vệ đồ án.** Nó chứng minh recommendation system có thể đo lường được, không chỉ "gợi ý cho vui." Complexity: ~1 ngày implement (1 table, 2 API endpoints, 1 chart trong admin).
@@ -1373,8 +1483,9 @@ Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest khôn
 
 | Group | Tables | Characteristics |
 |-------|--------|----------------|
-| **Identity & Auth** | `users`, `roles`, `user_roles`, `refresh_tokens`, `password_reset_tokens` | Master data, low growth |
+| **Identity & Auth** | `users`, `roles`, `user_roles`, `refresh_tokens`, `email_verification_tokens`, `password_reset_tokens` | Master data, low growth |
 | **Catalog** | `categories`, `brands`, `products`, `product_variants`, `product_images`, `tags`, `product_tags` | Master data, admin-managed |
+| **Inventory** | `inventory` | Hot-path stock state, pessimistic locking |
 | **Commerce** | `carts`, `cart_items`, `orders`, `order_items`, `order_status_history`, `coupons` | Transactional, moderate growth |
 | **Payment** | `payment_transactions` | Transactional, linked to orders |
 | **Social** | `reviews`, `wishlist_items` | User-generated, moderate growth |
@@ -1382,12 +1493,13 @@ Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest khôn
 | **Notification** | `notifications` | Moderate growth, soft-deletable |
 | **Audit** | `security_audit_logs` | Append-only, high growth |
 | **Address** | `addresses` | Master data, per-user |
+| **Tổng** | **29 bảng** | 8 domain nghiệp vụ; các nhóm kỹ thuật tách nhỏ để dễ kiểm tra ownership |
 
 ### 23.2 Main Entities and Relationships
 
 | Entity | Type | Ownership | Key Relationships |
 |--------|------|-----------|------------------|
-| **User** | Master | user module | 1:N Addresses, 1:0..1 Cart, 1:N Orders, 1:N UserEvents |
+| **User** | Master | user module | 1:N Addresses, 1:0..1 Cart, 1:N Orders, 1:N UserEvents, 1:N EmailVerificationTokens |
 | **Product** | Master | catalog module | N:1 Category, N:1 Brand, 1:N Variants, 1:N Images, M:N Tags |
 | **ProductVariant** | Master | catalog module | N:1 Product, 1:1 Inventory |
 | **Inventory** | Master | inventory module | 1:1 ProductVariant |
@@ -1420,7 +1532,7 @@ Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest khôn
 | Table | Strategy | Why |
 |-------|----------|-----|
 | `products` | Soft delete (`status = 'DISCONTINUED'`) | Referenced by order_items, user_events |
-| `users` | Soft delete (`status = 'INACTIVE'/'BANNED'`) | Referenced by orders, reviews |
+| `users` | Soft delete (`status = 'INACTIVE'/'BANNED'`) sau khi đã verify; hard delete riêng cho account chưa verify quá 7 ngày | Giữ lịch sử commerce nhưng dọn đăng ký rác |
 | `categories`, `brands` | Soft delete (`is_active = false`) | Referenced by products |
 | `reviews` | Soft delete (`status = 'REJECTED'`) | Audit trail |
 
@@ -1435,6 +1547,8 @@ Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest khôn
 | **Review** | `(product_id, status)`, `UNIQUE (user_id, product_id)` |
 | **Auth** | `UNIQUE (email)`, `UNIQUE (username)`, `(token_hash)` |
 
+`users.email_verified_at` là nullable timestamp và độc lập với `users.status`. `email_verification_tokens` lưu SHA-256 hash của token random 256-bit, dùng một lần, hết hạn sau 24 giờ; resend vô hiệu token cũ. Dùng partial index trên `users(created_at) WHERE email_verified_at IS NULL` cho cleanup sau 7 ngày và index token hash cho lookup.
+
 ---
 
 ## 24. Security Architecture
@@ -1447,8 +1561,13 @@ Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest khôn
 | JWT Access Token | HMAC-SHA256, 15-minute expiry |
 | JWT payload | `{sub: userId, email, roles[], iat, exp}` — no sensitive data |
 | Refresh Token | Secure random (256-bit), stored as SHA-256 hash in DB, 7-day expiry |
+| Email verification | Link xác nhận; token random 256-bit, lưu SHA-256 hash, one-time, TTL 24 giờ |
+| Login gate | Password login trả `403 EMAIL_NOT_VERIFIED` khi `email_verified_at IS NULL`; không auto-login sau verify |
+| Google login | Backend verify ID token và bắt buộc `email_verified=true`; local `email_verified_at=NOW()` |
 | Token rotation | Every refresh → new Access + Refresh pair, old Refresh revoked |
 | Logout | Revoke Refresh Token in DB. Optional: blacklist Access Token in Redis until expiry |
+
+Luồng đăng ký không cấp JWT: backend tạo user với `email_verified_at = NULL`, lưu hash token và publish `auth.email.verification.requested`. React mở `/verify-email?token=...` nhưng chỉ gửi `POST /auth/verify-email` sau thao tác xác nhận của user để tránh mail scanner kích hoạt link. Resend vô hiệu token cũ; verify thành công cũng vô hiệu mọi token còn lại và không auto-login.
 
 ### 24.2 Authorization
 
@@ -1467,7 +1586,8 @@ Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest khôn
 | DTO Boundaries | Entity never exposed as request/response body |
 | Global Exception Handler | `@RestControllerAdvice` — no stack traces leaked |
 | CORS | Only frontend origin allowed (configured via env var) |
-| Rate Limiting | 5 req/min/IP on `/auth/login`, `/auth/register`, `/auth/forgot-password` |
+| Rate Limiting | 5 req/min/IP on `/auth/login`, `/auth/register`, `/auth/verification/resend`, `/auth/forgot-password` |
+| Mail scanner safety | GET `/verify-email?token=...` chỉ mở React confirmation page; chỉ POST sau khi user bấm xác nhận |
 | Parameterized Queries | JPA/JPQL — no string concatenation SQL |
 | Sensitive Data | Never log passwords, never include in API responses |
 
@@ -1490,7 +1610,9 @@ Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest khôn
   RABBITMQ_USERNAME, RABBITMQ_PASSWORD
   ZALOPAY_APP_ID, ZALOPAY_KEY1, ZALOPAY_KEY2
   CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
-  MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD
+  MAIL_HOST=smtp-relay.brevo.com, MAIL_PORT=587
+  MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM
+  FRONTEND_BASE_URL
 
 .gitignore: .env, *.env.local, application-secret.*
 Docker: env_file directive in docker-compose.yml
@@ -1561,7 +1683,7 @@ Exception Hierarchy:
 | 1 | Problem | Email sending blocks HTTP response (2-5s). Need reliable async notification. |
 | 2 | Without RabbitMQ | @Async works but loses messages on crash. Synchronous email blocks user. |
 | 3 | RabbitMQ solves | Durable message delivery, retry with DLQ, decoupled notification |
-| 4 | Exact use cases | Năm event chuẩn: `order.created`, `order.status.changed`, `payment.completed`, `auth.password.changed`, `review.created` |
+| 4 | Exact use cases | Bảy event chuẩn: `auth.email.verification.requested`, `auth.password.reset.requested`, `auth.password.changed`, `order.created`, `order.status.changed`, `payment.completed`, `review.created` |
 | 5 | Complexity cost | Medium — Exchange/Queue config, Consumer setup, DLQ |
 | 6 | Fits 15 weeks? | ✅ Yes — ~3 days to integrate |
 | 7 | **FINAL: YES** | |
@@ -1621,7 +1743,7 @@ Exception Hierarchy:
 | 3 | Redis use cases | Broad cache vs bounded cache | **6 bounded keys with explicit TTL** | Theo scope chuẩn trong High-level Architecture | Thêm hạ tầng Redis | Session storage, Cart in Redis |
 | 4 | Async processing | Sync vs @Async vs RabbitMQ | **Sync cho state transition; RabbitMQ cho side effect** | Cập nhật nghiệp vụ ngay, notification/logging tách bất đồng bộ | RabbitMQ infrastructure | Kafka, distributed choreography |
 | 5 | Recommendation | Dynamic per-request vs Precomputed | **Dynamic + cached 30min** | Precompute for all users is wasteful | Stale 30 min cache | Pre-compute for all users nightly |
-| 6 | Preference storage | On-demand calculation vs Snapshot table | **Snapshot table (batch)** | Avoid heavy computation on every request | Stale until next batch (6h) | Real-time stream processing |
+| 6 | Preference storage | On-demand calculation vs Snapshot table | **Snapshot table (scheduled + Admin per-user recompute)** | Avoid heavy computation on every request; deterministic demo refresh | Bình thường stale đến batch kế tiếp (6h), trừ khi Admin chạy lại User | Real-time stream processing |
 | 7 | Session context | Redis vs PostgreSQL | **PostgreSQL** | Indexed query fast enough for demo | Slightly slower than Redis | Redis session management |
 | 8 | Guest recommendation | Personalized vs Trending only | **`rec:trending`** | Guest tracking + login merge vẫn có, nhưng chưa tạo preference snapshot cho Guest | No full personalization for guests | Anonymous personalized scoring |
 | 9 | Candidate generation | Full catalog scan vs Multi-source funnel | **Multi-source funnel (~150 candidates)** | Avoids scoring 500+ products | May miss edge-case products | Full catalog scoring, ANN |
@@ -1643,6 +1765,7 @@ Exception Hierarchy:
 | ZaloPay integration issues | Medium | Medium | Bắt đầu sandbox/webhook sớm, kiểm tra MAC và khả năng nhận callback trước khi nối checkout |
 | Frontend takes longer than expected | High | Medium | Keep frontend minimal, focus on backend quality |
 | Redis/RabbitMQ Docker issues | Low | Medium | Document setup thoroughly, test early in week 2 |
+| Brevo credential/delivery issue blocks registration demo | Medium | High | Test STARTTLS + sender identity in week 1; expose resend and inspect RabbitMQ DLQ |
 | Database migration conflicts | Low | Low | Version Flyway migrations carefully, test on clean DB |
 
 ### 28.2 Scope Reduction Plan (If behind schedule)
@@ -1655,7 +1778,7 @@ Exception Hierarchy:
 
 **Week 12 checkpoint — If behind by >2 weeks:**
 1. Drop: Rate limiting → Simple @RateLimiter annotation
-2. Drop: Email notification → Log only, no actual email
+2. Reduce: Email notification → giữ verification và email thiết yếu qua Brevo; giảm template/retry nâng cao
 3. Drop: Recommendation metrics → No CTR tracking
 4. Giữ nguyên công thức scoring chuẩn và fallback `rec:trending`; không tạo phiên bản thuật toán rút gọn khác
 
@@ -1663,6 +1786,8 @@ Exception Hierarchy:
 - Recommendation algorithm theo công thức chuẩn duy nhất
 - Inventory concurrency control
 - JWT authentication
+- Email verification trước password login, cleanup sau 7 ngày
+- RabbitMQ + Brevo SMTP tối thiểu cho Notification module
 - PostgreSQL transaction management
 - Docker deployment
 
@@ -1677,13 +1802,14 @@ Exception Hierarchy:
 | **Redis** | **YES** — scope theo 6 key patterns trong `02-high-level-architecture.md` |
 | **Redis exact use cases** | `rec:{userId}` 30m, `rec:trending` 15m, `product:{slug}` 10m, `coupon:active` 10m, `notif:unread:{userId}` 5m, `ratelimit:auth:{ip}` 1m |
 | **RabbitMQ** | **YES** — post-transaction email, in-app notification và domain-event side effects |
-| **RabbitMQ exact use cases** | `order.created`, `order.status.changed`, `payment.completed` (Order producer after sync update), `auth.password.changed`, `review.created`; behavior ingestion vẫn direct DB |
+| **RabbitMQ exact use cases** | `auth.email.verification.requested`, `auth.password.reset.requested`, `auth.password.changed`, `order.created`, `order.status.changed`, `payment.completed`, `review.created`; behavior ingestion vẫn direct DB |
+| **Email verification** | Link qua Brevo SMTP; token 256-bit lưu SHA-256 hash, TTL 24 giờ, resend invalidates old token, cleanup unverified user sau 7 ngày |
 | **Recommendation strategy** | Rule-Based + Weighted Multi-Factor Scoring + Content-Based Signals |
 | **Candidate generation** | Multi-source funnel: Category Affinity (60) + Brand Affinity (40) + Recent Context (30) + Similar Products (30) + Popular Filler (20) = ~150 candidates |
 | **Ranking signals** | `score = 0.30 × categoryMatch + 0.20 × brandMatch + 0.20 × interaction + 0.15 × popularity + 0.15 × rating`; `final_score = score × priceMatchMultiplier × recentContextBoost`; năm signal chuẩn hóa `0..1` |
-| **Batch jobs** | Recommendation chỉ có preference recompute mỗi 6 giờ từ `user_events`; các job nghiệp vụ khác giữ lịch riêng |
+| **Batch jobs** | Recommendation tự recompute mỗi 6 giờ từ `user_events`; Admin có endpoint đồng bộ chạy cùng computation service cho một User khi demo/vận hành |
 | **Session context** | PostgreSQL query on indexed `user_events` table. No Redis for session. |
-| **Guest personalization** | Không có personalized scoring; có anonymous `session_id` tracking để merge, Guest chỉ nhận `rec:trending` với TTL 15 phút. |
+| **Guest personalization** | Không có personalized scoring; anonymous `session_id` chỉ merge sau password login đã verify hoặc Google login thành công; Guest nhận `rec:trending` TTL 15 phút. |
 | **Cache strategy** | Cache-aside theo TTL chuẩn trong `02-high-level-architecture.md`. |
 | **Cold start** | Customer chưa có behavior data/snapshot dùng cùng `rec:trending`; không onboarding hoặc partial personalization |
 | **Metrics** | MUST: API latency, cache hit rate, error rate. SHOULD: Customer-only impressions, clicks, CTR và Admin dashboard; log độc lập, không làm input recommendation. NICE: conversion, coverage. |
@@ -1700,10 +1826,10 @@ Exception Hierarchy:
 
 ### A. Use Case Diagram Blueprint
 
-**Actors:** Guest, Customer, Admin, ZaloPay (external)
+**Actors:** Guest, Customer, Admin, ZaloPay (external), Brevo SMTP (external)
 
 **Customer Use Cases:**
-- Register, Login, Logout, Change Password, Forgot Password
+- Register, Verify Email, Resend Verification, Login, Logout, Change Password, Forgot Password
 - View/Edit Profile, Manage Addresses
 - Browse Products, Search Products, Filter/Sort Products
 - View Product Detail, View Similar Products
@@ -1787,7 +1913,7 @@ Exception Hierarchy:
 
 | Domain | Main Endpoints | Type |
 |--------|---------------|------|
-| **Auth** | POST /auth/register, /auth/login, /auth/refresh, /auth/logout, /auth/forgot-password, /auth/reset-password | Command |
+| **Auth** | POST /auth/register, /auth/verify-email, /auth/verification/resend, /auth/login, /auth/refresh, /auth/logout, /auth/forgot-password, /auth/reset-password | Command |
 | **User** | GET/PUT /profile, GET/POST/PUT/DELETE /addresses | Query + Command |
 | **Catalog** | GET /products, /products/{slug}, /categories, /brands, /products/search | Query |
 | **Cart** | GET /cart, POST /cart/items, PUT /cart/items/{id}, DELETE /cart/items/{id} | Command |
@@ -1797,7 +1923,7 @@ Exception Hierarchy:
 | **Review** | GET /products/{id}/reviews, POST /reviews | Query + Command |
 | **Recommendation** | GET /recommendations, GET /products/{id}/similar; Should Have cho Customer: POST /recommendations/impression, POST /recommendations/click | Query + Command |
 | **Notification** | GET /notifications, PUT /notifications/{id}/read | Query + Command |
-| **Admin** | CRUD /admin/products, /admin/categories, /admin/brands, /admin/orders, /admin/users, /admin/coupons, /admin/reviews, /admin/dashboard | All |
+| **Admin** | CRUD /admin/products, /admin/categories, /admin/brands, /admin/orders, /admin/users, /admin/coupons, /admin/reviews, /admin/dashboard; POST /admin/recommendations/users/{userId}/recompute | All |
 
 **API prefix:** `/api/v1/`
 
@@ -1811,16 +1937,16 @@ com.conglapdev.fashionecommerce
 │   ├── config/          (SecurityConfig, RedisConfig, RabbitMQConfig, etc.)
 │   ├── security/        (JwtTokenProvider, JwtAuthFilter, UserPrincipal)
 │   ├── exception/       (GlobalExceptionHandler, BusinessException, etc.)
-│   ├── event/           (OrderCreatedEvent, PasswordChangedEvent, etc.)
+│   ├── event/           (EmailVerificationRequestedEvent, PasswordResetRequestedEvent, OrderCreatedEvent, etc.)
 │   ├── messaging/       (RabbitMQ producer, message DTOs)
 │   ├── cache/           (CacheKeys constants)
 │   └── util/            (SlugUtils, PageResponse, Constants)
 │
 ├── auth/
 │   ├── controller/      (AuthController)
-│   ├── service/         (AuthService)
-│   ├── dto/             (LoginRequest, RegisterRequest, AuthResponse, etc.)
-│   └── entity/          (RefreshToken, PasswordResetToken)
+│   ├── service/         (AuthService, EmailVerificationService, UnverifiedAccountCleanupJob)
+│   ├── dto/             (LoginRequest, RegisterRequest, VerifyEmailRequest, ResendVerificationRequest, etc.)
+│   └── entity/          (RefreshToken, EmailVerificationToken, PasswordResetToken)
 │
 ├── user/
 │   ├── controller/      (UserProfileController, AddressController)
@@ -1884,8 +2010,8 @@ com.conglapdev.fashionecommerce
 │   └── repository/
 │
 ├── recommendation/
-│   ├── controller/      (RecommendationController)
-│   ├── service/         (RecommendationService, UserEventService, UserPreferenceService)
+│   ├── controller/      (RecommendationController, AdminRecommendationController)
+│   ├── service/         (RecommendationService, UserEventService, PreferenceComputationService, PreferenceRecomputeScheduler)
 │   ├── engine/          (CandidateGenerator, WeightedScoringEngine, DiversityReranker)
 │   ├── dto/
 │   ├── entity/          (UserEvent, UserPreferenceSnapshot, RecommendationLog)
@@ -1893,8 +2019,8 @@ com.conglapdev.fashionecommerce
 │
 ├── notification/
 │   ├── controller/      (NotificationController)
-│   ├── service/         (NotificationService)
-│   ├── consumer/        (EmailConsumer, NotificationConsumer)
+│   ├── service/         (NotificationService, BrevoEmailService)
+│   ├── consumer/        (EmailVerificationConsumer, EmailConsumer, NotificationConsumer)
 │   ├── entity/          (Notification)
 │   └── repository/
 │

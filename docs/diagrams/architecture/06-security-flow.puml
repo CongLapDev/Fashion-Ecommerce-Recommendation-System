@@ -1,5 +1,5 @@
 @startuml 06-security-flow
-title Luồng Bảo mật - Login, Truy cập API và Refresh
+title Luồng Bảo mật - Đăng ký, Xác minh Email, Login và Refresh
 
 skinparam shadowing false
 skinparam activity {
@@ -8,32 +8,54 @@ skinparam activity {
 }
 
 start
-:Client bắt đầu xác thực;
+:Guest chọn đăng ký hoặc đăng nhập;
+
+if (Đăng ký email/password?) then (có)
+  :Validate và tạo User\nemail_verified_at = NULL;
+  :Tạo token random 256-bit;\nlưu SHA-256 hash, TTL 24 giờ;
+  :Publish auth.email.verification.requested;
+  :RabbitMQ consumer gửi link qua Brevo SMTP;
+  :React mở /verify-email?token=...;
+  :User bấm nút Xác nhận;
+  :POST /auth/verify-email {token};
+  if (Token chưa dùng và chưa hết hạn?) then (có)
+    :Set email_verified_at = NOW();
+    :Vô hiệu mọi token verification còn lại;
+    :Yêu cầu user đăng nhập riêng;
+  else (không)
+    :Trả token invalid/expired;\ncho phép resend có rate limit;
+    stop
+  endif
+else (đăng nhập)
+endif
 
 if (Phương thức login?) then (Email/password)
   :Áp dụng auth rate limit;
-  :Đọc User cục bộ;
-  :So sánh password với BCrypt hash;
+  :Đọc User cục bộ và so sánh BCrypt hash;
   if (Credential hợp lệ?) then (có)
-    :Ghi LOGIN_SUCCESS;
+    if (email_verified_at có giá trị?) then (có)
+      :Ghi LOGIN_SUCCESS;
+    else (không)
+      :Trả 403 EMAIL_NOT_VERIFIED;
+      stop
+    endif
   else (không)
     :Ghi LOGIN_FAILED;
     :Trả về 401;
     stop
   endif
 else (Google)
-  :Client nhận Google ID token;
-  :Gửi ID token đến backend;
-  :Backend xác minh signature,
-  issuer, audience và expiry;
-  if (Google token hợp lệ?) then (có)
-    :Tìm hoặc tạo Customer cục bộ;
+  :Client gửi Google ID token đến backend;
+  :Backend xác minh signature,\nissuer, audience và expiry;
+  if (Token hợp lệ và email_verified=true?) then (có)
+    :Tìm hoặc tạo Customer cục bộ;\nset email_verified_at = NOW();
   else (không)
     :Trả về 401 INVALID_GOOGLE_TOKEN;
     stop
   endif
 endif
 
+:Merge Guest events nếu có sessionId;
 :Cấp access token ngắn hạn;
 :Lưu hash của rotating refresh token;
 :Trả token và danh tính User cục bộ;
@@ -57,6 +79,9 @@ fork again
   else (không)
     :Từ chối refresh và yêu cầu login;
   endif
+fork again
+  :Scheduler hằng ngày;
+  :Xóa User chưa verify quá 7 ngày;
 fork again
   :User logout;
   :Thu hồi refresh token hiện tại;

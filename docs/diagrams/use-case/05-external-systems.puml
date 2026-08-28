@@ -19,6 +19,8 @@ rectangle "Fashion E-Commerce System" as SYS {
 
   rectangle "Async Events" as ASYNC {
     component "Event Publisher" as EVT
+    queue "RabbitMQ" as MQ
+    component "EmailConsumer" as EMAIL
   }
 
   rectangle "Auth Flow" as AUTH {
@@ -30,7 +32,7 @@ rectangle "External Systems" as EXT {
   database "ZaloPay\nSandbox"          as ZP
   database "Cloudinary"                 as CLOUD
   database "Google Identity"            as GOOGLE
-  database "SMTP / Email Service"       as SMTP
+  database "Brevo SMTP\nSTARTTLS :587" as SMTP
 }
 
 ' --- ZaloPay ---
@@ -42,13 +44,15 @@ PAY_SVC ..> ZP : GET /query\nreconciliation fallback\n(Should Have)
 PROD_SVC --> CLOUD : upload / delete\nimage assets
 
 ' --- Google ---
-AUTH_SVC --> GOOGLE : verify ID token\nGoogle Sign-In
+AUTH_SVC --> GOOGLE : verify ID token +\nemail_verified claim
 
 ' --- Email ---
-EVT --> SMTP : send order confirmation\nstatus change\npassword reset
+EVT --> MQ : publish seven event catalog
+MQ --> EMAIL : consume auth / order email events
+EMAIL --> SMTP : verification link\npassword + order email
 
 note bottom of EXT
-  ZaloPay, Cloudinary, Google Identity and SMTP
+  ZaloPay, Cloudinary, Google Identity and Brevo SMTP
   are external systems at the system boundary.
   PostgreSQL, Redis and RabbitMQ are infrastructure,
   not use-case actors.

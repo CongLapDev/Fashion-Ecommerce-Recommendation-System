@@ -7,14 +7,14 @@
 
 ## Tổng quan cấu trúc dữ liệu
 
-Hệ thống fashion e-commerce được tổ chức thành **8 domain**, tổng cộng **28 bảng** trong PostgreSQL. Trục trung tâm là **`users`** — kết nối trực tiếp với hầu hết domain thông qua FK. Domain **Catalog** đóng vai trò "leaf node": được tham chiếu từ mọi domain nghiệp vụ nhưng không phụ thuộc ngược lại, tạo ra mô hình phân tầng không có circular dependency. Domain **Recommendation & Behavior** là điểm nhấn kỹ thuật của đồ án: bảng `user_events` ghi nhận hành vi Guest lẫn Customer (phân biệt qua `session_id` / `user_id`), `user_preference_snapshots` lưu hồ sơ sở thích được tính mỗi 6 giờ chỉ từ `user_events`, còn `recommendation_logs` là dữ liệu đo lường CTR thuộc Should Have và không tham gia tính gợi ý. Domain **Order & Payment** sử dụng address snapshot (sao chép địa chỉ vào lúc đặt hàng) để đảm bảo tính bất biến lịch sử đơn hàng.
+Hệ thống fashion e-commerce được tổ chức thành **8 domain**, tổng cộng **29 bảng** trong PostgreSQL. Trục trung tâm là **`users`** — kết nối trực tiếp với hầu hết domain thông qua FK. Domain **Catalog** đóng vai trò "leaf node": được tham chiếu từ mọi domain nghiệp vụ nhưng không phụ thuộc ngược lại, tạo ra mô hình phân tầng không có circular dependency. Domain **Recommendation & Behavior** là điểm nhấn kỹ thuật của đồ án: bảng `user_events` ghi nhận hành vi Guest lẫn Customer (phân biệt qua `session_id` / `user_id`), `user_preference_snapshots` lưu hồ sơ sở thích chỉ được tính từ `user_events` theo lịch 6 giờ hoặc theo lệnh recompute một User của Admin, còn `recommendation_logs` là dữ liệu đo lường CTR thuộc Should Have và không tham gia tính gợi ý. Domain **Order & Payment** sử dụng address snapshot (sao chép địa chỉ vào lúc đặt hàng) để đảm bảo tính bất biến lịch sử đơn hàng.
 
 ---
 
 ## Domain 1 — User & Auth
 
 > **Module:** Auth + User  
-> **Bảng:** `users`, `roles`, `user_roles`, `refresh_tokens`, `password_reset_tokens`, `addresses`, `security_audit_logs`
+> **Bảng:** `users`, `roles`, `user_roles`, `refresh_tokens`, `email_verification_tokens`, `password_reset_tokens`, `addresses`, `security_audit_logs`
 
 ### Entity và quan hệ
 
@@ -23,6 +23,7 @@ Hệ thống fashion e-commerce được tổ chức thành **8 domain**, tổng
 | **User** | Thực thể trung tâm; có thể là Customer hoặc Admin |
 | **Role** | Vai trò hệ thống: `ROLE_CUSTOMER`, `ROLE_ADMIN` |
 | **RefreshToken** | JWT refresh token, gắn với một User + thiết bị |
+| **EmailVerificationToken** | Link token xác minh email, chỉ lưu hash, one-time và hết hạn sau 24 giờ |
 | **PasswordResetToken** | Token đặt lại mật khẩu (one-time use) |
 | **Address** | Địa chỉ giao hàng của User |
 | **SecurityAuditLog** | Nhật ký bảo mật (login success/fail, password change) |
@@ -32,6 +33,7 @@ Hệ thống fashion e-commerce được tổ chức thành **8 domain**, tổng
 ```
 User  ──n:n──  Role              (qua bảng trung gian user_roles)
 User  ──1:n──  RefreshToken      (một user nhiều thiết bị)
+User  ──1:n──  EmailVerificationToken
 User  ──1:n──  PasswordResetToken
 User  ──1:n──  Address
 User  ──1:n──  SecurityAuditLog  (nullable user_id — guest cũng sinh log)
@@ -175,7 +177,7 @@ OrderItem   ──1:1──  Review   (nullable; xác minh đã mua, ON DELETE S
 | Entity | Mô tả |
 |--------|-------|
 | **UserEvent** | Sự kiện hành vi (VIEW, ADD_TO_CART, PURCHASE...); có cả `user_id` (Customer) và `session_id` (Guest). Khi Guest đăng nhập → `mergeSessionEvents` cập nhật `user_id` SYNC |
-| **UserPreferenceSnapshot** | Hồ sơ sở thích đã tính sẵn (category/brand/tag scores, price range, style prefs); `@Scheduled` mỗi 6 giờ chỉ tổng hợp từ `user_events` |
+| **UserPreferenceSnapshot** | Hồ sơ sở thích đã tính sẵn (category/brand/tag scores, price range, style prefs); scheduler 6 giờ và endpoint Admin theo từng User cùng tổng hợp từ `user_events` qua một computation service |
 | **RecommendationLog** | Log impression/click thuộc Should Have, chỉ ghi cho Customer để đo CTR; không làm input cho snapshot, candidate hoặc scoring |
 
 ### Quan hệ
@@ -218,7 +220,8 @@ User  ──1:n──  Notification
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                              USER (trục trung tâm)                          │
 │                                                                             │
-│  ──1:n──▶ RefreshToken, PasswordResetToken, Address, SecurityAuditLog      │
+│  ──1:n──▶ RefreshToken, EmailVerificationToken, PasswordResetToken,         │
+│           Address, SecurityAuditLog                                         │
 │  ──1:0..1──▶ Cart, UserPreferenceSnapshot                                   │
 │  ──1:n──▶ WishlistItem, Order, Review, UserEvent, RecommendationLog         │
 │  ──1:n──▶ Notification                                                      │

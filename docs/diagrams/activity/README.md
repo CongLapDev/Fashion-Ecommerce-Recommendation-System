@@ -1,6 +1,6 @@
 # Các luồng hoạt động quan trọng
 
-Sáu sequence diagram hiện có đã bao phủ tương tác login, cart, checkout, hủy Order, recommendation và kiểm duyệt Review. Báo cáo cần thêm hai activity liên module: toàn bộ vòng đời Order và hai nhánh payment webhook/reconciliation bổ trợ nhau.
+Bảy sequence diagram hiện có đã bao phủ login, email verification, cart, checkout, hủy Order, recommendation và kiểm duyệt Review. Báo cáo cần thêm hai activity liên module: toàn bộ vòng đời Order và hai nhánh payment webhook/reconciliation bổ trợ nhau.
 
 ## Hoàn tất Order
 

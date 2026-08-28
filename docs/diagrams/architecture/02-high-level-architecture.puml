@@ -16,7 +16,7 @@ rectangle "Hệ thống bên ngoài" as EXT {
   component "ZaloPay\nSandbox" as ZP
   component "Cloudinary" as CLOUD
   component "Google\nIdentity" as GOOGLE
-  component "SMTP\nEmail" as SMTP
+  component "Brevo SMTP\nSTARTTLS :587" as SMTP
 }
 
 ' ==================== FRONTEND ====================
@@ -37,7 +37,7 @@ package "Spring Boot 3 — Modular Monolith" as BACKEND {
 
   ' --- Domain Modules ---
   package "Domain Modules" {
-    rectangle "Auth Module\nĐăng ký · Đăng nhập\nGoogle ID Token · JWT"      as MOD_AUTH
+    rectangle "Auth Module\nĐăng ký · Verify Email · Login\nGoogle ID Token · JWT · Cleanup 7 ngày" as MOD_AUTH
     rectangle "User Module\nProfile · Address\nĐặt lại mật khẩu"          as MOD_USER
     rectangle "Catalog Module\nProduct · Category\nBrand · Tag · Image" as MOD_CAT
     rectangle "Cart Module\nThêm · Cập nhật\nXóa · Wishlist"            as MOD_CART
@@ -47,7 +47,7 @@ package "Spring Boot 3 — Modular Monolith" as BACKEND {
     rectangle "Promotion Module\nValidate Coupon\nÁp dụng Discount"       as MOD_PROMO
     rectangle "Review Module\nTạo · Kiểm duyệt\nTổng hợp Rating"    as MOD_REV
     rectangle "Recommendation Module\nPreference Snapshot\nScoring · Cache"  as MOD_REC
-    rectangle "Notification Module\nThông báo In-App\nĐã đọc / Chưa đọc" as MOD_NOTIF
+    rectangle "Notification Module\nBrevo Email · In-App\nVerified Recipient Gate" as MOD_NOTIF
     rectangle "Shared / Cross-cutting\nGlobalExceptionHandler\nApiResponse · DTO" as MOD_SHARED
   }
 
@@ -93,16 +93,17 @@ MOD_PROMO -down-> REDIS : Cache coupon\nđang active
 MOD_NOTIF -down-> REDIS : Cache số lượng\nchưa đọc
 
 MOD_ORD   -down-> MQ : OrderCreatedEvent\nOrderStatusChangedEvent
-  MOD_ORD   -down-> MQ : PaymentCompletedEvent\n(sau khi cập nhật Order sync)
-MOD_NOTIF -down-> MQ : Consume\nNotificationCreatedEvent
-MOD_AUTH  -down-> MQ : PasswordChangedEvent
+MOD_ORD   -down-> MQ : PaymentCompletedEvent\n(sau khi cập nhật Order sync)
+MOD_REV   -down-> MQ : ReviewCreatedEvent
+MOD_AUTH  -down-> MQ : EmailVerificationRequested\nPasswordResetRequested\nPasswordChangedEvent
+MQ        -up-> MOD_NOTIF : Consume email +\nin-app events
 
 ' --- Modules → External ---
 MOD_PAY  -right-> ZP : Tạo / Query dự phòng
 ZP       -left-> MOD_PAY : Kết quả webhook\n(kênh chính)
 MOD_CAT  -right-> CLOUD : Upload/Xóa\nimage (Cloudinary SDK)
 MOD_AUTH -right-> GOOGLE : Xác minh\nid_token
-MOD_NOTIF -right-> SMTP : Gửi email\n(async consumer)
+MOD_NOTIF -right-> SMTP : Gửi email\n(async consumer, STARTTLS)
 
 ' --- Redis Cache What ---
 note bottom of REDIS
@@ -118,6 +119,8 @@ end note
 ' --- RabbitMQ Events ---
 note bottom of MQ
   **Queues / Events:**
+  · auth.email.verification.requested → EmailConsumer
+  · auth.password.reset.requested → EmailConsumer
   · order.created → EmailConsumer, NotificationConsumer
   · order.status.changed → EmailConsumer, NotificationConsumer
   · payment.completed → Notification, Recommendation logging
@@ -126,6 +129,7 @@ note bottom of MQ
   · review.created → NotificationConsumer
   · Behavior Must Have ghi user_events trực tiếp vào PostgreSQL
   · Impression/click Customer là nhánh CTR Should Have độc lập
+  · Chỉ verification mail được gửi khi email_verified_at IS NULL
 end note
 
 @enduml

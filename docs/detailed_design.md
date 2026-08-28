@@ -10,178 +10,200 @@
 
 ### 1.1 Customer Use Cases
 
-```mermaid
-graph LR
-    CUST((Customer))
+```plantuml
+@startuml
+left to right direction
+skinparam shadowing false
 
-    subgraph AUTH["Authentication"]
-        UC_REG["Register"]
-        UC_LOGIN["Login"]
-        UC_LOGIN_GOOGLE["Login with Google"]
-        UC_LOGOUT["Logout"]
-        UC_CHPW["Change Password"]
-        UC_FORGOT["Forgot Password"]
-    end
+actor Customer as CUST
 
-    subgraph PROFILE["Profile Management"]
-        UC_VIEW_PROF["View/Edit Profile"]
-        UC_MANAGE_ADDR["Manage Addresses"]
-    end
+package "Authentication" {
+    usecase "Register" as UC_REG
+    usecase "Verify Email" as UC_VERIFY_EMAIL
+    usecase "Resend Verification" as UC_RESEND_VERIFY
+    usecase "Login" as UC_LOGIN
+    usecase "Login with Google" as UC_LOGIN_GOOGLE
+    usecase "Logout" as UC_LOGOUT
+    usecase "Change Password" as UC_CHPW
+    usecase "Forgot Password" as UC_FORGOT
+}
 
-    subgraph CATALOG["Product Discovery"]
-        UC_BROWSE["Browse Products"]
-        UC_SEARCH["Search Products"]
-        UC_FILTER["Filter/Sort"]
-        UC_DETAIL["View Product Detail"]
-        UC_SIMILAR["View Similar Products"]
-        UC_REC["View Recommendations"]
-    end
+package "Profile Management" {
+    usecase "View/Edit Profile" as UC_VIEW_PROF
+    usecase "Manage Addresses" as UC_MANAGE_ADDR
+}
 
-    subgraph COMMERCE["Shopping"]
-        UC_ADD_CART["Add to Cart"]
-        UC_UPD_CART["Update Cart"]
-        UC_DEL_CART["Remove from Cart"]
-        UC_ADD_WISH["Add to Wishlist"]
-        UC_DEL_WISH["Remove from Wishlist"]
-        UC_WISH2CART["Move Wishlist→Cart"]
-    end
+package "Product Discovery" {
+    usecase "Browse Products" as UC_BROWSE
+    usecase "Search Products" as UC_SEARCH
+    usecase "Filter/Sort" as UC_FILTER
+    usecase "View Product Detail" as UC_DETAIL
+    usecase "View Similar Products" as UC_SIMILAR
+    usecase "View Recommendations" as UC_REC
+}
 
-    subgraph CHECKOUT_GRP["Checkout & Order"]
-        UC_CHECKOUT["Checkout"]
-        UC_VALIDATE_CART["Validate Cart"]
-        UC_VALIDATE_STOCK["Validate Stock"]
-        UC_APPLY_COUPON["Apply Coupon"]
-        UC_CREATE_ORDER["Create Order"]
-        UC_PROCESS_PAY["Process Payment"]
-        UC_PAY_COD["Pay COD"]
-        UC_PAY_ZALO["Pay ZaloPay"]
-        UC_WEBHOOK_PAY["Handle Signed Webhook"]
-        UC_QUERY_PAY["Reconcile Payment Status"]
-        UC_VIEW_ORDERS["View Order History"]
-        UC_VIEW_ORDER_D["View Order Detail"]
-        UC_CANCEL["Cancel Order"]
-    end
+package "Shopping" {
+    usecase "Add to Cart" as UC_ADD_CART
+    usecase "Update Cart" as UC_UPD_CART
+    usecase "Remove from Cart" as UC_DEL_CART
+    usecase "Add to Wishlist" as UC_ADD_WISH
+    usecase "Remove from Wishlist" as UC_DEL_WISH
+    usecase "Move Wishlist→Cart" as UC_WISH2CART
+}
 
-    subgraph SOCIAL["Social"]
-        UC_REVIEW["Write Review"]
-        UC_NOTIF["View Notifications"]
-    end
+package "Checkout & Order" {
+    usecase "Checkout" as UC_CHECKOUT
+    usecase "Validate Cart" as UC_VALIDATE_CART
+    usecase "Validate Stock" as UC_VALIDATE_STOCK
+    usecase "Apply Coupon" as UC_APPLY_COUPON
+    usecase "Create Order" as UC_CREATE_ORDER
+    usecase "Process Payment" as UC_PROCESS_PAY
+    usecase "Pay COD" as UC_PAY_COD
+    usecase "Pay ZaloPay" as UC_PAY_ZALO
+    usecase "Handle Signed Webhook" as UC_WEBHOOK_PAY
+    usecase "Reconcile Payment Status" as UC_QUERY_PAY
+    usecase "View Order History" as UC_VIEW_ORDERS
+    usecase "View Order Detail" as UC_VIEW_ORDER_D
+    usecase "Cancel Order" as UC_CANCEL
+}
 
-    CUST --- UC_REG
-    CUST --- UC_LOGIN
-    CUST --- UC_LOGIN_GOOGLE
-    CUST --- UC_LOGOUT
-    CUST --- UC_CHPW
-    CUST --- UC_FORGOT
-    CUST --- UC_VIEW_PROF
-    CUST --- UC_MANAGE_ADDR
-    CUST --- UC_BROWSE
-    CUST --- UC_SEARCH
-    CUST --- UC_DETAIL
-    CUST --- UC_ADD_CART
-    CUST --- UC_ADD_WISH
-    CUST --- UC_CHECKOUT
-    CUST --- UC_VIEW_ORDERS
-    CUST --- UC_REVIEW
-    CUST --- UC_NOTIF
-    CUST --- UC_REC
+package "Social" {
+    usecase "Write Review" as UC_REVIEW
+    usecase "View Notifications" as UC_NOTIF
+}
 
-    UC_FILTER -.->|"extends"| UC_BROWSE
-    UC_DETAIL -.->|"includes"| UC_SIMILAR
-    UC_CHECKOUT -.->|"includes"| UC_VALIDATE_CART
-    UC_CHECKOUT -.->|"includes"| UC_VALIDATE_STOCK
-    UC_APPLY_COUPON -.->|"extends"| UC_CHECKOUT
-    UC_CHECKOUT -.->|"includes"| UC_PROCESS_PAY
-    UC_CHECKOUT -.->|"includes"| UC_CREATE_ORDER
-    UC_PAY_COD -.->|"extends"| UC_PROCESS_PAY
-    UC_PAY_ZALO -.->|"extends"| UC_PROCESS_PAY
-    UC_PAY_ZALO -.->|"includes"| UC_WEBHOOK_PAY
-    UC_QUERY_PAY -.->|"extends — Should Have"| UC_PAY_ZALO
-    UC_VIEW_ORDER_D -.->|"extends"| UC_VIEW_ORDERS
-    UC_CANCEL -.->|"extends"| UC_VIEW_ORDER_D
+CUST -- UC_REG
+CUST -- UC_VERIFY_EMAIL
+CUST -- UC_RESEND_VERIFY
+CUST -- UC_LOGIN
+CUST -- UC_LOGIN_GOOGLE
+CUST -- UC_LOGOUT
+CUST -- UC_CHPW
+CUST -- UC_FORGOT
+CUST -- UC_VIEW_PROF
+CUST -- UC_MANAGE_ADDR
+CUST -- UC_BROWSE
+CUST -- UC_SEARCH
+CUST -- UC_DETAIL
+CUST -- UC_ADD_CART
+CUST -- UC_ADD_WISH
+CUST -- UC_CHECKOUT
+CUST -- UC_VIEW_ORDERS
+CUST -- UC_REVIEW
+CUST -- UC_NOTIF
+CUST -- UC_REC
+
+UC_FILTER ..> UC_BROWSE : <<extends>>
+UC_VERIFY_EMAIL ..> UC_REG : <<extends>>\n[valid link]
+UC_RESEND_VERIFY ..> UC_VERIFY_EMAIL : <<extends>>\n[not received or expired]
+UC_DETAIL ..> UC_SIMILAR : <<includes>>
+UC_CHECKOUT ..> UC_VALIDATE_CART : <<includes>>
+UC_CHECKOUT ..> UC_VALIDATE_STOCK : <<includes>>
+UC_APPLY_COUPON ..> UC_CHECKOUT : <<extends>>
+UC_CHECKOUT ..> UC_PROCESS_PAY : <<includes>>
+UC_CHECKOUT ..> UC_CREATE_ORDER : <<includes>>
+UC_PAY_COD ..> UC_PROCESS_PAY : <<extends>>
+UC_PAY_ZALO ..> UC_PROCESS_PAY : <<extends>>
+UC_PAY_ZALO ..> UC_WEBHOOK_PAY : <<includes>>
+UC_QUERY_PAY ..> UC_PAY_ZALO : <<extends — Should Have>>
+UC_VIEW_ORDER_D ..> UC_VIEW_ORDERS : <<extends>>
+UC_CANCEL ..> UC_VIEW_ORDER_D : <<extends>>
+@enduml
 ```
 
 ### 1.2 Admin Use Cases
 
-```mermaid
-graph LR
-    ADMIN((Admin))
+```plantuml
+@startuml
+left to right direction
+skinparam shadowing false
 
-    subgraph PRODUCT_MGMT["Product Management"]
-        UC_CRUD_PROD["CRUD Products"]
-        UC_CRUD_VAR["CRUD Variants"]
-        UC_CRUD_IMG["CRUD Images"]
-        UC_CRUD_CAT["CRUD Categories"]
-        UC_CRUD_BRAND["CRUD Brands"]
-    end
+actor Admin as ADMIN
 
-    subgraph OPS["Operations"]
-        UC_MANAGE_INV["Manage Inventory"]
-        UC_MANAGE_ORD["Manage Orders"]
-        UC_UPDATE_STATUS["Update Order Status"]
-        UC_MANAGE_USR["Manage Users"]
-        UC_MANAGE_COUPON["CRUD Coupons"]
-    end
+package "Product Management" {
+    usecase "CRUD Products" as UC_CRUD_PROD
+    usecase "CRUD Variants" as UC_CRUD_VAR
+    usecase "CRUD Images" as UC_CRUD_IMG
+    usecase "CRUD Categories" as UC_CRUD_CAT
+    usecase "CRUD Brands" as UC_CRUD_BRAND
+}
 
-    subgraph MODERATION["Moderation"]
-        UC_MOD_REVIEW["Moderate Reviews"]
-    end
+package "Operations" {
+    usecase "Manage Inventory" as UC_MANAGE_INV
+    usecase "Manage Orders" as UC_MANAGE_ORD
+    usecase "Update Order Status" as UC_UPDATE_STATUS
+    usecase "Manage Users" as UC_MANAGE_USR
+    usecase "CRUD Coupons" as UC_MANAGE_COUPON
+}
 
-    subgraph ANALYTICS["Analytics"]
-        UC_DASHBOARD["View Dashboard"]
-    end
+package "Moderation" {
+    usecase "Moderate Reviews" as UC_MOD_REVIEW
+}
 
-    ADMIN --- UC_CRUD_PROD
-    ADMIN --- UC_CRUD_CAT
-    ADMIN --- UC_CRUD_BRAND
-    ADMIN --- UC_MANAGE_INV
-    ADMIN --- UC_MANAGE_ORD
-    ADMIN --- UC_MANAGE_USR
-    ADMIN --- UC_MANAGE_COUPON
-    ADMIN --- UC_MOD_REVIEW
-    ADMIN --- UC_DASHBOARD
+package "Analytics" {
+    usecase "View Dashboard" as UC_DASHBOARD
+}
 
-    UC_UPDATE_STATUS -.->|"extends"| UC_MANAGE_ORD
+ADMIN -- UC_CRUD_PROD
+ADMIN -- UC_CRUD_CAT
+ADMIN -- UC_CRUD_BRAND
+ADMIN -- UC_MANAGE_INV
+ADMIN -- UC_MANAGE_ORD
+ADMIN -- UC_MANAGE_USR
+ADMIN -- UC_MANAGE_COUPON
+ADMIN -- UC_MOD_REVIEW
+ADMIN -- UC_DASHBOARD
+
+UC_UPDATE_STATUS ..> UC_MANAGE_ORD : <<extends>>
+@enduml
 ```
 
 ### 1.3 Guest Use Cases
 
-```mermaid
-graph LR
-    GUEST((Guest))
+```plantuml
+@startuml
+left to right direction
+skinparam shadowing false
 
-    UC_BROWSE_G["Browse Products"]
-    UC_SEARCH_G["Search Products"]
-    UC_DETAIL_G["View Product Detail"]
-    UC_POPULAR["View Trending"]
-    UC_REC_FALLBACK["View Fallback Recommendations"]
-    UC_REGISTER["Register → Customer"]
+actor Guest as GUEST
 
-    GUEST --- UC_BROWSE_G
-    GUEST --- UC_SEARCH_G
-    GUEST --- UC_DETAIL_G
-    GUEST --- UC_POPULAR
-    GUEST --- UC_REC_FALLBACK
-    GUEST --- UC_REGISTER
+usecase "Browse Products" as UC_BROWSE_G
+usecase "Search Products" as UC_SEARCH_G
+usecase "View Product Detail" as UC_DETAIL_G
+usecase "View Trending" as UC_POPULAR
+usecase "View Fallback Recommendations" as UC_REC_FALLBACK
+usecase "Register → Customer" as UC_REGISTER
 
-    UC_REC_FALLBACK -.->|"simplified, no personalization"| UC_POPULAR
+GUEST -- UC_BROWSE_G
+GUEST -- UC_SEARCH_G
+GUEST -- UC_DETAIL_G
+GUEST -- UC_POPULAR
+GUEST -- UC_REC_FALLBACK
+GUEST -- UC_REGISTER
+
+UC_REC_FALLBACK ..> UC_POPULAR : simplified, no personalization
+@enduml
 ```
 
 ### 1.4 External Actor: ZaloPay
 
-```mermaid
-graph LR
-    ZALOPAY((ZaloPay))
+```plantuml
+@startuml
+left to right direction
+skinparam shadowing false
 
-    UC_CREATE_ZP["Create Order API"]
-    UC_QUERY_ZP["Query Order Status API"]
-    UC_WEBHOOK_ZP["Signed Payment Webhook"]
-    UC_REDIRECT["Redirect User to Payment"]
+actor ZaloPay as ZALOPAY
 
-    ZALOPAY --- UC_CREATE_ZP
-    ZALOPAY --- UC_QUERY_ZP
-    ZALOPAY --- UC_WEBHOOK_ZP
-    ZALOPAY --- UC_REDIRECT
+usecase "Create Order API" as UC_CREATE_ZP
+usecase "Query Order Status API" as UC_QUERY_ZP
+usecase "Signed Payment Webhook" as UC_WEBHOOK_ZP
+usecase "Redirect User to Payment" as UC_REDIRECT
+
+ZALOPAY -- UC_CREATE_ZP
+ZALOPAY -- UC_QUERY_ZP
+ZALOPAY -- UC_WEBHOOK_ZP
+ZALOPAY -- UC_REDIRECT
+@enduml
 ```
 
 ---
@@ -190,10 +212,16 @@ graph LR
 
 ### 2.1 Full ERD
 
-```mermaid
-erDiagram
-    %% ==================== IDENTITY & AUTH ====================
-    users {
+```plantuml
+@startuml
+hide circle
+hide empty methods
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+
+    ' ==================== IDENTITY & AUTH ====================
+    class users {
         uuid id PK
         varchar email UK "NOT NULL, UNIQUE"
         varchar username UK "NOT NULL, UNIQUE"
@@ -202,21 +230,22 @@ erDiagram
         varchar phone
         text avatar_url
         varchar status "ACTIVE|INACTIVE|BANNED"
+        timestamptz email_verified_at "nullable"
         timestamptz created_at
         timestamptz updated_at
     }
 
-    roles {
+    class roles {
         uuid id PK
         varchar name UK "ROLE_CUSTOMER|ROLE_ADMIN"
     }
 
-    user_roles {
+    class user_roles {
         uuid user_id FK
         uuid role_id FK
     }
 
-    refresh_tokens {
+    class refresh_tokens {
         uuid id PK
         uuid user_id FK
         varchar token_hash UK "SHA-256"
@@ -226,7 +255,16 @@ erDiagram
         timestamptz created_at
     }
 
-    password_reset_tokens {
+    class email_verification_tokens {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK "SHA-256"
+        boolean is_used
+        timestamptz expires_at "24 hours"
+        timestamptz created_at
+    }
+
+    class password_reset_tokens {
         uuid id PK
         uuid user_id FK
         varchar token_hash UK
@@ -235,7 +273,7 @@ erDiagram
         timestamptz created_at
     }
 
-    addresses {
+    class addresses {
         uuid id PK
         uuid user_id FK
         varchar full_name "NOT NULL"
@@ -249,7 +287,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    security_audit_logs {
+    class security_audit_logs {
         uuid id PK
         uuid user_id FK "nullable"
         varchar event_type "NOT NULL"
@@ -259,8 +297,8 @@ erDiagram
         timestamptz created_at
     }
 
-    %% ==================== CATALOG ====================
-    categories {
+    ' ==================== CATALOG ====================
+    class categories {
         uuid id PK
         uuid parent_id FK "nullable, self-ref"
         varchar name "NOT NULL"
@@ -273,7 +311,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    brands {
+    class brands {
         uuid id PK
         varchar name UK
         varchar slug UK
@@ -283,7 +321,7 @@ erDiagram
         timestamptz created_at
     }
 
-    products {
+    class products {
         uuid id PK
         uuid category_id FK
         uuid brand_id FK
@@ -302,7 +340,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    product_variants {
+    class product_variants {
         uuid id PK
         uuid product_id FK
         varchar sku UK
@@ -317,7 +355,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    product_images {
+    class product_images {
         uuid id PK
         uuid product_id FK
         text image_url "NOT NULL"
@@ -326,19 +364,19 @@ erDiagram
         timestamptz created_at
     }
 
-    tags {
+    class tags {
         uuid id PK
         varchar name UK
         varchar slug UK
     }
 
-    product_tags {
+    class product_tags {
         uuid product_id FK
         uuid tag_id FK
     }
 
-    %% ==================== INVENTORY ====================
-    inventory {
+    ' ==================== INVENTORY ====================
+    class inventory {
         uuid id PK
         uuid variant_id FK_UK "1:1"
         int quantity "DEFAULT 0, >= 0"
@@ -348,15 +386,15 @@ erDiagram
         bigint version "Optimistic lock backup"
     }
 
-    %% ==================== COMMERCE ====================
-    carts {
+    ' ==================== COMMERCE ====================
+    class carts {
         uuid id PK
         uuid user_id FK_UK "User has 0..1 Cart"
         timestamptz created_at
         timestamptz updated_at
     }
 
-    cart_items {
+    class cart_items {
         uuid id PK
         uuid cart_id FK
         uuid variant_id FK
@@ -365,14 +403,14 @@ erDiagram
         timestamptz updated_at
     }
 
-    wishlist_items {
+    class wishlist_items {
         uuid id PK
         uuid user_id FK
         uuid product_id FK
         timestamptz added_at
     }
 
-    orders {
+    class orders {
         uuid id PK
         varchar order_number UK "FS-YYYYMMDD-NNNNN"
         uuid user_id FK
@@ -401,7 +439,7 @@ erDiagram
         timestamptz updated_at
     }
 
-    order_items {
+    class order_items {
         uuid id PK
         uuid order_id FK
         uuid variant_id FK "nullable, ON DELETE SET NULL"
@@ -415,7 +453,7 @@ erDiagram
         decimal subtotal
     }
 
-    order_status_history {
+    class order_status_history {
         uuid id PK
         uuid order_id FK
         varchar status
@@ -424,7 +462,7 @@ erDiagram
         timestamptz created_at
     }
 
-    coupons {
+    class coupons {
         uuid id PK
         varchar code UK
         varchar type "PERCENTAGE|FIXED_AMOUNT"
@@ -439,7 +477,7 @@ erDiagram
         timestamptz created_at
     }
 
-    payment_transactions {
+    class payment_transactions {
         uuid id PK
         uuid order_id FK
         varchar app_trans_id UK "ZaloPay transaction ID"
@@ -452,8 +490,8 @@ erDiagram
         timestamptz updated_at
     }
 
-    %% ==================== SOCIAL ====================
-    reviews {
+    ' ==================== SOCIAL ====================
+    class reviews {
         uuid id PK
         uuid user_id FK
         uuid product_id FK
@@ -465,8 +503,8 @@ erDiagram
         timestamptz updated_at
     }
 
-    %% ==================== PERSONALIZATION ====================
-    user_events {
+    ' ==================== PERSONALIZATION ====================
+    class user_events {
         uuid id PK
         uuid user_id FK "nullable — NULL for Guest"
         varchar session_id "Guest session identifier, nullable"
@@ -477,7 +515,7 @@ erDiagram
         timestamptz created_at
     }
 
-    user_preference_snapshots {
+    class user_preference_snapshots {
         uuid id PK
         uuid user_id FK_UK "User has 0..1 Snapshot"
         jsonb category_scores
@@ -490,7 +528,7 @@ erDiagram
         timestamptz computed_at
     }
 
-    recommendation_logs {
+    class recommendation_logs {
         uuid id PK
         uuid user_id FK
         varchar type "IMPRESSION|CLICK"
@@ -500,8 +538,8 @@ erDiagram
         timestamptz created_at
     }
 
-    %% ==================== NOTIFICATION ====================
-    notifications {
+    ' ==================== NOTIFICATION ====================
+    class notifications {
         uuid id PK
         uuid user_id FK
         varchar type "ORDER_STATUS|PROMOTION|SYSTEM"
@@ -514,44 +552,46 @@ erDiagram
         timestamptz read_at
     }
 
-    %% ==================== RELATIONSHIPS ====================
-    users ||--o{ user_roles : "has"
-    roles ||--o{ user_roles : "assigned"
-    users ||--o{ refresh_tokens : "owns"
-    users ||--o{ password_reset_tokens : "requests"
-    users ||--o{ addresses : "has"
-    users ||--o{ security_audit_logs : "generates"
+    ' ==================== RELATIONSHIPS ====================
+    users "1" -- "0..*" user_roles : has
+    roles "1" -- "0..*" user_roles : assigned
+    users "1" -- "0..*" refresh_tokens : owns
+    users "1" -- "0..*" email_verification_tokens : verifies
+    users "1" -- "0..*" password_reset_tokens : requests
+    users "1" -- "0..*" addresses : has
+    users "1" -- "0..*" security_audit_logs : generates
 
-    categories ||--o{ categories : "parent"
-    categories ||--o{ products : "contains"
-    brands ||--o{ products : "makes"
-    products ||--o{ product_variants : "has"
-    products ||--o{ product_images : "has"
-    products ||--o{ product_tags : "tagged"
-    tags ||--o{ product_tags : "tags"
+    categories "1" -- "0..*" categories : parent
+    categories "1" -- "0..*" products : contains
+    brands "1" -- "0..*" products : makes
+    products "1" -- "0..*" product_variants : has
+    products "1" -- "0..*" product_images : has
+    products "1" -- "0..*" product_tags : tagged
+    tags "1" -- "0..*" product_tags : tags
 
-    product_variants ||--|| inventory : "tracked_in"
-    product_variants ||--o{ cart_items : "in"
+    product_variants "1" -- "1" inventory : tracked_in
+    product_variants "1" -- "0..*" cart_items : in
 
-    users ||--|| carts : "owns"
-    carts ||--o{ cart_items : "contains"
+    users "1" -- "1" carts : owns
+    carts "1" -- "0..*" cart_items : contains
 
-    users ||--o{ wishlist_items : "wishlists"
-    products ||--o{ wishlist_items : "wishlisted"
+    users "1" -- "0..*" wishlist_items : wishlists
+    products "1" -- "0..*" wishlist_items : wishlisted
 
-    users ||--o{ orders : "places"
-    orders ||--o{ order_items : "contains"
-    orders ||--o{ order_status_history : "has"
-    orders ||--o{ payment_transactions : "paid_via"
+    users "1" -- "0..*" orders : places
+    orders "1" -- "0..*" order_items : contains
+    orders "1" -- "0..*" order_status_history : has
+    orders "1" -- "0..*" payment_transactions : paid_via
 
-    users ||--o{ reviews : "writes"
-    products ||--o{ reviews : "receives"
+    users "1" -- "0..*" reviews : writes
+    products "1" -- "0..*" reviews : receives
 
-    users ||--o{ user_events : "generates"
-    users ||--o| user_preference_snapshots : "has"
-    users ||--o{ recommendation_logs : "tracked"
+    users "1" -- "0..*" user_events : generates
+    users "1" -- "0..1" user_preference_snapshots : has
+    users "1" -- "0..*" recommendation_logs : tracked
 
-    users ||--o{ notifications : "receives"
+    users "1" -- "0..*" notifications : receives
+@enduml
 ```
 
 ---
@@ -592,6 +632,7 @@ CREATE TABLE users (
     avatar_url      TEXT,
     status          VARCHAR(20)     NOT NULL DEFAULT 'ACTIVE'
                         CHECK (status IN ('ACTIVE', 'INACTIVE', 'BANNED')),
+    email_verified_at TIMESTAMPTZ,
     created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
 
@@ -600,6 +641,8 @@ CREATE TABLE users (
 );
 
 CREATE INDEX idx_users_status ON users(status);
+CREATE INDEX idx_users_unverified_created_at
+    ON users(created_at) WHERE email_verified_at IS NULL;
 
 -- ============================================================
 -- ROLES
@@ -640,6 +683,23 @@ CREATE TABLE refresh_tokens (
 
 CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id);
 CREATE INDEX idx_refresh_tokens_expires_at ON refresh_tokens(expires_at);
+
+-- ============================================================
+-- EMAIL_VERIFICATION_TOKENS
+-- ============================================================
+CREATE TABLE email_verification_tokens (
+    id          UUID            PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID            NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash  VARCHAR(64)     NOT NULL,
+    is_used     BOOLEAN         NOT NULL DEFAULT FALSE,
+    expires_at  TIMESTAMPTZ     NOT NULL,
+    created_at  TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT uk_email_verification_hash UNIQUE (token_hash)
+);
+
+CREATE INDEX idx_email_verification_user_id ON email_verification_tokens(user_id);
+CREATE INDEX idx_email_verification_expires_at ON email_verification_tokens(expires_at);
 
 -- ============================================================
 -- PASSWORD_RESET_TOKENS
@@ -1175,7 +1235,7 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 
 | Migration | Tables Created | Count |
 |-----------|---------------|-------|
-| V1 | users, roles, user_roles, refresh_tokens, password_reset_tokens, addresses, security_audit_logs | 7 |
+| V1 | users, roles, user_roles, refresh_tokens, email_verification_tokens, password_reset_tokens, addresses, security_audit_logs | 8 |
 | V2 | categories, brands, products, product_variants, product_images, tags, product_tags | 7 |
 | V3 | inventory | 1 |
 | V4 | carts, cart_items, wishlist_items, coupons, orders, order_items, order_status_history | 7 |
@@ -1183,7 +1243,7 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | V6 | reviews | 1 |
 | V7 | user_events, user_preference_snapshots, recommendation_logs | 3 |
 | V8 | notifications | 1 |
-| **Total** | | **28 tables** |
+| **Total** | | **29 tables** |
 
 ---
 
@@ -1228,12 +1288,16 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 
 | Method | Path | Auth | Description | Request Body | Response |
 |--------|------|------|-------------|-------------|---------|
-| POST | `/api/v1/auth/register` | — | Đăng ký | `{email, username, password, fullName}` | `201` UserResponse |
-| POST | `/api/v1/auth/login` | — | Đăng nhập | `{email, password}` | `200` `{accessToken, refreshToken, expiresIn, user}` |
+| POST | `/api/v1/auth/register` | — | Đăng ký, tạo account chưa xác minh và publish verification event | `{email, username, password, fullName}` | `201` `{userId, email, verificationRequired: true}` |
+| POST | `/api/v1/auth/verify-email` | — | Xác minh token sau thao tác xác nhận trên frontend | `{token}` | `200`; không tự login |
+| POST | `/api/v1/auth/verification/resend` | — | Vô hiệu token cũ và gửi link mới; response chung chống enumeration | `{email}` | `200` |
+| POST | `/api/v1/auth/login` | — | Đăng nhập; yêu cầu `status=ACTIVE` và email đã xác minh | `{email, password, sessionId?}` | `200` token hoặc `403 EMAIL_NOT_VERIFIED` |
 | POST | `/api/v1/auth/refresh` | — | Refresh token | `{refreshToken}` | `200` `{accessToken, refreshToken, expiresIn}` |
 | POST | `/api/v1/auth/logout` | Customer | Đăng xuất | `{refreshToken}` | `200` |
 | POST | `/api/v1/auth/forgot-password` | — | Quên mật khẩu | `{email}` | `200` (always, prevent email enumeration) |
 | POST | `/api/v1/auth/reset-password` | — | Đặt lại MK | `{token, newPassword}` | `200` |
+
+> Verification token là giá trị ngẫu nhiên 256-bit, backend chỉ lưu SHA-256 hash, dùng một lần và hết hạn sau 24 giờ. Link email trỏ tới `${FRONTEND_BASE_URL}/verify-email?token=...`; trang frontend yêu cầu người dùng bấm xác nhận rồi mới `POST` token để tránh link scanner tự kích hoạt. Forgot-password chỉ phát email cho account đã xác minh nhưng luôn trả response chung.
 
 ### 4.3 User & Profile Endpoints
 
@@ -1307,9 +1371,7 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 |--------|------|------|-------------|
 | GET | `/api/v1/recommendations` | Optional (JWT hoặc `X-Session-Id` header) | Gợi ý cá nhân hóa cho Customer có preference; Guest và Customer cold-start chỉ nhận `rec:trending` `?limit=20` |
 | GET | `/api/v1/products/{id}/similar` | — | Sản phẩm tương tự `?limit=8` |
-| GET | `/api/v1/recommendations/popular` | — | Sản phẩm phổ biến |
 | GET | `/api/v1/recommendations/trending` | — | Sản phẩm trending (7 ngày) |
-| GET | `/api/v1/recommendations/new-arrivals` | — | Sản phẩm mới |
 | POST | `/api/v1/recommendations/impression` | Customer | Should Have — ghi impression độc lập ← `{productIds[], source}` |
 | POST | `/api/v1/recommendations/click` | Customer | Should Have — ghi click độc lập ← `{productId, source}` |
 
@@ -1332,7 +1394,9 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 4. `recentContextBoost = 1.3` khi category thuộc 5 lượt xem gần nhất trong 1 giờ, ngược lại bằng `1.0`; đây là multiplier của `final_score`, không phải thành phần cộng.
 5. Kết quả personalized dùng `rec:{userId}` với TTL 30 phút. Guest và Customer cold-start chỉ dùng `rec:trending` với TTL 15 phút.
 
-**Snapshot và CTR logging:** `user_preference_snapshots` chỉ được UPSERT từ `user_events` bởi `@Scheduled` mỗi 6 giờ. Hai endpoint impression/click thuộc Should Have, chỉ dành cho Customer và ghi `recommendation_logs` bằng request riêng sau core response. Log này chỉ phục vụ đo lường CTR, không làm input cho snapshot, candidate hoặc scoring.
+`tag_scores` và `style_preferences` trong snapshot chỉ có thể hỗ trợ candidate generation; chúng không tạo thêm term trong weighted sum. Inventory cũng không phải signal xếp hạng mà là hard filter trước Stage 3.
+
+**Snapshot, scoring và CTR logging:** `user_preference_snapshots` chỉ được tính từ `user_events`. Job `@Scheduled` mỗi 6 giờ và endpoint Admin theo từng User cùng gọi `PreferenceComputationService` để tạo cùng cấu trúc snapshot đã chuẩn hóa; endpoint thủ công xóa `rec:{userId}` sau commit. Scheduler và manual recompute không có công thức xếp hạng riêng: request personalized kế tiếp luôn dùng `WeightedScoringEngine` và duy nhất công thức ở trên. Hai endpoint impression/click thuộc Should Have, chỉ dành cho Customer và ghi `recommendation_logs` bằng request riêng sau core response. Log này chỉ phục vụ đo lường CTR, không làm input cho snapshot, candidate hoặc scoring.
 
 ### 4.11 Notification Endpoints
 
@@ -1374,6 +1438,8 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | **Users** | | | |
 | GET | `/api/v1/admin/users` | Admin | Danh sách users `?status=&page=0&size=20` |
 | PUT | `/api/v1/admin/users/{id}/status` | Admin | Ban/activate ← `{status}` |
+| **Recommendations** | | | |
+| POST | `/api/v1/admin/recommendations/users/{userId}/recompute` | Admin | Chạy đồng bộ preference job cho một User, sau đó xóa personalized cache |
 | **Coupons** | | | |
 | GET | `/api/v1/admin/coupons` | Admin | Danh sách |
 | POST | `/api/v1/admin/coupons` | Admin | Tạo coupon |
@@ -1386,6 +1452,27 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | GET | `/api/v1/admin/dashboard/stats` | Admin | Tổng quan: orders, revenue, users, products |
 | GET | `/api/v1/admin/dashboard/revenue` | Admin | Revenue chart `?period=7d|30d|90d` |
 | GET | `/api/v1/admin/dashboard/top-products` | Admin | Top selling products `?limit=10` |
+
+**Admin recompute contract (Must Have cho demo/vận hành):**
+
+- Chỉ `ROLE_ADMIN`, request body rỗng; UI đặt nút **“Chạy job ngay lập tức”** tại action của User được chọn.
+- Controller gọi cùng `PreferenceComputationService.recomputeUser(userId)` mà scheduler sử dụng; không nhân đôi thuật toán và không có endpoint recompute toàn bộ User.
+- Service đọc behavior hợp lệ qua `UserBehaviorReader`, full recompute và UPSERT snapshot trong transaction. Thao tác idempotent: cùng một tập event cho cùng kết quả.
+- Nếu không có event hợp lệ, xóa snapshot cũ nếu có để giữ đúng cold-start, commit rồi xóa `rec:{userId}` và trả `COLD_START_NO_EVENTS`.
+- Sau commit thành công, xóa `rec:{userId}`. Behavior event bình thường không xóa cache. Ghi `security_audit_logs` cho thao tác Admin.
+- UI khóa nút và hiện loading trong lúc chạy; sau response hiển thị success, cold-start/no-events hoặc lỗi, rồi refresh vùng recommendation khi đang demo.
+
+```json
+{
+  "userId": "uuid",
+  "status": "RECOMPUTED",
+  "eventCount": 42,
+  "computedAt": "2026-08-28T10:30:00Z",
+  "cacheInvalidated": true
+}
+```
+
+`status` nhận `RECOMPUTED | COLD_START_NO_EVENTS`; User không tồn tại trả `404 USER_NOT_FOUND`. Redis lỗi không rollback snapshot đã commit; trả `cacheInvalidated=false` để UI cảnh báo và cache cũ tự hết hạn theo TTL.
 
 ### 4.13 Behavior Tracking Endpoint
 
@@ -1462,12 +1549,12 @@ total_amount    = subtotal + shipping_fee − discount_amount
 - `session_id` (nullable): UUID do frontend sinh, lưu `localStorage`. Guest gửi kèm mọi event.
 - CHECK constraint: `user_id IS NOT NULL OR session_id IS NOT NULL`.
 
-**Merge logic (synchronous — trong cùng request login/register):**
+**Merge logic (synchronous — trong request login thành công):**
 
-Khi Guest login hoặc register thành công, merge events được thực hiện **đồng bộ trong service layer**, ngay sau khi transaction login thành công — không phải async:
+Đăng ký email/password chưa tạo phiên Customer và không merge event. Sau khi email đã xác minh, lần login đầu tiên thực hiện merge **đồng bộ trong service layer**. Google login vẫn merge ngay vì backend chỉ chấp nhận claim `email_verified=true`:
 
 ```sql
--- 1. Tạo JWT cho user mới (login/register transaction thành công)
+-- 1. Xác thực credentials + email_verified_at, tạo JWT
 -- 2. Merge (cùng request, đồng bộ):
 UPDATE user_events
 SET    user_id = :userId
@@ -1528,13 +1615,15 @@ public class ZaloPayService {
 
 | Event | Producer Module | Consumer Module | Mô tả |
 |-------|----------------|-----------------|--------|
+| `auth.email.verification.requested` | Auth | Notification | Gửi link xác minh 24 giờ qua Brevo; được phép gửi khi email chưa xác minh |
+| `auth.password.reset.requested` | Auth | Notification | Gửi link reset cho account đã xác minh; response API luôn chung |
 | `order.created` | Order | Notification | Gửi email xác nhận + tạo notification in-app |
 | `order.status.changed` | Order | Notification | Gửi email thay đổi trạng thái + notification |
 | `payment.completed` | Order | Notification, Recommendation | Side effect sau khi `PaymentCallbackHandler` đã cập nhật Order đồng bộ |
 | `auth.password.changed` | Auth | Notification | Gửi email thông báo thay đổi mật khẩu |
 | `review.created` | Review | Notification | Tạo notification cho Admin khi có review PENDING |
 
-> **Pattern:** Tất cả events đều theo hướng **Producer → RabbitMQ → Consumer**, không có synchronous cross-module calls trong nhánh async.
+> **Pattern:** Tất cả 7 events đều theo hướng **Producer → RabbitMQ → Consumer**, không có synchronous cross-module calls trong nhánh async. Ngoài `auth.email.verification.requested`, EmailConsumer từ chối gửi mail nếu recipient chưa được xác minh.
 
 ---
 
@@ -1545,6 +1634,7 @@ public class ZaloPayService {
 | Deliverable | Details |
 |-------------|---------|
 | ✅ Docker Compose | PostgreSQL 16, Redis 7, RabbitMQ 3.13 _(không có MinIO — dùng Cloudinary)_ |
+| ✅ Brevo SMTP | Spring Mail + sender đã verify; cấu hình STARTTLS và secret qua environment |
 | ✅ Spring Boot skeleton | Maven, Java 21, dependencies (Web, JPA, Security, Flyway, Lombok, Validation) |
 | ✅ Flyway V1-V9 | All database migrations |
 | ✅ `shared/` package | GlobalExceptionHandler, ApiResponse, PageResponse, Constants |
@@ -1560,13 +1650,13 @@ public class ZaloPayService {
 
 | Deliverable | Details |
 |-------------|---------|
-| ✅ auth module | Register, Login, Refresh, Logout, Forgot/Reset Password |
+| ✅ auth module | Register, verify/resend email, login gate, Refresh, Logout, Forgot/Reset Password, cleanup account chưa verify sau 7 ngày |
 | ✅ JWT | JwtTokenProvider, JwtAuthFilter, SecurityConfig |
 | ✅ user module | UserService, Profile CRUD, Address CRUD |
 | ✅ Unit tests | AuthService tests, JWT tests |
-| ✅ Frontend | Login, Register, Profile pages |
+| ✅ Frontend | Login, Register, VerifyEmail, resend verification, Profile pages |
 
-**Milestone 2:** User can register → login → get JWT → call protected endpoints.
+**Milestone 2:** User register → nhận email Brevo → xác nhận trên frontend → login → get JWT → call protected endpoints; login trước verify bị từ chối.
 
 ---
 
@@ -1623,18 +1713,18 @@ public class ZaloPayService {
 | Deliverable | Details |
 |-------------|---------|
 | ✅ User event tracking | UserEventService (INSERT on view/cart/wishlist/purchase/review) — supports both `user_id` (Customer) and `session_id` (Guest) |
-| ✅ Guest event merge | On login/register: `UPDATE user_events SET user_id=? WHERE session_id=? AND user_id IS NULL` |
+| ✅ Guest event merge | On successful verified login/Google login: `UPDATE user_events SET user_id=? WHERE session_id=? AND user_id IS NULL` |
 | ✅ Guest fallback | Chỉ `rec:trending` khi `user_id IS NULL`; không personalization |
-| ✅ Preference computation | UserPreferenceService chỉ đọc `user_events` + `@Scheduled` mỗi 6 giờ |
+| ✅ Preference computation | `PreferenceComputationService` chỉ đọc `user_events`; scheduler 6 giờ và Admin recompute một User dùng chung service |
 | ✅ Candidate generation | CandidateGenerator (multi-source funnel) |
 | ✅ Weighted scoring | WeightedScoringEngine (formula from design doc) |
 | ✅ Diversity re-ranking | DiversityReranker (category/brand limits) |
 | ✅ Fallback | Guest và Customer cold-start → chỉ `rec:trending` (TTL 15 phút) |
 | ✅ Redis cache | Personalized result `rec:{userId}` TTL 30 phút; `rec:trending` TTL 15 phút |
 | ✅ Similar products | Same category + similar price query |
-| ✅ Frontend | Personalized section (homepage), similar products (PDP), Guest sees trending fallback |
+| ✅ Frontend | Personalized section (homepage), similar products (PDP), Guest sees trending fallback; User Admin action có nút “Chạy job ngay lập tức” với loading/result states |
 
-**Milestone 6:** User đã đăng nhập thấy recommendation cá nhân hóa; Guest nhận trending fallback. Guest event được merge vào profile khi đăng nhập và cache hit dưới 100 ms.
+**Milestone 6:** User đã đăng nhập thấy recommendation cá nhân hóa; Guest nhận trending fallback. Guest event được merge vào profile khi đăng nhập và cache hit dưới 100 ms. Trong demo, Admin chọn User, chạy job ngay và request kế tiếp phản ánh snapshot mới mà không chờ lịch 6 giờ hoặc TTL 30 phút.
 
 > [!WARNING]
 > **RISK GATE — Week 11:** Test với seed data. User Group A (streetwear) phải nhận ≥60% streetwear products. Nếu không → adjust weights.
@@ -1646,13 +1736,13 @@ public class ZaloPayService {
 | Deliverable | Details |
 |-------------|---------|
 | ✅ RabbitMQ setup | Exchange, queues, DLQ configuration |
-| ✅ Event publishing | OrderCreatedEvent → RabbitMQ |
-| ✅ EmailConsumer | Order confirmation, status change, password change |
+| ✅ Event publishing | Bảy event chuẩn Auth/Order/Payment/Review → RabbitMQ |
+| ✅ EmailConsumer | Brevo SMTP; verification/reset/password change/order confirmation/status change; chặn mail nghiệp vụ tới email chưa verify |
 | ✅ notification module | In-app notifications (DB-based) |
 | ✅ Rate limiting | Redis-based rate limiter on auth endpoints |
 | ✅ Frontend | Notification dropdown/page |
 
-**Milestone 7:** Order created → email sent (async) + in-app notification created.
+**Milestone 7:** Verification và mail nghiệp vụ gửi thật qua Brevo; Order created → email sent (async) + in-app notification created.
 
 ---
 
@@ -1678,7 +1768,7 @@ public class ZaloPayService {
 | ◻ Should Have — Recommendation metrics | Impression/Click của Customer và CTR; độc lập với snapshot/scoring |
 | ✅ OpenAPI/Swagger | API documentation |
 | ✅ Spring Actuator | Health checks |
-| ✅ Integration tests | Key flows: register → login → browse → checkout → recommendation |
+| ✅ Integration tests | Key flows: register → login bị chặn → verify email → login → browse → checkout → recommendation; cleanup account chưa verify quá 7 ngày |
 | ✅ Seed data | Python script generating master + behavioral data |
 | ✅ Frontend polish | Loading states, error handling, responsive design |
 
@@ -1707,7 +1797,7 @@ public class ZaloPayService {
 |-----------|-----------|--------|
 | Week 8 | Behind by >1 week | Drop: Coupon, Review moderation. Simplify: Admin → CRUD only |
 | Week 11 | Behind by >1 week | Drop CTR metrics thuộc Should Have; giữ nguyên công thức scoring và fallback `rec:trending` thuộc core scope |
-| Week 12 | Behind by >2 weeks | Drop: Email/RabbitMQ → Log only. Drop: Rate limiting |
+| Week 12 | Behind by >2 weeks | Giữ verification email + RabbitMQ + Brevo vì là Must Have; chỉ giảm retry/DLQ nâng cao và template email phụ. Drop rate limiting nâng cao nếu cần |
 | Week 13 | Behind by >2 weeks | Simplify: Admin → Product CRUD + Order management only |
 
 ---

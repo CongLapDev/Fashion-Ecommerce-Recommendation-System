@@ -1,6 +1,6 @@
 # Kiến trúc Triển khai - Mục tiêu Docker Compose
 
-Đây là mô hình triển khai mục tiêu cho môi trường demo/development trước khi có application code. Docker Compose chạy năm container trên một host và một private bridge network; Cloudinary, Google Identity, ZaloPay Sandbox và SMTP vẫn là các dịch vụ bên ngoài.
+Đây là mô hình triển khai mục tiêu cho môi trường demo/development trước khi có application code. Docker Compose chạy năm container trên một host và một private bridge network; Cloudinary, Google Identity, ZaloPay Sandbox và **Brevo SMTP** vẫn là các dịch vụ bên ngoài.
 
 ## Sơ đồ
 
@@ -24,11 +24,12 @@ Chỉ `frontend` bắt buộc phải cho người dùng truy cập công khai. P
 - Backend chờ PostgreSQL sẵn sàng và dùng health check để kiểm tra PostgreSQL, Redis và RabbitMQ.
 - Flyway migration chạy trong quá trình backend khởi động và áp dụng lên PostgreSQL.
 - Secret và credential của dịch vụ ngoài được inject bằng biến môi trường, không nhúng vào image hoặc file được commit.
+- Backend dùng `smtp-relay.brevo.com:587` với STARTTLS; `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` và `FRONTEND_BASE_URL` được inject qua environment. Sender phải được xác minh trên Brevo trước buổi demo.
 - Các lời gọi giữa container sử dụng service name của Compose trong `fashion-net`, không dùng host port.
 
 ## Ranh giới khi có lỗi
 
-PostgreSQL là thành phần bắt buộc đối với core transaction. Khi Redis lỗi, hệ thống chuyển sang tính toán từ database; khi RabbitMQ lỗi, chỉ các side effect sau commit bị ảnh hưởng và được xử lý bằng retry có giới hạn/DLQ mà không đảo ngược core state đã commit.
+PostgreSQL là thành phần bắt buộc đối với core transaction. Khi Redis lỗi, hệ thống chuyển sang tính toán từ database; khi RabbitMQ hoặc Brevo lỗi, email nằm lại/retry trong luồng messaging mà không đảo ngược core state đã commit. Riêng account chưa nhận được verification mail vẫn ở trạng thái chưa xác minh và không thể login; người dùng có thể gọi resend khi hạ tầng phục hồi.
 
 ---
 

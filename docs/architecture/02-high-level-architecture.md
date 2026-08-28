@@ -25,7 +25,7 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 
 | Module | Trách nhiệm chính |
 |--------|-------------------|
-| **Auth** | Đăng ký, đăng nhập bằng email/Google OAuth, JWT, Refresh Token, quên/đặt lại mật khẩu |
+| **Auth** | Đăng ký, gửi/xác nhận link email, chặn login khi chưa xác minh, đăng nhập Google OAuth, JWT, Refresh Token, quên/đặt lại mật khẩu và cleanup tài khoản chưa xác minh sau 7 ngày |
 | **User** | CRUD Profile và Address, merge session event |
 | **Catalog** | CRUD và tìm kiếm Product, Category, Brand, Tag, ProductVariant, ProductImage |
 | **Cart** | CRUD Cart, Wishlist, chuyển Wishlist sang Cart |
@@ -35,7 +35,7 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 | **Promotion** | Validate coupon và áp dụng discount |
 | **Review** | Tạo review ở `PENDING`, Admin duyệt/từ chối, tổng hợp rating |
 | **Recommendation** | Tính preference từ `user_events` qua read port, hard filter và scoring, fallback một tầng `rec:trending`, Redis cache; CTR logging Customer thuộc Should Have |
-| **Notification** | Thông báo in-app lưu trong DB, theo dõi trạng thái đọc/chưa đọc |
+| **Notification** | Email thật qua Brevo SMTP và thông báo in-app; chỉ verification mail được gửi tới địa chỉ chưa xác minh |
 
 **Cross-cutting concerns:** Shared module chứa `GlobalExceptionHandler`, `ApiResponse`, `PageResponse`, `Constants`.
 
@@ -43,9 +43,10 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 
 | Thành phần | Vai trò |
 |------------|---------|
-| **PostgreSQL 16** | Database chính: 28 bảng, ACID transaction, Pessimistic Locking, full-text search (`tsvector`) |
+| **PostgreSQL 16** | Database chính: 29 bảng, ACID transaction, Pessimistic Locking, full-text search (`tsvector`) |
 | **Redis 7** | Tầng cache TTL cho personalized recommendation, trending fallback, product detail, coupon, unread notification count và auth rate limiting |
 | **RabbitMQ 3.13** | Messaging bất đồng bộ cho email, in-app notification và domain event sau khi transaction chính hoàn tất |
+| **Brevo SMTP** | Dịch vụ ngoài gửi email thật qua STARTTLS; credential và sender lấy từ environment secret |
 
 ---
 
@@ -53,12 +54,14 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 
 | Cache key pattern | TTL | Module | Lý do |
 |-------------------|-----|--------|-------|
-| `rec:{userId}` | 30 min | Recommendation | Kết quả personalized scoring có chi phí tính lại cao |
+| `rec:{userId}` | 30 min | Recommendation | Kết quả personalized scoring có chi phí tính lại cao; endpoint Admin recompute xóa key của User sau commit |
 | `rec:trending` | 15 min | Recommendation | Sản phẩm trending thay đổi chậm |
 | `product:{slug}` | 10 min | Catalog | Product detail được đọc thường xuyên nhưng ít cập nhật |
 | `coupon:active` | 10 min | Promotion | Danh sách coupon đang active |
 | `notif:unread:{userId}` | 5 min | Notification | Số thông báo chưa đọc — thay đổi thường xuyên |
 | `ratelimit:auth:{ip}` | 1 min | Auth | Giới hạn số lần thử đăng nhập |
+
+Hai recommendation key bình thường chỉ hết hạn theo TTL và không bị xóa khi có behavior event mới. `POST /api/v1/admin/recommendations/users/{userId}/recompute` là ngoại lệ thủ công duy nhất: xóa đúng `rec:{userId}` sau khi snapshot commit thành công.
 
 ---
 
@@ -66,6 +69,8 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 
 | Event | Producer | Consumer | Mô tả |
 |-------|----------|-------------|--------|
+| `auth.email.verification.requested` | Auth Module | EmailConsumer | Gửi link xác minh 24 giờ; đây là email duy nhất được phép gửi khi `email_verified_at IS NULL` |
+| `auth.password.reset.requested` | Auth Module | EmailConsumer | Gửi link reset password cho tài khoản đã xác minh; response luôn chung để chống dò email |
 | `order.created` | Order Module | EmailConsumer, NotificationConsumer | Gửi email xác nhận + tạo thông báo in-app |
 | `order.status.changed` | Order Module | EmailConsumer, NotificationConsumer | Gửi email thay đổi trạng thái + tạo thông báo |
 | `payment.completed` | Order Module | NotificationConsumer, RecommendationConsumer | Phát sau khi `PaymentCallbackHandler` đã cập nhật Order đồng bộ; dùng cho side effect, không dùng để cập nhật lại Order |
@@ -73,6 +78,8 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 | `review.created` | Review Module | NotificationConsumer | Tạo thông báo sau khi review được ghi nhận; không thay thế transaction lưu review |
 
 > **RabbitMQ KHÔNG** dùng cho behavior event ingestion (tức `POST /api/v1/events`) — event được INSERT trực tiếp vào PostgreSQL (hot path).
+
+> **Email invariant:** Email/password login chỉ cấp JWT khi `users.email_verified_at IS NOT NULL`. Google account chỉ được tạo/đăng nhập khi claim `email_verified=true`. Tất cả email nghiệp vụ ngoài verification phải có người nhận đã xác minh.
 
 > **Ranh giới thanh toán:** Payment nhận và verify webhook, sau đó gọi `PaymentCallbackHandler` **đồng bộ trong process** để Order cập nhật ngay. Chỉ sau khi update thành công, Order mới publish `payment.completed` **bất đồng bộ** cho Notification/Recommendation logging.
 

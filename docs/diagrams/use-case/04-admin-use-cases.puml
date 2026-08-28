@@ -10,7 +10,7 @@ skinparam shadowing false
 
 actor "Admin" as ADMIN
 actor "Cloudinary" as CLOUD <<external system>>
-actor "Email Service" as MAIL <<external system>>
+actor "Brevo SMTP" as MAIL <<external system>>
 
 rectangle "Fashion E-Commerce System" {
 
@@ -36,6 +36,9 @@ rectangle "Fashion E-Commerce System" {
   ' --- User Management ---
   usecase "View User List"              as UC_VIEW_USR
   usecase "Ban / Activate User"         as UC_BAN_USR
+
+  ' --- Recommendation Operations ---
+  usecase "Recompute User Preference"   as UC_RECOMPUTE
 
   ' --- Promotions ---
   usecase "CRUD Coupons"                as UC_CRUD_COUPON
@@ -78,11 +81,20 @@ ADMIN --> UC_RETURN
 UC_ORD_DETAIL ..> UC_VIEW_ORD : <<extend>>\n[order selected]
 UC_RETURN ..> UC_UPD_STATUS   : <<extend>>\n[DELIVERED; Should Have]
 UC_UPD_STATUS <.. UC_EMAIL    : <<extend>>\n[async — status change notice]
-UC_EMAIL --> MAIL             : send mail
+UC_EMAIL --> MAIL             : send via RabbitMQ\n[verified recipient]
 
 ' ==================== USER MANAGEMENT ====================
 ADMIN --> UC_VIEW_USR
 ADMIN --> UC_BAN_USR
+ADMIN --> UC_RECOMPUTE
+
+UC_RECOMPUTE ..> UC_VIEW_USR : <<extend>>\n[user selected]
+
+note right of UC_RECOMPUTE
+  UI: "Chạy job ngay lập tức"
+  Đồng bộ, chỉ một User.
+  Xóa rec:{userId} sau commit.
+end note
 
 ' ==================== PROMOTIONS ====================
 ADMIN --> UC_CRUD_COUPON

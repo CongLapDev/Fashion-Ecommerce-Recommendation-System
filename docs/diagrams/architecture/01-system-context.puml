@@ -19,12 +19,12 @@ rectangle "Admin" as ADMIN <<actor>>
 rectangle "ZaloPay\n(Cổng thanh toán Sandbox)" as ZP <<external>>
 rectangle "Cloudinary\n(CDN / Lưu trữ ảnh)" as CLOUD <<external>>
 rectangle "Google Identity\n(OAuth 2.0)" as GOOGLE <<external>>
-rectangle "Email Service\n(SMTP)" as SMTP <<external>>
+rectangle "Brevo SMTP\n(STARTTLS :587)" as SMTP <<external>>
 
 rectangle "Fashion E-Commerce\nSystem" as SYS <<system>>
 
 ' --- Primary actors ---
-GUEST --> SYS : Duyệt / Tìm kiếm\nĐăng ký / Đăng nhập
+GUEST --> SYS : Duyệt / Tìm kiếm\nĐăng ký / Xác minh / Đăng nhập
 CUST   --> SYS : Mua hàng / Cart / Order\nReview / Profile
 ADMIN  --> SYS : Quản lý catalog\norder / user / analytics
 
@@ -38,6 +38,6 @@ SYS     --> CLOUD : Upload / xóa\nimage asset
 GOOGLE  --> SYS  : Xác minh ID token\nvà trả user info
 SYS     --> GOOGLE : Gửi id_token\nđể xác minh
 
-SYS     --> SMTP : Gửi email\n(order, mật khẩu, trạng thái)\nqua RabbitMQ async
+SYS     --> SMTP : Gửi email xác minh\nvà email nghiệp vụ\nqua RabbitMQ async
 
 @enduml

@@ -10,7 +10,7 @@ cloud "Dịch vụ bên ngoài" as EXT {
   component "Google Identity" as GOOGLE
   component "ZaloPay Sandbox" as ZP
   component "Cloudinary" as CLOUD
-  component "SMTP" as SMTP
+  component "Brevo SMTP\nsmtp-relay.brevo.com\nSTARTTLS :587" as SMTP
 }
 
 node "Máy chủ Docker" as HOST {
@@ -37,7 +37,7 @@ ZP --> APP : signed webhook\nđường dẫn HTTPS công khai
 APP --> ZP : tạo payment / query fallback
 APP --> GOOGLE : xác minh Google ID token
 APP --> CLOUD : thao tác ảnh Product
-APP --> SMTP : gửi email qua MQ consumer
+APP --> SMTP : gửi email qua MQ consumer\nSTARTTLS :587
 APP --> PG : JDBC :5432
 APP --> REDIS : RESP :6379
 APP --> MQ : AMQP :5672

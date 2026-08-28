@@ -12,7 +12,7 @@ participant "Inventory Module\n(InventoryService)" as INV
 database "PostgreSQL\n(TRANSACTION)" as DB
 queue "RabbitMQ" as MQ
 participant "Notification Module\n(Consumer)" as NOTIF
-participant "Email Service\n(SMTP)" as SMTP
+participant "Brevo SMTP\n(STARTTLS :587)" as SMTP
 
 USER -> FE : Nhấn "Hủy đơn" + lý do (optional)
 FE -> ORD : POST /api/v1/orders/{id}/cancel\n{reason?}
@@ -61,7 +61,7 @@ else [Status hợp lệ — cho phép hủy]
     ORD -> MQ : publish order.status.changed\n{orderId, newStatus=CANCELLED, userId}\n··· ASYNC ···
     MQ -> NOTIF : consume order.status.changed
     NOTIF -> DB : INSERT notifications\n{type=ORDER_STATUS,\ntitle="Đơn hàng đã bị hủy"}
-    NOTIF -> SMTP : sendCancellationEmail()\n··· ASYNC ···
+    NOTIF -> SMTP : sendCancellationEmail()\n[verified recipient] ··· ASYNC ···
 
     ORD --> FE : 200 OK\n{orderId, status=CANCELLED}
     FE --> USER : Hiển thị "Đơn hàng đã hủy"

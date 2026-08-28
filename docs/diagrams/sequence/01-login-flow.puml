@@ -25,7 +25,7 @@ DB --> AUTH : UserDTO
 
 AUTH -> AUTH : So sánh password\n(BCrypt)
 
-alt [Đăng nhập thành công]
+alt [Credentials hợp lệ và email_verified_at có giá trị]
     AUTH -> DB : INSERT refresh_token
     DB --> AUTH : OK
     AUTH -> DB : INSERT security_audit_log\n(LOGIN_SUCCESS)
@@ -38,6 +38,9 @@ alt [Đăng nhập thành công]
 
     AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
     FE --> USER : Hiển thị trang đã đăng nhập
+else [Credentials hợp lệ nhưng chưa xác minh email]
+    AUTH --> FE : 403 EMAIL_NOT_VERIFIED
+    FE --> USER : Yêu cầu kiểm tra email\nhoặc resend verification
 else [Sai email hoặc password]
     AUTH -> DB : INSERT security_audit_log\n(LOGIN_FAILED)
     AUTH --> FE : 401 INVALID_CREDENTIALS
@@ -51,18 +54,20 @@ FE -> FE : Google Sign-In SDK\nlấy id_token
 FE -> SEC : POST /api/v1/auth/login/google\n{idToken}
 SEC -> AUTH : Xác thực request
 
-    AUTH -> GOOGLE : Verify id_token server-side\n(audience + expiry)
+    AUTH -> GOOGLE : Verify id_token server-side\n(signature + issuer + audience + expiry)
     GOOGLE --> AUTH : Google identity claims
 
-alt [Google token hợp lệ]
+alt [Google token hợp lệ và email_verified=true]
     AUTH -> DB : SELECT user WHERE email = google_email
     alt [User đã tồn tại]
         AUTH -> AUTH : Tạo JWT + Refresh Token
     else [User chưa có — tự đăng ký]
-        AUTH -> DB : INSERT user\n(email, fullName, avatar từ Google)
+        AUTH -> DB : INSERT user\n(email, fullName, avatar,\nemail_verified_at=NOW())
         AUTH -> DB : INSERT user_role (ROLE_CUSTOMER)
         AUTH -> AUTH : Tạo JWT + Refresh Token
     end
+
+    AUTH -> DB : UPDATE user SET\nemail_verified_at=COALESCE(email_verified_at, NOW())
 
     opt [Guest có session_id]
         AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC]
@@ -70,7 +75,7 @@ alt [Google token hợp lệ]
     end
 
     AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
-else [Google token không hợp lệ]
+else [Google token không hợp lệ hoặc email_verified=false]
     AUTH --> FE : 401 INVALID_GOOGLE_TOKEN
 end
 

@@ -14,7 +14,7 @@ package "Shared / Cross-cutting" as SHARED <<Rectangle>> {
 }
 
 package "Domain Modules" as DOMAIN <<Rectangle>> {
-  rectangle "Auth Module\nJWT · Đăng ký\nĐăng nhập · Google OAuth\nQuên/Đặt lại mật khẩu" as MOD_AUTH
+  rectangle "Auth Module\nJWT · Đăng ký · Verify Email\nĐăng nhập · Google OAuth\nToken · Cleanup 7 ngày" as MOD_AUTH
   rectangle "User Module\nProfile · Address\nBehavior Event · Merge Session" as MOD_USER
   rectangle "Catalog Module\nProduct · Category\nBrand · Tag · Variant\nImage · Search" as MOD_CAT
   rectangle "Cart Module\nCart CRUD\nWishlist" as MOD_CART
@@ -24,7 +24,7 @@ package "Domain Modules" as DOMAIN <<Rectangle>> {
   rectangle "Promotion Module\nValidate Coupon\nÁp dụng Discount" as MOD_PROMO
   rectangle "Review Module\nTạo · Kiểm duyệt\nTổng hợp Rating" as MOD_REV
   rectangle "Recommendation Module\nPreference Snapshot\nScoring · Trending Fallback" as MOD_REC
-  rectangle "Notification Module\nThông báo In-App\nĐã đọc / Chưa đọc" as MOD_NOTIF
+  rectangle "Notification Module\nBrevo Email · In-App\nVerified Recipient Gate" as MOD_NOTIF
 }
 
 ' ==================== SYNC DEPENDENCIES (solid lines) ====================
@@ -69,8 +69,7 @@ MOD_PAY   -up-> MOD_ORD        : [SYNC in-process]\nPaymentCallbackHandler\n(sau
 MOD_ORD   .down.> MOD_NOTIF    : [ASYNC]\norder.created\norder.status.changed\npayment.completed
 MOD_ORD   .left.> MOD_REC      : [ASYNC]\npayment.completed\nbehavior logging
 MOD_REV   .down.> MOD_NOTIF    : [ASYNC]\nreview.created
-MOD_AUTH  .right.> MOD_NOTIF   : [ASYNC]\nauth.password.changed
-MOD_USER  .right.> MOD_NOTIF   : [ASYNC]\npassword.reset
+MOD_AUTH  .right.> MOD_NOTIF   : [ASYNC]\nauth.email.verification.requested\nauth.password.reset.requested\nauth.password.changed
 
 ' ==================== SHARED MODULE ====================
 

@@ -6,7 +6,7 @@
 
 ## 01 — Luồng đăng nhập (`01-login-flow.puml`)
 
-Luồng này giải quyết việc chuyển Guest thành Customer đã xác thực bằng email/password hoặc Google OAuth. Backend tự kiểm tra credentials hoặc verify Google ID token server-side rồi mới phát hành access/refresh token của hệ thống. Nếu request có `session_id`, behavior events của Guest được merge đồng bộ trước response để hồ sơ sở thích không mất ngữ cảnh. Thiết kế không merge giftcard, client coupon hay Guest cart vì các dữ liệu đó không nằm trong phạm vi đã chốt.
+Luồng này giải quyết việc chuyển Guest thành Customer đã xác thực bằng email/password hoặc Google OAuth. Password login chỉ phát hành token khi `email_verified_at` có giá trị; Google login bắt buộc claim `email_verified=true` và đánh dấu email local đã xác minh. Nếu request có `session_id`, behavior events của Guest chỉ được merge sau login thành công. Registration chưa merge và không auto-login. Thiết kế không merge giftcard, client coupon hay Guest cart vì các dữ liệu đó không nằm trong phạm vi đã chốt.
 
 **Modules tham gia**: Auth, User, User Events
 **Kiểu gọi**: SYNC (trong request scope)
@@ -50,18 +50,20 @@ Customer dùng luồng này để dừng đơn trước khi bước xử lý hà
 
 ## 05 — Luồng recommendation (`05-recommendation-flow.puml`)
 
-Luồng recommendation cung cấp danh sách khám phá phù hợp cho cả Guest và Customer mà không giả định mọi người đã có preference snapshot. Guest nhận fallback dùng chung, còn Customer được chạy pipeline cá nhân hóa khi cache miss. Thiết kế dùng scoring giải thích được và cache TTL thay vì ML hoặc stream processing để phù hợp dữ liệu, thời gian và phạm vi đồ án. Trade-off là kết quả có thể cũ trong thời gian TTL, nhưng Redis hỏng chỉ làm tăng độ trễ chứ không làm mất nguồn dữ liệu PostgreSQL.
+Luồng recommendation cung cấp danh sách khám phá phù hợp cho cả Guest và Customer mà không giả định mọi người đã có preference snapshot. Guest nhận fallback dùng chung, còn Customer được chạy pipeline cá nhân hóa khi cache miss. Thiết kế dùng scoring giải thích được và cache TTL thay vì ML hoặc stream processing để phù hợp dữ liệu, thời gian và phạm vi đồ án. Admin có thể chọn một User và bấm “Chạy job ngay lập tức”; endpoint đồng bộ dùng chung computation service với scheduler 6 giờ rồi xóa personalized cache sau commit, nên demo không phải chờ scheduler hoặc TTL.
 
 Các nhánh trong diagram:
 - **Guest**: Chỉ trả product `ACTIVE` còn hàng từ `rec:trending` với TTL 15 phút; không personalized scoring và không ghi `recommendation_logs`.
 - **Customer**: Kiểm tra personalized cache với TTL 30 phút. Khi miss và đã có preference, hệ thống tạo khoảng 100-200 candidate, hard filter product không `ACTIVE` hoặc hết hàng trước scoring, áp dụng công thức chuẩn rồi diversity re-ranking và cache kết quả.
 - **Customer Cold Start**: Khi chưa có behavior data hoặc preference snapshot, dùng cùng `rec:trending` như Guest; không onboarding preference và không partial personalization.
+- **Admin Recompute**: `ROLE_ADMIN` chạy lại cho đúng một User. Có event thì UPSERT snapshot; không có event thì giữ cold-start và trả `COLD_START_NO_EVENTS`; cả hai nhánh xóa `rec:{userId}` sau commit.
 
 Công thức duy nhất là `score = 0.30×categoryMatch + 0.20×brandMatch + 0.20×interaction + 0.15×popularity + 0.15×rating`, sau đó `final_score = score × priceMatchMultiplier × recentContextBoost`. Năm thành phần cộng được chuẩn hóa về `0..1`; `recentContextBoost` là multiplier `1.3` khi category thuộc 5 lượt xem gần nhất trong 1 giờ, ngược lại là `1.0`. Inventory chỉ là hard filter, không nằm trong công thức.
 
 **Modules tham gia**: Recommendation, Catalog, User (PreferenceSnapshot)  
 **Kiểu gọi**: SYNC trong core pipeline. Impression/click là request Should Have độc lập sau response, chỉ dành cho Customer, ghi trực tiếp PostgreSQL và không làm input cho snapshot/scoring.
-**Redis cache**: `rec:{userId}` TTL 30 phút, `rec:trending` TTL 15 phút
+**Redis cache**: `rec:{userId}` TTL 30 phút, `rec:trending` TTL 15 phút. Behavior event không invalidate cache; Admin recompute là ngoại lệ explicit.
+**Snapshot source**: Scheduler 6 giờ và Admin recompute tạo cùng snapshot chuẩn hóa từ `user_events`; request kế tiếp luôn dùng cùng công thức `WeightedScoringEngine`.
 
 ---
 
@@ -75,6 +77,18 @@ Customer dùng luồng này để gửi đánh giá cho sản phẩm đã mua, c
 
 ---
 
+## 07 — Luồng xác minh email (`07-email-verification-flow.puml`)
+
+Luồng này tách rõ ba phần: đăng ký và phát event, thao tác xác nhận chủ động của user, và resend/cleanup. Backend sinh token random 256-bit nhưng chỉ lưu SHA-256 hash, token dùng một lần và hết hạn sau 24 giờ. Link mở React `/verify-email?token=...`; React không POST khi page load mà đợi user bấm xác nhận để tránh email scanner kích hoạt nhầm. Resend vô hiệu token cũ trước khi phát token mới, còn scheduler xóa account chưa verify quá 7 ngày.
+
+Email verification được publish bằng `auth.email.verification.requested`, RabbitMQ chuyển tới EmailConsumer và Brevo SMTP gửi mail thật. Đây là ngoại lệ duy nhất cho phép gửi tới địa chỉ chưa xác minh; mọi email nghiệp vụ khác phải kiểm tra `email_verified_at IS NOT NULL`.
+
+**Modules tham gia**: Auth, Notification, RabbitMQ, Brevo SMTP
+**Kiểu gọi**: SYNC cho register/verify API, ASYNC cho gửi email
+**Ghi chú**: Verify thành công không cấp JWT; user đăng nhập riêng sau đó.
+
+---
+
 # Đối chiếu đã xử lý
 
 Dưới đây là các điểm từng mâu thuẫn với [03-modular-monolith.md](../../architecture/03-modular-monolith.md) và trạng thái sau khi đồng bộ:
@@ -85,7 +99,7 @@ Dưới đây là các điểm từng mâu thuẫn với [03-modular-monolith.md
 | 2 | **Order → Catalog SYNC trong Checkout** | Checkout flow gọi `ProductService.getActiveVariant()` SYNC. Ở modular-monolith, Order → Catalog là **SYNC**. | ✅ OK — thống nhất |
 | 3 | **Review → Product** | Khi approve, Review cập nhật `avg_rating` và `review_count` SYNC trong cùng transaction. | ✅ Đã chốt |
 | 4 | **Recommendation đọc user_events** | CandidateGenerator đọc qua `UserBehaviorReader` read port; không import repository của module khác. | ✅ Đã chốt |
-| 5 | **Login merge scope** | Chỉ merge `user_events` khi có `sessionId`; không có Giftcard/client coupon/Guest cart trong scope. | ✅ Đã sửa |
+| 5 | **Login merge scope** | Chỉ merge `user_events` khi password login đã verify hoặc Google login thành công và có `sessionId`; registration chưa merge. | ✅ Đã sửa |
 | 6 | **Inventory trong Cart (optimistic)** | 02-add-to-cart-flow dùng optimistic check (không lock). Checkout dùng pessimistic lock (`SELECT FOR UPDATE`). Hai cơ chế khác nhau trong cùng Inventory Module. | ✅ OK — đúng thiết kế: optimistic ở read-time, pessimistic ở commit-time |
 
-**Tóm tắt**: Sáu điểm trên đã có quyết định và không còn là cảnh báo mở.
+**Tóm tắt**: Sáu điểm đối chiếu trên đã có quyết định; bộ sequence hiện gồm bảy luồng và không còn cảnh báo mở.

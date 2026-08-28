@@ -53,7 +53,7 @@ Xây dựng hệ thống TMĐT thời trang trên Web gồm **Backend RESTful AP
 
 ### 5.1 Customer
 
-- Đăng ký, đăng nhập, đăng nhập Google, đăng xuất (JWT Access Token + Refresh Token)
+- Đăng ký bằng email, nhận link xác minh qua Brevo SMTP và chỉ được đăng nhập sau khi xác minh; đăng nhập Google, đăng xuất (JWT Access Token + Refresh Token)
 - Quên mật khẩu / đặt lại mật khẩu qua email
 - Quản lý thông tin cá nhân và địa chỉ giao hàng
 - Duyệt, tìm kiếm, lọc, sắp xếp sản phẩm (danh mục, thương hiệu, giá, giới tính, style)
@@ -87,8 +87,9 @@ Xây dựng hệ thống TMĐT thời trang trên Web gồm **Backend RESTful AP
 - Transaction + Pessimistic Locking cho nghiệp vụ đặt hàng / tồn kho
 - **Tích hợp ZaloPay sandbox:** bảng `payment_transactions`, create order API, webhook xác nhận kết quả; query status API dành cho reconciliation (Should Have)
 - **Tính phí vận chuyển theo rule cố định** (xem §5.5)
-- **Thu thập hành vi cho cả Customer (`user_id`) và Guest (`session_id`)**, merge event khi Guest login/register
-- Gửi email bất đồng bộ qua RabbitMQ (xác nhận đơn hàng, thay đổi trạng thái, thay đổi mật khẩu)
+- **Thu thập hành vi cho cả Customer (`user_id`) và Guest (`session_id`)**, merge event khi Guest đăng nhập thành công; đăng ký email/password chỉ merge ở lần đăng nhập đầu tiên sau xác minh, còn Google login merge ngay
+- Xác minh email bằng link dùng một lần trước login; tự động xóa tài khoản chưa xác minh sau 7 ngày
+- Gửi email thật bằng Brevo SMTP qua RabbitMQ (xác minh email, reset/thay đổi mật khẩu, xác nhận đơn hàng, thay đổi trạng thái). Ngoài email xác minh, Notification chỉ gửi mail nghiệp vụ đến địa chỉ đã xác minh
 - Tạo thông báo trong ứng dụng khi có sự kiện liên quan
 - Caching bằng Redis (dữ liệu truy cập thường xuyên + kết quả gợi ý)
 - Lưu trữ hình ảnh trên **Cloudinary**
@@ -191,9 +192,9 @@ final_score = score × priceMatchMultiplier × recentContextBoost
 1. **Tracking:** Bảng behavior event (`user_events`) có thêm cột `session_id` (nullable) song song với `user_id` (chuyển thành nullable). Guest gửi event kèm `session_id`; Customer gửi kèm `user_id`.
 2. **Gợi ý cho Guest:** Chỉ trả danh sách trending từ `rec:trending` với TTL 15 phút; danh sách này chỉ gồm product `ACTIVE` còn tồn kho khả dụng. Không tính `user_preference_snapshots`, không chạy weighted scoring và không diversity re-ranking.
 3. **Customer cold-start:** Khi chưa có behavior data hoặc preference snapshot, dùng cùng danh sách `rec:trending`; không có onboarding preference hoặc partial personalization.
-4. **Merge khi login/register:** Khi Guest đăng nhập hoặc đăng ký, hệ thống gán `user_id` cho toàn bộ event có `session_id` tương ứng trong phiên đó (`UPDATE user_events SET user_id = ? WHERE session_id = ? AND user_id IS NULL`). Nhờ đó hành vi trước khi đăng nhập vẫn được tính vào hồ sơ sở thích.
+4. **Merge sau xác thực thành công:** Khi Guest password-login với email đã verify hoặc Google-login thành công, hệ thống gán `user_id` cho toàn bộ event có `session_id` tương ứng (`UPDATE user_events SET user_id = ? WHERE session_id = ? AND user_id IS NULL`). Registration chưa merge vì account chưa được xác minh.
 5. **Ràng buộc dữ liệu:** Mỗi event phải có ít nhất một trong hai — `user_id` hoặc `session_id` (CHECK constraint).
-6. **Tính snapshot:** Job `@Scheduled` mỗi 6 giờ chỉ đọc `user_events` và UPSERT `user_preference_snapshots`; không có trigger theo số lượng event.
+6. **Tính snapshot và áp dụng scoring:** Job `@Scheduled` mỗi 6 giờ chỉ đọc `user_events` và UPSERT `user_preference_snapshots`; không có trigger tự động theo số lượng event. Để vận hành và demo, Admin có thể chọn một User rồi gọi `POST /api/v1/admin/recommendations/users/{userId}/recompute`; endpoint đồng bộ dùng chung `PreferenceComputationService` với scheduler, UPSERT snapshot hoặc giữ cold-start nếu không có event hợp lệ, rồi xóa `rec:{userId}` sau commit thành công. Hai trigger tạo cùng cấu trúc snapshot chuẩn hóa; request personalized kế tiếp luôn chạy công thức scoring duy nhất ở trên, không có thuật toán riêng cho manual recompute.
 7. **Đo lường Should Have:** Impression/click chỉ ghi `recommendation_logs` cho Customer ở nhánh độc lập, không block core response và không làm input cho snapshot, candidate hoặc scoring. Guest không ghi log này.
 
 **Giới hạn đã biết (nêu rõ trong báo cáo):**
@@ -260,6 +261,7 @@ _Không làm trong đồ án này:_
 | **Database**         | PostgreSQL 16                                                                                                        |
 | **Cache**            | Redis 7                                                                                                              |
 | **Message Queue**    | RabbitMQ 3.13                                                                                                        |
+| **Email Delivery**   | Brevo SMTP (`smtp-relay.brevo.com:587`, STARTTLS) qua Spring Mail và RabbitMQ                                       |
 | **File Storage**     | **Cloudinary** _(đã chốt — bỏ MinIO)_                                                                                |
 | **Payment Gateway**  | **ZaloPay Sandbox** _(Must Have)_                                                                                    |
 | **API Docs**         | OpenAPI / Swagger UI                                                                                                 |
@@ -283,6 +285,12 @@ _Không làm trong đồ án này:_
 | `CLOUDINARY_API_SECRET`    | Cloudinary API secret           |
 | `GOOGLE_OAUTH_CLIENT_ID`   | Google login client ID          |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Google login client secret    |
+| `MAIL_HOST`                 | Brevo SMTP host (`smtp-relay.brevo.com`) |
+| `MAIL_PORT`                 | Brevo SMTP submission port (`587`) |
+| `MAIL_USERNAME`             | Brevo SMTP login |
+| `MAIL_PASSWORD`             | Brevo SMTP key, lưu như secret |
+| `MAIL_FROM`                 | Sender đã được xác minh trên Brevo |
+| `FRONTEND_BASE_URL`         | Base URL để tạo link `/verify-email?token=...` |
 
 ---
 
@@ -292,7 +300,7 @@ Hệ thống phát triển theo kiến trúc **Modular Monolith** với cấu tr
 
 Thiết kế **API-first** — Backend RESTful API phục vụ riêng, Frontend SPA giao tiếp qua HTTP/JSON. API có thể tái sử dụng cho nhiều client khác nhau mà không phụ thuộc giao diện.
 
-Container hóa bằng Docker Compose gồm các dịch vụ: Web Frontend, Spring Boot Backend, PostgreSQL, Redis, RabbitMQ. Lưu trữ hình ảnh dùng Cloudinary (dịch vụ ngoài, không container hóa).
+Container hóa bằng Docker Compose gồm các dịch vụ: Web Frontend, Spring Boot Backend, PostgreSQL, Redis, RabbitMQ. Cloudinary, Google Identity, ZaloPay Sandbox và Brevo SMTP là các dịch vụ ngoài, không container hóa.
 
 ---
 

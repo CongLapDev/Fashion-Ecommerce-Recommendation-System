@@ -8,11 +8,15 @@ skinparam packageStyle rectangle
 skinparam shadowing false
 
 actor "Guest" as GUEST
+actor "Brevo SMTP" as MAIL <<external system>>
 
 rectangle "Fashion E-Commerce System" {
 
   ' --- Authentication ---
   usecase "Register Account"            as UC_REG
+  usecase "Verify Email"                as UC_VERIFY
+  usecase "Resend Verification"         as UC_RESEND
+  usecase "Send Verification Link"      as UC_EMAIL
   usecase "Login"                       as UC_LOGIN
   usecase "Login with Google"           as UC_LOGIN_GG
   usecase "Merge Session Events\nto User" as UC_MERGE
@@ -23,7 +27,6 @@ rectangle "Fashion E-Commerce System" {
   usecase "Search Products"             as UC_SEARCH
   usecase "View Product Detail"         as UC_PDP
   usecase "View Similar Products"       as UC_SIMILAR
-  usecase "View Popular / Trending"     as UC_POPULAR
   usecase "View Fallback\nRecommendations" as UC_REC_FB
 
   ' --- Tracking ---
@@ -34,13 +37,14 @@ rectangle "Fashion E-Commerce System" {
 
 ' ==================== ACTOR LINKS ====================
 GUEST --> UC_REG
+GUEST --> UC_VERIFY
+GUEST --> UC_RESEND
 GUEST --> UC_LOGIN
 GUEST --> UC_LOGIN_GG
 GUEST --> UC_BROWSE
 GUEST --> UC_SEARCH
 GUEST --> UC_PDP
 GUEST --> UC_REC_FB
-GUEST --> UC_POPULAR
 GUEST --> UC_EVENT
 
 ' ==================== INCLUDE ====================
@@ -49,12 +53,23 @@ UC_PDP     ..> UC_SIMILAR   : <<include>>
 ' ==================== EXTEND ====================
 UC_FILTER   ..> UC_BROWSE   : <<extend>>\n[filter/sort selected]
 UC_MERGE    ..> UC_LOGIN    : <<extend>>\n[sessionId exists]
-UC_MERGE    ..> UC_REG      : <<extend>>\n[sessionId exists]
 UC_MERGE    ..> UC_LOGIN_GG : <<extend>>\n[sessionId exists]
+UC_REG      ..> UC_EMAIL    : <<include>>
+UC_RESEND   ..> UC_EMAIL    : <<include>>
+UC_EMAIL --> MAIL : RabbitMQ async\nSTARTTLS :587
 
 UC_BROWSE  <.. UC_REC_FB    : <<extend>>\n[on homepage / first visit]
 UC_PDP     <.. UC_REC_FB    : <<extend>>\n[guest detail page]
 
 UC_EVENT   <.. UC_SESSION   : <<extend>>\n[first visit, no sessionId]
+
+note right of UC_VERIFY
+  Link TTL 24 giờ; GET chỉ mở trang React.
+  User bấm xác nhận mới POST token.
+end note
+
+note right of UC_LOGIN
+  Chưa verify: 403 EMAIL_NOT_VERIFIED.
+end note
 
 @enduml

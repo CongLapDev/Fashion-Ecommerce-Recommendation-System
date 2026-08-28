@@ -18,7 +18,7 @@ participant "Payment Module\n(ZaloPayService)" as PAY
 database "PostgreSQL\n(TRANSACTION)" as DB
 queue "RabbitMQ" as MQ
 participant "Notification Module\n(Consumer)" as NOTIF
-participant "Email Service\n(SMTP)" as SMTP
+participant "Brevo SMTP\n(STARTTLS :587)" as SMTP
 
 USER -> FE : Xác nhận đặt hàng\n{addressId, paymentMethod,\nshippingMethod, couponCode?}
 FE -> ORD : POST /api/v1/orders/checkout
@@ -122,7 +122,7 @@ end
 ORD -> MQ : publish order.created event\n{orderId, userId, email}\n··· ASYNC ···
 MQ -> NOTIF : consume order.created
 NOTIF -> DB : INSERT notifications\n{type=ORDER_STATUS,\ntitle="Đơn hàng đã được tạo"}
-NOTIF -> SMTP : sendOrderConfirmationEmail()\n··· ASYNC ···
+NOTIF -> SMTP : sendOrderConfirmationEmail()\n[verified recipient] ··· ASYNC ···
 
 ' Step 12: Response
 alt [COD]

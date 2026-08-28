@@ -16,7 +16,7 @@ Ngoài các chức năng thương mại điện tử cơ bản, đề tài tập
 
 Đề tài cũng nghiên cứu và áp dụng các giải pháp bảo mật ở nhiều mức, bao gồm bảo mật tài khoản người dùng, xác thực và phân quyền, bảo vệ API, kiểm soát dữ liệu đầu vào, quản lý token, giới hạn tần suất truy cập đối với các chức năng nhạy cảm và bảo vệ dữ liệu trong quá trình triển khai, vận hành.
 
-Về mặt kỹ thuật, hệ thống được phát triển theo kiến trúc backend API, sử dụng Java Spring Boot và PostgreSQL. Redis được sử dụng để hỗ trợ caching và tối ưu hiệu năng. RabbitMQ được sử dụng để xử lý bất đồng bộ một số sự kiện nghiệp vụ như gửi email, thông báo và ghi nhận các sự kiện hệ thống, giúp tách các tác vụ không cần xử lý đồng bộ khỏi luồng nghiệp vụ chính.
+Về mặt kỹ thuật, hệ thống được phát triển theo kiến trúc backend API, sử dụng Java Spring Boot và PostgreSQL. Redis hỗ trợ caching và tối ưu hiệu năng. RabbitMQ xử lý bất đồng bộ bảy sự kiện đã chốt; email thật được gửi qua Brevo SMTP (`smtp-relay.brevo.com:587`, STARTTLS), giúp tách tác vụ gửi mail khỏi luồng nghiệp vụ chính.
 
 Hệ thống được thiết kế theo hướng có khả năng mở rộng, dễ bảo trì và có thể được container hóa để thuận tiện cho việc triển khai và vận hành.
 
@@ -31,7 +31,7 @@ Người dùng có thể:
 - Tìm kiếm sản phẩm theo từ khóa.
 - Lọc và sắp xếp sản phẩm.
 - Xem danh mục và các sản phẩm phổ biến.
-- Đăng ký và đăng nhập hệ thống.
+- Đăng ký, xác minh email qua link và đăng nhập hệ thống.
 
 **3.2. Khách hàng**
 
@@ -70,6 +70,7 @@ Quản trị viên có thể:
 **4.1. Quản lý tài khoản và xác thực**
 
 - Đăng ký tài khoản.
+- Xác minh email qua link trước khi đăng nhập; resend verification khi cần.
 - Đăng nhập và đăng xuất.
 - Xác thực người dùng bằng JWT.
 - Quản lý Access Token và Refresh Token.
@@ -79,6 +80,9 @@ Quản trị viên có thể:
 - Quản lý địa chỉ giao hàng.
 - Phân quyền truy cập dựa trên Role và Permission.
 - Ghi nhận một số sự kiện bảo mật quan trọng.
+- Tự động xóa tài khoản chưa xác minh sau 7 ngày.
+
+Khi đăng ký bằng email/password, hệ thống sinh token random 256-bit, chỉ lưu SHA-256 hash và đặt hạn 24 giờ. Link mở trang React, user phải bấm xác nhận rồi frontend mới POST token để tránh email scanner tự xác minh. Resend vô hiệu token cũ. Google login chỉ được chấp nhận khi backend xác minh claim `email_verified=true`; xác minh thành công không tự động đăng nhập.
 
 Có thể mở rộng thêm xác thực hai lớp đối với các tài khoản có quyền quản trị nếu phù hợp với tiến độ thực hiện.
 
@@ -170,25 +174,15 @@ Dựa trên các hành vi trên, hệ thống xây dựng hồ sơ sở thích c
 
 **5.2. Thuật toán gợi ý sản phẩm**
 
-Trong phạm vi đồ án, hệ thống dự kiến áp dụng thuật toán gợi ý dựa trên phương pháp tính điểm kết hợp nhiều yếu tố.
+Trong phạm vi đồ án, hệ thống áp dụng duy nhất công thức:
 
-Điểm gợi ý của một sản phẩm có thể được tính dựa trên:
+```text
+score = 0.30 × categoryMatch + 0.20 × brandMatch + 0.20 × interaction
+      + 0.15 × popularity + 0.15 × rating
+final_score = score × priceMatchMultiplier × recentContextBoost
+```
 
-- Mức độ phù hợp với danh mục mà người dùng quan tâm.
-- Lịch sử tương tác của người dùng với các sản phẩm tương tự.
-- Lịch sử mua hàng.
-- Mức độ phổ biến của sản phẩm.
-- Khoảng giá phù hợp với thói quen mua sắm.
-- Trạng thái tồn kho của sản phẩm.
-
-Các yếu tố được gán trọng số để tạo ra điểm gợi ý, từ đó xếp hạng và lựa chọn danh sách sản phẩm phù hợp cho từng người dùng.
-
-Ngoài danh sách gợi ý cá nhân hóa, hệ thống có thể cung cấp thêm:
-
-- Sản phẩm tương tự.
-- Sản phẩm thường được mua cùng nhau.
-- Sản phẩm dựa trên lịch sử xem gần đây.
-- Sản phẩm phổ biến theo từng nhóm người dùng hoặc danh mục.
+Năm thành phần cộng được chuẩn hóa về `0..1`. `recentContextBoost = 1.3` khi category thuộc 5 lượt xem gần nhất trong 1 giờ, ngược lại là `1.0`; đây là multiplier của `final_score`. Product không `ACTIVE` hoặc hết tồn kho bị hard filter trước scoring, vì inventory không nằm trong công thức. Ngoài danh sách personalized, hệ thống chỉ cung cấp sản phẩm tương tự và fallback `rec:trending` TTL 15 phút cho Guest/Customer cold-start.
 
 Giải pháp này giúp hệ thống đáp ứng yêu cầu về cá nhân hóa và thuật toán gợi ý mà không phụ thuộc hoàn toàn vào các mô hình AI bên ngoài.
 
@@ -222,10 +216,12 @@ RabbitMQ
 
 Một số sự kiện dự kiến:
 
+- `auth.email.verification.requested`
+- `auth.password.reset.requested`
+- `auth.password.changed`
 - `order.created`
 - `order.status.changed`
 - `payment.completed`
-- `auth.password.changed`
 - `review.created`
 
 Behavior event ingestion và security audit log được ghi trực tiếp vào PostgreSQL, không đi qua RabbitMQ.
@@ -252,6 +248,7 @@ Hệ thống dự kiến áp dụng các giải pháp bảo mật ở nhiều m�
 - Kiểm soát và phân quyền người dùng theo Role và Permission.
 - Giới hạn số lần đăng nhập thất bại hoặc tần suất truy cập vào các API nhạy cảm.
 - Gửi thông báo qua email khi xảy ra một số sự kiện quan trọng như thay đổi mật khẩu.
+- Chặn password login khi email chưa xác minh; chỉ verification mail được gửi tới địa chỉ chưa xác minh.
 - Không để lộ thông tin nhạy cảm trong phản hồi API.
 
 **7.2. Bảo mật ứng dụng**
@@ -330,6 +327,7 @@ Các nội dung dự kiến nghiên cứu và áp dụng:
 - RabbitMQ.
 - Producer và Consumer.
 - Event-driven asynchronous processing.
+- Brevo SMTP cho email verification và notification thật.
 - Retry và Dead Letter Queue nếu tiến độ cho phép.
 
 **Lưu trữ tệp**
@@ -440,6 +438,8 @@ Docker Compose
 
 └── MinIO (nếu sử dụng)
 
+Brevo SMTP là dịch vụ bên ngoài, backend kết nối qua STARTTLS cổng 587 bằng credential lấy từ biến môi trường; không chạy Brevo trong Docker Compose.
+
 Việc sử dụng Docker giúp:
 
 - Đồng nhất môi trường phát triển và triển khai.
@@ -526,7 +526,7 @@ Sau khi hoàn thành, đề tài dự kiến tạo ra một nền tảng thươn
 - Hệ thống thu thập hành vi người dùng.
 - Chức năng cá nhân hóa và thuật toán gợi ý sản phẩm.
 - Redis Cache hỗ trợ tối ưu hiệu năng.
-- RabbitMQ xử lý một số tác vụ bất đồng bộ như thông báo và gửi email.
+- RabbitMQ xử lý bảy event đã chốt; Notification module gửi email thật qua Brevo và chỉ gửi email nghiệp vụ tới địa chỉ đã xác minh.
 - Kiểm thử các chức năng và API quan trọng.
 - Container hóa và triển khai hệ thống bằng Docker.
 - Tài liệu API và tài liệu hướng dẫn triển khai, vận hành hệ thống.
@@ -576,24 +576,10 @@ Gợi ý:
 
 \- Sản phẩm cùng khoảng giá
 
-\- Sản phẩm người dùng tương tự quan tâm
+\- Sản phẩm phù hợp hành vi gần đây
 
 Về phần dữ liệu sản phẩm để test dataset sẵn rất nhiều em có thể tìm và làm thêm 1 module import dữ liệu vào ạ
 
-Phần dữ liệu user ban đầu em đang tính cho user chọn sở thích ví dụ
-
-Bạn quan tâm đến:
-
-☑ Streetwear
-
-☑ Sneakers
-
-☐ Formal
-
-☐ Casual
-
-Sau đó sẽ có dữ liệu ban đầu
-
-Dữ liệu gợi ý sẽ áp dụng cho khách đã login , còn khách xem sẽ gợi ý theo phiên ạ.
+Phần demo dùng `user_events` seed theo các mẫu hành vi rõ ràng để tạo snapshot; không có màn hình onboarding chọn sở thích. Customer đã có snapshot nhận personalized recommendation theo công thức chuẩn. Guest và Customer cold-start chỉ nhận cùng danh sách `rec:trending` TTL 15 phút; không gợi ý cá nhân hóa theo phiên.
 
 Cô xem giúp em khối lượng như thế đã ổn chưa ạ

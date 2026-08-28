@@ -1,6 +1,6 @@
 @startuml 04-erd
 ' ============================================================
-' ERD - Fashion E-Commerce (28 tables)
+' ERD - Fashion E-Commerce (29 tables)
 ' Using class diagram mode for maximum compatibility
 ' PK = Primary Key | FK = Foreign Key | UK = Unique Key
 ' ============================================================
@@ -29,6 +29,7 @@ package "User & Auth" #DDEEFF {
         password_hash : VARCHAR
         full_name : VARCHAR
         status : VARCHAR
+        email_verified_at : TIMESTAMPTZ [NULL]
     }
 
     class roles << (T,#BBDDFF) >> {
@@ -49,6 +50,15 @@ package "User & Auth" #DDEEFF {
         token_hash : VARCHAR [UK]
         expires_at : TIMESTAMPTZ
         is_revoked : BOOLEAN
+    }
+
+    class email_verification_tokens << (T,#BBDDFF) >> {
+        id : UUID [PK]
+        ..
+        user_id : UUID [FK]
+        token_hash : VARCHAR(64) [UK]
+        is_used : BOOLEAN
+        expires_at : TIMESTAMPTZ
     }
 
     class password_reset_tokens << (T,#BBDDFF) >> {
@@ -341,6 +351,7 @@ package "Notification" #FFF3E0 {
 users        "1" -- "0..*" user_roles           : has >
 roles        "1" -- "0..*" user_roles           : assigned to >
 users        "1" -- "0..*" refresh_tokens       : owns >
+users        "1" -- "0..*" email_verification_tokens : verifies >
 users        "1" -- "0..*" password_reset_tokens: requests >
 users        "1" -- "0..*" addresses            : has >
 users        "1" -- "0..*" security_audit_logs  : generates >
