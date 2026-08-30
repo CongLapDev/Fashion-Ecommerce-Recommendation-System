@@ -1,0 +1,41 @@
+{
+  "_comment": "Tiki category IDs verified live via GET /api/v2/categories/{id}. Children are discovered at runtime via the aggregations facet, then filtered by childMatch (exact display_value).",
+  "perCategory": 25,
+  "maxTotal": 300,
+  "requireAuthentic": true,
+  "maxVariantsPerProduct": 24,
+  "maxGalleryImages": 5,
+  "delayMs": 800,
+  "parents": [
+    {
+      "id": 915,
+      "name": "Thời trang nam",
+      "childMatch": ["Áo thun nam", "Áo sơ mi nam"]
+    },
+    {
+      "id": 27562,
+      "name": "Quần dài nam",
+      "childMatch": ["Quần jeans nam", "Quần kaki nam dài"]
+    },
+    {
+      "id": 931,
+      "name": "Thời trang nữ",
+      "childMatch": ["Áo thun nữ", "Đầm nữ", "Quần nữ", "Chân váy"]
+    },
+    {
+      "id": 27550,
+      "name": "Phụ kiện thời trang nam",
+      "childMatch": ["Thắt lưng, dây nịt nam"]
+    },
+    {
+      "id": 1686,
+      "name": "Giày - Dép nam",
+      "childMatch": ["Giày thể thao nam"]
+    },
+    {
+      "id": 1703,
+      "name": "Giày - Dép nữ",
+      "childMatch": ["Giày thể thao nữ", "Giày sandals nữ"]
+    }
+  ]
+}
