@@ -23,6 +23,7 @@ const path = require("path");
 
 const SCRIPT_DIR = __dirname;
 const DATA_PATH = path.join(SCRIPT_DIR, "crawled_data/crawled_products.json");
+const IMAGES_DIR = path.join(SCRIPT_DIR, "crawled_data/images");
 const DATA = JSON.parse(fs.readFileSync(DATA_PATH, "utf-8"));
 
 const DATABASE_URL =
@@ -310,7 +311,10 @@ async function main() {
       // ── images ──
       for (let i = 0; i < (p.images || []).length; i++) {
         const img = p.images[i];
-        let imageUrl = img.path || null;
+        // img.path là absolute path của máy đã crawl → resolve lại theo máy hiện tại
+        let imageUrl = img.file
+          ? path.join(IMAGES_DIR, p.productCode, img.file)
+          : null;
 
         if (hasCloudinary && imageUrl && fs.existsSync(imageUrl)) {
           const cloudUrl = await uploadToCloudinary(

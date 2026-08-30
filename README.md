@@ -182,6 +182,41 @@ cd backend
 
 ---
 
+## Product Data Pipeline
+
+Seed data is crawled from Tiki (Vietnamese marketplace) so the catalog contains
+real Vietnamese product names, prices, and seller photos.
+
+| Script | Purpose |
+|--------|---------|
+| `scripts/crawl-tiki.js` | Crawl products + download images → `crawled_products.json` |
+| `scripts/download-images.js` | Re-download images from `sourceUrl` (for a fresh clone) |
+| `scripts/qa-report.js` | Generate `QA-REPORT.md` data-quality summary |
+| `scripts/dry-run-seed.js` | Verify seed logic without touching the database |
+| `scripts/seed-categories-brands.js` | Insert category tree + brands |
+| `scripts/seed-products.js` | Insert products, variants, images, tags, inventory |
+
+**Images are not committed** (632 MB). `crawled_products.json` *is* committed and
+stores each image's `sourceUrl`, so a new machine can rebuild the image set:
+
+```bash
+node scripts/download-images.js      # idempotent — skips files already present
+```
+
+Seeding (after Flyway migrations have created the schema):
+
+```bash
+npm install pg                       # once
+node scripts/dry-run-seed.js         # sanity check, no DB writes
+node scripts/seed-categories-brands.js
+node scripts/seed-products.js
+```
+
+> `DATABASE_URL` defaults to `postgresql://postgres:postgres@localhost:5432/fashion_ecommerce`.
+> Set `CLOUDINARY_URL` to upload images to a CDN instead of storing local paths.
+
+---
+
 ## Project Status
 
 | Phase | Status |
