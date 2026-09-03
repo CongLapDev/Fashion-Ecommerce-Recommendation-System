@@ -13,6 +13,10 @@ spring:
   application:
     name: fashion-ecommerce-backend
 
+  # Support the root .env when starting from the repository or backend folder.
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+
   # Active profile — override via environment variable or command-line arg:
   #   SPRING_PROFILES_ACTIVE=dev  (local development)
   #   SPRING_PROFILES_ACTIVE=prod (production)

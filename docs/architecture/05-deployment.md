@@ -18,6 +18,23 @@ Nguồn PlantUML: [`../diagrams/architecture/05-deployment.puml`](../diagrams/ar
 
 Chỉ `frontend` bắt buộc phải cho người dùng truy cập công khai. Port `8080` của backend và port quản trị RabbitMQ `15672` có thể được publish lên host khi demo cục bộ; port của database, Redis và AMQP chỉ được truy cập trong `fashion-net`. Môi trường tích hợp công khai phải định tuyến HTTPS đến webhook path của backend để ZaloPay có thể gửi signed callback.
 
+## Port phát triển trên hai máy
+
+Container luôn dùng port chuẩn `5432`, `6379`, `5672` và `15672`. Chỉ host port thay đổi bằng `.env`; `.env.example` giữ mặc định cho máy nhà, còn `.env` local trên máy công ty không được commit.
+
+| Dịch vụ | Máy nhà (mặc định) | Máy công ty |
+|---|---:|---:|
+| Vite frontend | `5173` | `45173` |
+| Spring Boot backend | `8080` | `48080` |
+| PostgreSQL | `5432` | `45432` |
+| Redis | `6379` | `46379` |
+| RabbitMQ AMQP | `5672` | `45672` |
+| RabbitMQ Management UI | `15672` | `45673` |
+
+### Google Login tại Phase 2
+
+Google Cloud Console phải khai báo cả hai Authorized JavaScript origins: `http://localhost:5173` và `http://localhost:45173`. Nếu Phase 2 dùng redirect flow thay cho popup ID-token flow hiện tại, đăng ký cả hai redirect URI với cùng callback path, ví dụ `http://localhost:5173/auth/google/callback` và `http://localhost:45173/auth/google/callback`.
+
 ## Lưu trữ bền vững và khởi động
 
 - Named volume giữ dữ liệu PostgreSQL và RabbitMQ qua các lần restart container; Redis cache có thể được tái tạo.

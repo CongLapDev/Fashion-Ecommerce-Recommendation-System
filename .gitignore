@@ -106,3 +106,5 @@ scripts/crawled_data/images/
 *.swp
 *.swo
 .cache/
+
+node_modules/
