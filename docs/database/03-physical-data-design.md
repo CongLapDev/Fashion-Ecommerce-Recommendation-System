@@ -18,7 +18,7 @@ Tài liệu này tóm tắt các quyết định thiết kế vật lý trên Po
 | Inventory | Mỗi variant có một row; số lượng không âm; `reserved_quantity <= quantity`; cột version hỗ trợ phát hiện thay đổi |
 | Cart/Wishlist | Mỗi User có tối đa một Cart; mỗi cặp Cart/Variant có một CartItem; mỗi cặp User/Product có một WishlistItem; quantity phải dương |
 | Order/Payment | Order number và ZaloPay `app_trans_id` là unique; enum shipping/payment/order được kiểm tra; item quantity phải dương |
-| Review | Rating từ 1-5; mỗi cặp User/Product có một Review; status chỉ gồm `PENDING`, `APPROVED`, `REJECTED` |
+| Review | Rating từ 1-5; mỗi cặp User/Product có một Review; mỗi OrderItem xác minh tối đa một Review; status chỉ gồm `PENDING`, `APPROVED`, `REJECTED` |
 | Behavior | Mỗi event phải xác định User hoặc Guest `session_id`; event type bị giới hạn bởi constraint |
 | Preference | User foreign key unique tạo cardinality snapshot tùy chọn `1 : 0..1` |
 
