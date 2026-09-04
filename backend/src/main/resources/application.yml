@@ -44,6 +44,16 @@ server:
   servlet:
     context-path: /api
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-components: always
+      show-details: always
+
 # --------------------------------------------------------------------------
 # Logging — base level (profiles may override)
 # --------------------------------------------------------------------------

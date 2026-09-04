@@ -60,10 +60,10 @@
 **Interfaces:**
 - Produces: standard API wrappers and `SecurityFilterChain securityFilterChain(HttpSecurity)`
 
-- [ ] Add failing tests for response factories and security authorization rules.
-- [ ] Run focused tests and confirm expected failure from missing production types.
-- [ ] Add three Spring starters and minimal shared production types.
-- [ ] Run focused tests and confirm success.
+- [x] Add failing tests for response factories and security authorization rules.
+- [x] Run focused tests and confirm expected failure from missing production types.
+- [x] Add three Spring starters and minimal shared production types.
+- [x] Run focused tests and confirm success.
 
 ### Task 3: Build And Runtime Health
 
@@ -74,8 +74,8 @@
 - Consumes: Spring Boot health contributors for DataSource, Redis, and RabbitMQ
 - Produces: `/api/actuator/health` JSON containing `db`, `redis`, and `rabbit`
 
-- [ ] Run the full Spring context test.
-- [ ] Run Maven package build.
-- [ ] Start the backend with the dev profile on port `48080`.
-- [ ] Query `http://localhost:48080/api/actuator/health` and verify all three dependency components are `UP`.
-- [ ] Review `git diff` and report files, migrations, table list, and command evidence.
+- [x] Run the full Spring context test.
+- [x] Run Maven package build.
+- [x] Start the backend with the dev profile on port `48080`.
+- [x] Query `http://localhost:48080/api/actuator/health` and verify all three dependency components are `UP`.
+- [x] Review `git diff` and report files, migrations, table list, and command evidence.
