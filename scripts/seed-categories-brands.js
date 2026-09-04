@@ -5,7 +5,7 @@
  * Cách chạy (khi có DB thật):
  *   node scripts/seed-categories-brands.js
  *
- * Đọc DATABASE_URL từ môi trường hoặc mặc định dev compose.
+ * Đọc DATABASE_URL từ .env hoặc môi trường; thiếu biến sẽ dừng ngay.
  * KHÔNG tự ý chạy khi chưa có DB — script này express vì Phase 0.
  */
 
@@ -13,12 +13,11 @@ const fs = require('fs');
 const path = require('path');
 
 const SCRIPT_DIR = __dirname;
+require('dotenv').config({ path: path.join(SCRIPT_DIR, '../.env') });
 const CONFIG = JSON.parse(fs.readFileSync(path.join(SCRIPT_DIR, 'crawl-config.json'), 'utf-8'));
 const DATA = JSON.parse(fs.readFileSync(path.join(SCRIPT_DIR, 'crawled_data/crawled_products.json'), 'utf-8'));
 
-const DATABASE_URL =
-  process.env.DATABASE_URL ||
-  'postgresql://postgres:postgres@localhost:5432/fashion_ecommerce';
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 
 // node-postgres không phải dependency của project; yêu cầu cài thêm khi chạy.
 let pg;
@@ -45,24 +44,40 @@ function slugify(text) {
 }
 
 async function main() {
+  if (!DATABASE_URL) {
+    throw new Error('DATABASE_URL is required; refusing to use an implicit database fallback');
+  }
+
   const client = new pg.Client({ connectionString: DATABASE_URL });
   await client.connect();
   console.log(`Connected: ${DATABASE_URL.split('@').pop()}`);
 
   try {
+    await client.query('BEGIN');
+    let categoryInserted = 0;
+    let categorySkipped = 0;
+    let brandInserted = 0;
+    let brandSkipped = 0;
+
     // 1. Categories: build cây từ crawl-config (parents) + data (children thật)
     const parentDefs = CONFIG.parents;
     const parentByName = {};
     for (const p of parentDefs) {
       const slug = slugify(p.name);
-      const res = await client.query(
-        `INSERT INTO categories (id, parent_id, name, slug, description, sort_order, is_active)
-         VALUES (gen_random_uuid(), NULL, $1, $2, $3, $4, TRUE)
-         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
-         RETURNING id, slug`,
-        [p.name, slug, `Danh mục gốc "${p.name}" (từ Tiki)`, 0]
-      );
-      parentByName[p.name] = res.rows[0].slug;
+      const existing = await client.query('SELECT id, slug FROM categories WHERE slug = $1', [slug]);
+      if (existing.rows.length > 0) {
+        categorySkipped++;
+        parentByName[p.name] = existing.rows[0].slug;
+      } else {
+        const res = await client.query(
+          `INSERT INTO categories (id, parent_id, name, slug, description, sort_order, is_active)
+           VALUES (gen_random_uuid(), NULL, $1, $2, $3, $4, TRUE)
+           RETURNING id, slug`,
+          [p.name, slug, `Danh mục gốc "${p.name}" (từ Tiki)`, 0]
+        );
+        categoryInserted++;
+        parentByName[p.name] = res.rows[0].slug;
+      }
       console.log(`category parent ok: ${p.name} (${slug})`);
     }
 
@@ -85,12 +100,17 @@ async function main() {
       const parentId = parentRes.rows[0].id;
 
       const childSlug = slugify(c.name);
-      await client.query(
-        `INSERT INTO categories (id, parent_id, name, slug, description, sort_order, is_active)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, TRUE)
-         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, parent_id = EXCLUDED.parent_id`,
-        [parentId, c.name, childSlug, `Danh mục "${c.name}"`, 1]
-      );
+      const existing = await client.query('SELECT id FROM categories WHERE slug = $1', [childSlug]);
+      if (existing.rows.length > 0) {
+        categorySkipped++;
+      } else {
+        await client.query(
+          `INSERT INTO categories (id, parent_id, name, slug, description, sort_order, is_active)
+           VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, TRUE)`,
+          [parentId, c.name, childSlug, `Danh mục "${c.name}"`, 1]
+        );
+        categoryInserted++;
+      }
       console.log(`category child ok: ${c.name} (under ${parentName})`);
     }
 
@@ -101,16 +121,25 @@ async function main() {
       if (!name || brandByName[name]) continue;
       brandByName[name] = true;
       const slug = slugify(name);
-      await client.query(
-        `INSERT INTO brands (id, name, slug, description, is_active)
-         VALUES (gen_random_uuid(), $1, $2, NULL, TRUE)
-         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name`,
-        [name, slug]
-      );
+      const existing = await client.query('SELECT id FROM brands WHERE slug = $1', [slug]);
+      if (existing.rows.length > 0) {
+        brandSkipped++;
+      } else {
+        await client.query(
+          `INSERT INTO brands (id, name, slug, description, is_active)
+           VALUES (gen_random_uuid(), $1, $2, NULL, TRUE)`,
+          [name, slug]
+        );
+        brandInserted++;
+      }
       console.log(`brand ok: ${name} (${slug})`);
     }
 
-    console.log('\nDone. Categories & brands seeded.');
+    await client.query('COMMIT');
+    console.log(`\nDone. Categories & brands seeded.\n  categories inserted: ${categoryInserted}\n  categories skipped:  ${categorySkipped}\n  brands inserted:     ${brandInserted}\n  brands skipped:      ${brandSkipped}`);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
   } finally {
     await client.end();
   }

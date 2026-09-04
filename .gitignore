@@ -10,6 +10,9 @@
 .env.local
 .env.*.local
 
+# Local database backups
+backups/
+
 # =============================================================================
 # BACKEND — Maven / Spring Boot
 # (detailed .gitignore also lives in backend/.gitignore)
@@ -106,3 +109,5 @@ scripts/crawled_data/images/
 *.swp
 *.swo
 .cache/
+
+node_modules/

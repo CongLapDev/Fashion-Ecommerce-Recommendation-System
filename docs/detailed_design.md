@@ -1034,7 +1034,12 @@ CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 CREATE TABLE order_status_history (
     id          UUID            PRIMARY KEY DEFAULT gen_random_uuid(),
     order_id    UUID            NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    status      VARCHAR(30)     NOT NULL,
+    status      VARCHAR(30)     NOT NULL
+                    CHECK (status IN (
+                        'PENDING', 'CONFIRMED', 'PROCESSING',
+                        'SHIPPED', 'DELIVERED', 'COMPLETED',
+                        'CANCELLED', 'RETURNED'
+                    )),
     note        TEXT,
     changed_by  UUID            REFERENCES users(id) ON DELETE SET NULL,
     created_at  TIMESTAMPTZ     NOT NULL DEFAULT NOW()
@@ -1085,7 +1090,8 @@ CREATE TABLE reviews (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT uk_reviews_user_product UNIQUE (user_id, product_id)
+    CONSTRAINT uk_reviews_user_product UNIQUE (user_id, product_id),
+    CONSTRAINT uk_reviews_order_item UNIQUE (order_item_id)
 );
 
 CREATE INDEX idx_reviews_product_id ON reviews(product_id);
