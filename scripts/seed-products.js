@@ -7,31 +7,32 @@
  *
  * Thuộc tính:
  *   - Đọc crawled_products.json (output của crawl-tiki.js)
- *   - Upload ảnh local → Cloudinary (nếu CLOUDINARY_URL có trong env)
- *     hoặc giữ nguyên đường dẫn local (dev mode)
+ *   - Upload ảnh local → Cloudinary (bắt buộc khi seed)
  *   - stock_item.qty = 1000 là giả — gán random 10-200 khi seed inventory
  *   - Slugify tên → product slug; prefix slug brand/category để tránh trùng
  *   - gender suy luận từ parent category: "Thời trang nam"→MALE, "Thời trang nữ"→FEMALE, UNISEX cho女装/配饰
  *
  * ENV:
  *   DATABASE_URL        (bắt buộc)
- *   CLOUDINARY_URL      (tuỳ chọn — format: cloudinary://KEY:SECRET@CLOUD)
+ *   CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET (bắt buộc)
  */
 
 const fs = require("fs");
 const path = require("path");
 
 const SCRIPT_DIR = __dirname;
+require("dotenv").config({ path: path.join(SCRIPT_DIR, "../.env") });
 const DATA_PATH = path.join(SCRIPT_DIR, "crawled_data/crawled_products.json");
 const IMAGES_DIR = path.join(SCRIPT_DIR, "crawled_data/images");
 const DATA = JSON.parse(fs.readFileSync(DATA_PATH, "utf-8"));
 
-const DATABASE_URL =
-  process.env.DATABASE_URL ||
-  "postgresql://postgres:postgres@localhost:5432/fashion_ecommerce";
+const DATABASE_URL = (process.env.DATABASE_URL || "").trim();
 
-// Cloudinary is lazy-loaded only if env present
-const CLOUDINARY_URL = process.env.CLOUDINARY_URL || "";
+const CLOUDINARY_FIELDS = {
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || "",
+  api_key: process.env.CLOUDINARY_API_KEY || "",
+  api_secret: process.env.CLOUDINARY_API_SECRET || "",
+};
 
 function slugify(text) {
   return String(text || "")
@@ -60,6 +61,11 @@ function randomInt(min, max) {
 
 function randomFloat(min, max) {
   return Math.round((Math.random() * (max - min) + min) * 100) / 100;
+}
+
+function fitVariantLabel(value) {
+  if (!value) return null;
+  return String(value).split("(")[0].trim().slice(0, 20) || null;
 }
 
 // ─── Blocker 1: Detect color from product name ────────────────────────────────
@@ -140,26 +146,20 @@ function buildSyntheticVariants(product) {
   return [];
 }
 
-// ─── Cloudinary stub ──────────────────────────────────────────────────────────
-// Khi CLOUDINARY_URL có: upload ảnh, trả về URL CDN.
-// Khi không có: giữ nguyên đường dẫn local (dùng cho dev/startup demo).
 async function ensureCloudinaryConfigured() {
-  if (!CLOUDINARY_URL) {
-    console.log(
-      "[seed] CLOUDINARY_URL not set — image_url will stay as local path",
-    );
-    return false;
+  const hasFields = Object.values(CLOUDINARY_FIELDS).every(Boolean);
+  if (!hasFields) {
+    throw new Error("Cloudinary config is required: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET");
   }
-  // Cache import để chỉ import 1 lần
+
   if (!ensureCloudinaryConfigured._lib) {
     try {
       const { v2 } = require("cloudinary");
       ensureCloudinaryConfigured._lib = v2;
-      v2.config({ secure: true });
+      v2.config({ ...CLOUDINARY_FIELDS, secure: true });
       console.log("[seed] Cloudinary configured ✓");
-    } catch {
-      console.error("[seed] install cloudinary: npm install cloudinary");
-      return false;
+    } catch (error) {
+      throw new Error(`Cloudinary dependency/config failed: ${error.message}`);
     }
   }
   return true;
@@ -180,8 +180,7 @@ async function uploadToCloudinary(localPath, folder, publicId) {
     });
     return res.secure_url;
   } catch (e) {
-    console.log(`  [seed] cloudinary upload fail ${publicId}: ${e.message}`);
-    return null;
+    throw new Error(`Cloudinary upload failed for ${publicId}: ${e.message}`);
   }
 }
 
@@ -217,6 +216,10 @@ function inferTags(product) {
 
 // ─── Main seed ────────────────────────────────────────────────────────────────
 async function main() {
+  if (!DATABASE_URL) {
+    throw new Error("DATABASE_URL is required; refusing to use an implicit database fallback");
+  }
+
   let pg;
   try {
     pg = require("pg");
@@ -231,11 +234,14 @@ async function main() {
   console.log(`Connected to DB`);
 
   try {
+    await client.query("BEGIN");
     let productCount = 0;
+    let productSkipped = 0;
     let variantCount = 0;
     let imageCount = 0;
     let inventoryCount = 0;
     let tagCount = 0;
+    const runSlugs = new Set();
 
     for (const p of DATA) {
       // ── lookup category_id ──
@@ -251,6 +257,21 @@ async function main() {
         continue;
       }
       const categoryId = catRes.rows[0].id;
+
+      const baseSlug = slugify(p.slug || p.name);
+      let slug = baseSlug;
+      if (runSlugs.has(slug)) {
+        slug = `${baseSlug}-${p.tikiProductId}`.slice(0, 350);
+      }
+      runSlugs.add(slug);
+      const existingProduct = await client.query(
+        "SELECT id FROM products WHERE slug = $1",
+        [slug],
+      );
+      if (existingProduct.rows.length > 0) {
+        productSkipped++;
+        continue;
+      }
 
       // ── lookup brand_id ──
       const brandSlug = slugify(p.brand?.name || "");
@@ -269,20 +290,11 @@ async function main() {
         brandId = brandRes.rows[0].id;
       }
 
-      // ── insert product (slug đảm bảo unique qua suffix) ──
+      // ── insert product (slug ổn định cho phép chạy lại an toàn) ──
       const gender = inferGender(
         p.category?.parentName || "",
         p.category?.name || "",
       );
-      // Blocker 2: nếu slug đã tồn tại trong DB, thêm suffix từ tikiProductId
-      let slug = p.slug;
-      const slugCheck = await client.query(
-        "SELECT 1 FROM products WHERE slug = $1",
-        [slug],
-      );
-      if (slugCheck.rows.length > 0) {
-        slug = `${slug}-${p.tikiProductId}`.slice(0, 350);
-      }
       const prodRes = await client.query(
         `INSERT INTO products (
           id, category_id, brand_id, name, slug, description, status, gender, style, material,
@@ -316,14 +328,14 @@ async function main() {
           ? path.join(IMAGES_DIR, p.productCode, img.file)
           : null;
 
-        if (hasCloudinary && imageUrl && fs.existsSync(imageUrl)) {
-          const cloudUrl = await uploadToCloudinary(
-            imageUrl,
-            "products",
-            `${p.productCode}_${i + 1}`,
-          );
-          imageUrl = cloudUrl || imageUrl;
+        if (!hasCloudinary || !imageUrl || !fs.existsSync(imageUrl)) {
+          throw new Error(`Missing local image for ${p.productCode} index ${i}`);
         }
+        imageUrl = await uploadToCloudinary(
+          imageUrl,
+          "products",
+          `${p.productCode}_${i + 1}`,
+        );
 
         await client.query(
           `INSERT INTO product_images (id, product_id, image_url, sort_order, is_primary)
@@ -352,8 +364,8 @@ async function main() {
           [
             productId,
             v.sku,
-            v.size,
-            v.color,
+            fitVariantLabel(v.size),
+            fitVariantLabel(v.color),
             v.color_hex,
             price,
             origPrice,
@@ -394,8 +406,8 @@ async function main() {
             [
               productId,
               v.sku,
-              v.size,
-              v.color,
+              fitVariantLabel(v.size),
+              fitVariantLabel(v.color),
               v.color_hex,
               v.price,
               v.original_price,
@@ -449,11 +461,16 @@ async function main() {
 
     console.log(`\n\nSeed complete:
   products:     ${productCount}
+  products skipped: ${productSkipped}
   variants:     ${variantCount}
   images:       ${imageCount}
   inventory:    ${inventoryCount}
   tags created: ${tagCount}
-`);
+ `);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
   } finally {
     await client.end();
   }
@@ -468,6 +485,9 @@ module.exports = {
   COLOR_PATTERNS,
   detectColorFromName,
   buildSyntheticVariants,
+  fitVariantLabel,
+  ensureCloudinaryConfigured,
+  uploadToCloudinary,
   main,
 };
 
