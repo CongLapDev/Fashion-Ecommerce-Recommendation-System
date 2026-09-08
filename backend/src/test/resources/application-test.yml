@@ -1,33 +1,38 @@
-# =============================================================================
-# Fashion E-Commerce Backend — Test Profile
-# =============================================================================
-# Used by: @ActiveProfiles("test") in integration tests
-# Uses H2 in-memory database — no external PostgreSQL required.
-# =============================================================================
-
 spring:
-  datasource:
-    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
-    username: sa
-    password:
-    driver-class-name: org.h2.Driver
-
   jpa:
     hibernate:
       ddl-auto: create-drop
-    show-sql: false
-    # Note: do NOT set hibernate.dialect for H2 — Hibernate auto-detects it
-
-  # Disable Flyway for tests — schema managed by Hibernate ddl-auto
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
   flyway:
     enabled: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+  mail:
+    host: localhost
+    port: 2525
+    username: test
+    password: test
 
-  # Disable DevTools in test context
-  devtools:
-    restart:
-      enabled: false
+app:
+  mail:
+    from: test@fashionshop.com
+  frontend:
+    base-url: http://localhost:5173
 
 logging:
   level:
     root: WARN
-    com.conglapdev.fashionecommerce: INFO
+    com.conglapdev.fashionecommerce: DEBUG
