@@ -73,6 +73,15 @@ management:
       show-details: always
 
 # --------------------------------------------------------------------------
+# Custom App Properties
+# --------------------------------------------------------------------------
+app:
+  mail:
+    from: ${MAIL_FROM:noreply@fashionshop.com}
+  frontend:
+    base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+
+# --------------------------------------------------------------------------
 # Logging — base level (profiles may override)
 # --------------------------------------------------------------------------
 logging:
