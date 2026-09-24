@@ -94,6 +94,20 @@ class EmailConsumerTest {
     }
 
     @Test
+    void passwordReset_skipsWhenEventEmailDoesNotMatchCurrentUserEmail() throws Exception {
+        UUID userId = UUID.randomUUID();
+        var messageObj = new PasswordResetRequestedMessage(
+                userId, "attacker@example.com", "resettoken", Instant.now());
+        when(userReadPort.findById(userId)).thenReturn(
+                Optional.of(new UserReadPort.UserSnapshot("owner@example.com", true)));
+        Message message = createMessage(messageObj, PasswordResetRequestedMessage.class.getName());
+
+        emailConsumer.onEvent(message);
+
+        verify(emailService, never()).sendPasswordReset(anyString(), anyString());
+    }
+
+    @Test
     void passwordReset_skipsWhenUserNotFound() throws Exception {
         UUID userId = UUID.randomUUID();
         var messageObj = new PasswordResetRequestedMessage(
