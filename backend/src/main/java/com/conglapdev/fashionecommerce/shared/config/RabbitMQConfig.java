@@ -1,5 +1,6 @@
 package com.conglapdev.fashionecommerce.shared.config;
 
+import org.aopalliance.intercept.MethodInterceptor;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
@@ -7,7 +8,9 @@ import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
+import org.springframework.amqp.rabbit.config.RetryInterceptorBuilder;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer;
 import org.springframework.amqp.support.converter.DefaultJackson2JavaTypeMapper;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
@@ -29,6 +32,9 @@ public class RabbitMQConfig {
 
     // Retry config
     private static final int RETRY_TTL_MS = 60_000; // 1 minute before retry
+    private static final int CONSUMER_MAX_ATTEMPTS = 3;
+    private static final long CONSUMER_INITIAL_BACKOFF_MS = 1_000;
+    private static final long CONSUMER_MAX_BACKOFF_MS = 5_000;
 
     // Routing keys — 7 standard events
     public static final String RK_EMAIL_VERIFICATION = "auth.email.verification.requested";
@@ -61,11 +67,11 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(deadLetterQueue()).to(dlxExchange()).with(DEAD_LETTER_QUEUE);
     }
 
-    // Retry queue — messages land here first, TTL expires then route to worker queue
+    // Retry queues hold delayed retries; after TTL the default exchange routes by worker queue name.
     @Bean
     public Queue emailRetryQueue() {
         return QueueBuilder.durable(EMAIL_QUEUE + ".retry")
-                .withArgument("x-dead-letter-exchange", EVENTS_EXCHANGE)
+                .withArgument("x-dead-letter-exchange", "")
                 .withArgument("x-dead-letter-routing-key", EMAIL_QUEUE)
                 .withArgument("x-message-ttl", RETRY_TTL_MS)
                 .build();
@@ -74,7 +80,7 @@ public class RabbitMQConfig {
     @Bean
     public Queue notificationRetryQueue() {
         return QueueBuilder.durable(NOTIFICATION_QUEUE + ".retry")
-                .withArgument("x-dead-letter-exchange", EVENTS_EXCHANGE)
+                .withArgument("x-dead-letter-exchange", "")
                 .withArgument("x-dead-letter-routing-key", NOTIFICATION_QUEUE)
                 .withArgument("x-message-ttl", RETRY_TTL_MS)
                 .build();
@@ -173,12 +179,23 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public MethodInterceptor consumerRetryInterceptor() {
+        return RetryInterceptorBuilder.stateless()
+                .maxAttempts(CONSUMER_MAX_ATTEMPTS)
+                .backOffOptions(CONSUMER_INITIAL_BACKOFF_MS, 2.0, CONSUMER_MAX_BACKOFF_MS)
+                .recoverer(new RejectAndDontRequeueRecoverer())
+                .build();
+    }
+
+    @Bean
     public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
-            ConnectionFactory connectionFactory, MessageConverter jsonMessageConverter) {
+            ConnectionFactory connectionFactory, MessageConverter jsonMessageConverter,
+            MethodInterceptor consumerRetryInterceptor) {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(jsonMessageConverter);
         factory.setDefaultRequeueRejected(false);
+        factory.setAdviceChain(consumerRetryInterceptor);
         return factory;
     }
 }

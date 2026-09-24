@@ -112,9 +112,10 @@ public class EmailConsumer {
                 m.orderId().toString(), m.newStatus());
     }
 
-    private boolean isEmailVerified(UUID userId, String email) {
+    private boolean isEmailVerified(UUID userId, String emailInEvent) {
         return userReadPort.findById(userId)
-                .map(UserReadPort.UserSnapshot::emailVerified)
+                .map(snapshot -> snapshot.emailVerified()
+                        && snapshot.email().equalsIgnoreCase(emailInEvent))
                 .orElse(false);
     }
 }
