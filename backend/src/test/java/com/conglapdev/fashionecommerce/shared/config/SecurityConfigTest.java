@@ -26,7 +26,7 @@ class SecurityConfigTest {
     @Test
     void publicAuthPathIsNotBlockedByAuthentication() throws Exception {
         mockMvc.perform(get("/v1/auth/login").with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isMethodNotAllowed());
     }
 
     @Test

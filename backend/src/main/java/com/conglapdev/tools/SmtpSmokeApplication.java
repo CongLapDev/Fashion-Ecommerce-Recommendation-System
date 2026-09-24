@@ -44,28 +44,30 @@ public class SmtpSmokeApplication {
     CommandLineRunner sendTestEmail(
             JavaMailSender mailSender,
             @org.springframework.beans.factory.annotation.Value(
-                    "${app.mail.from:noreply@fashionshop.com}") String from) {
+                    "${app.mail.from:noreply@fashionshop.com}") String from,
+            @org.springframework.beans.factory.annotation.Value(
+                    "${app.mail.from-name:HCL Shop}") String fromName) {
         return args -> {
             String to = from;
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(from);
+            helper.setFrom(from, fromName);
             helper.setTo(to);
-            helper.setSubject("[TEST] Fashion E-Commerce - SMTP works!");
+            helper.setSubject("[KIỂM TRA] HCL Shop - Kết nối gửi thư hoạt động");
             helper.setText("""
                     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;
                                 padding: 32px; background: #f9fafb; border-radius: 12px;">
-                        <h2 style="color: #4F46E5;">Email Configuration Verified</h2>
-                        <p>This is a test email sent from the <strong>Fashion E-Commerce</strong> backend.</p>
+                        <h2 style="color: #4F46E5;">Cấu hình gửi thư đã được xác nhận</h2>
+                        <p>Đây là thư kiểm tra được gửi từ hệ thống <strong>HCL Shop</strong>.</p>
                         <table style="width: 100%%; border-collapse: collapse; margin: 20px 0;">
-                            <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>SMTP Host</strong></td>
+                            <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Máy chủ SMTP</strong></td>
                                 <td style="padding: 8px; border: 1px solid #e5e7eb;">smtp-relay.brevo.com</td></tr>
-                            <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Port</strong></td>
+                            <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Cổng kết nối</strong></td>
                                 <td style="padding: 8px; border: 1px solid #e5e7eb;">587 (STARTTLS)</td></tr>
-                            <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>From</strong></td>
+                            <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Địa chỉ gửi</strong></td>
                                 <td style="padding: 8px; border: 1px solid #e5e7eb;">%s</td></tr>
                         </table>
-                        <p style="color: #059669; font-weight: bold;">Brevo SMTP is correctly configured.</p>
+                        <p style="color: #059669; font-weight: bold;">Brevo SMTP đã được cấu hình chính xác.</p>
                     </div>
                     """.formatted(from), true);
 

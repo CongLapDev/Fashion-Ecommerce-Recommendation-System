@@ -8,6 +8,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import jakarta.mail.internet.MimeMessage;
+import java.util.Locale;
 
 @Service
 public class BrevoEmailService {
@@ -19,6 +20,9 @@ public class BrevoEmailService {
     @Value("${app.mail.from:noreply@fashionshop.com}")
     private String fromAddress;
 
+    @Value("${app.mail.from-name:HCL Shop}")
+    private String fromName;
+
     @Value("${app.frontend.base-url:http://localhost:5173}")
     private String frontendBaseUrl;
 
@@ -28,22 +32,22 @@ public class BrevoEmailService {
 
     public void sendEmailVerification(String to, String token) {
         String verificationUrl = frontendBaseUrl + "/verify-email?token=" + token;
-        String subject = "Verify your FashionShop email address";
+        String subject = "HCL Shop - Xác minh địa chỉ thư điện tử";
         String html = """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #333;">Verify Your Email</h2>
-                    <p>Thank you for registering. Please click the button below to verify your email address.</p>
+                    <h2 style="color: #333;">Xác minh địa chỉ thư điện tử</h2>
+                    <p>Cảm ơn bạn đã đăng ký tài khoản tại HCL Shop. Vui lòng bấm nút bên dưới để xác minh địa chỉ thư điện tử.</p>
                     <div style="text-align: center; margin: 30px 0;">
                         <a href="%s"
                            style="background-color: #4F46E5; color: white; padding: 12px 24px;
                                   text-decoration: none; border-radius: 6px; font-weight: bold;">
-                            Verify Email
+                            Xác minh thư điện tử
                         </a>
                     </div>
                     <p style="color: #666; font-size: 13px;">
-                        This link expires in 24 hours. If you did not register, please ignore this email.
+                        Đường dẫn này có hiệu lực trong 24 giờ. Nếu bạn không đăng ký tài khoản, vui lòng bỏ qua thư này.
                     </p>
-                    <p style="color: #999; font-size: 12px;">Verification link: %s</p>
+                    <p style="color: #999; font-size: 12px;">Đường dẫn xác minh: %s</p>
                 </div>
                 """.formatted(verificationUrl, verificationUrl);
         sendHtml(to, subject, html);
@@ -51,20 +55,20 @@ public class BrevoEmailService {
 
     public void sendPasswordReset(String to, String token) {
         String resetUrl = frontendBaseUrl + "/reset-password?token=" + token;
-        String subject = "Reset your FashionShop password";
+        String subject = "HCL Shop - Đặt lại mật khẩu";
         String html = """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #333;">Reset Your Password</h2>
-                    <p>We received a request to reset your password. Click the button below to proceed.</p>
+                    <h2 style="color: #333;">Đặt lại mật khẩu</h2>
+                    <p>Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu của bạn. Vui lòng bấm nút bên dưới để tiếp tục.</p>
                     <div style="text-align: center; margin: 30px 0;">
                         <a href="%s"
                            style="background-color: #DC2626; color: white; padding: 12px 24px;
                                   text-decoration: none; border-radius: 6px; font-weight: bold;">
-                            Reset Password
+                            Đặt lại mật khẩu
                         </a>
                     </div>
                     <p style="color: #666; font-size: 13px;">
-                        This link expires in 1 hour. If you did not request a reset, please ignore this email.
+                        Đường dẫn này có hiệu lực trong 15 phút. Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua thư này.
                     </p>
                 </div>
                 """.formatted(resetUrl);
@@ -72,13 +76,13 @@ public class BrevoEmailService {
     }
 
     public void sendPasswordChanged(String to) {
-        String subject = "Your FashionShop password was changed";
+        String subject = "HCL Shop - Mật khẩu của bạn đã được thay đổi";
         String html = """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #333;">Password Changed</h2>
-                    <p>Your password has been successfully updated.</p>
+                    <h2 style="color: #333;">Mật khẩu đã được thay đổi</h2>
+                    <p>Mật khẩu của bạn đã được cập nhật thành công.</p>
                     <p style="color: #666; font-size: 13px;">
-                        If you did not make this change, please contact support immediately.
+                        Nếu bạn không thực hiện thay đổi này, vui lòng liên hệ bộ phận hỗ trợ ngay lập tức.
                     </p>
                 </div>
                 """;
@@ -86,45 +90,62 @@ public class BrevoEmailService {
     }
 
     public void sendOrderConfirmation(String to, String orderId, String totalAmount) {
-        String subject = "FashionShop — Order #" + orderId + " confirmed";
+        String subject = "HCL Shop - Đơn hàng #" + orderId + " đã được xác nhận";
         String html = """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #333;">Order Confirmed</h2>
-                    <p>Your order <strong>#%s</strong> has been placed successfully.</p>
-                    <p style="font-size: 18px; font-weight: bold; color: #059669;">Total: %s</p>
-                    <p style="color: #666; font-size: 13px;">Thank you for shopping with us!</p>
+                    <h2 style="color: #333;">Đơn hàng đã được xác nhận</h2>
+                    <p>Đơn hàng <strong>#%s</strong> của bạn đã được đặt thành công.</p>
+                    <p style="font-size: 18px; font-weight: bold; color: #059669;">Tổng thanh toán: %s</p>
+                    <p style="color: #666; font-size: 13px;">Cảm ơn bạn đã mua sắm tại HCL Shop!</p>
                 </div>
                 """.formatted(orderId, totalAmount);
         sendHtml(to, subject, html);
     }
 
     public void sendOrderStatusUpdate(String to, String orderId, String status) {
-        String subject = "FashionShop — Order #" + orderId + " status update";
+        String subject = "HCL Shop - Cập nhật đơn hàng #" + orderId;
         String html = """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #333;">Order Status Update</h2>
-                    <p>Your order <strong>#%s</strong> status is now: <strong>%s</strong>.</p>
+                    <h2 style="color: #333;">Cập nhật trạng thái đơn hàng</h2>
+                    <p>Đơn hàng <strong>#%s</strong> của bạn hiện ở trạng thái: <strong>%s</strong>.</p>
                 </div>
-                """.formatted(orderId, status);
+                """.formatted(orderId, orderStatusLabel(status));
         sendHtml(to, subject, html);
     }
 
     public void sendPaymentConfirmation(String to, String orderId, String amount) {
-        String subject = "FashionShop — Payment confirmed for order #" + orderId;
+        String subject = "HCL Shop - Đã nhận thanh toán cho đơn hàng #" + orderId;
         String html = """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #333;">Payment Confirmed</h2>
-                    <p>Payment of <strong>%s</strong> for order <strong>#%s</strong> has been received.</p>
+                    <h2 style="color: #333;">Thanh toán thành công</h2>
+                    <p>HCL Shop đã nhận khoản thanh toán <strong>%s</strong> cho đơn hàng <strong>#%s</strong>.</p>
                 </div>
                 """.formatted(amount, orderId);
         sendHtml(to, subject, html);
+    }
+
+    private String orderStatusLabel(String status) {
+        if (status == null) {
+            return "Đã cập nhật";
+        }
+        return switch (status.toUpperCase(Locale.ROOT)) {
+            case "PENDING" -> "Chờ xác nhận";
+            case "CONFIRMED" -> "Đã xác nhận";
+            case "PROCESSING" -> "Đang xử lý";
+            case "SHIPPED" -> "Đang giao hàng";
+            case "DELIVERED" -> "Đã giao hàng";
+            case "COMPLETED" -> "Đã hoàn tất";
+            case "CANCELLED" -> "Đã hủy";
+            case "RETURNED" -> "Đã trả hàng";
+            default -> "Đã cập nhật";
+        };
     }
 
     private void sendHtml(String to, String subject, String html) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromAddress);
+            helper.setFrom(fromAddress, fromName);
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(html, true);
