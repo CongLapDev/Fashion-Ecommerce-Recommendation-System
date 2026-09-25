@@ -611,6 +611,7 @@ db/migration/
 ├── V7__create_personalization.sql
 ├── V8__create_notifications.sql
 ├── V9__create_indexes.sql
+├── V10__add_cloudinary_public_id.sql
 └── V100__seed_master_data.sql          (dev profile only)
 ```
 
@@ -1237,7 +1238,21 @@ CREATE INDEX idx_rec_logs_user_type ON recommendation_logs(user_id, type, create
 CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 ```
 
-### 3.11 Table Count Summary
+### 3.11 V10 — Cloudinary Asset Identity
+
+```sql
+-- V10__add_cloudinary_public_id.sql
+ALTER TABLE product_images
+    ADD COLUMN cloudinary_public_id VARCHAR(255);
+
+CREATE UNIQUE INDEX uk_product_images_cloudinary_public_id
+    ON product_images(cloudinary_public_id)
+    WHERE cloudinary_public_id IS NOT NULL;
+```
+
+`image_url` phục vụ hiển thị qua CDN, còn `cloudinary_public_id` là định danh quản lý dùng để destroy asset và rollback upload khi transaction database thất bại. Cột nullable để migration tương thích dữ liệu cũ; seed dev backfill từ URL Cloudinary hiện có.
+
+### 3.12 Table Count Summary
 
 | Migration | Tables Created | Count |
 |-----------|---------------|-------|
@@ -1325,6 +1340,7 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | GET | `/api/v1/categories` | — | Danh sách categories | — |
 | GET | `/api/v1/categories/{slug}` | — | Category detail + subcategories | — |
 | GET | `/api/v1/brands` | — | Danh sách brands | — |
+| GET | `/api/v1/tags` | — | Danh sách tag | — |
 | GET | `/api/v1/products` | — | Product list (filter/sort/page) | `?categoryId=&brandId=&gender=&style=&minPrice=&maxPrice=&sort=newest|price_asc|price_desc|popular|rating&page=0&size=20` |
 | GET | `/api/v1/products/{slug}` | — | Product detail (variants, images, reviews) | — |
 | GET | `/api/v1/products/search` | — | Tìm kiếm | `?q=keyword&page=0&size=20` |
@@ -1424,6 +1440,7 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | DELETE | `/api/v1/admin/products/{id}` | Admin | Soft delete (DISCONTINUED) |
 | POST | `/api/v1/admin/products/{id}/variants` | Admin | Thêm variant |
 | PUT | `/api/v1/admin/products/{id}/variants/{vid}` | Admin | Sửa variant |
+| DELETE | `/api/v1/admin/products/{id}/variants/{vid}` | Admin | Ngừng sử dụng variant |
 | POST | `/api/v1/admin/products/{id}/images` | Admin | Upload ảnh (multipart) |
 | DELETE | `/api/v1/admin/products/{id}/images/{imgId}` | Admin | Xóa ảnh |
 | **Categories** | | | |
@@ -1434,6 +1451,11 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | POST | `/api/v1/admin/brands` | Admin | Tạo brand |
 | PUT | `/api/v1/admin/brands/{id}` | Admin | Cập nhật |
 | DELETE | `/api/v1/admin/brands/{id}` | Admin | Soft delete |
+| **Tags** | | | |
+| GET | `/api/v1/admin/tags` | Admin | Danh sách tag |
+| POST | `/api/v1/admin/tags` | Admin | Tạo tag |
+| PUT | `/api/v1/admin/tags/{id}` | Admin | Cập nhật tag |
+| DELETE | `/api/v1/admin/tags/{id}` | Admin | Xóa tag chưa được sử dụng |
 | **Inventory** | | | |
 | GET | `/api/v1/admin/inventory` | Admin | Danh sách inventory `?lowStock=true` |
 | PUT | `/api/v1/admin/inventory/{variantId}` | Admin | Cập nhật stock ← `{quantity}` |
@@ -1642,7 +1664,7 @@ public class ZaloPayService {
 | ✅ Docker Compose | PostgreSQL 16, Redis 7, RabbitMQ 3.13 _(không có MinIO — dùng Cloudinary)_ |
 | ✅ Brevo SMTP | Spring Mail + sender đã verify; cấu hình STARTTLS và secret qua environment |
 | ✅ Spring Boot skeleton | Maven, Java 21, dependencies (Web, JPA, Security, Flyway, Lombok, Validation) |
-| ✅ Flyway V1-V9 | All database migrations |
+| ✅ Flyway V1-V10 | Schema nền và `cloudinary_public_id` cho ProductImage |
 | ✅ `shared/` package | GlobalExceptionHandler, ApiResponse, PageResponse, Constants |
 | ✅ application.yml | Dev/test profiles, database config, shipping fee config (`app.shipping.*`) |
 | ✅ `.env` template | ZaloPay sandbox creds, Cloudinary creds, Google OAuth creds (tham khảo §8 trong 01-project-overview.md) |

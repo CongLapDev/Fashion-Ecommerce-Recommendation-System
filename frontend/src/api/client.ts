@@ -43,7 +43,18 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 async function request(path: string, init: RequestInit) {
   const headers = new Headers(init.headers)
-  headers.set('Content-Type', 'application/json')
+  if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   if (tokens.access()) headers.set('Authorization', `Bearer ${tokens.access()}`)
   return fetch(`${API_URL}${path}`, { ...init, headers })
+}
+
+export function hasRole(role: string) {
+  const token = tokens.access()
+  if (!token) return false
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { roles?: string[] }
+    return payload.roles?.includes(role) ?? false
+  } catch {
+    return false
+  }
 }

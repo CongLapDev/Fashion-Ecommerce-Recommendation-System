@@ -1,0 +1,10 @@
+package com.conglapdev.fashionecommerce.catalog.service;
+import com.conglapdev.fashionecommerce.catalog.dto.ImageResponse; import com.conglapdev.fashionecommerce.catalog.entity.ProductImage; import com.conglapdev.fashionecommerce.catalog.repository.*; import com.conglapdev.fashionecommerce.shared.exception.AppException; import java.util.UUID; import org.springframework.http.HttpStatus; import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional; import org.springframework.web.multipart.MultipartFile;
+@Service public class ProductImageService {
+ private final ProductRepository products; private final ProductImageRepository images; private final ImageStorage storage;
+ public ProductImageService(ProductRepository p,ProductImageRepository i,ImageStorage s){products=p;images=i;storage=s;}
+ @Transactional public ImageResponse upload(UUID productId,MultipartFile file,int sortOrder,boolean primary){var product=products.findById(productId).orElseThrow(()->missing("CATALOG_PRODUCT_NOT_FOUND"));validate(file);var stored=storage.upload(file);try{return ImageResponse.from(images.saveAndFlush(new ProductImage(product,stored.url(),stored.publicId(),sortOrder,primary)));}catch(RuntimeException e){storage.delete(stored.publicId());throw e;}}
+ @Transactional public void delete(UUID productId,UUID imageId){var image=images.findByIdAndProductId(imageId,productId).orElseThrow(()->missing("CATALOG_IMAGE_NOT_FOUND"));images.delete(image);images.flush();if(image.getCloudinaryPublicId()!=null)storage.delete(image.getCloudinaryPublicId());}
+ private void validate(MultipartFile f){if(f.isEmpty()||f.getContentType()==null||!f.getContentType().startsWith("image/"))throw new AppException(HttpStatus.BAD_REQUEST,"INVALID_PRODUCT_IMAGE","Product image is invalid");if(f.getSize()>8*1024*1024)throw new AppException(HttpStatus.BAD_REQUEST,"PRODUCT_IMAGE_TOO_LARGE","Product image exceeds 8 MB");}
+ private AppException missing(String code){return new AppException(HttpStatus.NOT_FOUND,code,"Catalog resource not found");}
+}

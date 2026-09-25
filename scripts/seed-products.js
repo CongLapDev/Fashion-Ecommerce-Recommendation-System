@@ -28,6 +28,22 @@ const DATA = JSON.parse(fs.readFileSync(DATA_PATH, "utf-8"));
 
 const DATABASE_URL = (process.env.DATABASE_URL || "").trim();
 
+function databaseConfig() {
+  try {
+    const parsed = new URL(DATABASE_URL);
+    if (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") return { connectionString: DATABASE_URL };
+  } catch {
+    // Fall through to the same DB_* fields used by Spring Boot.
+  }
+  return {
+    host: process.env.DB_HOST || "localhost",
+    port: Number(process.env.DB_PORT || 5432),
+    database: process.env.DB_NAME || "fashion_ecommerce_db",
+    user: process.env.DB_USERNAME || "fashion_user",
+    password: process.env.DB_PASSWORD || "",
+  };
+}
+
 const CLOUDINARY_FIELDS = {
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || "",
   api_key: process.env.CLOUDINARY_API_KEY || "",
@@ -178,10 +194,43 @@ async function uploadToCloudinary(localPath, folder, publicId) {
         { width: 1200, crop: "limit", format: "jpg", quality: "auto:low" },
       ],
     });
-    return res.secure_url;
+    return { url: res.secure_url, publicId: res.public_id };
   } catch (e) {
     throw new Error(`Cloudinary upload failed for ${publicId}: ${e.message}`);
   }
+}
+
+function cloudinaryPublicIdFromUrl(imageUrl) {
+  try {
+    const pathname = decodeURIComponent(new URL(imageUrl).pathname);
+    const match = pathname.match(/\/image\/upload\/(?:[^/]+\/)*v\d+\/(.+)\.[a-z0-9]+$/i);
+    return match?.[1] || null;
+  } catch {
+    return null;
+  }
+}
+
+async function backfillCloudinaryPublicIds(client) {
+  const result = await client.query(
+    "SELECT id, image_url FROM product_images WHERE cloudinary_public_id IS NULL",
+  );
+  let updated = 0;
+  for (const row of result.rows) {
+    const publicId = cloudinaryPublicIdFromUrl(row.image_url);
+    if (!publicId) continue;
+    await client.query(
+      "UPDATE product_images SET cloudinary_public_id = $1 WHERE id = $2",
+      [publicId, row.id],
+    );
+    updated++;
+  }
+  return updated;
+}
+
+async function deleteFromCloudinary(publicId) {
+  const cld = ensureCloudinaryConfigured._lib;
+  if (!cld || !publicId) return;
+  await cld.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
 }
 
 // ─── Tag generation ───────────────────────────────────────────────────────────
@@ -216,10 +265,6 @@ function inferTags(product) {
 
 // ─── Main seed ────────────────────────────────────────────────────────────────
 async function main() {
-  if (!DATABASE_URL) {
-    throw new Error("DATABASE_URL is required; refusing to use an implicit database fallback");
-  }
-
   let pg;
   try {
     pg = require("pg");
@@ -229,12 +274,16 @@ async function main() {
   }
 
   const hasCloudinary = await ensureCloudinaryConfigured();
-  const client = new pg.Client({ connectionString: DATABASE_URL });
+  const client = new pg.Client(databaseConfig());
   await client.connect();
   console.log(`Connected to DB`);
 
+  const uploadedPublicIds = [];
+
   try {
     await client.query("BEGIN");
+    const publicIdsBackfilled = await backfillCloudinaryPublicIds(client);
+    console.log(`[seed] Backfilled ${publicIdsBackfilled} Cloudinary public IDs`);
     let productCount = 0;
     let productSkipped = 0;
     let variantCount = 0;
@@ -331,16 +380,17 @@ async function main() {
         if (!hasCloudinary || !imageUrl || !fs.existsSync(imageUrl)) {
           throw new Error(`Missing local image for ${p.productCode} index ${i}`);
         }
-        imageUrl = await uploadToCloudinary(
+        const uploaded = await uploadToCloudinary(
           imageUrl,
           "products",
           `${p.productCode}_${i + 1}`,
         );
+        uploadedPublicIds.push(uploaded.publicId);
 
         await client.query(
-          `INSERT INTO product_images (id, product_id, image_url, sort_order, is_primary)
-           VALUES (gen_random_uuid(), $1, $2, $3, $4)`,
-          [productId, imageUrl, i, i === 0],
+          `INSERT INTO product_images (id, product_id, image_url, cloudinary_public_id, sort_order, is_primary)
+           VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)`,
+          [productId, uploaded.url, uploaded.publicId, i, i === 0],
         );
         imageCount++;
       }
@@ -470,6 +520,10 @@ async function main() {
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
+    console.error(`[seed] DB transaction failed; deleting ${uploadedPublicIds.length} uploaded Cloudinary assets`);
+    const cleanup = await Promise.allSettled(uploadedPublicIds.map(deleteFromCloudinary));
+    const cleanupFailed = cleanup.filter((result) => result.status === "rejected").length;
+    if (cleanupFailed > 0) console.error(`[seed] ${cleanupFailed} Cloudinary assets could not be cleaned up`);
     throw error;
   } finally {
     await client.end();
@@ -486,9 +540,13 @@ module.exports = {
   detectColorFromName,
   buildSyntheticVariants,
   fitVariantLabel,
+  cloudinaryPublicIdFromUrl,
+  backfillCloudinaryPublicIds,
   ensureCloudinaryConfigured,
   uploadToCloudinary,
+  deleteFromCloudinary,
   main,
+  databaseConfig,
 };
 
 if (require.main === module) {

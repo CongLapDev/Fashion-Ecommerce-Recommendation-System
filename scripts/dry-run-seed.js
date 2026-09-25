@@ -10,7 +10,7 @@ const path = require('path');
 const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'crawled_data/crawled_products.json'), 'utf-8'));
 
 // Import trực tiếp từ seed-products.js — không copy, đảm bảo test đúng code sẽ chạy thật
-const { buildSyntheticVariants } = require('./seed-products');
+const { buildSyntheticVariants, cloudinaryPublicIdFromUrl } = require('./seed-products');
 
 // ── Test execution ──
 let pass = 0, fail = 0;
@@ -91,6 +91,14 @@ assert('Mọi slug unique sau suffix', usedSlugs.size === DATA.length);
 // 2 nhóm trùng: 1 nhóm x2 (1 suffix) + 1 nhóm x4 (3 suffix) = 4 collision cần xử lý
 assert('Collisions = 4 (2 nhóm trùng', collisions === 4);
 assert('Không slug nào > 350 chars', [...usedSlugs].every((s) => s.length <= 350));
+
+// V10: backfill public_id cho ảnh đã seed mà không upload trùng asset.
+assert(
+  'Tạo public_id từ Cloudinary URL',
+  cloudinaryPublicIdFromUrl('https://res.cloudinary.com/demo/image/upload/v123/hcl-fashion/products/SP001_1.jpg') ===
+    'hcl-fashion/products/SP001_1',
+);
+assert('Bỏ qua URL không phải Cloudinary', cloudinaryPublicIdFromUrl('https://example.com/a.jpg') === null);
 
 // ── Sample output ──
 console.log(`\n--- Sample synthetic variants ---`);

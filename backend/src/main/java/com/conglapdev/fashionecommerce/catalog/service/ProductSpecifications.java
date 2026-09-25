@@ -1,0 +1,6 @@
+package com.conglapdev.fashionecommerce.catalog.service;
+import com.conglapdev.fashionecommerce.catalog.dto.ProductFilter; import com.conglapdev.fashionecommerce.catalog.entity.Product; import org.springframework.data.jpa.domain.Specification;
+final class ProductSpecifications {
+ private ProductSpecifications(){}
+ static Specification<Product> publicFilter(ProductFilter f){return (root,q,cb)->{var p=cb.conjunction();p=cb.and(p,cb.equal(root.get("status"),Product.Status.ACTIVE),cb.isTrue(root.get("category").get("active")),cb.isTrue(root.get("brand").get("active")));if(f.categoryId()!=null)p=cb.and(p,cb.equal(root.get("category").get("id"),f.categoryId()));if(f.brandId()!=null)p=cb.and(p,cb.equal(root.get("brand").get("id"),f.brandId()));if(f.gender()!=null)p=cb.and(p,cb.equal(root.get("gender"),f.gender()));if(f.style()!=null&&!f.style().isBlank())p=cb.and(p,cb.equal(cb.lower(root.get("style")),f.style().toLowerCase()));if(f.minPrice()!=null)p=cb.and(p,cb.greaterThanOrEqualTo(root.get("basePrice"),f.minPrice()));if(f.maxPrice()!=null)p=cb.and(p,cb.lessThanOrEqualTo(root.get("basePrice"),f.maxPrice()));if(f.query()!=null&&!f.query().isBlank()){var term="%"+f.query().trim().toLowerCase()+"%";p=cb.and(p,cb.or(cb.like(cb.lower(root.get("name")),term),cb.like(cb.lower(root.get("description")),term)));}return p;};}
+}
