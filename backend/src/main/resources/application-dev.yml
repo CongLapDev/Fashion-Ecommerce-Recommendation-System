@@ -34,6 +34,24 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
 
   # --------------------------------------------------------------------------
+  # Mail — Brevo SMTP (credentials from .env, never committed)
+  # --------------------------------------------------------------------------
+  mail:
+    host: ${MAIL_HOST:smtp-relay.brevo.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  # --------------------------------------------------------------------------
   # JPA / Hibernate
   # --------------------------------------------------------------------------
   jpa:

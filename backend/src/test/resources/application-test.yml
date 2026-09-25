@@ -1,33 +1,53 @@
-# =============================================================================
-# Fashion E-Commerce Backend — Test Profile
-# =============================================================================
-# Used by: @ActiveProfiles("test") in integration tests
-# Uses H2 in-memory database — no external PostgreSQL required.
-# =============================================================================
-
 spring:
-  datasource:
-    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
-    username: sa
-    password:
-    driver-class-name: org.h2.Driver
-
   jpa:
     hibernate:
       ddl-auto: create-drop
-    show-sql: false
-    # Note: do NOT set hibernate.dialect for H2 — Hibernate auto-detects it
-
-  # Disable Flyway for tests — schema managed by Hibernate ddl-auto
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
   flyway:
     enabled: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  rabbitmq:
+    dynamic: false
+    listener:
+      simple:
+        auto-startup: false
+  mail:
+    host: localhost
+    port: 2525
+    username: test
+    password: test
 
-  # Disable DevTools in test context
-  devtools:
-    restart:
-      enabled: false
+app:
+  mail:
+    from: test@fashionshop.com
+    from-name: HCL Shop Test
+  frontend:
+    base-url: http://localhost:5173
+  oauth:
+    google:
+      client-id: 123456789-test.apps.googleusercontent.com
+      client-secret: test-secret
+  security:
+    jwt:
+      secret: dGVzdC1qd3Qtc2VjcmV0LW11c3QtYmUtYXQtbGVhc3QtMzItYnl0ZXMtbG9uZw==
+      issuer: fashion-ecommerce-test
+      access-expiration: 15m
+    refresh-expiration: 7d
+    verification-expiration: 24h
+    password-reset-expiration: 15m
+    unverified-retention: 7d
 
 logging:
   level:
     root: WARN
-    com.conglapdev.fashionecommerce: INFO
+    com.conglapdev.fashionecommerce: DEBUG

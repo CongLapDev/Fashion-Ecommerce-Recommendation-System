@@ -1,0 +1,144 @@
+package com.conglapdev.fashionecommerce.notification.email;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.mail.javamail.JavaMailSender;
+
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.InternetAddress;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class BrevoEmailServiceTest {
+
+    @Mock
+    private JavaMailSender mailSender;
+
+    @InjectMocks
+    private BrevoEmailService emailService;
+
+    private void setFields() {
+        ReflectionTestUtils.setField(emailService, "fromAddress", "test@shop.com");
+        ReflectionTestUtils.setField(emailService, "fromName", "HCL Shop");
+        ReflectionTestUtils.setField(emailService, "frontendBaseUrl", "http://localhost:5173");
+    }
+
+    @Test
+    void sendEmailVerification_setsCorrectSubject() throws Exception {
+        setFields();
+        // Use real MimeMessage so subject is actually stored
+        when(mailSender.createMimeMessage()).thenReturn(new org.springframework.mail.javamail.MimeMessageHelper(
+                (MimeMessage) null).getMimeMessage() != null ? null : null);
+        // Simpler: just let JavaMailSender create a real MimeMessage via createMimeMessage()
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendEmailVerification("user@example.com", "token123");
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Xác minh địa chỉ thư điện tử");
+        InternetAddress from = (InternetAddress) captor.getValue().getFrom()[0];
+        assertThat(from.getAddress()).isEqualTo("test@shop.com");
+        assertThat(from.getPersonal()).isEqualTo("HCL Shop");
+    }
+
+    @Test
+    void sendPasswordReset_setsCorrectSubject() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendPasswordReset("user@example.com", "reset123");
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Đặt lại mật khẩu");
+    }
+
+    @Test
+    void sendPasswordChanged_setsCorrectSubject() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendPasswordChanged("user@example.com");
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Mật khẩu của bạn đã được thay đổi");
+    }
+
+    @Test
+    void sendOrderConfirmation_setsCorrectSubject() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendOrderConfirmation("user@example.com", "ORD-001", "150.00");
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Đơn hàng #ORD-001 đã được xác nhận");
+    }
+
+    @Test
+    void sendOrderStatusUpdate_usesVietnameseSubjectAndStatus() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendOrderStatusUpdate("user@example.com", "ORD-002", "SHIPPED");
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Cập nhật đơn hàng #ORD-002");
+        assertThat((String) ReflectionTestUtils.invokeMethod(emailService, "orderStatusLabel", "SHIPPED"))
+                .isEqualTo("Đang giao hàng");
+    }
+
+    @Test
+    void sendPaymentConfirmation_usesVietnameseSubject() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendPaymentConfirmation("user@example.com", "ORD-003", "250.000 đ");
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject())
+                .isEqualTo("HCL Shop - Đã nhận thanh toán cho đơn hàng #ORD-003");
+    }
+
+    @Test
+    void sendEmailVerification_throwsOnMailError() {
+        setFields();
+        when(mailSender.createMimeMessage()).thenThrow(new RuntimeException("SMTP down"));
+
+        assertThatThrownBy(() -> emailService.sendEmailVerification("user@example.com", "tok"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Email sending failed");
+    }
+}
