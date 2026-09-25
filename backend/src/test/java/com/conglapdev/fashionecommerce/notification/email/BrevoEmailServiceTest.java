@@ -10,6 +10,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.InternetAddress;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,6 +28,7 @@ class BrevoEmailServiceTest {
 
     private void setFields() {
         ReflectionTestUtils.setField(emailService, "fromAddress", "test@shop.com");
+        ReflectionTestUtils.setField(emailService, "fromName", "HCL Shop");
         ReflectionTestUtils.setField(emailService, "frontendBaseUrl", "http://localhost:5173");
     }
 
@@ -46,7 +48,10 @@ class BrevoEmailServiceTest {
 
         var captor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(captor.capture());
-        assertThat(captor.getValue().getSubject()).contains("Verify your");
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Xác minh địa chỉ thư điện tử");
+        InternetAddress from = (InternetAddress) captor.getValue().getFrom()[0];
+        assertThat(from.getAddress()).isEqualTo("test@shop.com");
+        assertThat(from.getPersonal()).isEqualTo("HCL Shop");
     }
 
     @Test
@@ -61,7 +66,7 @@ class BrevoEmailServiceTest {
 
         var captor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(captor.capture());
-        assertThat(captor.getValue().getSubject()).contains("Reset your");
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Đặt lại mật khẩu");
     }
 
     @Test
@@ -76,7 +81,7 @@ class BrevoEmailServiceTest {
 
         var captor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(captor.capture());
-        assertThat(captor.getValue().getSubject()).contains("password was changed");
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Mật khẩu của bạn đã được thay đổi");
     }
 
     @Test
@@ -91,7 +96,40 @@ class BrevoEmailServiceTest {
 
         var captor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(captor.capture());
-        assertThat(captor.getValue().getSubject()).contains("ORD-001");
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Đơn hàng #ORD-001 đã được xác nhận");
+    }
+
+    @Test
+    void sendOrderStatusUpdate_usesVietnameseSubjectAndStatus() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendOrderStatusUpdate("user@example.com", "ORD-002", "SHIPPED");
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Cập nhật đơn hàng #ORD-002");
+        assertThat((String) ReflectionTestUtils.invokeMethod(emailService, "orderStatusLabel", "SHIPPED"))
+                .isEqualTo("Đang giao hàng");
+    }
+
+    @Test
+    void sendPaymentConfirmation_usesVietnameseSubject() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendPaymentConfirmation("user@example.com", "ORD-003", "250.000 đ");
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject())
+                .isEqualTo("HCL Shop - Đã nhận thanh toán cho đơn hàng #ORD-003");
     }
 
     @Test
