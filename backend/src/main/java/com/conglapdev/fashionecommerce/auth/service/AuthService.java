@@ -114,6 +114,7 @@ public class AuthService {
     public TokenResponse googleLogin(String credential,String device) {
         GoogleIdentityVerifier.GoogleIdentity identity=google.verify(credential);
         User user=users.findByEmailIgnoreCase(identity.email()).orElseGet(()->createGoogleUser(identity));
+        user.useAvatarIfMissing(identity.picture());
         if(!user.isEmailVerified())user.verifyEmail();
         if(user.getStatus()!=User.Status.ACTIVE)throw new AppException(HttpStatus.FORBIDDEN,"ACCOUNT_UNAVAILABLE","Account is unavailable");
         audit.record(user,"GOOGLE_LOGIN_SUCCESS",null,device); return issueTokens(user,device);
@@ -124,6 +125,7 @@ public class AuthService {
         String base=identity.email().split("@",2)[0].replaceAll("[^A-Za-z0-9._-]",""); if(base.length()<3)base="googleuser";
         String username=base; int suffix=1; while(users.existsByUsernameIgnoreCase(username))username=base+(suffix++);
         User user=new User(identity.email(),username,passwords.encode(secureTokens.generate()),identity.name()==null?username:identity.name(),customer);
+        user.useAvatarIfMissing(identity.picture());
         user.verifyEmail(); return users.save(user);
     }
 

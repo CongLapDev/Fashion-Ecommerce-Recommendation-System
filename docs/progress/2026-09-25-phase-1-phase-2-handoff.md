@@ -10,8 +10,8 @@ Nguồn đặc tả chính vẫn là [implementation-roadmap.md](../implementati
 
 - Phase 0 — Hạ tầng: đã hoàn thành trước phiên này.
 - Phase 1 — Notification: đã đóng các gate P0 và xác nhận luồng gửi thư thật qua Brevo.
-- Phase 2 — User & Auth: backend và frontend chính đã được triển khai; các luồng xác thực, tài khoản, địa chỉ, JWT, Google Login và phục hồi mật khẩu đã có.
-- Bộ kiểm thử backend hiện có **58 test**, tất cả đều xanh.
+- Phase 2 — User & Auth: đã hoàn thành theo Definition of Done; các luồng xác thực, tài khoản, địa chỉ, JWT, Google Login, liên kết avatar và phục hồi mật khẩu đã có.
+- Bộ kiểm thử backend hiện có **59 test**, tất cả đều xanh.
 - Frontend vượt qua ESLint, TypeScript/Vite production build và `npm audit` không phát hiện lỗ hổng.
 
 ## 1. Phase 1 — Notification
@@ -102,7 +102,8 @@ Nếu email Google trùng tài khoản đã đăng ký:
 
 - Dùng chính bản ghi user hiện tại, không tạo user thứ hai.
 - Nếu user chưa xác minh email thì đánh dấu đã xác minh.
-- Giữ nguyên mật khẩu, profile và roles hiện có.
+- Chỉ nhận ảnh Google khi `avatar_url` hiện tại chưa có giá trị; không ghi đè avatar do user tự chọn hoặc ảnh Cloudinary.
+- Giữ nguyên mật khẩu, các trường profile khác và roles hiện có.
 - Kiểm tra trạng thái tài khoản rồi cấp JWT/refresh token mới.
 
 Nếu email chưa tồn tại:
@@ -110,16 +111,16 @@ Nếu email chưa tồn tại:
 - Tạo user mới từ email/tên Google.
 - Sinh username không trùng.
 - Sinh password ngẫu nhiên nội bộ.
+- Lưu claim `picture` hợp lệ vào `users.avatar_url` nếu Google cung cấp.
 - Đánh dấu email đã xác minh và cấp token đăng nhập.
 
-### 2.4 Khoảng trống Google còn biết trước
+Frontend profile hiển thị ảnh từ `avatarUrl`. Nếu URL trống hoặc tải ảnh thất bại, giao diện tự động dùng chữ cái đầu của tên làm fallback.
 
-Hai nội dung sau **chưa được triển khai**, cần xử lý nếu muốn hoàn thiện danh tính Google ở mức bền vững:
+Integration test bao phủ cả hai invariant avatar: user Google mới nhận ảnh Google và lần đăng nhập tiếp theo không ghi đè avatar tùy chỉnh.
 
-1. Backend đã đọc claim `picture` nhưng chưa lưu vào `users.avatar_url`; frontend profile vẫn hiển thị chữ cái đầu thay vì ảnh Google.
-2. Hệ thống đang ghép tài khoản bằng verified email, chưa lưu `provider + Google sub`. Phương án dài hạn là bảng `user_identities` với unique key `(provider, provider_subject)`.
+### 2.4 Giới hạn Google không chặn việc đóng Phase 2
 
-Quy tắc đề xuất cho avatar: user Google mới nhận ảnh Google; user hiện hữu chỉ nhận ảnh Google khi chưa có avatar, không ghi đè ảnh Cloudinary do user tự chọn.
+Hệ thống hiện ghép tài khoản bằng email đã được Google xác minh, chưa lưu `provider + Google sub`. Đây là hardening dài hạn, không nằm trong Definition of Done hiện tại. Khi cần hỗ trợ nhiều nhà cung cấp danh tính hoặc theo dõi việc đổi email phía nhà cung cấp, nên thêm bảng `user_identities` với unique key `(provider, provider_subject)`.
 
 ## 3. Frontend Phase 2
 
@@ -128,6 +129,7 @@ Frontend React hiện có:
 - Đăng ký.
 - Đăng nhập bằng mật khẩu.
 - Nút đăng nhập Google.
+- Ảnh đại diện Google trên profile, có fallback khi URL ảnh không tải được.
 - Trang xác nhận email với thao tác bấm chủ động trước khi POST token.
 - Gửi lại thư xác minh.
 - Quên mật khẩu và đặt mật khẩu mới.
@@ -284,7 +286,7 @@ Backend:
 
 ```text
 mvn test
-Tests run: 58, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 59, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -314,15 +316,16 @@ found 0 vulnerabilities
 6. Xác nhận màn hình thành công có nút `Đăng nhập ngay`.
 7. Thử dùng lại cùng liên kết; giao diện phải báo liên kết không còn hiệu lực và hiện nút `Gửi liên kết mới`.
 8. Thử yêu cầu lại trong 5 phút; không được có thêm event/thư mới dù API vẫn trả phản hồi chống dò tài khoản.
-9. Kiểm tra Google Login bằng tài khoản nằm trong OAuth Test users.
+9. Kiểm tra Google Login bằng tài khoản nằm trong OAuth Test users; mở profile và xác nhận ảnh Google xuất hiện.
+10. Đặt một URL avatar tùy chỉnh, đăng xuất rồi đăng nhập Google lại; avatar tùy chỉnh phải được giữ nguyên.
 
 ## 10. Việc nên làm tiếp theo
 
-Trước khi chuyển hoàn toàn sang Phase 3:
+Phase 2 đã đáp ứng Definition of Done và được đóng về mặt triển khai/kiểm thử tự động. Trước khi bắt đầu Phase 3:
 
-- Quyết định có triển khai lưu Google `sub` và liên kết avatar Google hay để thành cải tiến sau.
-- Thực hiện lại một acceptance test trên trình duyệt thật cho Google Login và liên kết reset mới sau khi backend/frontend restart.
-- Nếu Phase 2 được chấp nhận với hai khoảng trống Google nêu trên, bắt đầu Phase 3 — Catalog theo roadmap.
+- Thực hiện acceptance test ngắn trên trình duyệt thật cho Google Login, ảnh đại diện và liên kết reset sau khi backend/frontend restart.
+- Việc lưu Google `sub` là hardening dài hạn, không phải blocker của Phase 3.
+- Bắt đầu Phase 3 — Catalog theo roadmap.
 - Phase 3 sẽ dùng Cloudinary; cần xác nhận các biến Cloudinary vẫn tồn tại trong `.env` local trước khi chạy seed/upload, nhưng không ghi giá trị secret vào tài liệu.
 
 ## 11. Thứ tự đọc khi tiếp tục phiên sau
@@ -333,4 +336,3 @@ Trước khi chuyển hoàn toàn sang Phase 3:
 4. `backend/src/main/java/com/conglapdev/fashionecommerce/auth/service/AuthService.java`.
 5. `backend/src/main/java/com/conglapdev/fashionecommerce/shared/security/AuthProtectionService.java`.
 6. `frontend/src/pages/LoginPage.tsx` và `frontend/src/pages/EmailActionPages.tsx`.
-

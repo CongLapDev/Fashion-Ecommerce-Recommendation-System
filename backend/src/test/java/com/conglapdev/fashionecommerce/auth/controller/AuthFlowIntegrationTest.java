@@ -22,7 +22,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -110,6 +112,53 @@ class AuthFlowIntegrationTest {
                         .content("{\"credential\":\"invalid-google-id-token\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("INVALID_GOOGLE_TOKEN"));
+    }
+
+    @Test
+    void googleLoginStoresPictureWithoutOverwritingCustomAvatar() throws Exception {
+        String credential = "google-avatar-id-token";
+        String googleAvatar = "https://lh3.googleusercontent.com/avatar-one";
+        String changedGoogleAvatar = "https://lh3.googleusercontent.com/avatar-two";
+        String customAvatar = "https://res.cloudinary.com/hcl-shop/custom-avatar.jpg";
+
+        when(googleIdentityVerifier.verify(credential)).thenReturn(
+                new GoogleIdentityVerifier.GoogleIdentity(
+                        "google-avatar-subject", "avatar.user@example.com", "Avatar User", googleAvatar));
+
+        JsonNode firstLogin = body(mockMvc.perform(post("/v1/auth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("credential", credential))))
+                .andExpect(status().isOk())
+                .andReturn());
+        String firstAccessToken = firstLogin.at("/data/accessToken").asText();
+
+        mockMvc.perform(get("/v1/users/me").header("Authorization", "Bearer " + firstAccessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").value(googleAvatar));
+
+        mockMvc.perform(put("/v1/users/me")
+                        .header("Authorization", "Bearer " + firstAccessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of(
+                                "fullName", "Avatar User",
+                                "avatarUrl", customAvatar))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").value(customAvatar));
+
+        when(googleIdentityVerifier.verify(credential)).thenReturn(
+                new GoogleIdentityVerifier.GoogleIdentity(
+                        "google-avatar-subject", "avatar.user@example.com", "Avatar User", changedGoogleAvatar));
+
+        JsonNode secondLogin = body(mockMvc.perform(post("/v1/auth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("credential", credential))))
+                .andExpect(status().isOk())
+                .andReturn());
+        String secondAccessToken = secondLogin.at("/data/accessToken").asText();
+
+        mockMvc.perform(get("/v1/users/me").header("Authorization", "Bearer " + secondAccessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").value(customAvatar));
     }
 
     private org.springframework.test.web.servlet.ResultActions postToken(String path, String token) throws Exception {

@@ -59,4 +59,9 @@ public class User {
     public void verifyEmail() { emailVerifiedAt = Instant.now(); }
     public void changePassword(String hash) { passwordHash = hash; }
     public void updateProfile(String name, String phone, String avatarUrl) { this.fullName = name; this.phone = phone; this.avatarUrl = avatarUrl; }
+    public void useAvatarIfMissing(String candidateUrl) {
+        if ((avatarUrl == null || avatarUrl.isBlank()) && candidateUrl != null && !candidateUrl.isBlank()) {
+            avatarUrl = candidateUrl.trim();
+        }
+    }
 }

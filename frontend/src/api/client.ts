@@ -2,11 +2,11 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api'
 
 export type ApiEnvelope<T> = { success: true; data: T; message: string }
 export type TokenPair = { accessToken: string; refreshToken: string; tokenType: string; expiresIn: number }
-type ApiErrorEnvelope = { success: false; error?: { code?: string; message?: string } }
+type ApiErrorEnvelope = { success: false; errorCode?: string; error?: { code?: string } }
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, public readonly code: string, message: string) {
-    super(message)
+  constructor(public readonly status: number, public readonly code: string) {
+    super('API request failed')
     this.name = 'ApiError'
   }
 }
@@ -34,8 +34,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   const body = await response.json().catch(() => null) as ApiEnvelope<T> | ApiErrorEnvelope | null
   if (!response.ok) {
-    const error = body && 'error' in body ? body.error : undefined
-    throw new ApiError(response.status, error?.code ?? 'REQUEST_FAILED', error?.message ?? 'Không thể hoàn tất yêu cầu')
+    const errorCode = body && 'errorCode' in body ? body.errorCode : undefined
+    const legacyErrorCode = body && 'error' in body ? body.error?.code : undefined
+    throw new ApiError(response.status, errorCode ?? legacyErrorCode ?? 'REQUEST_FAILED')
   }
   return (body as ApiEnvelope<T>).data
 }
