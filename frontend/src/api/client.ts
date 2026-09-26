@@ -48,13 +48,11 @@ async function request(path: string, init: RequestInit) {
   return fetch(`${API_URL}${path}`, { ...init, headers })
 }
 
-export function hasRole(role: string) {
-  const token = tokens.access()
-  if (!token) return false
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { roles?: string[] }
-    return payload.roles?.includes(role) ?? false
-  } catch {
-    return false
-  }
+/**
+ * Kiểm tra role từ mảng roles (lấy từ AuthState.roles).
+ * Dùng trong component: const { roles } = useAuth(); hasRole('ROLE_ADMIN', roles)
+ * Không decode JWT — roles đã được centralize trong AuthContext.
+ */
+export function hasRole(role: string, roles: string[]): boolean {
+  return roles.includes(role)
 }

@@ -1,2 +1,52 @@
-import{BrowserRouter,Navigate,Route,Routes}from'react-router-dom';import{AuthProvider}from'./auth/AuthContext';import{ProtectedRoute}from'./auth/ProtectedRoute';import{AdminRoute}from'./auth/AdminRoute';import{LoginPage}from'./pages/LoginPage';import{RegisterPage}from'./pages/RegisterPage';import{ForgotPage,ResendPage,ResetPasswordPage,VerifyEmailPage}from'./pages/EmailActionPages';import{ProfilePage}from'./pages/ProfilePage';import{AddressesPage}from'./pages/AddressesPage';import{PasswordPage}from'./pages/PasswordPage';import{CatalogPage}from'./pages/CatalogPage';import{ProductDetailPage}from'./pages/ProductDetailPage';import{AdminCatalogPage}from'./pages/AdminCatalogPage';import'./App.css';
-export default function App(){return <BrowserRouter><AuthProvider><Routes><Route path="/" element={<CatalogPage/>}/><Route path="/products/:slug" element={<ProductDetailPage/>}/><Route path="/login" element={<LoginPage/>}/><Route path="/register" element={<RegisterPage/>}/><Route path="/verify-email" element={<VerifyEmailPage/>}/><Route path="/resend-verification" element={<ResendPage/>}/><Route path="/forgot-password" element={<ForgotPage/>}/><Route path="/reset-password" element={<ResetPasswordPage/>}/><Route element={<ProtectedRoute/>}><Route path="/account/profile" element={<ProfilePage/>}/><Route path="/account/addresses" element={<AddressesPage/>}/><Route path="/account/password" element={<PasswordPage/>}/><Route element={<AdminRoute/>}><Route path="/admin/catalog" element={<AdminCatalogPage/>}/></Route></Route><Route path="*" element={<Navigate to="/" replace/>}/></Routes></AuthProvider></BrowserRouter>}
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthContext'
+import { ProtectedRoute } from './auth/ProtectedRoute'
+import { AdminRoute } from './auth/AdminRoute'
+import { LoginPage } from './pages/LoginPage'
+import { RegisterPage } from './pages/RegisterPage'
+import { ForgotPage, ResendPage, ResetPasswordPage, VerifyEmailPage } from './pages/EmailActionPages'
+import { ProfilePage } from './pages/ProfilePage'
+import { AddressesPage } from './pages/AddressesPage'
+import { PasswordPage } from './pages/PasswordPage'
+import { CatalogPage } from './pages/CatalogPage'
+import { ProductDetailPage } from './pages/ProductDetailPage'
+import { AdminCatalogPage } from './pages/AdminCatalogPage'
+import { AdminLayout } from './components/AdminLayout'
+import './App.css'
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          {/* ── Public routes ─────────────────────────────────── */}
+          <Route path="/" element={<CatalogPage />} />
+          <Route path="/products/:slug" element={<ProductDetailPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/resend-verification" element={<ResendPage />} />
+          <Route path="/forgot-password" element={<ForgotPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+          {/* ── Protected: Customer + Admin ────────────────────── */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/account/profile" element={<ProfilePage />} />
+            <Route path="/account/addresses" element={<AddressesPage />} />
+            <Route path="/account/password" element={<PasswordPage />} />
+
+            {/* ── Admin only — wrapped in AdminLayout ─────────── */}
+            <Route element={<AdminRoute />}>
+              <Route
+                path="/admin/catalog"
+                element={<AdminLayout><AdminCatalogPage /></AdminLayout>}
+              />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}
