@@ -339,7 +339,7 @@ export function ProductDetailPage() {
         <nav className="mb-8 flex items-center gap-2 text-xs text-muted" aria-label="Điều hướng">
           <Link to="/" className="hover:text-ink transition-colors">Cửa hàng</Link>
           <span>/</span>
-          <Link to={`/categories/${product.category.slug}`} className="hover:text-ink transition-colors">
+          <Link to={`/?categoryId=${product.category.id}`} className="hover:text-ink transition-colors">
             {product.category.name}
           </Link>
           <span>/</span>

@@ -9,5 +9,5 @@ public class ProductImage {
  @Column(name="sort_order",nullable=false) private int sortOrder; @Column(name="is_primary",nullable=false) private boolean primary;
  @Column(name="created_at",nullable=false,updatable=false) private Instant createdAt;
  protected ProductImage(){} public ProductImage(Product product,String imageUrl,String publicId,int sortOrder,boolean primary){this.product=product;this.imageUrl=imageUrl;this.cloudinaryPublicId=publicId;this.sortOrder=sortOrder;this.primary=primary;}
- @PrePersist void create(){createdAt=Instant.now();} public UUID getId(){return id;} public Product getProduct(){return product;} public String getImageUrl(){return imageUrl;} public String getCloudinaryPublicId(){return cloudinaryPublicId;} public int getSortOrder(){return sortOrder;} public boolean isPrimary(){return primary;}
+ @PrePersist void create(){createdAt=Instant.now();} public void updateMetadata(int sortOrder,boolean primary){this.sortOrder=sortOrder;this.primary=primary;} public UUID getId(){return id;} public Product getProduct(){return product;} public String getImageUrl(){return imageUrl;} public String getCloudinaryPublicId(){return cloudinaryPublicId;} public int getSortOrder(){return sortOrder;} public boolean isPrimary(){return primary;}
 }
