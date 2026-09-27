@@ -144,6 +144,7 @@ package "Catalog" #FFFACD {
         ..
         product_id : UUID [FK]
         image_url : TEXT
+        cloudinary_public_id : VARCHAR [UK, nullable]
         is_primary : BOOLEAN
     }
 

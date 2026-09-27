@@ -19,6 +19,22 @@ const DATA = JSON.parse(fs.readFileSync(path.join(SCRIPT_DIR, 'crawled_data/craw
 
 const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 
+function databaseConfig() {
+  try {
+    const parsed = new URL(DATABASE_URL);
+    if (parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:') return { connectionString: DATABASE_URL };
+  } catch {
+    // Fall through to the same DB_* fields used by Spring Boot.
+  }
+  return {
+    host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT || 5432),
+    database: process.env.DB_NAME || 'fashion_ecommerce_db',
+    user: process.env.DB_USERNAME || 'fashion_user',
+    password: process.env.DB_PASSWORD || '',
+  };
+}
+
 // node-postgres không phải dependency của project; yêu cầu cài thêm khi chạy.
 let pg;
 try {
@@ -44,13 +60,10 @@ function slugify(text) {
 }
 
 async function main() {
-  if (!DATABASE_URL) {
-    throw new Error('DATABASE_URL is required; refusing to use an implicit database fallback');
-  }
-
-  const client = new pg.Client({ connectionString: DATABASE_URL });
+  const config = databaseConfig();
+  const client = new pg.Client(config);
   await client.connect();
-  console.log(`Connected: ${DATABASE_URL.split('@').pop()}`);
+  console.log(`Connected to PostgreSQL dev database`);
 
   try {
     await client.query('BEGIN');

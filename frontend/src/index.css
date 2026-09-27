@@ -1,2 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700&display=swap');
-:root{font-family:Inter,system-ui,sans-serif;color:#182322;background:#f5f1e9;font-synthesis:none;text-rendering:optimizeLegibility}*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh}button,input{font:inherit}a{color:#145c5a;text-underline-offset:3px}h1,h2{font-family:Manrope,sans-serif;letter-spacing:-.035em;margin-top:0}button{cursor:pointer}
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #3f5a3c;
+  --color-primary-dark: #324a30;
+  --color-primary-soft: #e7eee3;
+  --color-sage: #8bbd78;           /* sage-green accent: border hairline, icon, small accent — KHÔNG dùng làm nền section */
+  --color-earth: #8a6d3f;
+  --color-accent: #b54835;
+  --color-burgundy: #6e2e34;
+  --color-canvas: #faf8f4;
+  --color-panel: #f3efe7;
+  --color-line: #dfd7c9;
+  --color-ink: #29261f;
+  --color-muted: #6f675b;
+  --font-display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --font-sans: Inter, system-ui, sans-serif;
+}
+
+@layer base {
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
+  h1,h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; }
+  h3,h4 { font-family: var(--font-sans); }
+  button,a,input,select,textarea { font: inherit; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-primary), transparent 65%); outline-offset: 2px; }
+}

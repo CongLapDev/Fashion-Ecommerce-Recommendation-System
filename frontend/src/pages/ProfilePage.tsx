@@ -3,6 +3,7 @@ import { api } from '../api/client'
 import { AccountShell } from '../components/AccountShell'
 import { Field, Notice } from '../components/Fields'
 import { getErrorMessage } from '../utils/errors.js'
+import { useAuth } from '../auth/auth-context'
 
 type Profile = {
   email: string
@@ -14,6 +15,8 @@ type Profile = {
 }
 
 export function ProfilePage() {
+  const { roles } = useAuth()
+  const isAdmin = roles.includes('ROLE_ADMIN')
   const [profile, setProfile] = useState<Profile | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -64,7 +67,10 @@ export function ProfilePage() {
               )}
             </div>
             <div>
-              <strong>{profile.fullName}</strong>
+              <strong>
+                {profile.fullName}
+                {isAdmin && <span className="badge">Quản trị viên</span>}
+              </strong>
               <span>
                 {profile.email} · {profile.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}
               </span>

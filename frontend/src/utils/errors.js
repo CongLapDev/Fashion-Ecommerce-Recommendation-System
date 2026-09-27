@@ -11,6 +11,20 @@ export const ERROR_MESSAGES = Object.freeze({
   INVALID_GOOGLE_TOKEN: 'Đăng nhập Google thất bại, vui lòng thử lại',
   TOO_MANY_REQUESTS: 'Quá nhiều yêu cầu, vui lòng thử lại sau',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này',
+  CATALOG_PRODUCT_NOT_FOUND: 'Không tìm thấy sản phẩm',
+  CATALOG_CATEGORY_NOT_FOUND: 'Không tìm thấy danh mục',
+  CATALOG_BRAND_NOT_FOUND: 'Không tìm thấy thương hiệu',
+  CATALOG_VARIANT_NOT_FOUND: 'Không tìm thấy phiên bản sản phẩm',
+  CATALOG_IMAGE_NOT_FOUND: 'Không tìm thấy ảnh sản phẩm',
+  CATEGORY_SLUG_EXISTS: 'Đường dẫn danh mục đã tồn tại',
+  BRAND_ALREADY_EXISTS: 'Thương hiệu đã tồn tại',
+  TAG_ALREADY_EXISTS: 'Nhãn sản phẩm đã tồn tại',
+  PRODUCT_SLUG_EXISTS: 'Đường dẫn sản phẩm đã tồn tại',
+  VARIANT_SKU_EXISTS: 'Mã SKU đã tồn tại',
+  INVALID_PRODUCT_IMAGE: 'Tệp ảnh không hợp lệ',
+  PRODUCT_IMAGE_TOO_LARGE: 'Ảnh sản phẩm không được vượt quá 8 MB',
+  CLOUDINARY_UPLOAD_FAILED: 'Tải ảnh lên thất bại, vui lòng thử lại',
+  CLOUDINARY_DELETE_FAILED: 'Xóa ảnh thất bại, vui lòng thử lại',
 })
 
 const FALLBACK_MESSAGE = 'Đã có lỗi xảy ra, vui lòng thử lại'

@@ -43,7 +43,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 async function request(path: string, init: RequestInit) {
   const headers = new Headers(init.headers)
-  headers.set('Content-Type', 'application/json')
+  if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   if (tokens.access()) headers.set('Authorization', `Bearer ${tokens.access()}`)
   return fetch(`${API_URL}${path}`, { ...init, headers })
+}
+
+/**
+ * Kiểm tra role từ mảng roles (lấy từ AuthState.roles).
+ * Dùng trong component: const { roles } = useAuth(); hasRole('ROLE_ADMIN', roles)
+ * Không decode JWT — roles đã được centralize trong AuthContext.
+ */
+export function hasRole(role: string, roles: string[]): boolean {
+  return roles.includes(role)
 }

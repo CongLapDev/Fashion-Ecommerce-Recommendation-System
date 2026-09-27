@@ -64,4 +64,5 @@ public class User {
             avatarUrl = candidateUrl.trim();
         }
     }
+    public void addRole(Role role) { roles.add(role); }
 }
