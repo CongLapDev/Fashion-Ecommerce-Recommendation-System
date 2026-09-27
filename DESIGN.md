@@ -1,6 +1,6 @@
 ---
-version: "1.1"
-updated: "2026-09-27"
+version: "1.2"
+updated: "2026-09-28"
 name: HCL Fashion Commerce
 description: >
   Ngôn ngữ thị giác editorial phẳng, lấy cảm hứng từ wearsubset.com.
@@ -10,33 +10,34 @@ description: >
 # ── DESIGN TOKENS ──────────────────────────────────────────────────
 colors:
   # Gam màu thực tế đang dùng trong index.css @theme
-  primary: "#3f5a3c"          # xanh rừng đậm — nav, action chính
+  primary: "#3f5a3c"          # xanh rừng đậm — nav, action chính (HCL identity)
   primary-dark: "#324a30"     # hover của primary
-  primary-soft: "#e7eee3"     # nền nhạt, badge
-  sage: "#f1f4ec"             # nền hero / section nhạt
+  primary-soft: "#e7eee3"     # nền nhạt, fill badge/tag
+  sage: "#8bbd78"             # sage-green accent: border hairline, icon — KHÔNG dùng làm nền section lớn
   earth: "#8a6d3f"            # màu đất — dùng tiết chế
-  accent: "#b54835"           # đỏ gạch — eyebrow, promotion
+  accent: "#b54835"           # đỏ gạch — eyebrow, promotion, rating sao (HCL identity)
   burgundy: "#6e2e34"         # tối hơn accent
-  canvas: "#faf8f4"           # nền trang chính
-  panel: "#f3efe7"            # nền card / panel
+  canvas: "#faf8f4"           # nền trang chính (HCL identity)
+  panel: "#f3efe7"            # nền card / panel / hero section
   line: "#dfd7c9"             # border
-  ink: "#29261f"              # text chính
+  ink: "#29261f"              # text chính — GIÁ SẢN PHẨM phải dùng ink, không dùng primary
   muted: "#6f675b"            # text phụ / label
 
 typography:
   display:
-    fontFamily: "Be Vietnam Pro"
-    fontWeight: 700
-    usage: "Wordmark, h1 hero, tiêu đề lớn"
+    fontFamily: "Cormorant Garamond"
+    fontWeight: 500          # medium — không quá mỏng ở cỡ lớn
+    letterSpacing: "-0.01em"
+    usage: "h1/h2/h3/h4 editorial lớn — serif nhẹ tạo cảm giác tạp chí"
   body:
     fontFamily: "Inter"
     fontWeight: 400–600
-    usage: "Body, label, form, table"
+    usage: "Body, label, form, table, button — KHÔNG dùng Cormorant cho UI nhỏ"
   eyebrow:
     fontFamily: "Inter"
     fontSize: "12px"
     fontWeight: 700
-    letterSpacing: "0.18em"
+    letterSpacing: "0.10em"  # Subset spec: --tracking-microlabel 0.10em
     textTransform: uppercase
     color: "{colors.accent}"
     usage: "Label nhỏ phía trên headline section — tối đa 1 per 3 sections"
@@ -153,10 +154,10 @@ components:
 
 ## Kiểu chữ
 
-- **Display:** `Be Vietnam Pro 700` — wordmark, h1 hero.
-- **Body / UI:** `Inter 400–600` — mọi nơi còn lại.
-- **Eyebrow:** Inter 700 uppercase, tracking 0.18em, màu accent. Tối đa 1 eyebrow per 3 section.
-- Không dùng serif. Không dùng `Manrope` (phiên bản DESIGN.md cũ — đã xóa).
+- **Display / Heading editorial:** `Cormorant Garamond 500` — h1/h2/h3/h4 lớn. Serif nhẹ tạo cảm giác tạp chí, phân biệt với body text.
+- **Body / UI / Button:** `Inter 400–600` — mọi nơi còn lại. KHÔNG dùng Cormorant cho text nhỏ < 18px.
+- **Eyebrow:** Inter 700 uppercase, `tracking: 0.10em` (không phải 0.18em), màu accent.
+- Không dùng `Be Vietnam Pro` hay `Manrope` (đã xóa khỏi project).
 
 ---
 
@@ -237,17 +238,21 @@ Không load src ảnh phụ khi render. Gán src lần đầu khi `onMouseEnter`
 
 ## Lỗi thiết kế cần tránh
 
-- ❌ Dùng font `Manrope` (phiên bản cũ — không còn trong project).
+- ❌ Dùng font `Be Vietnam Pro` hoặc `Manrope` (đã xóa khỏi project — dùng Cormorant cho heading, Inter cho body).
 - ❌ Màu primary teal `#145C5A` (đã thay bằng xanh rừng `#3f5a3c`).
 - ❌ Bo góc ảnh sản phẩm (editorial flat = `border-radius: 0`).
 - ❌ Đổ bóng card sản phẩm (`box-shadow: none`).
 - ❌ Hover effect quan trọng không có fallback touch.
 - ❌ Label tiếng Anh cho user-facing button ("Quick Add", "View Detail"…).
 - ❌ Gradient trang trí, glassmorphism, blob.
-- ❌ Animation bounce hoặc elastic (`ease-in`, `spring` với quán tính cao).
+- ❌ Animation bounce hoặc elastic.
 - ❌ Load toàn bộ ảnh phụ ngay khi render grid (phải lazy-src).
+- ❌ Dùng `bg-sage` làm nền section lớn — sage (#8bbd78) là accent xanh lá, chỉ dùng cho border/icon.
+- ❌ Dùng `text-primary` cho giá sản phẩm — giá phải dùng `text-ink`.
+- ❌ Cart badge border-radius > 2px (badges phải gần vuông theo Subset spec).
+- ❌ Eyebrow/microlabel tracking > 0.10em (0.18em là quá rộng).
 
 ---
 
-*Phiên bản thiết kế: 1.1 — 2026-09-27*
-*Kế thừa từ: DESIGN.md v alpha (2026-08-27) — đã xóa token Manrope, teal cũ, rounded image.*
+*Phiên bản thiết kế: 1.2 — 2026-09-28*
+*Kế thừa từ: v1.1 (2026-09-27) — v1.2: đổi font display sang Cormorant Garamond serif, redefined sage sang accent xanh lá, fix giá → ink, cart badge → 2px, announcement weight → 400, eyebrow tracking → 0.10em.*

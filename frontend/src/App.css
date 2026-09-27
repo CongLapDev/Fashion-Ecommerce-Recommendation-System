@@ -10,7 +10,7 @@
    · prefers-reduced-motion tắt toàn bộ animation
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
 @reference "./index.css";
 
 /* ─────────────────────────────────────────────────────────────
@@ -75,7 +75,7 @@
   align-items: center;
   justify-content: center;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: #ffffff;               /* chữ trắng trên nền xanh */
@@ -133,7 +133,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--color-accent);
   color: white;
   font-size: 10px;
@@ -531,7 +531,7 @@ section.reveal-item {
 
 @layer components {
   .wordmark { @apply font-display text-xl font-bold tracking-tight text-inherit no-underline; }
-  .eyebrow, .kicker { @apply mb-3 text-xs font-bold uppercase tracking-[0.18em] text-accent; }
+  .eyebrow, .kicker { @apply mb-3 text-xs font-bold uppercase tracking-[0.10em] text-accent; }
 
   /* Auth */
   .auth-shell { @apply grid min-h-screen lg:grid-cols-[42%_1fr]; }

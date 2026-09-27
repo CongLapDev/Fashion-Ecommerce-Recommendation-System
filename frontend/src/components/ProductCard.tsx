@@ -94,17 +94,21 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         </div>
 
         {/* ── Thông tin sản phẩm ─────────────────────────────────── */}
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">
+        <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.10em] text-muted">
           {product.brand.name}
         </p>
-        <h3 className="mt-1 line-clamp-2 min-h-12 text-base font-semibold leading-6">
+        <h3 className="mt-1.5 line-clamp-2 min-h-[2.75rem] font-sans text-[14px] font-semibold leading-snug text-ink">
           {product.name}
         </h3>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <strong className="tabular-nums text-primary">
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <strong className="text-[15px] font-semibold tabular-nums text-ink">
             {money.format(product.basePrice)}
           </strong>
-          <span className="text-xs text-muted">★ {Number(product.avgRating).toFixed(1)}</span>
+          {Number(product.avgRating) > 0 && (
+            <span className="text-xs text-accent" aria-label={`${product.avgRating} sao`}>
+              {'★'.repeat(Math.round(Number(product.avgRating)))}{'☆'.repeat(5 - Math.round(Number(product.avgRating)))}
+            </span>
+          )}
         </div>
       </Link>
     </article>

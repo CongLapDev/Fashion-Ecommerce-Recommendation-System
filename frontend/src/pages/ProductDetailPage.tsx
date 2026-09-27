@@ -361,7 +361,7 @@ export function ProductDetailPage() {
                 {product.brand.name}
               </span>
               {product.tags.slice(0, 3).map(tag => (
-                <span key={tag.id} className="rounded-full bg-sage px-2 py-0.5 text-[10px] text-primary font-semibold uppercase tracking-wide">
+                <span key={tag.id} className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] text-primary font-semibold uppercase tracking-wide">
                   {tag.name}
                 </span>
               ))}
@@ -375,7 +375,7 @@ export function ProductDetailPage() {
             {/* Rating */}
             {product.reviewCount > 0 && (
               <div className="mt-2 flex items-center gap-2 text-sm text-muted">
-                <span className="text-earth">{'★'.repeat(Math.round(product.avgRating))}{'☆'.repeat(5 - Math.round(product.avgRating))}</span>
+                <span className="text-accent">{'★'.repeat(Math.round(product.avgRating))}{'☆'.repeat(5 - Math.round(product.avgRating))}</span>
                 <span>{Number(product.avgRating).toFixed(1)}</span>
                 <span>·</span>
                 <span>{product.reviewCount} đánh giá</span>
@@ -384,7 +384,7 @@ export function ProductDetailPage() {
 
             {/* Price */}
             <div className="mt-4 flex items-baseline gap-3">
-              <strong className="text-2xl font-bold text-primary">
+              <strong className="text-2xl font-bold text-ink">
                 {money.format(displayPrice)}
               </strong>
               {hasDiscount && (

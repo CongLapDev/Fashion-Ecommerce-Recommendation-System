@@ -138,19 +138,20 @@ export function CatalogPage() {
     <StoreLayout>
 
       {/* ══════════════════════════════════════════════════════
-          HERO — settle animation (scale + fade on load)
+          HERO — editorial, ngay sau nav bar
+          · hero-content-reveal giữ nguyên để reveal mượt
       ══════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-sage">
-        {/* Nền hero "settle" */}
-        <div className="hero-img-settle absolute inset-0 bg-gradient-to-br from-sage to-primary-soft" />
+      <section className="relative overflow-hidden bg-canvas border-b border-line">
+        {/* Nền flat editorial */}
+        <div className="absolute inset-0 bg-panel" />
 
-        {/* Nội dung hero — delay sau ảnh */}
-        <div className="hero-content-reveal relative z-10 mx-auto grid max-w-7xl gap-8 px-5 py-20 md:grid-cols-[1.2fr_.8fr] md:items-end lg:py-28">
+        {/* Nội dung — reveal khi scroll đến */}
+        <div className="hero-content-reveal relative z-10 mx-auto grid max-w-7xl gap-8 px-5 py-14 md:grid-cols-[1.2fr_.8fr] md:items-center lg:py-16">
           <div>
             <SectionLabel>Phong cách mỗi ngày</SectionLabel>
-            <h1 className="mt-4 max-w-2xl text-5xl font-bold leading-tight md:text-7xl">
+            <h2 className="mt-4 max-w-2xl text-4xl leading-tight md:text-5xl">
               {title}
-            </h1>
+            </h2>
             <p className="mt-5 max-w-xl text-lg leading-7 text-muted">
               Những thiết kế linh hoạt, dễ phối và phù hợp nhịp sống hiện đại.
             </p>
@@ -183,16 +184,14 @@ export function CatalogPage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          BRAND / BENEFIT STRIP — hiện thương hiệu từ DB
-          + điểm mạnh sản phẩm xen kẽ
+          BRAND / BENEFIT STRIP — sau hero
       ══════════════════════════════════════════════════════ */}
       <section
         ref={benefitRef}
-        className="reveal-item border-y border-line bg-white py-3"
+        className="reveal-item border-b border-line bg-white py-3"
         aria-label="Thương hiệu & cam kết"
       >
         <MarqueeRow duration={85} gap="3.5rem">
-          {/* Thương hiệu từ DB, fallback về FALLBACK_BENEFITS nếu chưa load */}
           {brands.length > 0
             ? brands.map((b) => (
                 <span key={b.id} className="flex items-center gap-2 whitespace-nowrap text-xs font-bold uppercase tracking-[0.12em] text-ink">
@@ -211,48 +210,11 @@ export function CatalogPage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          FEATURE SECTION — 3 cột lợi ích (nền canvas)
-      ══════════════════════════════════════════════════════ */}
-      <section
-        ref={featureRef}
-        className="reveal-item mx-auto max-w-7xl px-5 py-20 lg:py-28"
-      >
-        <div className="mb-12 text-center">
-          <SectionLabel>Tại sao chọn HCL Fashion</SectionLabel>
-          <h2 className="mt-3 text-3xl font-bold md:text-4xl">Được làm với tâm huyết</h2>
-        </div>
-
-        <div className="grid gap-8 md:grid-cols-3">
-          {FEATURES.map((f, i) => (
-            <article
-              key={i}
-              className="reveal-item group"
-              style={{ '--reveal-delay': `${i * 120}ms` } as React.CSSProperties}
-            >
-              {/* Ảnh thật chuẩn editorial */}
-              <div className="aspect-[4/3] overflow-hidden bg-panel">
-                <img
-                  src={f.image}
-                  alt={f.title}
-                  className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  loading="lazy"
-                />
-              </div>
-              <div className="mt-5">
-                <h3 className="text-lg font-bold text-ink">{f.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted">{f.desc}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════
-          PRODUCT SECTION — filter + grid (nền panel)
+          PRODUCT SECTION — filter + grid
       ══════════════════════════════════════════════════════ */}
       <section ref={productRef} className="reveal-item bg-white">
-        <div className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div className="mx-auto max-w-7xl px-5 py-12 lg:py-16">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <SectionLabel>Danh mục sản phẩm</SectionLabel>
               <h2 className="mt-2 text-3xl font-bold md:text-4xl">{title}</h2>
@@ -366,6 +328,43 @@ export function CatalogPage() {
               )}
             </>
           )}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          FEATURE SECTION — 3 cột lợi ích (nền canvas)
+      ══════════════════════════════════════════════════════ */}
+      <section
+        ref={featureRef}
+        className="reveal-item mx-auto max-w-7xl px-5 py-20 lg:py-28"
+      >
+        <div className="mb-12 text-center">
+          <SectionLabel>Tại sao chọn HCL Fashion</SectionLabel>
+          <h2 className="mt-3 text-3xl font-bold md:text-4xl">Được làm với tâm huyết</h2>
+        </div>
+
+        <div className="grid gap-8 md:grid-cols-3">
+          {FEATURES.map((f, i) => (
+            <article
+              key={i}
+              className="reveal-item group"
+              style={{ '--reveal-delay': `${i * 120}ms` } as React.CSSProperties}
+            >
+              {/* Ảnh thật chuẩn editorial */}
+              <div className="aspect-[4/3] overflow-hidden bg-panel">
+                <img
+                  src={f.image}
+                  alt={f.title}
+                  className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
+              <div className="mt-5">
+                <h3 className="text-lg font-bold text-ink">{f.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{f.desc}</p>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
