@@ -21,7 +21,7 @@
 
 ## Kiểm chứng
 
-- Backend: `mvn verify` — 65 test, 0 failure/error, JAR build thành công.
+- Backend: `mvn verify` — 81 tests, 0 failure/error, JAR build thành công.
 - Frontend: `npm run lint` và `npm run build` thành công.
 - Docker: PostgreSQL, Redis và RabbitMQ healthy.
 - Flyway: schema ở version 10; `/api/actuator/health` trả `UP` cho DB, Redis, RabbitMQ và mail.

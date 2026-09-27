@@ -1,8 +1,12 @@
 package com.conglapdev.fashionecommerce.catalog.controller;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -24,16 +28,23 @@ import com.conglapdev.fashionecommerce.catalog.repository.ProductRepository;
 import com.conglapdev.fashionecommerce.catalog.repository.ProductImageRepository;
 import com.conglapdev.fashionecommerce.catalog.repository.ProductVariantRepository;
 import com.conglapdev.fashionecommerce.catalog.repository.TagRepository;
+import com.conglapdev.fashionecommerce.catalog.service.ImageStorage;
+import com.conglapdev.fashionecommerce.catalog.service.StoredImage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.util.unit.DataSize;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -47,6 +58,8 @@ class CatalogControllerIntegrationTest {
     @Autowired CategoryRepository categories;
     @Autowired BrandRepository brands;
     @Autowired TagRepository tags;
+    @MockitoBean ImageStorage storage;
+    @Autowired MultipartProperties multipartProperties;
 
     @BeforeEach
     void cleanCatalog() {
@@ -206,6 +219,38 @@ class CatalogControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.content[0].images[0].primary").value(false))
                 .andExpect(jsonPath("$.data.content[0].images[1].id").value(second.getId().toString()))
                 .andExpect(jsonPath("$.data.content[0].images[1].primary").value(true));
+    }
+
+    @Test
+    void uploadsImagesAtOnePointTwoMegabytesAndExactlyEightMebibytes() throws Exception {
+        assertThat(multipartProperties.getMaxFileSize()).isEqualTo(DataSize.ofMegabytes(10));
+        assertThat(multipartProperties.getMaxRequestSize()).isEqualTo(DataSize.ofMegabytes(10));
+        var product = product("Ao upload", "ao-upload");
+        when(storage.upload(any(MultipartFile.class))).thenAnswer(invocation ->
+                new StoredImage("https://cdn/upload.jpg", "catalog/" + java.util.UUID.randomUUID()));
+
+        for (int size : new int[] {1_200_000, 8 * 1024 * 1024}) {
+            var file = new MockMultipartFile("file", "upload.jpg", "image/jpeg", new byte[size]);
+            mvc.perform(multipart("/v1/admin/products/{id}/images", product.getId())
+                            .file(file).param("sortOrder", "0").param("primary", "false")
+                            .with(adminJwt()))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.success").value(true));
+        }
+    }
+
+    @Test
+    void rejectsImageImmediatelyAboveEightMebibytes() throws Exception {
+        var product = product("Ao qua lon", "ao-qua-lon");
+        var file = new MockMultipartFile(
+                "file", "too-large.jpg", "image/jpeg", new byte[8 * 1024 * 1024 + 1]);
+
+        mvc.perform(multipart("/v1/admin/products/{id}/images", product.getId())
+                        .file(file).param("sortOrder", "0").param("primary", "false")
+                        .with(adminJwt()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("PRODUCT_IMAGE_TOO_LARGE"))
+                .andExpect(jsonPath("$.error.message").value("Product image exceeds the 8 MB limit"));
     }
 
     @Test
