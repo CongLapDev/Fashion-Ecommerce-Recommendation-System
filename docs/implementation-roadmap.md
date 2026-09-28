@@ -163,7 +163,8 @@ Thiết lập tồn kho làm nguồn quyết định duy nhất về khả năng
 
 ### Definition of Done
 
-Admin cập nhật và xem tồn kho được; optimistic check trả phản hồi đúng ở luồng thêm/cập nhật giỏ; kiểm thử đồng thời chứng minh pessimistic lock và reservation không bán vượt tồn; release đưa tồn khả dụng về trạng thái đúng.
+- [x] Backend Inventory quản lý tồn, optimistic check, pessimistic lock, reserve/release và kiểm thử đồng thời không bán vượt tồn.
+- [x] Phase 4.1 cung cấp giao diện Admin xem, tìm kiếm, lọc, phân trang và cập nhật tồn kho; xử lý optimistic version conflict bằng cách tải lại dữ liệu mới nhất.
 
 ### Thời lượng
 
@@ -176,6 +177,10 @@ Deadlock, lock quá lâu và sai công thức `quantity - reserved_quantity` là
 ### Bạn cần chuẩn bị
 
 Không cần tài khoản dịch vụ mới; cần thống nhất dữ liệu stock ban đầu và các kịch bản cạnh tranh sẽ dùng khi demo/test.
+
+### Phase 4.1 — Admin Inventory UI
+
+Giao diện `/admin/inventory` là deliverable của Phase 4, không phải Phase 11. Trang dùng AdminRoute/AdminLayout hiện có, gọi các endpoint Admin Inventory hiện có để tìm theo SKU/tên sản phẩm, lọc sắp hết hàng, phân trang và cập nhật `quantity`/`reorderThreshold` kèm version. Contract response Admin Inventory bổ sung `size` và `color` nullable để hiển thị biến thể; `availableQuantity` và `lowStock` luôn lấy từ backend.
 
 ## Phase 5 — Cart & Wishlist
 
@@ -398,6 +403,8 @@ Hoàn thiện góc nhìn vận hành cho Admin sau khi toàn bộ nguồn dữ l
 - Recommendation impression logging
 - Recommendation click logging
 - Customer CTR dashboard
+
+Phase 11 chỉ gồm Dashboard, thống kê vận hành và đo lường CTR; các màn hình quản trị nghiệp vụ như Inventory thuộc Phase sở hữu tương ứng và không được dời sang Phase 11.
 
 ### Definition of Done
 

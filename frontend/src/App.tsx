@@ -11,6 +11,7 @@ import { PasswordPage } from './pages/PasswordPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
+import { AdminInventoryPage } from './pages/AdminInventoryPage'
 import { AdminLayout } from './components/AdminLayout'
 import './App.css'
 
@@ -40,6 +41,10 @@ export default function App() {
               <Route
                 path="/admin/catalog"
                 element={<AdminLayout><AdminCatalogPage /></AdminLayout>}
+              />
+              <Route
+                path="/admin/inventory"
+                element={<AdminLayout><AdminInventoryPage /></AdminLayout>}
               />
             </Route>
           </Route>

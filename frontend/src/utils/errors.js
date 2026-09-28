@@ -1,4 +1,10 @@
 export const ERROR_MESSAGES = Object.freeze({
+  INVENTORY_NOT_FOUND: 'Không tìm thấy dữ liệu tồn kho cho SKU này',
+  INVENTORY_VERSION_CONFLICT:
+    'Tồn kho vừa được cập nhật ở nơi khác. Dữ liệu mới nhất đã được tải lại, vui lòng kiểm tra và thử lại.',
+  QUANTITY_BELOW_RESERVED: 'Tổng tồn không được nhỏ hơn số lượng đã giữ',
+  INVENTORY_LOCK_TIMEOUT: 'Tồn kho đang được xử lý, vui lòng thử lại sau',
+  INVENTORY_NON_NEGATIVE_INTEGER_REQUIRED: 'Tổng tồn và ngưỡng cảnh báo phải là số nguyên không âm',
   INVALID_CREDENTIALS: 'Sai tài khoản hoặc mật khẩu',
   EMAIL_NOT_VERIFIED: 'Email chưa được xác thực, vui lòng kiểm tra hộp thư',
   ACCOUNT_UNAVAILABLE: 'Tài khoản đã bị khoá',

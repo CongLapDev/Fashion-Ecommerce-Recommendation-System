@@ -1457,7 +1457,7 @@ CREATE UNIQUE INDEX uk_product_images_cloudinary_public_id
 | PUT | `/api/v1/admin/tags/{id}` | Admin | Cập nhật tag |
 | DELETE | `/api/v1/admin/tags/{id}` | Admin | Xóa tag chưa được sử dụng |
 | **Inventory** | | | |
-| GET | `/api/v1/admin/inventory` | Admin | Danh sách phân trang `?page=0&size=20&productId=&variantId=&lowStock=&q=`; available được tính real-time |
+| GET | `/api/v1/admin/inventory` | Admin | Danh sách phân trang `?page=0&size=20&productId=&variantId=&lowStock=&q=`; response có `size`/`color` nullable và available được tính real-time |
 | PUT | `/api/v1/admin/inventory/{variantId}` | Admin | Set tuyệt đối ← `{quantity, reorderThreshold, expectedVersion}`; không cho sửa reserved quantity |
 | **Orders** | | | |
 | GET | `/api/v1/admin/orders` | Admin | Tất cả orders `?status=&page=0&size=20` |

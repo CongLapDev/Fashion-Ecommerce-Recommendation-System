@@ -34,6 +34,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <aside className="admin-sidebar">
           <nav aria-label="Quản trị">
             <p className="admin-nav-label">Danh mục</p>
+            <NavLink to="/admin/inventory" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+              Tồn kho
+            </NavLink>
             <NavLink to="/admin/catalog" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
               Sản phẩm
             </NavLink>
