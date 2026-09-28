@@ -25,7 +25,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     @Query("""
             select new com.conglapdev.fashionecommerce.catalog.service.InventoryCatalogItem(
-                v.id, v.sku, v.active, p.id, p.name)
+                v.id, v.sku, v.size, v.color, v.active, p.id, p.name)
             from ProductVariant v join v.product p where v.id in :variantIds
             """)
     List<InventoryCatalogItem> findInventoryMetadata(@Param("variantIds") Collection<UUID> variantIds);

@@ -9,6 +9,8 @@ public record InventoryResponse(
         UUID inventoryId,
         UUID variantId,
         String sku,
+        String size,
+        String color,
         boolean variantActive,
         UUID productId,
         String productName,
@@ -21,7 +23,8 @@ public record InventoryResponse(
         Instant updatedAt) {
     public static InventoryResponse from(Inventory inventory, InventoryCatalogItem catalog) {
         return new InventoryResponse(
-                inventory.getId(), inventory.getVariantId(), catalog.sku(), catalog.variantActive(),
+                inventory.getId(), inventory.getVariantId(), catalog.sku(), catalog.size(), catalog.color(),
+                catalog.variantActive(),
                 catalog.productId(), catalog.productName(), inventory.getQuantity(),
                 inventory.getReservedQuantity(), inventory.getAvailableQuantity(),
                 inventory.getReorderThreshold(), inventory.isLowStock(), inventory.getVersion(),

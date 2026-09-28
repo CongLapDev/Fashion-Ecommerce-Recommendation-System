@@ -3,6 +3,7 @@ package com.conglapdev.fashionecommerce.inventory.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -51,7 +52,7 @@ class AdminInventoryControllerTest {
     @Test
     void adminCanFilterAndPageInventory() throws Exception {
         UUID variantId = UUID.randomUUID();
-        var response = item(variantId);
+        var response = item(variantId, "M", "Black");
         when(inventory.list(eq(0), eq(20), any(), eq(variantId), eq(true), eq("shirt")))
                 .thenReturn(new PageResponse<>(List.of(response), 0, 20, 1, 1, true));
 
@@ -59,14 +60,30 @@ class AdminInventoryControllerTest {
                         .param("variantId", variantId.toString()).param("lowStock", "true").param("q", "shirt")
                         .with(adminJwt()))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].size").value("M"))
+                .andExpect(jsonPath("$.data.content[0].color").value("Black"))
                 .andExpect(jsonPath("$.data.content[0].availableQuantity").value(8))
                 .andExpect(jsonPath("$.data.totalElements").value(1));
     }
 
     @Test
+    void adminInventoryResponseKeepsNullableVariantAttributes() throws Exception {
+        UUID variantId = UUID.randomUUID();
+        when(inventory.list(eq(0), eq(20), any(), eq(variantId), any(), any()))
+                .thenReturn(new PageResponse<>(List.of(item(variantId, null, null)), 0, 20, 1, 1, true));
+
+        mvc.perform(get("/v1/admin/inventory")
+                        .param("variantId", variantId.toString())
+                        .with(adminJwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].size").value(nullValue()))
+                .andExpect(jsonPath("$.data.content[0].color").value(nullValue()));
+    }
+
+    @Test
     void adminCanSetAbsoluteInventory() throws Exception {
         UUID variantId = UUID.randomUUID();
-        when(inventory.update(eq(variantId), any())).thenReturn(item(variantId));
+        when(inventory.update(eq(variantId), any())).thenReturn(item(variantId, "M", "Black"));
 
         mvc.perform(put("/v1/admin/inventory/{variantId}", variantId).with(adminJwt())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -115,8 +132,8 @@ class AdminInventoryControllerTest {
                 Arguments.of("RESERVATION_CONFLICT", HttpStatus.CONFLICT));
     }
 
-    private static InventoryResponse item(UUID variantId) {
-        return new InventoryResponse(UUID.randomUUID(), variantId, "SKU-1", true,
+    private static InventoryResponse item(UUID variantId, String size, String color) {
+        return new InventoryResponse(UUID.randomUUID(), variantId, "SKU-1", size, color, true,
                 UUID.randomUUID(), "Shirt", 10, 2, 8, 5, false, 0, Instant.now());
     }
 

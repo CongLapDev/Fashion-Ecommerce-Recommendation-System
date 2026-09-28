@@ -159,12 +159,38 @@ class InventoryPostgresIntegrationTest {
         assertThat(service.getAvailability(insufficient).reservedQuantity()).isZero();
     }
 
+    @Test
+    void adminListIncludesNullableVariantAttributes() {
+        UUID variantId = variant("ATTRIBUTES-NULL");
+
+        var response = service.list(0, 20, null, variantId, null, null).content().getFirst();
+
+        assertThat(response.size()).isNull();
+        assertThat(response.color()).isNull();
+    }
+
+    @Test
+    void adminListIncludesVariantAttributesFromCatalogProjection() {
+        UUID variantId = variant("ATTRIBUTES", "M", "Black");
+
+        var response = service.list(0, 20, null, variantId, null, null).content().getFirst();
+
+        assertThat(response.size()).isEqualTo("M");
+        assertThat(response.color()).isEqualTo("Black");
+    }
+
     private UUID variant(String sku) {
+        return variant(sku, null, null);
+    }
+
+    private UUID variant(String sku, String size, String color) {
         var category = categories.saveAndFlush(new Category("Category " + sku, "category-" + sku.toLowerCase()));
         var brand = brands.saveAndFlush(new Brand("Brand " + sku, "brand-" + sku.toLowerCase()));
         var product = products.saveAndFlush(new Product(category, brand, "Product " + sku,
                 "product-" + sku.toLowerCase(), BigDecimal.TEN));
-        return variants.saveAndFlush(new ProductVariant(product, sku, BigDecimal.TEN)).getId();
+        var variant = new ProductVariant(product, sku, BigDecimal.TEN);
+        variant.update(sku, size, color, null, BigDecimal.TEN, null, null, true);
+        return variants.saveAndFlush(variant).getId();
     }
 
     private void setQuantity(UUID variantId, int quantity) {
