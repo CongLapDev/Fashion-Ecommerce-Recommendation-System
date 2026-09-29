@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useState, useEffect, useRef, useCallback } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { cartApi } from '../api/commerce';
 import { useAuth } from '../auth/auth-context';
 import { getErrorMessage } from '../utils/errors.js';
@@ -26,6 +26,20 @@ type CartFlight = {
   translateX: number;
   translateY: number;
 };
+
+type HeaderIconProps = { className?: string };
+
+function SearchIcon({ className }: HeaderIconProps) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.25 4.25" /></svg>;
+}
+
+function UserIcon({ className }: HeaderIconProps) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5.5 20c.7-3.3 3.1-5.25 6.5-5.25s5.8 1.95 6.5 5.25" /></svg>;
+}
+
+function BagIcon({ className }: HeaderIconProps) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l1 11h-15l1-11Z" /><path d="M9 9V6.75a3 3 0 0 1 6 0V9" /></svg>;
+}
 
 /* ── Hook đơn giản cho crossfade announcement ─────────────── */
 function useAnnouncementRotation(messages: string[], intervalMs = 4500) {
@@ -97,15 +111,34 @@ function NewsletterForm() {
 /* ── Main component ───────────────────────────────────────── */
 export function StoreLayout({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const navigate = useNavigate();
   const isAdmin = auth.roles.includes('ROLE_ADMIN');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [cartToast, setCartToast] = useState('');
   const [cartFlight, setCartFlight] = useState<CartFlight | null>(null);
   const cartButtonRef = useRef<HTMLButtonElement>(null);
   const cartBadgeRef = useRef<HTMLSpanElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const previousCartCount = useRef<number | null>(null);
   const { activeIdx, outIdx } = useAnnouncementRotation(MESSAGES);
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!searchOpen) {
+      setSearchOpen(true);
+      return;
+    }
+    const query = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+    if (!query) return;
+    navigate(`/?q=${encodeURIComponent(query)}`);
+    setSearchOpen(false);
+  }
 
   const refreshCartCount = useCallback(async () => {
     if (!auth.authenticated) {
@@ -201,7 +234,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
       {/* ── Header ─────────────────────────────────────────── */}
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-4 lg:px-6">
+        <div className={`store-header__inner mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 md:gap-6 lg:px-6 ${searchOpen ? 'store-header__inner--searching' : ''}`}>
           <Link
             className="font-display text-xl font-bold tracking-tight text-primary no-underline"
             to="/"
@@ -218,22 +251,63 @@ export function StoreLayout({ children }: { children: ReactNode }) {
             <NavLink to="/">Sản phẩm</NavLink>
           </nav>
 
-          <div className="ml-auto flex items-center gap-4 text-sm">
-            <Link to="/">Tìm kiếm</Link>
+          <div className="header-actions ml-auto flex items-center gap-1 text-sm sm:gap-2">
+            <form
+              className={`header-search ${searchOpen ? 'header-search--open' : ''}`}
+              role="search"
+              onSubmit={submitSearch}
+              onKeyDown={event => {
+                if (event.key === 'Escape') {
+                  setSearchOpen(false);
+                  (event.currentTarget.querySelector('button') as HTMLButtonElement | null)?.focus();
+                }
+              }}
+            >
+              <label className="sr-only" htmlFor="header-search">Tìm kiếm sản phẩm</label>
+              <input
+                ref={searchInputRef}
+                id="header-search"
+                name="q"
+                type="search"
+                placeholder="Tìm sản phẩm..."
+                tabIndex={searchOpen ? 0 : -1}
+                aria-hidden={!searchOpen}
+              />
+              <button
+                type={searchOpen ? 'submit' : 'button'}
+                className="header-action header-search__button"
+                aria-expanded={searchOpen}
+                aria-controls="header-search"
+                aria-label={searchOpen ? 'Tìm kiếm sản phẩm' : 'Mở tìm kiếm'}
+                onClick={() => { if (!searchOpen) setSearchOpen(true); }}
+              >
+                <SearchIcon className="header-action__icon" />
+                {!searchOpen && <span className="header-action__label">Tìm kiếm</span>}
+              </button>
+            </form>
 
             {isAdmin && (
               <Link
                 to="/admin/catalog"
-                className="rounded border border-primary px-2.5 py-1 text-xs font-bold text-primary no-underline transition-colors hover:bg-primary hover:text-white"
+                className="hidden rounded border border-primary px-2.5 py-1 text-xs font-bold text-primary no-underline transition-colors hover:bg-primary hover:text-white sm:inline-flex"
               >
                 Quản trị
               </Link>
             )}
 
             {auth.authenticated ? (
-              <><Link to="/wishlist">Yêu thích</Link><Link to="/account/profile">Tài khoản</Link></>
+              <>
+                <Link className="hidden text-sm md:inline" to="/wishlist">Yêu thích</Link>
+                <Link className="header-action" to="/account/profile" aria-label="Tài khoản">
+                  <UserIcon className="header-action__icon" />
+                  <span className="header-action__label">Tài khoản</span>
+                </Link>
+              </>
             ) : (
-              <Link to="/login">Đăng nhập</Link>
+              <Link className="header-action" to="/login" aria-label="Đăng nhập">
+                <UserIcon className="header-action__icon" />
+                <span className="header-action__label">Đăng nhập</span>
+              </Link>
             )}
 
             {/* Nút giỏ hàng */}
@@ -241,11 +315,14 @@ export function StoreLayout({ children }: { children: ReactNode }) {
               ref={cartButtonRef}
               data-cart-target
               onClick={() => setCartOpen(true)}
-              className="flex items-center gap-1.5 border-0 bg-transparent p-0 text-sm font-semibold text-ink"
-              aria-label="Mở giỏ hàng"
+              className="header-action header-cart"
+              aria-label={cartCount > 0 ? `Mở giỏ hàng, ${cartCount} sản phẩm` : 'Mở giỏ hàng'}
             >
-              Giỏ hàng
-              <span ref={cartBadgeRef} className="cart-badge">{cartCount}</span>
+              <span className="header-cart__icon-wrap">
+                <BagIcon className="header-action__icon" />
+                {cartCount > 0 && <span ref={cartBadgeRef} className="cart-badge" aria-hidden="true">{cartCount}</span>}
+              </span>
+              <span className="header-action__label">Giỏ hàng</span>
             </button>
           </div>
         </div>
