@@ -1,7 +1,12 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Product } from '../types/catalog';
 import { useScrollReveal } from '../hooks/useScrollReveal';
+import { cartApi } from '../api/commerce';
+import { useAuth } from '../auth/auth-context';
+import { announceCartAdded } from '../utils/cartFeedback';
+import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
+import { getErrorMessage } from '../utils/errors.js';
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
 
@@ -13,6 +18,13 @@ interface ProductCardProps {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const ref = useScrollReveal<HTMLElement>();
+  const auth = useAuth();
+  const quickAddRef = useRef<HTMLButtonElement>(null);
+  const requestPendingRef = useRef(false);
+  const successTimerRef = useRef(0);
+  const [quickAddBusy, setQuickAddBusy] = useState(false);
+  const [quickAddSuccess, setQuickAddSuccess] = useState(false);
+  const [quickAddError, setQuickAddError] = useState('');
 
   // Ảnh chính (primary=true) hiển thị trước
   const primaryImage =
@@ -26,6 +38,35 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   // Lazy-src: chỉ gán src ảnh phụ khi user lần đầu hover vào card
   // → tiết kiệm băng thông cho card chưa được hover
   const [loadedSecondary, setLoadedSecondary] = useState(false);
+  const quickVariant = product.variants.find(variant => variant.active);
+
+  useEffect(() => () => window.clearTimeout(successTimerRef.current), []);
+
+  async function quickAdd() {
+    if (!quickVariant || requestPendingRef.current) return;
+    requestPendingRef.current = true;
+    setQuickAddBusy(true);
+    setQuickAddError('');
+    try {
+      if (auth.authenticated) await cartApi.add(quickVariant.id, 1);
+      else addGuestCartItem({
+        variantId: quickVariant.id,
+        productName: product.name,
+        thumbnailUrl: quickVariant.imageUrl ?? primaryImage ?? null,
+        price: quickVariant.price,
+      }, 1);
+      notifyCartChanged();
+      setQuickAddSuccess(true);
+      announceCartAdded(quickAddRef.current, quickVariant.imageUrl ?? primaryImage ?? null);
+      window.clearTimeout(successTimerRef.current);
+      successTimerRef.current = window.setTimeout(() => setQuickAddSuccess(false), 1200);
+    } catch (cause) {
+      setQuickAddError(getErrorMessage(cause));
+    } finally {
+      requestPendingRef.current = false;
+      setQuickAddBusy(false);
+    }
+  }
 
   // Stagger delay tối đa 5 × 100ms = 500ms để tránh delay quá dài
   const delayMs = Math.min(index, 5) * 100;
@@ -42,10 +83,9 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         }
       }}
     >
-      <Link to={`/products/${product.slug}`} className="block text-ink no-underline">
-
-        {/* ── Khung ảnh ──────────────────────────────────────────── */}
-        <div className="product-img-wrap relative aspect-[3/4] bg-panel">
+      {/* ── Khung ảnh ──────────────────────────────────────────── */}
+      <div className="product-img-wrap relative aspect-[3/4] overflow-hidden bg-panel">
+        <Link to={`/products/${product.slug}`} className="block size-full text-ink no-underline" aria-label={`Xem ${product.name}`}>
 
           {/* Ảnh chính — luôn hiển thị */}
           {primaryImage ? (
@@ -79,20 +119,22 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             />
           )}
 
-          {/* Nút thêm nhanh */}
-          <button
-            className="quick-add"
-            tabIndex={-1}
-            aria-hidden="true"
-            onClick={e => {
-              e.preventDefault();
-              // TODO: mở bảng chọn size / thêm vào giỏ hàng
-            }}
-          >
-            Thêm nhanh +
-          </button>
-        </div>
+        </Link>
 
+        {/* Nút thêm nhanh */}
+        <button
+          ref={quickAddRef}
+          type="button"
+          className="quick-add"
+          disabled={!quickVariant || quickAddBusy}
+          onClick={() => void quickAdd()}
+        >
+          {quickAddBusy ? <><span className="cart-button-spinner" aria-hidden="true" />Đang thêm…</> : quickAddSuccess ? 'Đã thêm' : quickVariant ? 'Thêm nhanh +' : 'Tạm hết hàng'}
+        </button>
+        {quickAddError && <p className="quick-add-error" role="alert">{quickAddError}</p>}
+      </div>
+
+      <Link to={`/products/${product.slug}`} className="block text-ink no-underline">
         {/* ── Thông tin sản phẩm ─────────────────────────────────── */}
         <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.10em] text-muted">
           {product.brand.name}

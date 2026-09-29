@@ -14,6 +14,7 @@ import {
 } from '../utils/guestCart'
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+const REMOVE_ANIMATION_MS = 220
 
 export function CartPage() {
   const auth = useAuth()
@@ -22,6 +23,7 @@ export function CartPage() {
   const [loading, setLoading] = useState(auth.authenticated)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
+  const [removingId, setRemovingId] = useState('')
 
   const load = useCallback(async () => {
     if (!auth.authenticated) {
@@ -52,10 +54,12 @@ export function CartPage() {
     setError('')
     try {
       await cartApi.remove(itemId)
+      setRemovingId(itemId)
+      await new Promise(resolve => window.setTimeout(resolve, REMOVE_ANIMATION_MS))
       await load()
       notifyCartChanged()
     } catch (cause) { setError(getErrorMessage(cause)) }
-    finally { setBusyId('') }
+    finally { setBusyId(''); setRemovingId('') }
   }
 
   function updateGuest(variantId: string, quantity: number) {
@@ -63,9 +67,14 @@ export function CartPage() {
     setGuestCart(readGuestCart())
   }
 
-  function removeGuest(variantId: string) {
+  async function removeGuest(variantId: string) {
+    setBusyId(variantId)
+    setRemovingId(variantId)
+    await new Promise(resolve => window.setTimeout(resolve, REMOVE_ANIMATION_MS))
     removeGuestCartItem(variantId)
     setGuestCart(readGuestCart())
+    setRemovingId('')
+    setBusyId('')
   }
 
   return (
@@ -94,7 +103,7 @@ export function CartPage() {
             </div>
             {guestCart.items.length === 0 && <EmptyCart />}
             {guestCart.items.map(item => (
-              <article key={item.variantId} className="grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5">
+              <article key={item.variantId} className={`cart-item grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5 ${removingId === item.variantId ? 'cart-item--removing' : ''}`}>
                 {item.thumbnailUrl ? <img className="aspect-[3/4] w-full object-cover" src={item.thumbnailUrl} alt={item.productName} /> : <div className="aspect-[3/4] w-full bg-panel" aria-hidden="true" />}
                 <div className="min-w-0 flex-1">
                   <h2 className="break-words font-bold leading-snug">{item.productName}</h2>
@@ -104,8 +113,9 @@ export function CartPage() {
                 </div>
                 <div className="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:grid sm:justify-items-end sm:gap-3">
                   <QuantityControl quantity={item.quantity} max={MAX_QUANTITY_PER_VARIANT}
+                    disabled={busyId === item.variantId}
                     onChange={value => updateGuest(item.variantId, value)} />
-                  <button className="text-button" onClick={() => removeGuest(item.variantId)}>Xóa</button>
+                  <button disabled={busyId === item.variantId} className="text-button" onClick={() => void removeGuest(item.variantId)}>Xóa</button>
                 </div>
               </article>
             ))}
@@ -119,7 +129,7 @@ export function CartPage() {
               {cart.items.map(item => {
                 const max = Math.min(MAX_QUANTITY_PER_VARIANT, item.availableQuantity)
                 return (
-                  <article key={item.id} className="grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5">
+                  <article key={item.id} className={`cart-item grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5 ${removingId === item.id ? 'cart-item--removing' : ''}`}>
                     {item.imageUrl ? <img className="aspect-[3/4] w-full object-cover" src={item.imageUrl} alt={item.productName} /> : <div className="aspect-[3/4] w-full bg-panel" aria-hidden="true" />}
                     <div className="min-w-0">
                       {item.productSlug ? <Link className="font-bold text-ink" to={`/products/${item.productSlug}`}>{item.productName}</Link> : <strong>{item.productName}</strong>}
@@ -151,13 +161,23 @@ export function CartPage() {
 }
 
 function QuantityControl({ quantity, max, disabled, onChange }: { quantity: number; max: number; disabled?: boolean; onChange: (value: number) => void }) {
-  return <div className="flex items-center border border-line bg-white">
-    <button className="h-10 w-10 border-0 bg-transparent disabled:cursor-not-allowed disabled:opacity-40" disabled={disabled || quantity <= 1} onClick={() => onChange(quantity - 1)} aria-label="Giảm số lượng">−</button>
-    <span className="min-w-8 text-center text-sm font-bold tabular-nums">{quantity}</span>
-    <button className="h-10 w-10 border-0 bg-transparent disabled:cursor-not-allowed disabled:opacity-40" disabled={disabled || quantity >= max} onClick={() => onChange(quantity + 1)} aria-label="Tăng số lượng">+</button>
+  const atLimit = max < 1 || quantity >= max
+  const limitMessage = max < 1 ? 'Sản phẩm hiện đã hết hàng.' : max >= MAX_QUANTITY_PER_VARIANT ? `Tối đa ${MAX_QUANTITY_PER_VARIANT} sản phẩm.` : `Chỉ còn ${max} sản phẩm khả dụng.`
+  return <div className={`quantity-control-wrap ${atLimit ? 'quantity-control-wrap--limit' : ''}`}>
+    <div className="quantity-control">
+      <button disabled={disabled || quantity <= 1} onClick={() => onChange(quantity - 1)} aria-label="Giảm số lượng">−</button>
+      <span key={quantity} className="quantity-value">{quantity}</span>
+      <button disabled={disabled || quantity >= max} onClick={() => onChange(quantity + 1)} aria-label="Tăng số lượng">+</button>
+    </div>
+    {atLimit && <small className="quantity-limit" role="status">{limitMessage}</small>}
   </div>
 }
 
 function EmptyCart() {
-  return <div className="border border-dashed border-line py-16 text-center"><p className="muted">Giỏ hàng của bạn đang trống.</p><Link className="mt-3 inline-block font-semibold text-primary" to="/">Khám phá sản phẩm</Link></div>
+  return <div className="empty-cart border border-dashed border-line px-5 py-14 text-center">
+    <span className="empty-cart-illustration" aria-hidden="true" />
+    <h2 className="mt-5 text-xl font-bold">Giỏ hàng đang chờ bạn</h2>
+    <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">Khám phá sản phẩm và thêm món bạn thích vào đây.</p>
+    <Link className="mt-5 inline-flex min-h-11 items-center bg-primary px-5 py-2.5 text-sm font-bold text-white no-underline" to="/">Tiếp tục mua sắm</Link>
+  </div>
 }

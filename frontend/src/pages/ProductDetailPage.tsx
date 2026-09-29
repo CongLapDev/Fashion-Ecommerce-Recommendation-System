@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { StoreLayout } from '../components/StoreLayout';
@@ -6,6 +6,7 @@ import { getErrorMessage } from '../utils/errors.js';
 import { cartApi, wishlistApi } from '../api/commerce';
 import { useAuth } from '../auth/auth-context';
 import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
+import { announceCartAdded } from '../utils/cartFeedback';
 import type { Product, ProductImage, Variant } from '../types/catalog';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
@@ -288,12 +289,18 @@ export function ProductDetailPage() {
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
+  const [cartAdded, setCartAdded] = useState(false);
+  const actionLockRef = useRef(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const successTimerRef = useRef(0);
 
   useEffect(() => {
     catalogApi.detail(slug)
       .then(p => { setProduct(p); })
       .catch(e => setError(getErrorMessage(e)));
   }, [slug]);
+
+  useEffect(() => () => window.clearTimeout(successTimerRef.current), []);
 
   // ── Error state ────────────────────────────────────────────────────────────
   if (error) {
@@ -339,23 +346,28 @@ export function ProductDetailPage() {
   const hasDiscount = originalPrice && originalPrice > displayPrice;
 
   async function addToCart() {
-    if (!selectedVariant || !product) return;
+    if (!selectedVariant || !product || actionLockRef.current) return;
+    actionLockRef.current = true;
     setActionBusy(true); setActionError(''); setActionMessage('');
+    const thumbnailUrl = selectedVariant.imageUrl
+      ?? product.images.find(image => image.primary)?.imageUrl
+      ?? product.images[0]?.imageUrl
+      ?? null;
     try {
       if (auth.authenticated) await cartApi.add(selectedVariant.id, 1);
       else addGuestCartItem({
         variantId: selectedVariant.id,
         productName: product.name,
-        thumbnailUrl: selectedVariant.imageUrl
-          ?? product.images.find(image => image.primary)?.imageUrl
-          ?? product.images[0]?.imageUrl
-          ?? null,
+        thumbnailUrl,
         price: selectedVariant.price,
       }, 1);
       notifyCartChanged();
-      setActionMessage('Đã thêm sản phẩm vào giỏ hàng.');
+      setCartAdded(true);
+      announceCartAdded(addButtonRef.current, thumbnailUrl);
+      window.clearTimeout(successTimerRef.current);
+      successTimerRef.current = window.setTimeout(() => setCartAdded(false), 1200);
     } catch (cause) { setActionError(getErrorMessage(cause)); }
-    finally { setActionBusy(false); }
+    finally { actionLockRef.current = false; setActionBusy(false); }
   }
 
   async function addToWishlist() {
@@ -445,15 +457,16 @@ export function ProductDetailPage() {
 
             {/* Add to cart */}
             <button
+              ref={addButtonRef}
               type="button"
               onClick={() => void addToCart()}
               disabled={!selectedVariant || !selectedVariant.active || actionBusy}
-              className="mt-8 w-full bg-primary text-white font-bold py-4 px-6 rounded-sm
+              className="mt-8 inline-flex w-full items-center justify-center gap-2 bg-primary text-white font-bold py-4 px-6 rounded-sm
                          hover:bg-primary-dark active:scale-[.98] transition-all duration-150
                          disabled:opacity-40 disabled:cursor-not-allowed
                          tracking-wide uppercase text-sm"
             >
-              {actionBusy ? 'Đang xử lý…' : 'Thêm vào giỏ hàng'}
+              {actionBusy ? <><span className="cart-button-spinner" aria-hidden="true" />Đang thêm…</> : cartAdded ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ hàng'}
             </button>
 
             {auth.authenticated && <button

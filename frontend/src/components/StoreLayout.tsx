@@ -1,10 +1,12 @@
-import { type ReactNode, useState, useEffect, useRef, useCallback } from 'react';
+import { type CSSProperties, type ReactNode, useState, useEffect, useRef, useCallback } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { cartApi } from '../api/commerce';
 import { useAuth } from '../auth/auth-context';
 import { getErrorMessage } from '../utils/errors.js';
 import { guestCartCount, onCartChanged } from '../utils/guestCart';
+import { onCartFeedback } from '../utils/cartFeedback';
 import { CartDrawer } from './CartDrawer';
+import { Notice } from './Fields';
 
 /* ── Nội dung announcement bar ────────────────────────────── */
 const MESSAGES = [
@@ -13,6 +15,17 @@ const MESSAGES = [
   'Hàng chính hãng 100% · Cam kết chất lượng',
   'Giao hàng nhanh 2–3 ngày toàn quốc',
 ];
+
+type CartFlight = {
+  id: number;
+  imageUrl: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  translateX: number;
+  translateY: number;
+};
 
 /* ── Hook đơn giản cho crossfade announcement ─────────────── */
 function useAnnouncementRotation(messages: string[], intervalMs = 4500) {
@@ -87,6 +100,11 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   const isAdmin = auth.roles.includes('ROLE_ADMIN');
   const [cartOpen, setCartOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [cartToast, setCartToast] = useState('');
+  const [cartFlight, setCartFlight] = useState<CartFlight | null>(null);
+  const cartButtonRef = useRef<HTMLButtonElement>(null);
+  const cartBadgeRef = useRef<HTMLSpanElement>(null);
+  const previousCartCount = useRef<number | null>(null);
   const { activeIdx, outIdx } = useAnnouncementRotation(MESSAGES);
 
   const refreshCartCount = useCallback(async () => {
@@ -106,6 +124,57 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     void refreshCartCount();
     return onCartChanged(() => { void refreshCartCount(); });
   }, [refreshCartCount]);
+
+  useEffect(() => {
+    if (previousCartCount.current === null) {
+      previousCartCount.current = cartCount;
+      return;
+    }
+    if (previousCartCount.current === cartCount) return;
+    previousCartCount.current = cartCount;
+    const badge = cartBadgeRef.current;
+    if (!badge) return;
+    badge.classList.remove('pop');
+    void badge.offsetWidth;
+    badge.classList.add('pop');
+    const timer = window.setTimeout(() => badge.classList.remove('pop'), 200);
+    return () => window.clearTimeout(timer);
+  }, [cartCount]);
+
+  useEffect(() => {
+    let toastTimer = 0;
+    let flightTimer = 0;
+    const unsubscribe = onCartFeedback(detail => {
+      setCartToast(detail.message);
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => setCartToast(''), 1500);
+
+      const source = detail.sourceRect;
+      const target = cartButtonRef.current?.getBoundingClientRect();
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!source || !target || !detail.imageUrl || reduceMotion) return;
+      const size = 52;
+      const left = source.left + source.width / 2 - size / 2;
+      const top = source.top + source.height / 2 - size / 2;
+      setCartFlight({
+        id: Date.now(),
+        imageUrl: detail.imageUrl,
+        left,
+        top,
+        width: size,
+        height: size,
+        translateX: target.left + target.width / 2 - (left + size / 2),
+        translateY: target.top + target.height / 2 - (top + size / 2),
+      });
+      window.clearTimeout(flightTimer);
+      flightTimer = window.setTimeout(() => setCartFlight(null), 700);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(toastTimer);
+      window.clearTimeout(flightTimer);
+    };
+  }, []);
 
   return (
     <div className="min-h-screen">
@@ -169,12 +238,14 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
             {/* Nút giỏ hàng */}
             <button
+              ref={cartButtonRef}
+              data-cart-target
               onClick={() => setCartOpen(true)}
               className="flex items-center gap-1.5 border-0 bg-transparent p-0 text-sm font-semibold text-ink"
               aria-label="Mở giỏ hàng"
             >
               Giỏ hàng
-              <span className="cart-badge">{cartCount}</span>
+              <span ref={cartBadgeRef} className="cart-badge">{cartCount}</span>
             </button>
           </div>
         </div>
@@ -182,6 +253,27 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
       {/* ── Nội dung trang ─────────────────────────────────── */}
       {children}
+
+      {cartFlight && (
+        <img
+          key={cartFlight.id}
+          className="cart-fly-image"
+          src={cartFlight.imageUrl}
+          alt=""
+          aria-hidden="true"
+          onAnimationEnd={() => setCartFlight(null)}
+          style={{
+            left: cartFlight.left,
+            top: cartFlight.top,
+            width: cartFlight.width,
+            height: cartFlight.height,
+            '--cart-fly-x': `${cartFlight.translateX}px`,
+            '--cart-fly-y': `${cartFlight.translateY}px`,
+          } as CSSProperties}
+        />
+      )}
+
+      {cartToast && <div className="cart-toast"><Notice>{cartToast}</Notice></div>}
 
       {/* ── Footer ─────────────────────────────────────────── */}
       <footer className="mt-20 border-t border-line bg-panel">
@@ -233,7 +325,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
       {/* ── Cart Drawer ────────────────────────────────────── */}
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)}>
-        {cartCount > 0 ? <div className="cart-drawer__empty"><p>Bạn có <strong>{cartCount}</strong> sản phẩm trong giỏ.</p><Link to="/cart" onClick={() => setCartOpen(false)} className="cart-drawer__shop-link">Xem và chỉnh sửa giỏ hàng →</Link></div> : <div className="cart-drawer__empty"><p>Giỏ hàng của bạn đang trống.</p><Link to="/" onClick={() => setCartOpen(false)} className="cart-drawer__shop-link">Khám phá sản phẩm →</Link></div>}
+        {cartCount > 0 ? <div key={cartCount} className="cart-drawer__empty cart-drawer__summary"><p>Bạn có <strong>{cartCount}</strong> sản phẩm trong giỏ.</p><Link to="/cart" onClick={() => setCartOpen(false)} className="cart-drawer__shop-link">Xem và chỉnh sửa giỏ hàng →</Link></div> : <div className="cart-drawer__empty"><span className="empty-cart-illustration" aria-hidden="true" /><p>Giỏ hàng đang chờ bạn.</p><Link to="/" onClick={() => setCartOpen(false)} className="cart-drawer__shop-link">Tiếp tục mua sắm →</Link></div>}
       </CartDrawer>
     </div>
   );
