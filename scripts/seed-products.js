@@ -8,7 +8,7 @@
  * Thuộc tính:
  *   - Đọc crawled_products.json (output của crawl-tiki.js)
  *   - Upload ảnh local → Cloudinary (bắt buộc khi seed)
- *   - stock_item.qty = 1000 là giả — gán random 10-200 khi seed inventory
+ *   - stock_item.qty = 1000 là giả — gán deterministic 10-200 theo SKU
  *   - Slugify tên → product slug; prefix slug brand/category để tránh trùng
  *   - gender suy luận từ parent category: "Thời trang nam"→MALE, "Thời trang nữ"→FEMALE, UNISEX cho女装/配饰
  *
@@ -19,6 +19,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const SCRIPT_DIR = __dirname;
 require("dotenv").config({ path: path.join(SCRIPT_DIR, "../.env") });
@@ -73,6 +74,19 @@ function inferGender(parentName, categoryName) {
 
 function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+const DEMO_STOCK_BY_SKU = new Map([
+  ["1004019161036", 0],
+  ["1005700799521", 1],
+  ["1011548835697", 5],
+]);
+
+function deterministicStock(sku) {
+  const demoStock = DEMO_STOCK_BY_SKU.get(String(sku));
+  if (demoStock !== undefined) return demoStock;
+  const hash = crypto.createHash("sha256").update(String(sku)).digest();
+  return 10 + (hash.readUInt32BE(0) % 191);
 }
 
 function randomFloat(min, max) {
@@ -428,7 +442,7 @@ async function main() {
         realVariantCount++;
 
         // ── inventory (random 10-200, ghi chú stock_item.qty=1000 là giả) ──
-        const stockQty = randomInt(10, 200);
+        const stockQty = deterministicStock(v.sku);
         await client.query(
           `INSERT INTO inventory (id, variant_id, quantity, reserved_quantity)
            VALUES (gen_random_uuid(), $1, $2, 0)`,
@@ -468,7 +482,7 @@ async function main() {
           const variantId = varRes.rows[0].id;
           variantCount++;
 
-          const stockQty = randomInt(10, 200);
+          const stockQty = deterministicStock(v.sku);
           await client.query(
             `INSERT INTO inventory (id, variant_id, quantity, reserved_quantity)
              VALUES (gen_random_uuid(), $1, $2, 0)`,
@@ -535,6 +549,7 @@ module.exports = {
   inferGender,
   inferTags,
   randomInt,
+  deterministicStock,
   randomFloat,
   COLOR_PATTERNS,
   detectColorFromName,

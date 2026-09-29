@@ -10,7 +10,7 @@ const path = require('path');
 const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'crawled_data/crawled_products.json'), 'utf-8'));
 
 // Import trực tiếp từ seed-products.js — không copy, đảm bảo test đúng code sẽ chạy thật
-const { buildSyntheticVariants, cloudinaryPublicIdFromUrl } = require('./seed-products');
+const { buildSyntheticVariants, cloudinaryPublicIdFromUrl, deterministicStock } = require('./seed-products');
 
 // ── Test execution ──
 let pass = 0, fail = 0;
@@ -21,6 +21,12 @@ const assert = (label, ok, detail = '') => {
 
 console.log('='.repeat(72));
 console.log('DRY-RUN: seed-products.js blocker logic verification');
+assert('demo stock 0', deterministicStock('1004019161036') === 0);
+assert('demo stock 1', deterministicStock('1005700799521') === 1);
+assert('demo stock 5', deterministicStock('1011548835697') === 5);
+assert('stock deterministic by SKU', deterministicStock('stable-sku') === deterministicStock('stable-sku'));
+const boundedStock = deterministicStock('other-sku');
+assert('stock is within 10-200', boundedStock >= 10 && boundedStock <= 200);
 console.log('='.repeat(72));
 
 // ── Blocker 1: synthetic variants ──

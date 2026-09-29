@@ -28,6 +28,8 @@ spring:
     password: test
 
 app:
+  inventory:
+    lock-timeout-sql: SET LOCK_TIMEOUT 3000
   mail:
     from: test@fashionshop.com
     from-name: HCL Shop Test
