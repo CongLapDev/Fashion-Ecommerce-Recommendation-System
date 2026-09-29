@@ -84,11 +84,11 @@ export function CartPage() {
             <div className="grid gap-4 border-l-4 border-primary bg-primary-soft p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
               <div className="min-w-0">
                 <h2 className="font-bold text-ink">Giỏ hàng tạm</h2>
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Sản phẩm đang được lưu trên thiết bị này. Đăng nhập để đồng bộ và cập nhật giá, tình trạng cùng tồn kho.</p>
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Đăng nhập để mua hàng</p>
               </div>
               {guestCart.items.length > 0 && (
                 <Link className="inline-flex min-h-11 w-full items-center justify-center bg-primary px-5 py-2.5 text-sm font-bold text-white no-underline transition-colors hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto" to="/login">
-                  Đăng nhập &amp; đồng bộ
+                  Đăng nhập
                 </Link>
               )}
             </div>

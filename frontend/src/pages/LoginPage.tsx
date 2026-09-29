@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, type TokenPair } from '../api/client'
 import { cartApi } from '../api/commerce'
 import { useAuth } from '../auth/auth-context'
@@ -10,8 +10,9 @@ import { clearGuestCart, notifyCartChanged, readGuestCart, toCartMergePayload } 
 
 declare global { interface Window { google?: { accounts: { id: { initialize: (o: object) => void; renderButton: (e: HTMLElement, o: object) => void } } } } }
 export function LoginPage(){
- const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [mergePending,setMergePending]=useState(false);const googleRef=useRef<HTMLDivElement>(null);const auth=useAuth();const navigate=useNavigate()
- const mergeAndContinue=useCallback(async()=>{try{await cartApi.merge(toCartMergePayload(readGuestCart()));clearGuestCart();notifyCartChanged();setMergePending(false);navigate('/account/profile')}catch(cause){setMergePending(true);throw cause}},[navigate])
+ const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [mergePending,setMergePending]=useState(false);const googleRef=useRef<HTMLDivElement>(null);const auth=useAuth();const navigate=useNavigate();const location=useLocation()
+ const from=location.state?.from;const redirectTo=from?.pathname?`${from.pathname}${from.search??''}${from.hash??''}`:'/account/profile'
+ const mergeAndContinue=useCallback(async()=>{try{await cartApi.merge(toCartMergePayload(readGuestCart()));clearGuestCart();notifyCartChanged();setMergePending(false);navigate(redirectTo,{replace:true})}catch(cause){setMergePending(true);throw cause}},[navigate,redirectTo])
  const finish=useCallback(async(pair:TokenPair)=>{auth.accept(pair);await mergeAndContinue()},[auth,mergeAndContinue])
  async function retryMerge(){setBusy(true);setError('');try{await mergeAndContinue()}catch(x){setError(getErrorMessage(x))}finally{setBusy(false)}}
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');const data=new FormData(e.currentTarget);try{await finish(await api('/v1/auth/login',{method:'POST',body:JSON.stringify({email:data.get('email'),password:data.get('password')})}))}catch(x){setError(getErrorMessage(x))}finally{setBusy(false)}}
