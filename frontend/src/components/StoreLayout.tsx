@@ -44,27 +44,25 @@ function BagIcon({ className }: HeaderIconProps) {
 /* ── Hook đơn giản cho crossfade announcement ─────────────── */
 function useAnnouncementRotation(messages: string[], intervalMs = 4500) {
   const [activeIdx, setActiveIdx] = useState(0);
-  const [outIdx, setOutIdx] = useState<number | null>(null);
+  const [transition, setTransition] = useState<'in' | 'out'>('in');
 
   useEffect(() => {
+    let swapTimer = 0;
     const id = setInterval(() => {
-      setActiveIdx(prev => {
-        const next = (prev + 1) % messages.length;
-        setOutIdx(prev);
-        return next;
-      });
+      setTransition('out');
+      window.clearTimeout(swapTimer);
+      swapTimer = window.setTimeout(() => {
+        setActiveIdx(prev => (prev + 1) % messages.length);
+        setTransition('in');
+      }, 400);
     }, intervalMs);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      window.clearTimeout(swapTimer);
+    };
   }, [messages.length, intervalMs]);
 
-  // Xoá outIdx sau khi animation out xong (~400ms)
-  useEffect(() => {
-    if (outIdx === null) return;
-    const t = setTimeout(() => setOutIdx(null), 450);
-    return () => clearTimeout(t);
-  }, [outIdx]);
-
-  return { activeIdx, outIdx };
+  return { activeIdx, transition };
 }
 
 /* ── Newsletter form trong footer ─────────────────────────── */
@@ -122,7 +120,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   const cartBadgeRef = useRef<HTMLSpanElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const previousCartCount = useRef<number | null>(null);
-  const { activeIdx, outIdx } = useAnnouncementRotation(MESSAGES);
+  const { activeIdx, transition } = useAnnouncementRotation(MESSAGES);
 
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus();
@@ -218,18 +216,12 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         aria-live="polite"
         aria-label="Thông báo"
       >
-        {MESSAGES.map((msg, i) => (
-          <span
-            key={i}
-            className={[
-              'announcement-msg',
-              i === activeIdx ? 'msg--active' : '',
-              i === outIdx    ? 'msg--out'    : '',
-            ].join(' ')}
-          >
-            {msg}
-          </span>
-        ))}
+        <span
+          key={activeIdx}
+          className={`announcement-msg ${transition === 'out' ? 'msg--out' : 'msg--active'}`}
+        >
+          {MESSAGES[activeIdx]}
+        </span>
       </div>
 
       {/* ── Header ─────────────────────────────────────────── */}
