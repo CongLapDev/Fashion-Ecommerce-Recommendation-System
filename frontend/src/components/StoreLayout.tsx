@@ -1,6 +1,9 @@
-import { type ReactNode, useState, useEffect, useRef } from 'react';
+import { type ReactNode, useState, useEffect, useRef, useCallback } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { cartApi } from '../api/commerce';
 import { useAuth } from '../auth/auth-context';
+import { getErrorMessage } from '../utils/errors.js';
+import { guestCartCount, onCartChanged } from '../utils/guestCart';
 import { CartDrawer } from './CartDrawer';
 
 /* ── Nội dung announcement bar ────────────────────────────── */
@@ -83,7 +86,26 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const isAdmin = auth.roles.includes('ROLE_ADMIN');
   const [cartOpen, setCartOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
   const { activeIdx, outIdx } = useAnnouncementRotation(MESSAGES);
+
+  const refreshCartCount = useCallback(async () => {
+    if (!auth.authenticated) {
+      setCartCount(guestCartCount());
+      return;
+    }
+    try {
+      const cart = await cartApi.get();
+      setCartCount(cart.items.reduce((total, item) => total + item.quantity, 0));
+    } catch (cause) {
+      if (import.meta.env.DEV) console.warn(getErrorMessage(cause));
+    }
+  }, [auth.authenticated]);
+
+  useEffect(() => {
+    void refreshCartCount();
+    return onCartChanged(() => { void refreshCartCount(); });
+  }, [refreshCartCount]);
 
   return (
     <div className="min-h-screen">
@@ -140,7 +162,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
             )}
 
             {auth.authenticated ? (
-              <Link to="/account/profile">Tài khoản</Link>
+              <><Link to="/wishlist">Yêu thích</Link><Link to="/account/profile">Tài khoản</Link></>
             ) : (
               <Link to="/login">Đăng nhập</Link>
             )}
@@ -152,7 +174,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
               aria-label="Mở giỏ hàng"
             >
               Giỏ hàng
-              <span className="cart-badge">0</span>
+              <span className="cart-badge">{cartCount}</span>
             </button>
           </div>
         </div>
@@ -210,7 +232,9 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       </footer>
 
       {/* ── Cart Drawer ────────────────────────────────────── */}
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)}>
+        {cartCount > 0 ? <div className="cart-drawer__empty"><p>Bạn có <strong>{cartCount}</strong> sản phẩm trong giỏ.</p><Link to="/cart" onClick={() => setCartOpen(false)} className="cart-drawer__shop-link">Xem và chỉnh sửa giỏ hàng →</Link></div> : <div className="cart-drawer__empty"><p>Giỏ hàng của bạn đang trống.</p><Link to="/" onClick={() => setCartOpen(false)} className="cart-drawer__shop-link">Khám phá sản phẩm →</Link></div>}
+      </CartDrawer>
     </div>
   );
 }

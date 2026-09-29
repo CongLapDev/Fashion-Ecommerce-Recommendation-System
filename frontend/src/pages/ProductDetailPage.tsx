@@ -3,6 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { StoreLayout } from '../components/StoreLayout';
 import { getErrorMessage } from '../utils/errors.js';
+import { cartApi, wishlistApi } from '../api/commerce';
+import { useAuth } from '../auth/auth-context';
+import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
 import type { Product, ProductImage, Variant } from '../types/catalog';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
@@ -277,10 +280,14 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export function ProductDetailPage() {
+  const auth = useAuth();
   const { slug = '' } = useParams();
   const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState('');
   const [selectedVariant, setSelectedVariant] = useState<Variant | undefined>(undefined);
+  const [actionMessage, setActionMessage] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
 
   useEffect(() => {
     catalogApi.detail(slug)
@@ -330,6 +337,26 @@ export function ProductDetailPage() {
   const displayPrice = selectedVariant?.price ?? product.basePrice;
   const originalPrice = selectedVariant?.originalPrice;
   const hasDiscount = originalPrice && originalPrice > displayPrice;
+
+  async function addToCart() {
+    if (!selectedVariant) return;
+    setActionBusy(true); setActionError(''); setActionMessage('');
+    try {
+      if (auth.authenticated) await cartApi.add(selectedVariant.id, 1);
+      else addGuestCartItem(selectedVariant.id, 1);
+      notifyCartChanged();
+      setActionMessage('Đã thêm sản phẩm vào giỏ hàng.');
+    } catch (cause) { setActionError(getErrorMessage(cause)); }
+    finally { setActionBusy(false); }
+  }
+
+  async function addToWishlist() {
+    if (!product) return;
+    setActionBusy(true); setActionError(''); setActionMessage('');
+    try { await wishlistApi.add(product.id); setActionMessage('Đã thêm sản phẩm vào danh sách yêu thích.'); }
+    catch (cause) { setActionError(getErrorMessage(cause)); }
+    finally { setActionBusy(false); }
+  }
 
   return (
     <StoreLayout>
@@ -410,22 +437,29 @@ export function ProductDetailPage() {
 
             {/* Add to cart */}
             <button
-              disabled={product.variants.length > 0 && !selectedVariant}
+              type="button"
+              onClick={() => void addToCart()}
+              disabled={!selectedVariant || !selectedVariant.active || actionBusy}
               className="mt-8 w-full bg-primary text-white font-bold py-4 px-6 rounded-sm
                          hover:bg-primary-dark active:scale-[.98] transition-all duration-150
                          disabled:opacity-40 disabled:cursor-not-allowed
                          tracking-wide uppercase text-sm"
             >
-              Thêm vào giỏ hàng
+              {actionBusy ? 'Đang xử lý…' : 'Thêm vào giỏ hàng'}
             </button>
 
-            <button
+            {auth.authenticated && <button
+              type="button"
+              onClick={() => void addToWishlist()}
+              disabled={actionBusy}
               className="mt-3 w-full border border-line text-ink font-semibold py-3.5 px-6 rounded-sm
                          hover:border-primary hover:text-primary transition-colors duration-150
-                         tracking-wide uppercase text-sm"
+                         tracking-wide uppercase text-sm disabled:opacity-40 disabled:cursor-not-allowed"
             >
               ♡ &nbsp;Yêu thích
-            </button>
+            </button>}
+            {actionMessage && <div className="notice" role="status">{actionMessage}</div>}
+            {actionError && <div className="notice error" role="alert">{actionError}</div>}
 
             {/* Divider */}
             <hr className="my-7 border-line" />
