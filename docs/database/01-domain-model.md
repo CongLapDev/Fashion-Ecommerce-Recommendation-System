@@ -249,7 +249,7 @@ COMMERCE:
 |---|--------|-----------|
 | 1 | `security_audit_logs` trong ERD | ✅ Có trong SQL (V1), nên thể hiện trong ERD audit trail |
 | 2 | `Coupon` → `Order` relationship | ✅ Chủ ý dùng `coupon_code` text snapshot thay vì FK — đúng thiết kế |
-| 3 | Guest Cart (cart không có user_id) | ✅ Ngoài phạm vi; Cart chỉ được tạo cho Customer đã đăng nhập và vì vậy `user_id NOT NULL` |
+| 3 | Guest Cart (cart không có user_id) | ✅ Lưu ở frontend bằng `localStorage` schema version 1; chỉ cart server của Customer dùng bảng `carts` với `user_id NOT NULL`, sau login frontend gọi `/api/v1/cart/merge` |
 | 4 | GiftCard / Voucher | ✅ Không có trong SQL schema — ngoài scope đồ án |
 | 5 | `ShippingMethod` bảng riêng | ✅ Chủ ý dùng VARCHAR enum trong `orders.shipping_method` — phù hợp scope |
 

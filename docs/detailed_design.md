@@ -1347,21 +1347,46 @@ CREATE UNIQUE INDEX uk_product_images_cloudinary_public_id
 
 ### 4.5 Cart Endpoints
 
-| Method | Path | Auth | Description | Request Body |
-|--------|------|------|-------------|-------------|
-| GET | `/api/v1/cart` | Customer | Xem cart | → CartResponse `{items[], subtotal}` |
-| POST | `/api/v1/cart/items` | Customer | Thêm vào cart | ← `{variantId, quantity}` |
-| PUT | `/api/v1/cart/items/{id}` | Customer | Cập nhật số lượng | ← `{quantity}` |
-| DELETE | `/api/v1/cart/items/{id}` | Customer | Xóa item | → `204` |
+Guest Cart chỉ tồn tại ở frontend trong `localStorage`, với schema có version cố định:
+
+```json
+{
+  "version": 1,
+  "items": [
+    {
+      "variantId": "UUID",
+      "quantity": 2,
+      "addedAt": "2026-09-29T10:00:00Z"
+    }
+  ]
+}
+```
+
+Backend áp dụng `MAX_QUANTITY_PER_VARIANT = 10`. Cart chỉ đọc tồn kho qua `InventoryFacade.getAvailability()`; thêm/sửa/merge cart không reserve tồn kho. Response item dùng cấu trúc `CartItemResponse {id, variantId, productId, productName, sku, size, color, imageUrl, unitPrice, quantity, availableQuantity, lineTotal}`; `CartResponse {items, subtotal}`.
+
+| Method | Path | Auth | Request | Success response |
+|--------|------|------|---------|------------------|
+| GET | `/api/v1/cart` | Customer | — | `200 CartResponse` (cart chưa có trả danh sách rỗng) |
+| POST | `/api/v1/cart/items` | Customer | `{variantId, quantity}` | `201 CartResponse` |
+| PUT | `/api/v1/cart/items/{itemId}` | Customer | `{quantity}` | `200 CartResponse` |
+| DELETE | `/api/v1/cart/items/{itemId}` | Customer | — | `204` |
+| POST | `/api/v1/cart/merge` | Customer | `{version: 1, items: [{variantId, quantity, addedAt}]}` | `200 {cart: CartResponse, skippedItems: [{variantId, reason}]}` |
+
+**Merge contract:** sau password login hoặc Google login thành công, frontend tự động gọi `/api/v1/cart/merge` trước khi điều hướng; không có màn hình xác nhận. Với variant trùng, `requestedQuantity = max(serverQuantity, guestQuantity)` và quantity lưu cuối cùng là `min(MAX_QUANTITY_PER_VARIANT, availableQuantity, requestedQuantity)`. Variant đã xóa, ngừng bán hoặc hết hàng được bỏ qua mà không làm lỗi toàn bộ request; `reason` lần lượt là `VARIANT_NOT_FOUND`, `VARIANT_INACTIVE` hoặc `OUT_OF_STOCK`. Guest Cart chỉ bị xóa sau response merge `2xx`; nếu request lỗi thì giữ nguyên để thử lại. Merge không đảm bảo idempotent tuyệt đối nếu server cart bị sửa đồng thời ở nơi khác trong lúc merge.
+
+**Validation và lỗi:** `version` chỉ nhận `1`; `items[].variantId`, `items[].quantity` và `items[].addedAt` là bắt buộc; quantity đề nghị phải dương. CRUD Customer giới hạn quantity trong `1..10` và không chấp nhận vượt `availableQuantity`. Các mã lỗi gồm `VALIDATION_ERROR` (`400`), `CART_ITEM_NOT_FOUND` (`404`), `CATALOG_VARIANT_NOT_FOUND` (`404`), `CART_VARIANT_UNAVAILABLE` (`409`) và `INSUFFICIENT_STOCK` (`409`). Frontend hiển thị mọi lỗi qua `getErrorMessage()`.
 
 ### 4.6 Wishlist Endpoints
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/v1/wishlist` | Customer | Danh sách wishlist → List\<WishlistItemResponse\> |
-| POST | `/api/v1/wishlist/{productId}` | Customer | Thêm vào wishlist → `201` |
-| DELETE | `/api/v1/wishlist/{productId}` | Customer | Xóa khỏi wishlist → `204` |
-| POST | `/api/v1/wishlist/{productId}/move-to-cart` | Customer | Chuyển qua cart ← `{variantId, quantity}` |
+Wishlist chỉ hỗ trợ Customer đã đăng nhập; đây là xác nhận ràng buộc `wishlist_items.user_id NOT NULL` hiện có, không phải thu hẹp phạm vi. Response dùng `WishlistItemResponse {id, productId, productName, slug, imageUrl, minPrice, addedAt}`.
+
+| Method | Path | Auth | Request | Success response |
+|--------|------|------|---------|------------------|
+| GET | `/api/v1/wishlist` | Customer | — | `200 {items: WishlistItemResponse[]}` |
+| POST | `/api/v1/wishlist/items` | Customer | `{productId}` | `201 WishlistItemResponse` |
+| DELETE | `/api/v1/wishlist/items/{productId}` | Customer | — | `204` |
+
+Các mã lỗi gồm `VALIDATION_ERROR` (`400`), `CATALOG_PRODUCT_NOT_FOUND` (`404`), `WISHLIST_ITEM_NOT_FOUND` (`404`), `WISHLIST_ITEM_EXISTS` (`409`) và lỗi xác thực/phân quyền chuẩn `UNAUTHORIZED`/`FORBIDDEN`. Frontend hiển thị mọi lỗi qua `getErrorMessage()`.
 
 ### 4.7 Order Endpoints
 
@@ -1567,7 +1592,7 @@ total_amount    = subtotal + shipping_fee − discount_amount
 > Ngưỡng miễn phí tính trên `subtotal` (trước giảm giá).
 > Các giá trị cấu hình qua `application.yml`: `app.shipping.standard-fee`, `app.shipping.express-fee`, `app.shipping.freeship-threshold`.
 
-### 4.16 Guest Session Tracking & Event Merge
+### 4.16 Guest Session Tracking & Event Merge (Phase 10)
 
 > Đồng bộ với **§5.6** trong [01-project-overview.md](requirements/01-project-overview.md)
 
@@ -1577,9 +1602,11 @@ total_amount    = subtotal + shipping_fee − discount_amount
 - `session_id` (nullable): UUID do frontend sinh, lưu `localStorage`. Guest gửi kèm mọi event.
 - CHECK constraint: `user_id IS NOT NULL OR session_id IS NOT NULL`.
 
-**Merge logic (synchronous — trong request login thành công):**
+Phase 5 không ghi `user_events` cho `VIEW_PRODUCT`, `ADD_TO_CART` hoặc `ADD_TO_WISHLIST`. Event logging và merge `session_id → user_id` thuộc Phase 10, được triển khai nhất quán cho Catalog, Cart và Wishlist thay vì thêm riêng lẻ trong từng module.
 
-Đăng ký email/password chưa tạo phiên Customer và không merge event. Sau khi email đã xác minh, lần login đầu tiên thực hiện merge **đồng bộ trong service layer**. Google login vẫn merge ngay vì backend chỉ chấp nhận claim `email_verified=true`:
+**Merge logic dự kiến của Phase 10 (synchronous — trong request login thành công):**
+
+Đăng ký email/password chưa tạo phiên Customer và không merge event. Sau khi email đã xác minh, lần login đầu tiên thực hiện merge event **đồng bộ trong service layer**. Google login vẫn merge event ngay vì backend chỉ chấp nhận claim `email_verified=true`:
 
 ```sql
 -- 1. Xác thực credentials + email_verified_at, tạo JWT
