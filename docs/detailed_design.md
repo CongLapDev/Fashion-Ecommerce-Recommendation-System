@@ -1347,20 +1347,25 @@ CREATE UNIQUE INDEX uk_product_images_cloudinary_public_id
 
 ### 4.5 Cart Endpoints
 
-Guest Cart chỉ tồn tại ở frontend trong `localStorage`, với schema có version cố định:
+Guest Cart chỉ tồn tại ở frontend trong `localStorage`, với schema version 2. Metadata hiển thị được chụp từ Product Detail tại thời điểm thêm và không phải nguồn dữ liệu tin cậy cho giá/tồn kho khi merge:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "items": [
     {
       "variantId": "UUID",
       "quantity": 2,
-      "addedAt": "2026-09-29T10:00:00Z"
+      "addedAt": "2026-09-29T10:00:00Z",
+      "productName": "Áo sơ mi Oxford",
+      "thumbnailUrl": "https://...",
+      "price": 499000
     }
   ]
 }
 ```
+
+Payload `localStorage` version 1 cũ được frontend bỏ qua an toàn như cart rỗng. Trước khi gọi merge, frontend chỉ ánh xạ `variantId`, `quantity`, `addedAt` sang request contract version 1; `productName`, `thumbnailUrl`, `price` không được gửi. Backend luôn tự tra cứu catalog, giá, trạng thái và tồn kho thật.
 
 Backend áp dụng `MAX_QUANTITY_PER_VARIANT = 10`. Cart chỉ đọc tồn kho qua `InventoryFacade.getAvailability()`; thêm/sửa/merge cart không reserve tồn kho. Response item dùng cấu trúc `CartItemResponse {id, variantId, productId, productName, sku, size, color, imageUrl, unitPrice, quantity, availableQuantity, lineTotal}`; `CartResponse {items, subtotal}`.
 

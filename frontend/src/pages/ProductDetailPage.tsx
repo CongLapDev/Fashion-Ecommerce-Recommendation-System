@@ -339,11 +339,19 @@ export function ProductDetailPage() {
   const hasDiscount = originalPrice && originalPrice > displayPrice;
 
   async function addToCart() {
-    if (!selectedVariant) return;
+    if (!selectedVariant || !product) return;
     setActionBusy(true); setActionError(''); setActionMessage('');
     try {
       if (auth.authenticated) await cartApi.add(selectedVariant.id, 1);
-      else addGuestCartItem(selectedVariant.id, 1);
+      else addGuestCartItem({
+        variantId: selectedVariant.id,
+        productName: product.name,
+        thumbnailUrl: selectedVariant.imageUrl
+          ?? product.images.find(image => image.primary)?.imageUrl
+          ?? product.images[0]?.imageUrl
+          ?? null,
+        price: selectedVariant.price,
+      }, 1);
       notifyCartChanged();
       setActionMessage('Đã thêm sản phẩm vào giỏ hàng.');
     } catch (cause) { setActionError(getErrorMessage(cause)); }

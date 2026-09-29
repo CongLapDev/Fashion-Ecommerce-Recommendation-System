@@ -70,32 +70,45 @@ export function CartPage() {
 
   return (
     <StoreLayout>
-      <main className="mx-auto min-h-[60vh] max-w-6xl px-5 py-12">
-        <div className="mb-10 flex items-end justify-between gap-4 border-b border-line pb-5">
+      <main className="mx-auto min-h-[60vh] max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
+        <div className="mb-8 flex flex-col items-start gap-3 border-b border-line pb-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div><p className="eyebrow">Đơn hàng của bạn</p><h1 className="text-4xl font-bold">Giỏ hàng</h1></div>
-          <Link to="/" className="text-sm font-semibold text-primary">Tiếp tục mua sắm</Link>
+          <Link to="/" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Tiếp tục mua sắm</Link>
         </div>
 
         {loading && <p className="muted" role="status">Đang tải giỏ hàng…</p>}
         {error && <div className="notice error" role="alert">{error}</div>}
 
         {!auth.authenticated && (
-          <section className="space-y-4">
-            <div className="notice">Giỏ hàng Guest được lưu trên trình duyệt. Đăng nhập để đồng bộ, kiểm tra tồn kho và xem đầy đủ thông tin sản phẩm.</div>
+          <section className="space-y-5">
+            <div className="grid gap-4 border-l-4 border-primary bg-primary-soft p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
+              <div className="min-w-0">
+                <h2 className="font-bold text-ink">Giỏ hàng tạm</h2>
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Sản phẩm đang được lưu trên thiết bị này. Đăng nhập để đồng bộ và cập nhật giá, tình trạng cùng tồn kho.</p>
+              </div>
+              {guestCart.items.length > 0 && (
+                <Link className="inline-flex min-h-11 w-full items-center justify-center bg-primary px-5 py-2.5 text-sm font-bold text-white no-underline transition-colors hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto" to="/login">
+                  Đăng nhập &amp; đồng bộ
+                </Link>
+              )}
+            </div>
             {guestCart.items.length === 0 && <EmptyCart />}
             {guestCart.items.map(item => (
-              <article key={item.variantId} className="flex flex-wrap items-center gap-5 border-b border-line bg-white p-5">
+              <article key={item.variantId} className="grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5">
+                {item.thumbnailUrl ? <img className="aspect-[3/4] w-full object-cover" src={item.thumbnailUrl} alt={item.productName} /> : <div className="aspect-[3/4] w-full bg-panel" aria-hidden="true" />}
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs uppercase tracking-widest text-muted">Variant</p>
-                  <p className="break-all font-mono text-sm">{item.variantId}</p>
+                  <h2 className="break-words font-bold leading-snug">{item.productName}</h2>
+                  <p className="mt-1 text-sm font-semibold text-primary">{money.format(item.price)}</p>
+                  <p className="mt-1 text-xs text-muted">Thành tiền: {money.format(item.price * item.quantity)}</p>
                   <p className="mt-2 text-xs text-muted">Đã thêm {new Date(item.addedAt).toLocaleString('vi-VN')}</p>
                 </div>
-                <QuantityControl quantity={item.quantity} max={MAX_QUANTITY_PER_VARIANT}
-                  onChange={value => updateGuest(item.variantId, value)} />
-                <button className="text-button" onClick={() => removeGuest(item.variantId)}>Xóa</button>
+                <div className="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:grid sm:justify-items-end sm:gap-3">
+                  <QuantityControl quantity={item.quantity} max={MAX_QUANTITY_PER_VARIANT}
+                    onChange={value => updateGuest(item.variantId, value)} />
+                  <button className="text-button" onClick={() => removeGuest(item.variantId)}>Xóa</button>
+                </div>
               </article>
             ))}
-            {guestCart.items.length > 0 && <Link className="primary link-button ml-auto max-w-xs" to="/login">Đăng nhập để đồng bộ</Link>}
           </section>
         )}
 
@@ -106,15 +119,15 @@ export function CartPage() {
               {cart.items.map(item => {
                 const max = Math.min(MAX_QUANTITY_PER_VARIANT, item.availableQuantity)
                 return (
-                  <article key={item.id} className="grid gap-5 border-b border-line bg-white p-5 sm:grid-cols-[96px_1fr_auto] sm:items-center">
-                    {item.imageUrl ? <img className="aspect-[3/4] w-24 object-cover" src={item.imageUrl} alt="" /> : <div className="aspect-[3/4] w-24 bg-panel" />}
-                    <div>
+                  <article key={item.id} className="grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5">
+                    {item.imageUrl ? <img className="aspect-[3/4] w-full object-cover" src={item.imageUrl} alt={item.productName} /> : <div className="aspect-[3/4] w-full bg-panel" aria-hidden="true" />}
+                    <div className="min-w-0">
                       {item.productSlug ? <Link className="font-bold text-ink" to={`/products/${item.productSlug}`}>{item.productName}</Link> : <strong>{item.productName}</strong>}
                       <p className="mt-1 text-sm text-muted">{[item.color, item.size].filter(Boolean).join(' / ') || item.sku || '—'}</p>
                       <p className="mt-2 text-sm">Khả dụng: <strong>{item.availableQuantity}</strong></p>
                       {!item.available && <p className="mt-1 text-sm text-red-700">Số lượng hiện tại vượt tồn khả dụng.</p>}
                     </div>
-                    <div className="grid justify-items-end gap-3">
+                    <div className="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:grid sm:justify-items-end sm:gap-3">
                       <strong>{money.format(item.lineTotal)}</strong>
                       <QuantityControl quantity={item.quantity} max={max} disabled={busyId === item.id || max < 1}
                         onChange={value => void update(item.id, value)} />
@@ -139,9 +152,9 @@ export function CartPage() {
 
 function QuantityControl({ quantity, max, disabled, onChange }: { quantity: number; max: number; disabled?: boolean; onChange: (value: number) => void }) {
   return <div className="flex items-center border border-line bg-white">
-    <button className="h-9 w-9 border-0 bg-transparent" disabled={disabled || quantity <= 1} onClick={() => onChange(quantity - 1)} aria-label="Giảm số lượng">−</button>
-    <span className="min-w-9 text-center text-sm font-bold">{quantity}</span>
-    <button className="h-9 w-9 border-0 bg-transparent" disabled={disabled || quantity >= max} onClick={() => onChange(quantity + 1)} aria-label="Tăng số lượng">+</button>
+    <button className="h-10 w-10 border-0 bg-transparent disabled:cursor-not-allowed disabled:opacity-40" disabled={disabled || quantity <= 1} onClick={() => onChange(quantity - 1)} aria-label="Giảm số lượng">−</button>
+    <span className="min-w-8 text-center text-sm font-bold tabular-nums">{quantity}</span>
+    <button className="h-10 w-10 border-0 bg-transparent disabled:cursor-not-allowed disabled:opacity-40" disabled={disabled || quantity >= max} onClick={() => onChange(quantity + 1)} aria-label="Tăng số lượng">+</button>
   </div>
 }
 

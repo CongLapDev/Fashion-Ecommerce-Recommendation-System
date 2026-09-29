@@ -6,12 +6,12 @@ import { useAuth } from '../auth/auth-context'
 import { AuthShell } from '../components/AuthShell'
 import { Field, Notice } from '../components/Fields'
 import { getErrorMessage } from '../utils/errors.js'
-import { clearGuestCart, notifyCartChanged, readGuestCart } from '../utils/guestCart'
+import { clearGuestCart, notifyCartChanged, readGuestCart, toCartMergePayload } from '../utils/guestCart'
 
 declare global { interface Window { google?: { accounts: { id: { initialize: (o: object) => void; renderButton: (e: HTMLElement, o: object) => void } } } } }
 export function LoginPage(){
  const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [mergePending,setMergePending]=useState(false);const googleRef=useRef<HTMLDivElement>(null);const auth=useAuth();const navigate=useNavigate()
- const mergeAndContinue=useCallback(async()=>{try{await cartApi.merge(readGuestCart());clearGuestCart();notifyCartChanged();setMergePending(false);navigate('/account/profile')}catch(cause){setMergePending(true);throw cause}},[navigate])
+ const mergeAndContinue=useCallback(async()=>{try{await cartApi.merge(toCartMergePayload(readGuestCart()));clearGuestCart();notifyCartChanged();setMergePending(false);navigate('/account/profile')}catch(cause){setMergePending(true);throw cause}},[navigate])
  const finish=useCallback(async(pair:TokenPair)=>{auth.accept(pair);await mergeAndContinue()},[auth,mergeAndContinue])
  async function retryMerge(){setBusy(true);setError('');try{await mergeAndContinue()}catch(x){setError(getErrorMessage(x))}finally{setBusy(false)}}
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');const data=new FormData(e.currentTarget);try{await finish(await api('/v1/auth/login',{method:'POST',body:JSON.stringify({email:data.get('email'),password:data.get('password')})}))}catch(x){setError(getErrorMessage(x))}finally{setBusy(false)}}

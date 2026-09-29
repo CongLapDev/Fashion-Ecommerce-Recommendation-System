@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { Cart, CartMergeResponse, GuestCart, Wishlist, WishlistItem } from '../types/commerce'
+import type { Cart, CartMergePayload, CartMergeResponse, Wishlist, WishlistItem } from '../types/commerce'
 
 export const cartApi = {
   get: () => api<Cart>('/v1/cart'),
@@ -12,7 +12,7 @@ export const cartApi = {
     body: JSON.stringify({ quantity }),
   }),
   remove: (itemId: string) => api<void>(`/v1/cart/items/${itemId}`, { method: 'DELETE' }),
-  merge: (guestCart: GuestCart) => api<CartMergeResponse>('/v1/cart/merge', {
+  merge: (guestCart: CartMergePayload) => api<CartMergeResponse>('/v1/cart/merge', {
     method: 'POST',
     body: JSON.stringify(guestCart),
   }),

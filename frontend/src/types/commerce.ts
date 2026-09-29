@@ -2,11 +2,19 @@ export type GuestCartItem = {
   variantId: string
   quantity: number
   addedAt: string
+  productName: string
+  thumbnailUrl: string | null
+  price: number
 }
 
 export type GuestCart = {
-  version: 1
+  version: 2
   items: GuestCartItem[]
+}
+
+export type CartMergePayload = {
+  version: 1
+  items: Array<Pick<GuestCartItem, 'variantId' | 'quantity' | 'addedAt'>>
 }
 
 export type CartItem = {
