@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { StoreLayout } from '../components/StoreLayout';
 import { getErrorMessage } from '../utils/errors.js';
@@ -282,6 +282,8 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
 
 export function ProductDetailPage() {
   const auth = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { slug = '' } = useParams();
   const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState('');
@@ -290,6 +292,7 @@ export function ProductDetailPage() {
   const [actionError, setActionError] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
   const [cartAdded, setCartAdded] = useState(false);
+  const [wishlisted, setWishlisted] = useState(false);
   const actionLockRef = useRef(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const successTimerRef = useRef(0);
@@ -299,6 +302,22 @@ export function ProductDetailPage() {
       .then(p => { setProduct(p); })
       .catch(e => setError(getErrorMessage(e)));
   }, [slug]);
+
+  useEffect(() => {
+    if (!auth.authenticated || !product) {
+      setWishlisted(false);
+      return;
+    }
+    let active = true;
+    wishlistApi.get()
+      .then(wishlist => {
+        if (active) setWishlisted(wishlist.items.some(item => item.productId === product.id));
+      })
+      .catch(cause => {
+        if (active) setActionError(getErrorMessage(cause));
+      });
+    return () => { active = false; };
+  }, [auth.authenticated, product]);
 
   useEffect(() => () => window.clearTimeout(successTimerRef.current), []);
 
@@ -372,8 +391,24 @@ export function ProductDetailPage() {
 
   async function addToWishlist() {
     if (!product) return;
+    if (!auth.authenticated) {
+      navigate('/login', {
+        state: { from: location, message: 'Đăng nhập để lưu vào yêu thích' },
+      });
+      return;
+    }
     setActionBusy(true); setActionError(''); setActionMessage('');
-    try { await wishlistApi.add(product.id); setActionMessage('Đã thêm sản phẩm vào danh sách yêu thích.'); }
+    try {
+      if (wishlisted) {
+        await wishlistApi.remove(product.id);
+        setWishlisted(false);
+        setActionMessage('Đã xóa sản phẩm khỏi danh sách yêu thích.');
+      } else {
+        await wishlistApi.add(product.id);
+        setWishlisted(true);
+        setActionMessage('Đã thêm sản phẩm vào danh sách yêu thích.');
+      }
+    }
     catch (cause) { setActionError(getErrorMessage(cause)); }
     finally { setActionBusy(false); }
   }
@@ -469,16 +504,20 @@ export function ProductDetailPage() {
               {actionBusy ? <><span className="cart-button-spinner" aria-hidden="true" />Đang thêm…</> : cartAdded ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ hàng'}
             </button>
 
-            {auth.authenticated && <button
+            <button
               type="button"
               onClick={() => void addToWishlist()}
               disabled={actionBusy}
+              aria-pressed={auth.authenticated ? wishlisted : undefined}
               className="mt-3 w-full border border-line text-ink font-semibold py-3.5 px-6 rounded-sm
                          hover:border-primary hover:text-primary transition-colors duration-150
                          tracking-wide uppercase text-sm disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              ♡ &nbsp;Yêu thích
-            </button>}
+              <svg className="mr-2 inline-block size-5" viewBox="0 0 24 24" fill={wishlisted ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+              </svg>
+              {auth.authenticated && wishlisted ? 'Bỏ yêu thích' : 'Yêu thích'}
+            </button>
             {actionMessage && <div className="notice" role="status">{actionMessage}</div>}
             {actionError && <div className="notice error" role="alert">{actionError}</div>}
 
