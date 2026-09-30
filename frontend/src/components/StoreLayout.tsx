@@ -37,6 +37,10 @@ function UserIcon({ className }: HeaderIconProps) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5.5 20c.7-3.3 3.1-5.25 6.5-5.25s5.8 1.95 6.5 5.25" /></svg>;
 }
 
+function HeartIcon({ className }: HeaderIconProps) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>;
+}
+
 function BagIcon({ className }: HeaderIconProps) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l1 11h-15l1-11Z" /><path d="M9 9V6.75a3 3 0 0 1 6 0V9" /></svg>;
 }
@@ -289,7 +293,9 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
             {auth.authenticated ? (
               <>
-                <Link className="hidden text-sm md:inline" to="/wishlist">Yêu thích</Link>
+                <Link className="header-action" to="/wishlist" aria-label="Yêu thích" title="Yêu thích">
+                  <HeartIcon className="header-action__icon" />
+                </Link>
                 <Link className="header-action" to="/account/profile" aria-label="Tài khoản">
                   <UserIcon className="header-action__icon" />
                   <span className="header-action__label">Tài khoản</span>
