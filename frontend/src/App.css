@@ -68,6 +68,12 @@
   to { transform: rotate(360deg); }
 }
 
+@keyframes wishlist-heart-pop {
+  0%   { transform: scale(0.82); opacity: 0.55; }
+  55%  { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 /* ─────────────────────────────────────────────────────────────
    1. ANNOUNCEMENT BAR — crossfade giữa nhiều messages
    · Nền: --color-panel (nền phụ nhạt của project)
@@ -481,6 +487,34 @@
   border-right-color: transparent;
   border-radius: 50%;
   animation: cart-spinner 650ms linear infinite;
+}
+
+.wishlist-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.wishlist-heart {
+  flex: 0 0 auto;
+  transform: scale(1);
+  opacity: 0.82;
+  fill-opacity: 0;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    fill-opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wishlist-heart--active {
+  color: var(--color-accent);
+  opacity: 1;
+  fill-opacity: 1;
+}
+
+.wishlist-action--success .wishlist-heart {
+  animation: wishlist-heart-pop 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Hover effects — chỉ trên thiết bị chuột thật */
@@ -934,6 +968,7 @@ section.reveal-item {
   .cart-fly-image,
   .cart-toast,
   .cart-button-spinner,
+  .wishlist-heart,
   .cart-drawer__summary,
   .cart-item,
   .quantity-value,
