@@ -72,7 +72,7 @@ export function WishlistPage() {
           : <h2 className="text-lg font-bold">{item.productName}</h2>}
           {item.minPrice !== null && <p className="mt-2 font-semibold text-primary">Từ {money.format(item.minPrice)}</p>}
           <div className="mt-5 flex items-center justify-between gap-4">{status === 'active'
-            ? <Link className="bg-primary px-4 py-2.5 text-sm font-bold uppercase tracking-wide text-white no-underline transition-colors hover:bg-primary-dark" to={productPath}>Chọn biến thể</Link>
+            ? <Link className="bg-primary px-4 py-2.5 text-sm font-bold uppercase tracking-wide text-white no-underline transition-colors hover:bg-primary-dark" to={productPath}>Xem sản phẩm</Link>
             : <button type="button" disabled className="cursor-not-allowed border border-line bg-panel px-4 py-2.5 text-sm font-bold uppercase tracking-wide text-muted">{status === 'inactive' ? 'Ngừng kinh doanh' : 'Không thể kiểm tra'}</button>}
             <button disabled={busyId === item.productId} className="text-button" onClick={() => void remove(item.productId)}>Xóa</button></div>
         </div>
