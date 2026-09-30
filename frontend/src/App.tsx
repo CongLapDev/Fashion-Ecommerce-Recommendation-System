@@ -12,6 +12,8 @@ import { CatalogPage } from './pages/CatalogPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
 import { AdminInventoryPage } from './pages/AdminInventoryPage'
+import { CartPage } from './pages/CartPage'
+import { WishlistPage } from './pages/WishlistPage'
 import { AdminLayout } from './components/AdminLayout'
 import './App.css'
 
@@ -23,6 +25,7 @@ export default function App() {
           {/* ── Public routes ─────────────────────────────────── */}
           <Route path="/" element={<CatalogPage />} />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
+          <Route path="/cart" element={<CartPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
@@ -35,6 +38,7 @@ export default function App() {
             <Route path="/account/profile" element={<ProfilePage />} />
             <Route path="/account/addresses" element={<AddressesPage />} />
             <Route path="/account/password" element={<PasswordPage />} />
+            <Route path="/wishlist" element={<WishlistPage />} />
 
             {/* ── Admin only — wrapped in AdminLayout ─────────── */}
             <Route element={<AdminRoute />}>

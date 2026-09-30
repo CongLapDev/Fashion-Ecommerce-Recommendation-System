@@ -11,6 +11,7 @@ participant "React SPA" as FE
 participant "Security Layer\n(JwtAuthFilter)" as SEC
 participant "Auth Module\n(AuthController)" as AUTH
 participant "User Events\n(EventService)" as EVT
+participant "Cart Module\n(CartController)" as CART
 participant "Google Identity\n(Token Verification)" as GOOGLE
 database "PostgreSQL" as DB
 
@@ -31,12 +32,17 @@ alt [Credentials hợp lệ và email_verified_at có giá trị]
     AUTH -> DB : INSERT security_audit_log\n(LOGIN_SUCCESS)
     AUTH -> AUTH : Tạo JWT Access Token\n+ Refresh Token
 
-    opt [Guest có session_id]
+    opt [Phase 10: Guest có session_id]
         AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC — trong cùng request]
         EVT -> DB : UPDATE user_events\nSET user_id = :userId\nWHERE session_id = :sessionId
     end
 
     AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
+    opt [Guest Cart local có item]
+        FE -> CART : POST /api/v1/cart/merge\n{version, items[]} + JWT
+        CART --> FE : 200 OK\n{cart, skippedItems}
+        FE -> FE : Xóa Guest Cart localStorage
+    end
     FE --> USER : Hiển thị trang đã đăng nhập
 else [Credentials hợp lệ nhưng chưa xác minh email]
     AUTH --> FE : 403 EMAIL_NOT_VERIFIED
@@ -69,12 +75,17 @@ alt [Google token hợp lệ và email_verified=true]
 
     AUTH -> DB : UPDATE user SET\nemail_verified_at=COALESCE(email_verified_at, NOW())
 
-    opt [Guest có session_id]
+    opt [Phase 10: Guest có session_id]
         AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC]
         EVT -> DB : UPDATE user_events
     end
 
     AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
+    opt [Guest Cart local có item]
+        FE -> CART : POST /api/v1/cart/merge\n{version, items[]} + JWT
+        CART --> FE : 200 OK\n{cart, skippedItems}
+        FE -> FE : Xóa Guest Cart localStorage
+    end
 else [Google token không hợp lệ hoặc email_verified=false]
     AUTH --> FE : 401 INVALID_GOOGLE_TOKEN
 end

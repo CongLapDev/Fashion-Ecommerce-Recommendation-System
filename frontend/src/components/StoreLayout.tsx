@@ -1,7 +1,12 @@
-import { type ReactNode, useState, useEffect, useRef } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { type CSSProperties, type ReactNode, useState, useEffect, useRef, useCallback } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { cartApi } from '../api/commerce';
 import { useAuth } from '../auth/auth-context';
+import { getErrorMessage } from '../utils/errors.js';
+import { guestCartCount, onCartChanged } from '../utils/guestCart';
+import { onCartFeedback } from '../utils/cartFeedback';
 import { CartDrawer } from './CartDrawer';
+import { Notice } from './Fields';
 
 /* ── Nội dung announcement bar ────────────────────────────── */
 const MESSAGES = [
@@ -11,30 +16,57 @@ const MESSAGES = [
   'Giao hàng nhanh 2–3 ngày toàn quốc',
 ];
 
+type CartFlight = {
+  id: number;
+  imageUrl: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  translateX: number;
+  translateY: number;
+};
+
+type HeaderIconProps = { className?: string };
+
+function SearchIcon({ className }: HeaderIconProps) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.25 4.25" /></svg>;
+}
+
+function UserIcon({ className }: HeaderIconProps) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5.5 20c.7-3.3 3.1-5.25 6.5-5.25s5.8 1.95 6.5 5.25" /></svg>;
+}
+
+function HeartIcon({ className }: HeaderIconProps) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>;
+}
+
+function BagIcon({ className }: HeaderIconProps) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l1 11h-15l1-11Z" /><path d="M9 9V6.75a3 3 0 0 1 6 0V9" /></svg>;
+}
+
 /* ── Hook đơn giản cho crossfade announcement ─────────────── */
 function useAnnouncementRotation(messages: string[], intervalMs = 4500) {
   const [activeIdx, setActiveIdx] = useState(0);
-  const [outIdx, setOutIdx] = useState<number | null>(null);
+  const [transition, setTransition] = useState<'in' | 'out'>('in');
 
   useEffect(() => {
+    let swapTimer = 0;
     const id = setInterval(() => {
-      setActiveIdx(prev => {
-        const next = (prev + 1) % messages.length;
-        setOutIdx(prev);
-        return next;
-      });
+      setTransition('out');
+      window.clearTimeout(swapTimer);
+      swapTimer = window.setTimeout(() => {
+        setActiveIdx(prev => (prev + 1) % messages.length);
+        setTransition('in');
+      }, 400);
     }, intervalMs);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      window.clearTimeout(swapTimer);
+    };
   }, [messages.length, intervalMs]);
 
-  // Xoá outIdx sau khi animation out xong (~400ms)
-  useEffect(() => {
-    if (outIdx === null) return;
-    const t = setTimeout(() => setOutIdx(null), 450);
-    return () => clearTimeout(t);
-  }, [outIdx]);
-
-  return { activeIdx, outIdx };
+  return { activeIdx, transition };
 }
 
 /* ── Newsletter form trong footer ─────────────────────────── */
@@ -81,9 +113,103 @@ function NewsletterForm() {
 /* ── Main component ───────────────────────────────────────── */
 export function StoreLayout({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const navigate = useNavigate();
   const isAdmin = auth.roles.includes('ROLE_ADMIN');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const { activeIdx, outIdx } = useAnnouncementRotation(MESSAGES);
+  const [cartCount, setCartCount] = useState(0);
+  const [cartToast, setCartToast] = useState('');
+  const [cartFlight, setCartFlight] = useState<CartFlight | null>(null);
+  const cartButtonRef = useRef<HTMLButtonElement>(null);
+  const cartBadgeRef = useRef<HTMLSpanElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const previousCartCount = useRef<number | null>(null);
+  const { activeIdx, transition } = useAnnouncementRotation(MESSAGES);
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!searchOpen) {
+      setSearchOpen(true);
+      return;
+    }
+    const query = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+    if (!query) return;
+    navigate(`/?q=${encodeURIComponent(query)}`);
+    setSearchOpen(false);
+  }
+
+  const refreshCartCount = useCallback(async () => {
+    if (!auth.authenticated) {
+      setCartCount(guestCartCount());
+      return;
+    }
+    try {
+      const cart = await cartApi.get();
+      setCartCount(cart.items.reduce((total, item) => total + item.quantity, 0));
+    } catch (cause) {
+      if (import.meta.env.DEV) console.warn(getErrorMessage(cause));
+    }
+  }, [auth.authenticated]);
+
+  useEffect(() => {
+    void refreshCartCount();
+    return onCartChanged(() => { void refreshCartCount(); });
+  }, [refreshCartCount]);
+
+  useEffect(() => {
+    if (previousCartCount.current === null) {
+      previousCartCount.current = cartCount;
+      return;
+    }
+    if (previousCartCount.current === cartCount) return;
+    previousCartCount.current = cartCount;
+    const badge = cartBadgeRef.current;
+    if (!badge) return;
+    badge.classList.remove('pop');
+    void badge.offsetWidth;
+    badge.classList.add('pop');
+    const timer = window.setTimeout(() => badge.classList.remove('pop'), 200);
+    return () => window.clearTimeout(timer);
+  }, [cartCount]);
+
+  useEffect(() => {
+    let toastTimer = 0;
+    let flightTimer = 0;
+    const unsubscribe = onCartFeedback(detail => {
+      setCartToast(detail.message);
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => setCartToast(''), 1500);
+
+      const source = detail.sourceRect;
+      const target = cartButtonRef.current?.getBoundingClientRect();
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!source || !target || !detail.imageUrl || reduceMotion) return;
+      const size = 52;
+      const left = source.left + source.width / 2 - size / 2;
+      const top = source.top + source.height / 2 - size / 2;
+      setCartFlight({
+        id: Date.now(),
+        imageUrl: detail.imageUrl,
+        left,
+        top,
+        width: size,
+        height: size,
+        translateX: target.left + target.width / 2 - (left + size / 2),
+        translateY: target.top + target.height / 2 - (top + size / 2),
+      });
+      window.clearTimeout(flightTimer);
+      flightTimer = window.setTimeout(() => setCartFlight(null), 700);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(toastTimer);
+      window.clearTimeout(flightTimer);
+    };
+  }, []);
 
   return (
     <div className="min-h-screen">
@@ -94,23 +220,17 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         aria-live="polite"
         aria-label="Thông báo"
       >
-        {MESSAGES.map((msg, i) => (
-          <span
-            key={i}
-            className={[
-              'announcement-msg',
-              i === activeIdx ? 'msg--active' : '',
-              i === outIdx    ? 'msg--out'    : '',
-            ].join(' ')}
-          >
-            {msg}
-          </span>
-        ))}
+        <span
+          key={activeIdx}
+          className={`announcement-msg ${transition === 'out' ? 'msg--out' : 'msg--active'}`}
+        >
+          {MESSAGES[activeIdx]}
+        </span>
       </div>
 
       {/* ── Header ─────────────────────────────────────────── */}
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-4 lg:px-6">
+        <div className={`store-header__inner mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 md:gap-6 lg:px-6 ${searchOpen ? 'store-header__inner--searching' : ''}`}>
           <Link
             className="font-display text-xl font-bold tracking-tight text-primary no-underline"
             to="/"
@@ -127,32 +247,80 @@ export function StoreLayout({ children }: { children: ReactNode }) {
             <NavLink to="/">Sản phẩm</NavLink>
           </nav>
 
-          <div className="ml-auto flex items-center gap-4 text-sm">
-            <Link to="/">Tìm kiếm</Link>
+          <div className="header-actions ml-auto flex items-center gap-1 text-sm sm:gap-2">
+            <form
+              className={`header-search ${searchOpen ? 'header-search--open' : ''}`}
+              role="search"
+              onSubmit={submitSearch}
+              onKeyDown={event => {
+                if (event.key === 'Escape') {
+                  setSearchOpen(false);
+                  (event.currentTarget.querySelector('button') as HTMLButtonElement | null)?.focus();
+                }
+              }}
+            >
+              <label className="sr-only" htmlFor="header-search">Tìm kiếm sản phẩm</label>
+              <input
+                ref={searchInputRef}
+                id="header-search"
+                name="q"
+                type="search"
+                placeholder="Tìm sản phẩm..."
+                tabIndex={searchOpen ? 0 : -1}
+                aria-hidden={!searchOpen}
+              />
+              <button
+                type={searchOpen ? 'submit' : 'button'}
+                className="header-action header-search__button"
+                aria-expanded={searchOpen}
+                aria-controls="header-search"
+                aria-label={searchOpen ? 'Tìm kiếm sản phẩm' : 'Mở tìm kiếm'}
+                onClick={() => { if (!searchOpen) setSearchOpen(true); }}
+              >
+                <SearchIcon className="header-action__icon" />
+                {!searchOpen && <span className="header-action__label">Tìm kiếm</span>}
+              </button>
+            </form>
 
             {isAdmin && (
               <Link
                 to="/admin/catalog"
-                className="rounded border border-primary px-2.5 py-1 text-xs font-bold text-primary no-underline transition-colors hover:bg-primary hover:text-white"
+                className="hidden rounded border border-primary px-2.5 py-1 text-xs font-bold text-primary no-underline transition-colors hover:bg-primary hover:text-white sm:inline-flex"
               >
                 Quản trị
               </Link>
             )}
 
             {auth.authenticated ? (
-              <Link to="/account/profile">Tài khoản</Link>
+              <>
+                <Link className="header-action" to="/wishlist" aria-label="Yêu thích" title="Yêu thích">
+                  <HeartIcon className="header-action__icon" />
+                </Link>
+                <Link className="header-action" to="/account/profile" aria-label="Tài khoản">
+                  <UserIcon className="header-action__icon" />
+                  <span className="header-action__label">Tài khoản</span>
+                </Link>
+              </>
             ) : (
-              <Link to="/login">Đăng nhập</Link>
+              <Link className="header-action" to="/login" aria-label="Đăng nhập">
+                <UserIcon className="header-action__icon" />
+                <span className="header-action__label">Đăng nhập</span>
+              </Link>
             )}
 
             {/* Nút giỏ hàng */}
             <button
+              ref={cartButtonRef}
+              data-cart-target
               onClick={() => setCartOpen(true)}
-              className="flex items-center gap-1.5 border-0 bg-transparent p-0 text-sm font-semibold text-ink"
-              aria-label="Mở giỏ hàng"
+              className="header-action header-cart"
+              aria-label={cartCount > 0 ? `Mở giỏ hàng, ${cartCount} sản phẩm` : 'Mở giỏ hàng'}
             >
-              Giỏ hàng
-              <span className="cart-badge">0</span>
+              <span className="header-cart__icon-wrap">
+                <BagIcon className="header-action__icon" />
+                {cartCount > 0 && <span ref={cartBadgeRef} className="cart-badge" aria-hidden="true">{cartCount}</span>}
+              </span>
+              <span className="header-action__label">Giỏ hàng</span>
             </button>
           </div>
         </div>
@@ -160,6 +328,27 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
       {/* ── Nội dung trang ─────────────────────────────────── */}
       {children}
+
+      {cartFlight && (
+        <img
+          key={cartFlight.id}
+          className="cart-fly-image"
+          src={cartFlight.imageUrl}
+          alt=""
+          aria-hidden="true"
+          onAnimationEnd={() => setCartFlight(null)}
+          style={{
+            left: cartFlight.left,
+            top: cartFlight.top,
+            width: cartFlight.width,
+            height: cartFlight.height,
+            '--cart-fly-x': `${cartFlight.translateX}px`,
+            '--cart-fly-y': `${cartFlight.translateY}px`,
+          } as CSSProperties}
+        />
+      )}
+
+      {cartToast && <div className="cart-toast"><Notice>{cartToast}</Notice></div>}
 
       {/* ── Footer ─────────────────────────────────────────── */}
       <footer className="mt-20 border-t border-line bg-panel">
@@ -210,7 +399,9 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       </footer>
 
       {/* ── Cart Drawer ────────────────────────────────────── */}
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)}>
+        {cartCount > 0 ? <div key={cartCount} className="cart-drawer__empty cart-drawer__summary"><p>Bạn có <strong>{cartCount}</strong> sản phẩm trong giỏ.</p><Link to="/cart" onClick={() => setCartOpen(false)} className="cart-drawer__shop-link">Xem và chỉnh sửa giỏ hàng →</Link></div> : <div className="cart-drawer__empty"><span className="empty-cart-illustration" aria-hidden="true" /><p>Giỏ hàng đang chờ bạn.</p><Link to="/" onClick={() => setCartOpen(false)} className="cart-drawer__shop-link">Tiếp tục mua sắm →</Link></div>}
+      </CartDrawer>
     </div>
   );
 }

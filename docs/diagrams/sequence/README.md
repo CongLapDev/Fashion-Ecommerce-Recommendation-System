@@ -6,10 +6,10 @@
 
 ## 01 — Luồng đăng nhập (`01-login-flow.puml`)
 
-Luồng này giải quyết việc chuyển Guest thành Customer đã xác thực bằng email/password hoặc Google OAuth. Password login chỉ phát hành token khi `email_verified_at` có giá trị; Google login bắt buộc claim `email_verified=true` và đánh dấu email local đã xác minh. Nếu request có `session_id`, behavior events của Guest chỉ được merge sau login thành công. Registration chưa merge và không auto-login. Thiết kế không merge giftcard, client coupon hay Guest cart vì các dữ liệu đó không nằm trong phạm vi đã chốt.
+Luồng này giải quyết việc chuyển Guest thành Customer đã xác thực bằng email/password hoặc Google OAuth. Password login chỉ phát hành token khi `email_verified_at` có giá trị; Google login bắt buộc claim `email_verified=true` và đánh dấu email local đã xác minh. Sau login thành công, frontend tự động gọi `POST /api/v1/cart/merge` với Guest Cart trong `localStorage` trước khi điều hướng và chỉ xóa local data sau response `2xx`. Registration chưa merge và không auto-login. Behavior event logging cùng merge `session_id → user_id` chưa chạy ở Phase 5 mà được triển khai thống nhất cho Catalog/Cart/Wishlist trong Phase 10.
 
-**Modules tham gia**: Auth, User, User Events
-**Kiểu gọi**: SYNC (trong request scope)
+**Modules tham gia**: Auth, User, Cart; User Events được bổ sung ở Phase 10
+**Kiểu gọi**: Auth và merge Cart là hai request SYNC liên tiếp; frontend chỉ điều hướng sau khi đã thử merge
 
 ---
 
@@ -99,7 +99,7 @@ Dưới đây là các điểm từng mâu thuẫn với [03-modular-monolith.md
 | 2 | **Order → Catalog SYNC trong Checkout** | Checkout flow gọi `ProductService.getActiveVariant()` SYNC. Ở modular-monolith, Order → Catalog là **SYNC**. | ✅ OK — thống nhất |
 | 3 | **Review → Product** | Khi approve, Review cập nhật `avg_rating` và `review_count` SYNC trong cùng transaction. | ✅ Đã chốt |
 | 4 | **Recommendation đọc user_events** | CandidateGenerator đọc qua `UserBehaviorReader` read port; không import repository của module khác. | ✅ Đã chốt |
-| 5 | **Login merge scope** | Chỉ merge `user_events` khi password login đã verify hoặc Google login thành công và có `sessionId`; registration chưa merge. | ✅ Đã sửa |
+| 5 | **Login merge scope** | Phase 5: frontend auto merge Guest Cart sau password/Google login và trước điều hướng. Phase 10: backend merge `user_events` khi có `sessionId`. Registration không auto-login nên không merge. | ✅ Đã sửa |
 | 6 | **Inventory trong Cart (optimistic)** | 02-add-to-cart-flow dùng optimistic check (không lock). Checkout dùng pessimistic lock (`SELECT FOR UPDATE`). Hai cơ chế khác nhau trong cùng Inventory Module. | ✅ OK — đúng thiết kế: optimistic ở read-time, pessimistic ở commit-time |
 
 **Tóm tắt**: Sáu điểm đối chiếu trên đã có quyết định; bộ sequence hiện gồm bảy luồng và không còn cảnh báo mở.

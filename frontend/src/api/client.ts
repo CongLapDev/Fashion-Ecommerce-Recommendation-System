@@ -38,6 +38,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     const legacyErrorCode = body && 'error' in body ? body.error?.code : undefined
     throw new ApiError(response.status, errorCode ?? legacyErrorCode ?? 'REQUEST_FAILED')
   }
+  if (response.status === 204) return undefined as T
   return (body as ApiEnvelope<T>).data
 }
 

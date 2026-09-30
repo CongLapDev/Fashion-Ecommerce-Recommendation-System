@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { StoreLayout } from '../components/StoreLayout';
 import { getErrorMessage } from '../utils/errors.js';
+import { cartApi, wishlistApi } from '../api/commerce';
+import { useAuth } from '../auth/auth-context';
+import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
+import { announceCartAdded } from '../utils/cartFeedback';
 import type { Product, ProductImage, Variant } from '../types/catalog';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
@@ -277,16 +281,52 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export function ProductDetailPage() {
+  const auth = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { slug = '' } = useParams();
   const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState('');
   const [selectedVariant, setSelectedVariant] = useState<Variant | undefined>(undefined);
+  const [actionMessage, setActionMessage] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
+  const [cartAdded, setCartAdded] = useState(false);
+  const [wishlisted, setWishlisted] = useState(false);
+  const [wishlistBusy, setWishlistBusy] = useState(false);
+  const [wishlistSuccess, setWishlistSuccess] = useState(false);
+  const actionLockRef = useRef(false);
+  const wishlistLockRef = useRef(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const successTimerRef = useRef(0);
+  const wishlistTimerRef = useRef(0);
 
   useEffect(() => {
     catalogApi.detail(slug)
       .then(p => { setProduct(p); })
       .catch(e => setError(getErrorMessage(e)));
   }, [slug]);
+
+  useEffect(() => {
+    if (!auth.authenticated || !product) {
+      setWishlisted(false);
+      return;
+    }
+    let active = true;
+    wishlistApi.get()
+      .then(wishlist => {
+        if (active) setWishlisted(wishlist.items.some(item => item.productId === product.id));
+      })
+      .catch(cause => {
+        if (active) setActionError(getErrorMessage(cause));
+      });
+    return () => { active = false; };
+  }, [auth.authenticated, product]);
+
+  useEffect(() => () => {
+    window.clearTimeout(successTimerRef.current);
+    window.clearTimeout(wishlistTimerRef.current);
+  }, []);
 
   // ── Error state ────────────────────────────────────────────────────────────
   if (error) {
@@ -330,6 +370,62 @@ export function ProductDetailPage() {
   const displayPrice = selectedVariant?.price ?? product.basePrice;
   const originalPrice = selectedVariant?.originalPrice;
   const hasDiscount = originalPrice && originalPrice > displayPrice;
+
+  async function addToCart() {
+    if (!selectedVariant || !product || actionLockRef.current) return;
+    actionLockRef.current = true;
+    setActionBusy(true); setActionError(''); setActionMessage('');
+    const thumbnailUrl = selectedVariant.imageUrl
+      ?? product.images.find(image => image.primary)?.imageUrl
+      ?? product.images[0]?.imageUrl
+      ?? null;
+    try {
+      if (auth.authenticated) await cartApi.add(selectedVariant.id, 1);
+      else addGuestCartItem({
+        variantId: selectedVariant.id,
+        productName: product.name,
+        thumbnailUrl,
+        price: selectedVariant.price,
+      }, 1);
+      notifyCartChanged();
+      setCartAdded(true);
+      announceCartAdded(addButtonRef.current, thumbnailUrl);
+      window.clearTimeout(successTimerRef.current);
+      successTimerRef.current = window.setTimeout(() => setCartAdded(false), 1200);
+    } catch (cause) { setActionError(getErrorMessage(cause)); }
+    finally { actionLockRef.current = false; setActionBusy(false); }
+  }
+
+  async function addToWishlist() {
+    if (!product || wishlistLockRef.current) return;
+    if (!auth.authenticated) {
+      navigate('/login', {
+        state: { from: location, message: 'Đăng nhập để lưu vào yêu thích' },
+      });
+      return;
+    }
+    wishlistLockRef.current = true;
+    setWishlistBusy(true); setWishlistSuccess(false); setActionError(''); setActionMessage('');
+    try {
+      if (wishlisted) {
+        await wishlistApi.remove(product.id);
+        setWishlisted(false);
+        setActionMessage('Đã xóa sản phẩm khỏi danh sách yêu thích.');
+      } else {
+        await wishlistApi.add(product.id);
+        setWishlisted(true);
+        setActionMessage('Đã thêm sản phẩm vào danh sách yêu thích.');
+      }
+      setWishlistSuccess(true);
+      window.clearTimeout(wishlistTimerRef.current);
+      wishlistTimerRef.current = window.setTimeout(() => {
+        setWishlistSuccess(false);
+        setActionMessage('');
+      }, 1200);
+    }
+    catch (cause) { setActionError(getErrorMessage(cause)); }
+    finally { wishlistLockRef.current = false; setWishlistBusy(false); }
+  }
 
   return (
     <StoreLayout>
@@ -410,22 +506,39 @@ export function ProductDetailPage() {
 
             {/* Add to cart */}
             <button
-              disabled={product.variants.length > 0 && !selectedVariant}
-              className="mt-8 w-full bg-primary text-white font-bold py-4 px-6 rounded-sm
+              ref={addButtonRef}
+              type="button"
+              onClick={() => void addToCart()}
+              disabled={!selectedVariant || !selectedVariant.active || actionBusy}
+              className="mt-8 inline-flex w-full items-center justify-center gap-2 bg-primary text-white font-bold py-4 px-6 rounded-sm
                          hover:bg-primary-dark active:scale-[.98] transition-all duration-150
                          disabled:opacity-40 disabled:cursor-not-allowed
                          tracking-wide uppercase text-sm"
             >
-              Thêm vào giỏ hàng
+              {actionBusy ? <><span className="cart-button-spinner" aria-hidden="true" />Đang thêm…</> : cartAdded ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ hàng'}
             </button>
 
             <button
-              className="mt-3 w-full border border-line text-ink font-semibold py-3.5 px-6 rounded-sm
+              type="button"
+              onClick={() => void addToWishlist()}
+              disabled={wishlistBusy}
+              aria-pressed={auth.authenticated ? wishlisted : undefined}
+              className={`wishlist-action mt-3 w-full border border-line text-ink font-semibold py-3.5 px-6 rounded-sm
                          hover:border-primary hover:text-primary transition-colors duration-150
-                         tracking-wide uppercase text-sm"
+                         tracking-wide uppercase text-sm disabled:opacity-40 disabled:cursor-not-allowed
+                         ${wishlistSuccess ? 'wishlist-action--success' : ''}`}
             >
-              ♡ &nbsp;Yêu thích
+              {wishlistBusy && <span className="cart-button-spinner" aria-hidden="true" />}
+              <svg className={`wishlist-heart size-5 ${wishlisted ? 'wishlist-heart--active' : ''}`} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+              </svg>
+              {wishlistBusy
+                ? wishlisted ? 'Đang xóa…' : 'Đang lưu…'
+                : wishlistSuccess ? wishlisted ? 'Đã lưu' : 'Đã xóa'
+                  : auth.authenticated && wishlisted ? 'Bỏ yêu thích' : 'Yêu thích'}
             </button>
+            {actionMessage && <div className="notice" role="status">{actionMessage}</div>}
+            {actionError && <div className="notice error" role="alert">{actionError}</div>}
 
             {/* Divider */}
             <hr className="my-7 border-line" />
