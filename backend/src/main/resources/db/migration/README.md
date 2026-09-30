@@ -9,3 +9,6 @@
 #
 # This directory will be populated during System Design phase
 # after the database schema has been finalized.
+
+Current latest migration: `V12__promotion_coupon_rules.sql` adds coupon integrity constraints,
+optimistic versioning, and category applicability.

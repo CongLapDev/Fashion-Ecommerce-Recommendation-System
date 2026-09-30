@@ -36,6 +36,22 @@ export const ERROR_MESSAGES = Object.freeze({
   PRODUCT_IMAGE_TOO_LARGE: 'Ảnh sản phẩm không được vượt quá 8 MB',
   CLOUDINARY_UPLOAD_FAILED: 'Tải ảnh lên thất bại, vui lòng thử lại',
   CLOUDINARY_DELETE_FAILED: 'Xóa ảnh thất bại, vui lòng thử lại',
+  COUPON_NOT_FOUND: 'Không tìm thấy coupon',
+  COUPON_CODE_EXISTS: 'Mã coupon đã tồn tại',
+  COUPON_VERSION_REQUIRED: 'Thiếu phiên bản coupon cần cập nhật',
+  COUPON_VERSION_CONFLICT: 'Coupon vừa được cập nhật ở nơi khác. Danh sách mới nhất đã được tải lại.',
+  COUPON_CATEGORY_NOT_FOUND: 'Danh mục áp dụng không tồn tại',
+  COUPON_INVALID_PERIOD: 'Thời gian hiệu lực của coupon không hợp lệ',
+  COUPON_INVALID_VALUE: 'Giá trị coupon không hợp lệ',
+  COUPON_MAX_USES_BELOW_USED_COUNT: 'Số lượt tối đa không được nhỏ hơn số lượt đã sử dụng',
+  COUPON_INVALID: 'Mã coupon không hợp lệ',
+  COUPON_INACTIVE: 'Coupon đang bị tắt',
+  COUPON_NOT_STARTED: 'Coupon chưa đến thời gian sử dụng',
+  COUPON_EXPIRED: 'Coupon đã hết hạn',
+  COUPON_USAGE_LIMIT_REACHED: 'Coupon đã hết lượt sử dụng',
+  COUPON_MIN_ORDER_NOT_MET: 'Đơn hàng chưa đạt giá trị tối thiểu của coupon',
+  COUPON_NOT_APPLICABLE: 'Coupon không áp dụng cho các sản phẩm này',
+  COUPON_ITEM_UNAVAILABLE: 'Có sản phẩm không còn đủ điều kiện áp dụng coupon',
 })
 
 const FALLBACK_MESSAGE = 'Đã có lỗi xảy ra, vui lòng thử lại'
