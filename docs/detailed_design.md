@@ -588,7 +588,7 @@ skinparam shadowing false
     users "1" -- "0..*" orders : places
     orders "1" -- "0..*" order_items : contains
     orders "1" -- "0..*" order_status_history : has
-    orders "1" -- "0..*" payment_transactions : paid_via
+    orders "1" -- "0..1" payment_transactions : paid_via
 
     users "1" -- "0..*" reviews : writes
     products "1" -- "0..*" reviews : receives
@@ -1074,7 +1074,8 @@ CREATE TABLE payment_transactions (
     created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT uk_payment_app_trans_id UNIQUE (app_trans_id)
+    CONSTRAINT uk_payment_app_trans_id UNIQUE (app_trans_id),
+    CONSTRAINT uk_payment_order UNIQUE (order_id)
 );
 
 CREATE INDEX idx_payment_order_id ON payment_transactions(order_id);
@@ -1413,9 +1414,11 @@ Các mã lỗi gồm `VALIDATION_ERROR` (`400`), `CATALOG_PRODUCT_NOT_FOUND` (`4
 
 | Method | Path | Auth | Description | Response |
 |--------|------|------|-------------|---------|
-| POST | `/api/v1/payments/zalopay/create-order` | Customer | Tạo ZaloPay order | → `{paymentUrl, appTransId}` |
-| POST | `/api/v1/payments/zalopay/webhook` | ZaloPay signature | Nhận kết quả chính, verify MAC rồi cập nhật Order qua `PaymentCallbackHandler` | → acknowledgement |
-| GET | `/api/v1/payments/zalopay/status` | Customer/System | Query reconciliation fallback (Should Have) | `?appTransId=...` → `{status, message}` |
+| Internal | `PaymentFacade.create(...)` | Order module | Tạo ZaloPay order sau khi Phase 8 đã tạo Order `PENDING`; không mở API Customer riêng để tránh bỏ qua kiểm tra ownership | → `PaymentSession` |
+| POST | `/api/v1/payments/zalopay/callback` | ZaloPay signature | Nhận kết quả chính, verify MAC rồi cập nhật Order qua `PaymentCallbackHandler` | → `{return_code, return_message}` |
+| Scheduled | `PaymentReconciler` | System | Query reconciliation fallback cho transaction `PENDING`, dùng cùng idempotent completion handler | — |
+
+Mỗi Order có tối đa một payment attempt. `create()` khóa Order và commit transaction `PENDING` trước khi gọi ZaloPay; mọi lần gọi đồng thời hoặc retry đều dùng lại cùng `app_trans_id`. `SUCCESS`/`FAILED` là trạng thái cuối đối với `create()`; một lần thanh toán mới cần một Order mới cho tới khi có thiết kế settlement nhiều attempt rõ ràng.
 
 ### 4.9 Review Endpoints
 
@@ -1650,15 +1653,14 @@ WHERE  session_id = :sessionId AND user_id IS NULL;
 ```java
 // 1. Shared contracts khai báo interface
 public interface PaymentCallbackHandler {
-    void onPaymentCompleted(String orderId, String paymentStatus, String transactionId);
-    void onPaymentFailed(String orderId, String reason);
+    void paymentCompleted(PaymentResult result);
 }
 
 // 2. Order module implement interface
 @Component
 public class OrderPaymentCallback implements PaymentCallbackHandler {
     @Override
-    public void onPaymentCompleted(...) {
+    public void paymentCompleted(PaymentResult result) {
         // Update order.payment_status = PAID trong DB
     }
 }
@@ -1666,13 +1668,13 @@ public class OrderPaymentCallback implements PaymentCallbackHandler {
 // 3. Payment module inject interface (KHÔNG inject OrderService)
 @Service
 public class ZaloPayService {
-    private final PaymentCallbackHandler callbackHandler; // shared contract, Order implements
+    private final List<PaymentCallbackHandler> callbackHandlers; // shared contract, Order implements
 }
 ```
 
 **Luồng xử lý:**
-1. CheckoutService (Order) gọi `zaloPayService.createOrder()` → **[SYNC]**, cần redirect URL.
-2. ZaloPay gửi signed webhook (Must Have). Payment verify kết quả rồi gọi `paymentCallbackHandler.onPaymentCompleted()` → Order cập nhật `payment_status` **[SYNC, in-process]**.
+1. CheckoutService (Order) tạo Order `PENDING`, rồi gọi `PaymentFacade.create()` → **[SYNC]**, nhận redirect URL.
+2. ZaloPay gửi signed callback (Must Have). Payment verify kết quả rồi gọi `paymentCallbackHandler.paymentCompleted()` → Order cập nhật `payment_status` **[SYNC, in-process]**.
 3. Chỉ sau khi Order update thành công, Order publish `payment.completed` → RabbitMQ cho Notification và Recommendation logging **[ASYNC]**.
 4. Query/polling chỉ là reconciliation fallback Should Have khi webhook bị trễ hoặc không tới.
 
