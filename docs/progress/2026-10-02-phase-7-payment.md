@@ -40,6 +40,7 @@ Enable `ZALOPAY_RECONCILIATION_ENABLED=true` only after the credentials and endp
 - Opt-in `ZaloPaySandboxSmokeTest` created a real sandbox order and returned a `qcgateway.zalopay.vn` payment URL. Add `-Dzalopay.sandbox.tests=true` plus `-Dzalopay.sandbox.smoke=true` for creation; the separate query method uses the class flag plus `-Dzalopay.sandbox.query-app-trans-id=<id>`. Both are skipped during the normal test suite.
 - Frontend ESLint, TypeScript, and production Vite build pass unchanged.
 - Manual sandbox payment completed successfully. The callback changed the local transaction to `SUCCESS`, stored a provider transaction ID, preserved the expected 10,000 VND amount, and the unique provider-ID check returned exactly one row. A live ZaloPay Query API call independently returned `SUCCESS` with the same amount.
+- Delivery: commit `37c22a5` was pushed on `feature/phase-7-payment`; pull request #10 targets `dev`.
 
 ## Phase boundary
 

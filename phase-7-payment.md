@@ -20,7 +20,7 @@ Implement a secure, idempotent ZaloPay sandbox adapter that Phase 8 Order can ca
 - [x] Split create/query/callback configuration gates so callback recovery has minimal dependencies.
 - [x] Replace credential-like fixtures; re-run focused reliability and security tests.
 - [x] Re-run the full backend, frontend, runtime, security, and diff checks.
-- [ ] Review, commit, push, and open the Phase 7 pull request.
+- [x] Review, commit, push, and open the Phase 7 pull request.
 
 ## Done When
 
