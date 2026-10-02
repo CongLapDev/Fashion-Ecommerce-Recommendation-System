@@ -6,5 +6,5 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class PromotionConfig {
-    @Bean Clock promotionClock() { return Clock.systemUTC(); }
+    @Bean Clock applicationClock() { return Clock.systemUTC(); }
 }

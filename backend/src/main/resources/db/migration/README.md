@@ -10,5 +10,5 @@
 # This directory will be populated during System Design phase
 # after the database schema has been finalized.
 
-Current latest migration: `V12__promotion_coupon_rules.sql` adds coupon integrity constraints,
-optimistic versioning, and category applicability.
+Current latest migration: `V13__payment_integrity.sql` adds payment constraints,
+one-transaction-per-order uniqueness, unique provider transaction index, and pending index.

@@ -2,6 +2,8 @@ package com.conglapdev.fashionecommerce.shared.config;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.conglapdev.fashionecommerce.TestMessagingConfig;
@@ -13,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -33,5 +36,23 @@ class SecurityConfigTest {
     void nonPublicPathRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/v1/private").with(csrf()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void zaloPayCallbackIsPublicButStillRequiresAValidMac() throws Exception {
+        mockMvc.perform(post("/v1/payments/zalopay/callback")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":\"{}\",\"mac\":\"invalid\",\"type\":1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.return_code").value(-1))
+                .andExpect(jsonPath("$.return_message").value("invalid mac"));
+    }
+
+    @Test
+    void zaloPayCallbackRejectsMalformedPayload() throws Exception {
+        mockMvc.perform(post("/v1/payments/zalopay/callback")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":\"\",\"mac\":\"\"}"))
+                .andExpect(status().isBadRequest());
     }
 }
