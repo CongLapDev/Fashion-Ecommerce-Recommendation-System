@@ -12,6 +12,7 @@ import { CatalogPage } from './pages/CatalogPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
 import { AdminInventoryPage } from './pages/AdminInventoryPage'
+import { AdminCouponsPage } from './pages/AdminCouponsPage'
 import { CartPage } from './pages/CartPage'
 import { WishlistPage } from './pages/WishlistPage'
 import { AdminLayout } from './components/AdminLayout'
@@ -49,6 +50,10 @@ export default function App() {
               <Route
                 path="/admin/inventory"
                 element={<AdminLayout><AdminInventoryPage /></AdminLayout>}
+              />
+              <Route
+                path="/admin/coupons"
+                element={<AdminLayout><AdminCouponsPage /></AdminLayout>}
               />
             </Route>
           </Route>

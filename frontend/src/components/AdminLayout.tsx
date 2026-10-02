@@ -40,6 +40,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <NavLink to="/admin/catalog" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
               Sản phẩm
             </NavLink>
+            <p className="admin-nav-label admin-nav-section">Thương mại</p>
+            <NavLink to="/admin/coupons" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+              Mã giảm giá
+            </NavLink>
             {/* Thêm link mới ở đây khi Orders/Users được implement */}
           </nav>
         </aside>

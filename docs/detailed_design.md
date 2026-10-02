@@ -319,6 +319,13 @@ skinparam shadowing false
         varchar logo_url
         boolean is_active
         timestamptz created_at
+        timestamptz updated_at
+        bigint version
+    }
+
+    class coupon_categories {
+        uuid coupon_id FK
+        uuid category_id FK
     }
 
     class products {
@@ -1500,9 +1507,11 @@ Các mã lỗi gồm `VALIDATION_ERROR` (`400`), `CATALOG_PRODUCT_NOT_FOUND` (`4
 | POST | `/api/v1/admin/recommendations/users/{userId}/recompute` | Admin | Chạy đồng bộ preference job cho một User, sau đó xóa personalized cache |
 | **Coupons** | | | |
 | GET | `/api/v1/admin/coupons` | Admin | Danh sách |
+| GET | `/api/v1/admin/coupons/{id}` | Admin | Chi tiết coupon |
 | POST | `/api/v1/admin/coupons` | Admin | Tạo coupon |
-| PUT | `/api/v1/admin/coupons/{id}` | Admin | Cập nhật |
+| PUT | `/api/v1/admin/coupons/{id}` | Admin | Cập nhật với `expectedVersion` |
 | DELETE | `/api/v1/admin/coupons/{id}` | Admin | Xóa |
+| POST | `/api/v1/coupons/validate` | Customer | Validate bằng `{code, items:[{variantId, quantity}]}`; server đọc giá/category từ Catalog |
 | **Reviews** | | | |
 | GET | `/api/v1/admin/reviews` | Admin | Danh sách (pending) `?status=PENDING` |
 | PUT | `/api/v1/admin/reviews/{id}/status` | Admin | Approve/Reject ← `{status}` |
