@@ -17,6 +17,7 @@ export function AccountShell({ title, children }: { title: string; children: Rea
           <NavLink to="/account/profile">Hồ sơ</NavLink>
           <NavLink to="/account/addresses">Địa chỉ</NavLink>
           <NavLink to="/account/password">Mật khẩu</NavLink>
+          <NavLink to="/account/orders">Đơn hàng</NavLink>
         </nav>
 
         {/* ── Section quản trị — chỉ hiện với ROLE_ADMIN ──────── */}

@@ -64,6 +64,8 @@ public class Cart {
         return items.removeIf(item -> itemId.equals(item.getId()));
     }
 
+    public void clearItems() { items.clear(); }
+
     public UUID getId() { return id; }
     public UUID getUserId() { return userId; }
     public List<CartItem> getItems() { return items; }

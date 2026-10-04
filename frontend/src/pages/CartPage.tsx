@@ -151,7 +151,7 @@ export function CartPage() {
               <p className="text-xs font-bold uppercase tracking-widest text-muted">Tạm tính</p>
               <p className="mt-3 text-3xl font-bold">{money.format(cart.subtotal)}</p>
               <p className="mt-3 text-sm text-muted">Tồn kho sẽ được kiểm tra lại khi checkout. Cart không giữ hàng.</p>
-              <button className="primary" disabled={cart.items.length === 0 || cart.items.some(item => !item.available)}>Thanh toán ở Phase 8</button>
+              <Link className={`primary link-button ${cart.items.some(item => !item.available) ? 'pointer-events-none opacity-60' : ''}`} aria-disabled={cart.items.some(item => !item.available)} to="/checkout">Thanh toán</Link>
             </aside>
           </section>
         )}

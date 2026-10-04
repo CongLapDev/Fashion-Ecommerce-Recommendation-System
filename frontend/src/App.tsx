@@ -15,6 +15,9 @@ import { AdminInventoryPage } from './pages/AdminInventoryPage'
 import { AdminCouponsPage } from './pages/AdminCouponsPage'
 import { CartPage } from './pages/CartPage'
 import { WishlistPage } from './pages/WishlistPage'
+import { CheckoutPage } from './pages/CheckoutPage'
+import { OrdersPage } from './pages/OrdersPage'
+import { OrderDetailPage } from './pages/OrderDetailPage'
 import { AdminLayout } from './components/AdminLayout'
 import './App.css'
 
@@ -40,6 +43,9 @@ export default function App() {
             <Route path="/account/addresses" element={<AddressesPage />} />
             <Route path="/account/password" element={<PasswordPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/account/orders" element={<OrdersPage />} />
+            <Route path="/account/orders/:id" element={<OrderDetailPage />} />
 
             {/* ── Admin only — wrapped in AdminLayout ─────────── */}
             <Route element={<AdminRoute />}>

@@ -72,6 +72,10 @@ public class Coupon {
     }
 
     public void incrementUsage() { usedCount++; }
+    public void decrementUsage() {
+        if (usedCount <= 0) throw new IllegalStateException("Coupon usage cannot be negative");
+        usedCount--;
+    }
     @PrePersist void create() { createdAt = updatedAt = Instant.now(); }
     @PreUpdate void touch() { updatedAt = Instant.now(); }
 
