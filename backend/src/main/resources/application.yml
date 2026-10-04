@@ -109,6 +109,10 @@ app:
     reconciliation-enabled: ${ZALOPAY_RECONCILIATION_ENABLED:false}
     pending-age: ${ZALOPAY_PENDING_AGE:PT5M}
     reconcile-delay: ${ZALOPAY_RECONCILE_DELAY:PT5M}
+  order:
+    expiration-enabled: ${ORDER_EXPIRATION_ENABLED:true}
+    expiration-age: ${ORDER_EXPIRATION_AGE:PT15M}
+    expiration-cron: ${ORDER_EXPIRATION_CRON:0 * * * * *}
   dev:
     admin-email: ${APP_ADMIN_EMAIL:}
   security:

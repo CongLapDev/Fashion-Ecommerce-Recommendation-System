@@ -88,6 +88,7 @@ public class Order {
     }
     public void changeStatus(OrderStatus next) { status = next; }
     public void markPaid() { paymentStatus = PaymentStatus.PAID; }
+    public void markPaymentFailed() { paymentStatus = PaymentStatus.FAILED; }
     public void markRefunded() { paymentStatus = PaymentStatus.REFUNDED; }
 
     @PrePersist void create() {
