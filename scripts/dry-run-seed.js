@@ -10,7 +10,13 @@ const path = require('path');
 const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'crawled_data/crawled_products.json'), 'utf-8'));
 
 // Import trực tiếp từ seed-products.js — không copy, đảm bảo test đúng code sẽ chạy thật
-const { buildSyntheticVariants, cloudinaryPublicIdFromUrl, deterministicStock } = require('./seed-products');
+const {
+  buildSyntheticVariants,
+  cloudinaryPublicIdForImage,
+  cloudinaryPublicIdFromUrl,
+  deterministicStock,
+  expectedCloudinaryPublicIds,
+} = require('./seed-products');
 
 // ── Test execution ──
 let pass = 0, fail = 0;
@@ -107,6 +113,14 @@ assert(
 assert('Bỏ qua URL không phải Cloudinary', cloudinaryPublicIdFromUrl('https://example.com/a.jpg') === null);
 
 // ── Sample output ──
+const expectedPublicIds = expectedCloudinaryPublicIds(DATA);
+assert('Expected 1,247 Cloudinary public IDs', expectedPublicIds.length === 1247);
+assert('Cloudinary public IDs are unique', new Set(expectedPublicIds).size === expectedPublicIds.length);
+assert(
+  'Cloudinary public ID is deterministic',
+  cloudinaryPublicIdForImage('SP001', 0) === 'hcl-fashion/products/SP001_1',
+);
+
 console.log(`\n--- Sample synthetic variants ---`);
 for (const p of noVariant.slice(0, 8)) {
   const vs = buildSyntheticVariants(p);

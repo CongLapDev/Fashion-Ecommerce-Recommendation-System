@@ -51,6 +51,10 @@ const CLOUDINARY_FIELDS = {
   api_secret: process.env.CLOUDINARY_API_SECRET || "",
 };
 
+const REUSE_EXISTING_CLOUDINARY = /^(1|true|yes)$/i.test(
+  process.env.CLOUDINARY_REUSE_EXISTING || "",
+);
+
 function slugify(text) {
   return String(text || "")
     .toLowerCase()
@@ -214,6 +218,44 @@ async function uploadToCloudinary(localPath, folder, publicId) {
   }
 }
 
+function cloudinaryPublicIdForImage(productCode, imageIndex) {
+  return `hcl-fashion/products/${productCode}_${imageIndex + 1}`;
+}
+
+function expectedCloudinaryPublicIds(data = DATA) {
+  return data.flatMap((product) =>
+    (product.images || []).map((_, imageIndex) =>
+      cloudinaryPublicIdForImage(product.productCode, imageIndex),
+    ),
+  );
+}
+
+async function loadExistingCloudinaryAssets(prefix = "hcl-fashion/products/") {
+  const cld = ensureCloudinaryConfigured._lib;
+  if (!cld) throw new Error("Cloudinary is not configured");
+
+  const assets = new Map();
+  let nextCursor;
+  do {
+    const result = await cld.api.resources({
+      type: "upload",
+      resource_type: "image",
+      prefix,
+      max_results: 500,
+      next_cursor: nextCursor,
+    });
+    for (const resource of result.resources || []) {
+      assets.set(resource.public_id, {
+        url: resource.secure_url,
+        publicId: resource.public_id,
+      });
+    }
+    nextCursor = result.next_cursor;
+  } while (nextCursor);
+
+  return assets;
+}
+
 function cloudinaryPublicIdFromUrl(imageUrl) {
   try {
     const pathname = decodeURIComponent(new URL(imageUrl).pathname);
@@ -288,6 +330,22 @@ async function main() {
   }
 
   const hasCloudinary = await ensureCloudinaryConfigured();
+  let existingCloudinaryAssets = null;
+  if (REUSE_EXISTING_CLOUDINARY) {
+    existingCloudinaryAssets = await loadExistingCloudinaryAssets();
+    const expectedPublicIds = expectedCloudinaryPublicIds();
+    const missingPublicIds = expectedPublicIds.filter(
+      (publicId) => !existingCloudinaryAssets.has(publicId),
+    );
+    if (missingPublicIds.length > 0) {
+      throw new Error(
+        `Cloudinary reuse preflight failed: ${missingPublicIds.length} assets missing; first missing: ${missingPublicIds[0]}`,
+      );
+    }
+    console.log(
+      `[seed] Reusing ${expectedPublicIds.length} existing Cloudinary assets; uploads disabled`,
+    );
+  }
   const client = new pg.Client(databaseConfig());
   await client.connect();
   console.log(`Connected to DB`);
@@ -386,25 +444,28 @@ async function main() {
       // ── images ──
       for (let i = 0; i < (p.images || []).length; i++) {
         const img = p.images[i];
+        const expectedPublicId = cloudinaryPublicIdForImage(p.productCode, i);
+        const existingAsset = existingCloudinaryAssets?.get(expectedPublicId);
         // img.path là absolute path của máy đã crawl → resolve lại theo máy hiện tại
         let imageUrl = img.file
           ? path.join(IMAGES_DIR, p.productCode, img.file)
           : null;
 
-        if (!hasCloudinary || !imageUrl || !fs.existsSync(imageUrl)) {
+        if (!existingAsset && (!hasCloudinary || !imageUrl || !fs.existsSync(imageUrl))) {
           throw new Error(`Missing local image for ${p.productCode} index ${i}`);
         }
-        const uploaded = await uploadToCloudinary(
-          imageUrl,
-          "products",
-          `${p.productCode}_${i + 1}`,
-        );
-        uploadedPublicIds.push(uploaded.publicId);
+        const storedImage = existingAsset ||
+          (await uploadToCloudinary(
+            imageUrl,
+            "products",
+            `${p.productCode}_${i + 1}`,
+          ));
+        if (!existingAsset) uploadedPublicIds.push(storedImage.publicId);
 
         await client.query(
           `INSERT INTO product_images (id, product_id, image_url, cloudinary_public_id, sort_order, is_primary)
            VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)`,
-          [productId, uploaded.url, uploaded.publicId, i, i === 0],
+          [productId, storedImage.url, storedImage.publicId, i, i === 0],
         );
         imageCount++;
       }
@@ -445,7 +506,10 @@ async function main() {
         const stockQty = deterministicStock(v.sku);
         await client.query(
           `INSERT INTO inventory (id, variant_id, quantity, reserved_quantity)
-           VALUES (gen_random_uuid(), $1, $2, 0)`,
+           VALUES (gen_random_uuid(), $1, $2, 0)
+           ON CONFLICT (variant_id) DO UPDATE
+           SET quantity = EXCLUDED.quantity,
+               reserved_quantity = EXCLUDED.reserved_quantity`,
           [variantId, stockQty],
         );
         inventoryCount++;
@@ -485,7 +549,10 @@ async function main() {
           const stockQty = deterministicStock(v.sku);
           await client.query(
             `INSERT INTO inventory (id, variant_id, quantity, reserved_quantity)
-             VALUES (gen_random_uuid(), $1, $2, 0)`,
+             VALUES (gen_random_uuid(), $1, $2, 0)
+             ON CONFLICT (variant_id) DO UPDATE
+             SET quantity = EXCLUDED.quantity,
+                 reserved_quantity = EXCLUDED.reserved_quantity`,
             [variantId, stockQty],
           );
           inventoryCount++;
@@ -556,6 +623,9 @@ module.exports = {
   buildSyntheticVariants,
   fitVariantLabel,
   cloudinaryPublicIdFromUrl,
+  cloudinaryPublicIdForImage,
+  expectedCloudinaryPublicIds,
+  loadExistingCloudinaryAssets,
   backfillCloudinaryPublicIds,
   ensureCloudinaryConfigured,
   uploadToCloudinary,
