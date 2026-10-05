@@ -97,7 +97,7 @@ export function CheckoutPage() {
               <Choice label="Tiêu chuẩn" detail={cart.subtotal >= 500_000 ? 'Miễn phí' : '30.000 ₫'} checked={shippingMethod === 'STANDARD'} onChange={() => setShippingMethod('STANDARD')} name="shipping" />
               <Choice label="Nhanh" detail="50.000 ₫" checked={shippingMethod === 'EXPRESS'} onChange={() => setShippingMethod('EXPRESS')} name="shipping" />
               <Choice label="COD" detail="Thanh toán khi nhận hàng" checked={paymentMethod === 'COD'} onChange={() => setPaymentMethod('COD')} name="payment" />
-              <Choice label="ZaloPay" detail="Chuyển sang cổng sandbox" checked={paymentMethod === 'ZALOPAY'} onChange={() => setPaymentMethod('ZALOPAY')} name="payment" />
+              <Choice label="ZaloPay" detail="Chuyển sang Zalopay" checked={paymentMethod === 'ZALOPAY'} onChange={() => setPaymentMethod('ZALOPAY')} name="payment" />
             </div>
             <label className="field"><span>Ghi chú</span><textarea maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} /></label>
           </section>
