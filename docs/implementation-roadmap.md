@@ -312,6 +312,14 @@ Checkout thành công end-to-end với cả COD và ZaloPay; giá, địa chỉ,
 
 Chuẩn bị địa chỉ, coupon, tồn kho và hai tài khoản demo cho các kịch bản COD, ZaloPay thành công/thất bại, callback lặp và cancel sau thanh toán. Việc xác nhận tiền sandbox trên giao diện ZaloPay cần bạn thao tác trực tiếp.
 
+#### Giới hạn đã biết — ZaloPay refund
+
+`orders.payment_status = REFUNDED` chỉ là cờ đánh dấu nội bộ rằng một khoản tiền đã thu cần được
+hoàn thủ công. Hệ thống chưa gọi ZaloPay Refund API, do đó trạng thái này không chứng minh tiền đã
+được chuyển trả cho khách. Khi hủy đơn ZaloPay đã `PAID`, hoặc khi callback thành công đến sau lúc
+đơn đã `CANCELLED`, backend ghi WARN kèm `app_trans_id`, `order_number` và số tiền để vận hành xử lý
+hoàn thủ công. Refund API và quy trình đối soát refund tự động được để lại cho phase sau.
+
 ## Phase 9 — Review
 
 ### Mục tiêu

@@ -24,10 +24,13 @@ import com.conglapdev.fashionecommerce.shared.messaging.OrderStatusChangedMessag
 import com.conglapdev.fashionecommerce.shared.messaging.PaymentCompletedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducer;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentCallbackHandler;
+import com.conglapdev.fashionecommerce.shared.payment.PaymentReferenceReader;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentResult;
 import com.conglapdev.fashionecommerce.shared.read.UserReadPort;
 import java.time.Clock;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -36,6 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OrderService implements PaymentCallbackHandler {
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+
     private final OrderRepository orders;
     private final OrderItemRepository items;
     private final OrderStatusHistoryRepository history;
@@ -43,11 +48,13 @@ public class OrderService implements PaymentCallbackHandler {
     private final InventoryFacade inventory;
     private final UserReadPort users;
     private final RabbitMQProducer events;
+    private final PaymentReferenceReader paymentReferences;
     private final Clock clock;
 
     public OrderService(OrderRepository orders, OrderItemRepository items,
             OrderStatusHistoryRepository history, OrderStateMachine stateMachine,
-            InventoryFacade inventory, UserReadPort users, RabbitMQProducer events, Clock clock) {
+            InventoryFacade inventory, UserReadPort users, RabbitMQProducer events,
+            PaymentReferenceReader paymentReferences, Clock clock) {
         this.orders = orders;
         this.items = items;
         this.history = history;
@@ -55,6 +62,7 @@ public class OrderService implements PaymentCallbackHandler {
         this.inventory = inventory;
         this.users = users;
         this.events = events;
+        this.paymentReferences = paymentReferences;
         this.clock = clock;
     }
 
@@ -82,7 +90,13 @@ public class OrderService implements PaymentCallbackHandler {
         inventory.releaseAll(orderItems.stream()
                 .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
         order.changeStatus(OrderStatus.CANCELLED);
-        if (order.getPaymentStatus() == PaymentStatus.PAID) order.markRefunded();
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            order.markRefunded();
+            var reference = paymentReferences.findByOrderId(orderId).orElse(null);
+            warnManualRefundRequired(order,
+                    reference == null ? "missing" : reference.appTransId(),
+                    reference == null ? order.getTotalAmount() : reference.amount());
+        }
         var now = clock.instant();
         order.addHistory(OrderStatus.CANCELLED, cancellationNote(request.reason()), userId, now);
         publishStatus(order, previous, now);
@@ -103,6 +117,7 @@ public class OrderService implements PaymentCallbackHandler {
         OrderStatus next = stateMachine.paymentConfirmation(previous);
         if (previous == OrderStatus.CANCELLED) {
             order.markRefunded();
+            warnManualRefundRequired(order, result.appTransId(), result.amount());
         } else {
             order.markPaid();
             order.changeStatus(next);
@@ -112,6 +127,12 @@ public class OrderService implements PaymentCallbackHandler {
         events.publish(RabbitMQConfig.RK_PAYMENT_COMPLETED,
                 new PaymentCompletedMessage(result.paymentId(), order.getId(), order.getUserId(),
                         email(order.getUserId()), result.amount(), "ZALOPAY", result.completedAt()));
+    }
+
+    private static void warnManualRefundRequired(Order order, String appTransId, java.math.BigDecimal amount) {
+        log.warn("paid but cancelled, manual refund required, no ZaloPay refund API call "
+                        + "[app_trans_id={}, order_number={}, amount={}]",
+                appTransId, order.getOrderNumber(), amount);
     }
 
     private void publishStatus(Order order, OrderStatus previous, java.time.Instant timestamp) {

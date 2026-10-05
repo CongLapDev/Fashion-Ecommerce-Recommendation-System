@@ -28,8 +28,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -44,6 +47,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @ActiveProfiles("test")
 @Import(TestMessagingConfig.class)
 @Testcontainers
+@ExtendWith(OutputCaptureExtension.class)
 class OrderPostgresIntegrationTest {
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
@@ -134,6 +138,41 @@ class OrderPostgresIntegrationTest {
         verify(carts, times(1)).restoreAfterFailedCheckout(eq(userId), eq(original));
     }
 
+    @Test
+    void cancellingPaidZaloPayOrderWarnsThatManualRefundIsRequired(CapturedOutput output) {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), null);
+        var reference = paymentReference(orderId);
+        jdbc.update("UPDATE orders SET status = 'CONFIRMED', payment_status = 'PAID' WHERE id = ?", orderId);
+        jdbc.update("UPDATE payment_transactions SET status = 'SUCCESS', zp_trans_id = 'zp-paid' WHERE order_id = ?",
+                orderId);
+
+        orders.cancel(userId, orderId, new CancelOrderRequest("Changed mind"));
+
+        assertThat(output).contains(
+                "paid but cancelled, manual refund required, no ZaloPay refund API call",
+                "app_trans_id=" + reference.appTransId(),
+                "order_number=" + reference.orderNumber(),
+                "amount=100000.00");
+    }
+
+    @Test
+    void latePaymentAfterCancellationWarnsThatManualRefundIsRequired(CapturedOutput output) {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), null);
+        var reference = paymentReference(orderId);
+        orders.cancel(userId, orderId, new CancelOrderRequest("Changed mind"));
+
+        orders.paymentCompleted(new PaymentResult(UUID.randomUUID(), orderId, reference.appTransId(), "zp-late",
+                new BigDecimal("100000.00"), Instant.now()));
+
+        assertThat(output).contains(
+                "paid but cancelled, manual refund required, no ZaloPay refund API call",
+                "app_trans_id=" + reference.appTransId(),
+                "order_number=" + reference.orderNumber(),
+                "amount=100000.00");
+    }
+
     private UUID user() {
         UUID id = UUID.randomUUID();
         jdbc.update("""
@@ -146,13 +185,14 @@ class OrderPostgresIntegrationTest {
     private UUID order(UUID userId, UUID variantId, String couponCode) {
         catalogVariant(variantId);
         UUID id = UUID.randomUUID();
+        String suffix = id.toString().substring(0, 8);
         jdbc.update("""
                 INSERT INTO orders(id, order_number, user_id, shipping_name, shipping_phone,
                     shipping_province, shipping_district, shipping_street, subtotal, total_amount,
                     payment_method, coupon_code)
                 VALUES (?, ?, ?, 'Order Test', '0900000000', 'HCM', 'District 1', 'Test street',
                     100000.00, 100000.00, 'ZALOPAY', ?)
-                """, id, "TEST-" + id.toString().substring(0, 8), userId, couponCode);
+                """, id, "TEST-" + suffix, userId, couponCode);
         jdbc.update("""
                 INSERT INTO order_items(order_id, variant_id, product_name_snapshot,
                     variant_sku_snapshot, unit_price_snapshot, quantity, subtotal)
@@ -162,8 +202,23 @@ class OrderPostgresIntegrationTest {
                 INSERT INTO order_status_history(order_id, status, note)
                 VALUES (?, 'PENDING', 'Order placed')
                 """, id);
+        jdbc.update("""
+                INSERT INTO payment_transactions(order_id, app_trans_id, amount)
+                VALUES (?, ?, 100000.00)
+                """, id, "app-" + suffix);
         return id;
     }
+
+    private PaymentReference paymentReference(UUID orderId) {
+        return jdbc.queryForObject("""
+                SELECT p.app_trans_id, o.order_number
+                FROM payment_transactions p
+                JOIN orders o ON o.id = p.order_id
+                WHERE p.order_id = ?
+                """, (row, number) -> new PaymentReference(row.getString(1), row.getString(2)), orderId);
+    }
+
+    private record PaymentReference(String appTransId, String orderNumber) {}
 
     private void catalogVariant(UUID variantId) {
         UUID categoryId = UUID.randomUUID();
