@@ -30,11 +30,14 @@ import com.conglapdev.fashionecommerce.shared.payment.PaymentReferenceReader;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentResult;
 import com.conglapdev.fashionecommerce.shared.read.UserReadPort;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Locale;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -88,7 +91,19 @@ public class OrderService implements PaymentCallbackHandler {
             String search, int page, int size) {
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "orderedAt"));
         String normalizedSearch = search == null || search.isBlank() ? null : search.trim();
-        return PageResponse.from(orders.findForAdmin(status, paymentStatus, normalizedSearch, pageable)
+        Specification<Order> filter = (root, query, criteriaBuilder) -> {
+            var predicates = new ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (status != null) predicates.add(criteriaBuilder.equal(root.get("status"), status));
+            if (paymentStatus != null) {
+                predicates.add(criteriaBuilder.equal(root.get("paymentStatus"), paymentStatus));
+            }
+            if (normalizedSearch != null) {
+                predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("orderNumber")),
+                        "%" + normalizedSearch.toLowerCase(Locale.ROOT) + "%"));
+            }
+            return criteriaBuilder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        };
+        return PageResponse.from(orders.findAll(filter, pageable)
                 .map(OrderService::summary));
     }
 

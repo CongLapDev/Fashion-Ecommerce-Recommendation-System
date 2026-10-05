@@ -12,26 +12,15 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface OrderRepository extends JpaRepository<Order, UUID> {
+public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecificationExecutor<Order> {
     Page<Order> findByUserId(UUID userId, Pageable pageable);
     Page<Order> findByUserIdAndStatus(UUID userId, OrderStatus status, Pageable pageable);
     Optional<Order> findByIdAndUserId(UUID id, UUID userId);
-
-    @Query("""
-            select o from Order o
-            where (:status is null or o.status = :status)
-              and (:paymentStatus is null or o.paymentStatus = :paymentStatus)
-              and (:search is null or lower(o.orderNumber) like lower(concat('%', :search, '%')))
-            """)
-    Page<Order> findForAdmin(
-            @Param("status") OrderStatus status,
-            @Param("paymentStatus") PaymentStatus paymentStatus,
-            @Param("search") String search,
-            Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id = :id")

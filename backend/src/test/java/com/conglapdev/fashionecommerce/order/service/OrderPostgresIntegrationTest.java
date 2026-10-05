@@ -197,6 +197,16 @@ class OrderPostgresIntegrationTest {
     }
 
     @Test
+    void adminCanListOrdersWithoutOptionalFilters() {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), null);
+
+        var page = orders.listAll(null, null, null, 0, 20);
+
+        assertThat(page.content()).extracting("id").containsExactly(orderId);
+    }
+
+    @Test
     void deliveringCodOrderConsumesReservationAndMarksPaymentPaid() {
         UUID userId = user();
         UUID orderId = order(userId, UUID.randomUUID(), null);
