@@ -157,6 +157,23 @@ class PaymentServiceTest {
     }
 
     @Test
+    void failedReconciliationNotifiesOrderOnce() {
+        var payment = payment();
+        when(transactions.findByAppTransIdForUpdate(payment.getAppTransId())).thenReturn(Optional.of(payment));
+        when(gateway.query(payment.getAppTransId())).thenReturn(new ZaloPayGateway.QueryResult(
+                ZaloPayGateway.QueryStatus.FAILED,
+                0,
+                "",
+                Map.of("return_code", 2)));
+
+        service.reconcile(payment.getAppTransId());
+        service.reconcile(payment.getAppTransId());
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.FAILED);
+        verify(callbackHandler).paymentFailed(any());
+    }
+
+    @Test
     void cancelledOrderPaymentClosesAsFailedButLateSuccessStillCompletes() {
         var payment = payment();
         var callback = new ZaloPayGateway.VerifiedCallback(

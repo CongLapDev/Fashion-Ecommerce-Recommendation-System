@@ -26,6 +26,7 @@ import com.conglapdev.fashionecommerce.shared.messaging.OrderStatusChangedMessag
 import com.conglapdev.fashionecommerce.shared.messaging.PaymentCompletedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducer;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentCallbackHandler;
+import com.conglapdev.fashionecommerce.shared.payment.PaymentFailedResult;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentReferenceReader;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentResult;
 import com.conglapdev.fashionecommerce.shared.read.UserReadPort;
@@ -192,6 +193,28 @@ public class OrderService implements PaymentCallbackHandler {
         events.publish(RabbitMQConfig.RK_PAYMENT_COMPLETED,
                 new PaymentCompletedMessage(result.paymentId(), order.getId(), order.getUserId(),
                         email(order.getUserId()), result.amount(), "ZALOPAY", result.completedAt()));
+    }
+
+    @Override
+    @Transactional
+    public void paymentFailed(PaymentFailedResult result) {
+        Order order = orders.findByIdForUpdate(result.orderId()).orElseThrow(() ->
+                new AppException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order was not found"));
+        if (order.getTotalAmount().compareTo(result.amount()) != 0) {
+            throw new AppException(HttpStatus.CONFLICT, "PAYMENT_AMOUNT_MISMATCH", "Payment amount does not match");
+        }
+        if (order.getPaymentStatus() != PaymentStatus.PENDING) return;
+
+        order.markPaymentFailed();
+        if (order.getStatus() == OrderStatus.PENDING) {
+            var orderItems = items.findByOrderIdOrderById(order.getId());
+            inventory.releaseAll(orderItems.stream()
+                    .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
+            order.changeStatus(OrderStatus.CANCELLED);
+            order.addHistory(OrderStatus.CANCELLED, "ZaloPay payment failed", null, result.failedAt());
+            publishStatus(order, OrderStatus.PENDING, result.failedAt());
+        }
+        orders.flush();
     }
 
     private static void warnManualRefundRequired(Order order, String appTransId, java.math.BigDecimal amount) {

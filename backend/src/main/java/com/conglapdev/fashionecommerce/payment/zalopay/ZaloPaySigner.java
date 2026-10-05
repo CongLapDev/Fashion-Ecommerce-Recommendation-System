@@ -41,9 +41,30 @@ public final class ZaloPaySigner {
 
     public boolean verifyCallback(String data, String suppliedMac) {
         if (data == null || suppliedMac == null) return false;
+        return matches(callbackMac(data), suppliedMac);
+    }
+
+    public boolean verifyRedirect(
+            String appId,
+            String appTransId,
+            String pmcid,
+            String bankCode,
+            String amount,
+            String discountAmount,
+            String status,
+            String suppliedChecksum) {
+        if (appId == null || appTransId == null || pmcid == null || bankCode == null
+                || amount == null || discountAmount == null || status == null || suppliedChecksum == null) {
+            return false;
+        }
+        String data = String.join("|", appId, appTransId, pmcid, bankCode, amount, discountAmount, status);
+        return matches(sign(callbackKey, data), suppliedChecksum);
+    }
+
+    private static boolean matches(String expectedMac, String suppliedMac) {
         try {
             byte[] supplied = HexFormat.of().parseHex(suppliedMac);
-            byte[] expected = HexFormat.of().parseHex(callbackMac(data));
+            byte[] expected = HexFormat.of().parseHex(expectedMac);
             return MessageDigest.isEqual(expected, supplied);
         } catch (IllegalArgumentException exception) {
             return false;

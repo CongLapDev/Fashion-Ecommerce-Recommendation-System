@@ -19,6 +19,7 @@ import com.conglapdev.fashionecommerce.order.dto.UpdateOrderStatusRequest;
 import com.conglapdev.fashionecommerce.order.repository.OrderNumberRepository;
 import com.conglapdev.fashionecommerce.promotion.service.PromotionService;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentResult;
+import com.conglapdev.fashionecommerce.shared.payment.PaymentFailedResult;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -218,6 +219,23 @@ class OrderPostgresIntegrationTest {
         assertThat(detail.status()).isEqualTo(OrderStatus.DELIVERED);
         assertThat(detail.paymentStatus()).isEqualTo(PaymentStatus.PAID);
         verify(inventory).consumeReservedAll(any());
+    }
+
+    @Test
+    void failedZaloPayReconciliationCancelsOrderAndReleasesReservation() {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), null);
+
+        orders.paymentFailed(new PaymentFailedResult(
+                UUID.randomUUID(), orderId, "261005_failed", new BigDecimal("100000.00"), Instant.now()));
+
+        var row = jdbc.queryForMap("SELECT status, payment_status FROM orders WHERE id = ?", orderId);
+        assertThat(row.get("status")).isEqualTo("CANCELLED");
+        assertThat(row.get("payment_status")).isEqualTo("FAILED");
+        verify(inventory).releaseAll(any());
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM order_status_history WHERE order_id = ? AND note = 'ZaloPay payment failed'",
+                Integer.class, orderId)).isEqualTo(1);
     }
 
     private UUID user() {

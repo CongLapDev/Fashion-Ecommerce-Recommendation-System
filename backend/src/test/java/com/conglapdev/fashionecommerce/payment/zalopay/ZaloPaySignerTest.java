@@ -35,4 +35,18 @@ class ZaloPaySignerTest {
         assertThat(signer.verifyCallback(data + " ", mac)).isFalse();
         assertThat(signer.verifyCallback(data, "not-hex")).isFalse();
     }
+
+    @Test
+    void redirectVerificationUsesCallbackKeyAndDocumentedFieldOrder() {
+        var signer = new ZaloPaySigner("create-key", "callback-key");
+        String checksum = signer.callbackMac(
+                "2554|261005_example|0||611100|0|-49");
+
+        assertThat(signer.verifyRedirect(
+                "2554", "261005_example", "0", "", "611100", "0", "-49", checksum)).isTrue();
+        assertThat(signer.verifyRedirect(
+                "2554", "261005_other", "0", "", "611100", "0", "-49", checksum)).isFalse();
+        assertThat(signer.verifyRedirect(
+                "2554", "261005_example", "0", "", "611100", "0", "-49", "not-hex")).isFalse();
+    }
 }
