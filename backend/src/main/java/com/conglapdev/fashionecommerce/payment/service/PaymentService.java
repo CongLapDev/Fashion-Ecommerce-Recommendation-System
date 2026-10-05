@@ -79,6 +79,12 @@ public class PaymentService implements PaymentFacade {
         }
     }
 
+    @Transactional
+    public void failCancelled(String appTransId) {
+        transactions.findByAppTransIdForUpdate(appTransId).ifPresent(payment ->
+                payment.fail(java.util.Map.of("reason", "ORDER_CANCELLED"), clock.instant()));
+    }
+
     private void complete(PaymentTransaction payment, String zpTransId, java.util.Map<String, Object> response) {
         Instant completedAt = clock.instant();
         if (!payment.succeed(zpTransId, response, completedAt)) return;

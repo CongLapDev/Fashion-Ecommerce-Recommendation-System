@@ -72,12 +72,24 @@ class HttpZaloPayGatewayTest {
                 .andRespond(withSuccess(
                         "{\"return_code\":1,\"amount\":10000,\"zp_trans_id\":123456}",
                         MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://sandbox.example/v2/query"))
+                .andRespond(withSuccess(
+                        "{\"return_code\":2,\"sub_return_code\":-54}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://sandbox.example/v2/query"))
+                .andRespond(withSuccess(
+                        "{\"return_code\":3,\"is_processing\":true}",
+                        MediaType.APPLICATION_JSON));
 
-        var result = gateway.query("220817_order");
+        var success = gateway.query("220817_order");
+        var failed = gateway.query("220817_order");
+        var processing = gateway.query("220817_order");
 
-        assertThat(result.status()).isEqualTo(ZaloPayGateway.QueryStatus.SUCCESS);
-        assertThat(result.amount()).isEqualTo(10_000);
-        assertThat(result.zpTransId()).isEqualTo("123456");
+        assertThat(success.status()).isEqualTo(ZaloPayGateway.QueryStatus.SUCCESS);
+        assertThat(success.amount()).isEqualTo(10_000);
+        assertThat(success.zpTransId()).isEqualTo("123456");
+        assertThat(failed.status()).isEqualTo(ZaloPayGateway.QueryStatus.FAILED);
+        assertThat(processing.status()).isEqualTo(ZaloPayGateway.QueryStatus.PENDING);
         server.verify();
     }
 

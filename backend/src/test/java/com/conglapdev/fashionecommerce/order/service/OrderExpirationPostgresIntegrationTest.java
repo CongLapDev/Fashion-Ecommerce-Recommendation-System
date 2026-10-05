@@ -5,13 +5,15 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.conglapdev.fashionecommerce.TestMessagingConfig;
+import com.conglapdev.fashionecommerce.payment.service.PaymentReconciler;
+import com.conglapdev.fashionecommerce.payment.service.PaymentService;
+import com.conglapdev.fashionecommerce.payment.zalopay.ZaloPayGateway;
 import com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig;
 import com.conglapdev.fashionecommerce.shared.messaging.OrderStatusChangedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.PaymentCompletedMessage;
-import com.conglapdev.fashionecommerce.shared.payment.PaymentResult;
-import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -26,6 +28,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -49,12 +52,16 @@ class OrderExpirationPostgresIntegrationTest {
         registry.add("spring.flyway.enabled", () -> "true");
         registry.add("app.inventory.lock-timeout-sql", () -> "SET LOCAL lock_timeout = '3s'");
         registry.add("app.order.expiration-enabled", () -> "false");
+        registry.add("app.zalopay.enabled", () -> "false");
+        registry.add("app.zalopay.reconciliation-enabled", () -> "false");
     }
 
     @Autowired OrderExpirationService expiration;
-    @Autowired OrderService orders;
+    @Autowired PaymentReconciler reconciler;
+    @Autowired PaymentService payments;
     @Autowired JdbcTemplate jdbc;
     @Autowired RabbitTemplate rabbitTemplate;
+    @MockitoBean ZaloPayGateway gateway;
 
     @BeforeEach
     void clean() {
@@ -68,7 +75,7 @@ class OrderExpirationPostgresIntegrationTest {
         jdbc.update("DELETE FROM brands");
         jdbc.update("DELETE FROM categories");
         jdbc.update("DELETE FROM users");
-        reset(rabbitTemplate);
+        reset(rabbitTemplate, gateway);
     }
 
     @Test
@@ -104,6 +111,15 @@ class OrderExpirationPostgresIntegrationTest {
                         && changed.orderId().equals(expiredOrder)
                         && changed.previousStatus().equals("PENDING")
                         && changed.newStatus().equals("CANCELLED")));
+
+        reconciler.reconcilePending();
+
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM payment_transactions WHERE order_id = ?",
+                String.class, expiredOrder)).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM payment_transactions WHERE order_id = ?",
+                String.class, freshOrder)).isEqualTo("PENDING");
     }
 
     @Test
@@ -114,13 +130,25 @@ class OrderExpirationPostgresIntegrationTest {
         UUID orderId = order(userId, variantId, "ZALOPAY", now.minus(16, ChronoUnit.MINUTES));
         UUID paymentId = jdbc.queryForObject(
                 "SELECT id FROM payment_transactions WHERE order_id = ?", UUID.class, orderId);
+        String appTransId = jdbc.queryForObject(
+                "SELECT app_trans_id FROM payment_transactions WHERE order_id = ?", String.class, orderId);
 
         assertThat(expiration.expirePendingBefore(now.minus(15, ChronoUnit.MINUTES), now)).isEqualTo(1);
+        reconciler.reconcilePending();
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM payment_transactions WHERE order_id = ?",
+                String.class, orderId)).isEqualTo("FAILED");
         reset(rabbitTemplate);
-        orders.paymentCompleted(new PaymentResult(paymentId, orderId, "261005_late", "zp-late",
-                new BigDecimal("10000.00"), now.plusSeconds(1)));
+        when(gateway.verifyCallback("late-data", "valid-mac")).thenReturn(java.util.Optional.of(
+                new ZaloPayGateway.VerifiedCallback(
+                        appTransId, 10_000, "zp-late", java.util.Map.of("amount", 10_000))));
+
+        assertThat(payments.handleCallback("late-data", "valid-mac").returnCode()).isEqualTo(1);
 
         assertThat(orderState(orderId)).containsExactly("CANCELLED", "REFUNDED");
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM payment_transactions WHERE order_id = ?",
+                String.class, orderId)).isEqualTo("SUCCESS");
         assertThat(reserved(variantId)).isZero();
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM order_status_history WHERE order_id = ? AND status = 'CANCELLED'",

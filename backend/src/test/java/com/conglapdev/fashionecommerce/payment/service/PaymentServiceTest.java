@@ -156,6 +156,22 @@ class PaymentServiceTest {
         verify(callbackHandler).paymentCompleted(any());
     }
 
+    @Test
+    void cancelledOrderPaymentClosesAsFailedButLateSuccessStillCompletes() {
+        var payment = payment();
+        var callback = new ZaloPayGateway.VerifiedCallback(
+                payment.getAppTransId(), 10_000, "zp-late", Map.of("zp_trans_id", "zp-late"));
+        when(transactions.findByAppTransIdForUpdate(payment.getAppTransId())).thenReturn(Optional.of(payment));
+        when(gateway.verifyCallback("late-data", "valid-mac")).thenReturn(Optional.of(callback));
+
+        service.failCancelled(payment.getAppTransId());
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.FAILED);
+
+        assertThat(service.handleCallback("late-data", "valid-mac").returnCode()).isEqualTo(1);
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SUCCESS);
+        verify(callbackHandler).paymentCompleted(any());
+    }
+
     private static PaymentTransaction payment() {
         return new PaymentTransaction(
                 UUID.randomUUID(),

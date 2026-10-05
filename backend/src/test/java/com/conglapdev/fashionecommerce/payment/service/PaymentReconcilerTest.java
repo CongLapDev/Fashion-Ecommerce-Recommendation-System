@@ -7,7 +7,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.conglapdev.fashionecommerce.payment.entity.PaymentStatus;
 import com.conglapdev.fashionecommerce.payment.entity.PaymentTransaction;
 import com.conglapdev.fashionecommerce.payment.repository.PaymentTransactionRepository;
 import com.conglapdev.fashionecommerce.payment.zalopay.ZaloPayProperties;
@@ -31,8 +30,9 @@ class PaymentReconcilerTest {
         var properties = configuredProperties();
         var pending = new PaymentTransaction(
                 UUID.randomUUID(), "261002_pending", new BigDecimal("10000.00"), NOW.minusSeconds(600));
-        when(transactions.findByStatusAndCreatedAtBeforeOrderByCreatedAt(
-                        eq(PaymentStatus.PENDING), eq(NOW.minusSeconds(300)), any(Pageable.class)))
+        when(transactions.findPendingForCancelledOrders(any(Pageable.class))).thenReturn(List.of());
+        when(transactions.findPendingForActiveOrders(
+                        eq(NOW.minusSeconds(300)), any(Pageable.class)))
                 .thenReturn(List.of(pending));
 
         new PaymentReconciler(transactions, payments, properties, Clock.fixed(NOW, ZoneOffset.UTC))
@@ -42,17 +42,21 @@ class PaymentReconcilerTest {
     }
 
     @Test
-    void disabledSchedulerDoesNotReadTransactions() {
+    void disabledProviderQueryStillClosesCancelledOrderTransactions() {
         var transactions = mock(PaymentTransactionRepository.class);
         var payments = mock(PaymentService.class);
         var properties = configuredProperties();
         properties.setReconciliationEnabled(false);
+        var cancelled = new PaymentTransaction(
+                UUID.randomUUID(), "261002_cancelled", new BigDecimal("10000.00"), NOW.minusSeconds(600));
+        when(transactions.findPendingForCancelledOrders(any(Pageable.class)))
+                .thenReturn(List.of(cancelled));
 
         new PaymentReconciler(transactions, payments, properties, Clock.fixed(NOW, ZoneOffset.UTC))
                 .reconcilePending();
 
-        verify(transactions, never()).findByStatusAndCreatedAtBeforeOrderByCreatedAt(
-                any(), any(), any(Pageable.class));
+        verify(payments).failCancelled("261002_cancelled");
+        verify(transactions, never()).findPendingForActiveOrders(any(), any(Pageable.class));
         verify(payments, never()).reconcile(any());
     }
 

@@ -98,7 +98,7 @@ public class HttpZaloPayGateway implements ZaloPayGateway {
         int returnCode = number(response, "return_code");
         QueryStatus status = switch (returnCode) {
             case 1 -> QueryStatus.SUCCESS;
-            case 3 -> QueryStatus.FAILED;
+            case 2 -> QueryStatus.FAILED;
             default -> QueryStatus.PENDING;
         };
         return new QueryResult(status, longNumber(response, "amount"), text(response, "zp_trans_id"), response);
