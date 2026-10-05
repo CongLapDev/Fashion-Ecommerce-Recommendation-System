@@ -18,6 +18,7 @@ import { WishlistPage } from './pages/WishlistPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
+import { PaymentReturnPage } from './pages/PaymentReturnPage'
 import { AdminLayout } from './components/AdminLayout'
 import './App.css'
 
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/resend-verification" element={<ResendPage />} />
           <Route path="/forgot-password" element={<ForgotPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/payment/return" element={<PaymentReturnPage />} />
 
           {/* ── Protected: Customer + Admin ────────────────────── */}
           <Route element={<ProtectedRoute />}>
