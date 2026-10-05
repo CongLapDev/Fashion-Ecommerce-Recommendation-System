@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { CheckoutInput, CheckoutResult, OrderDetail, OrderPage, OrderStatus, PaymentStatus, SavedAddress } from '../types/order'
+import type { CheckoutInput, CheckoutResult, OrderDetail, OrderPage, OrderStatus, PaymentReturnResponse, PaymentStatus, SavedAddress, ZaloPayReturnPayload } from '../types/order'
 
 export const orderApi = {
   checkout: (input: CheckoutInput) => api<CheckoutResult>('/v1/orders/checkout', {
@@ -17,6 +17,11 @@ export const orderApi = {
     body: JSON.stringify({ reason: reason || undefined }),
   }),
   addresses: () => api<SavedAddress[]>('/v1/users/me/addresses'),
+  verifyZaloPayReturn: (payload: ZaloPayReturnPayload) =>
+    api<PaymentReturnResponse>('/v1/payments/zalopay/verify-return', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 }
 
 type AdminOrderFilters = {

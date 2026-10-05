@@ -74,6 +74,8 @@ export const ERROR_MESSAGES = Object.freeze({
   VALIDATION_ERROR: 'Thông tin nhập vào chưa hợp lệ, vui lòng kiểm tra lại',
   RESOURCE_CONFLICT: 'Dữ liệu vừa thay đổi hoặc đã tồn tại, vui lòng tải lại và thử lại',
   INTERNAL_ERROR: 'Hệ thống đang gặp sự cố, vui lòng thử lại sau',
+  INVALID_CHECKSUM: 'Không thể xác thực thông tin giao dịch từ ZaloPay',
+  TRANSACTION_NOT_FOUND: 'Không tìm thấy giao dịch thanh toán tương ứng',
 })
 
 const FALLBACK_MESSAGE = 'Đã có lỗi xảy ra, vui lòng thử lại'

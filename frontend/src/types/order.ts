@@ -76,3 +76,23 @@ export type SavedAddress = {
   street: string
   defaultAddress: boolean
 }
+
+export type ZaloPayReturnPayload = {
+  appId: string
+  appTransId: string
+  pmcid: string
+  bankCode: string
+  amount: string
+  discountAmount: string
+  status: string
+  checksum: string
+}
+
+export type PaymentReturnResponse = {
+  orderId: string
+  orderNumber: string
+  orderStatus: OrderStatus
+  paymentStatus: PaymentStatus
+  totalAmount: number
+  appTransId: string
+}
