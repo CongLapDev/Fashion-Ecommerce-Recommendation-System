@@ -4,6 +4,7 @@ import com.conglapdev.fashionecommerce.inventory.service.InventoryFacade;
 import com.conglapdev.fashionecommerce.inventory.service.StockRequest;
 import com.conglapdev.fashionecommerce.order.domain.OrderStateMachine;
 import com.conglapdev.fashionecommerce.order.domain.OrderStatus;
+import com.conglapdev.fashionecommerce.order.domain.PaymentMethod;
 import com.conglapdev.fashionecommerce.order.domain.PaymentStatus;
 import com.conglapdev.fashionecommerce.order.dto.CancelOrderRequest;
 import com.conglapdev.fashionecommerce.order.dto.OrderDetailResponse;
@@ -11,6 +12,7 @@ import com.conglapdev.fashionecommerce.order.dto.OrderHistoryResponse;
 import com.conglapdev.fashionecommerce.order.dto.OrderItemResponse;
 import com.conglapdev.fashionecommerce.order.dto.OrderSummaryResponse;
 import com.conglapdev.fashionecommerce.order.dto.ShippingAddressResponse;
+import com.conglapdev.fashionecommerce.order.dto.UpdateOrderStatusRequest;
 import com.conglapdev.fashionecommerce.order.entity.Order;
 import com.conglapdev.fashionecommerce.order.entity.OrderItem;
 import com.conglapdev.fashionecommerce.order.entity.OrderStatusHistory;
@@ -79,6 +81,54 @@ public class OrderService implements PaymentCallbackHandler {
         Order order = orders.findByIdAndUserId(orderId, userId).orElseThrow(OrderService::notFound);
         return detail(order, items.findByOrderIdOrderById(orderId),
                 history.findByOrderIdOrderByCreatedAtAsc(orderId));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrderSummaryResponse> listAll(OrderStatus status, PaymentStatus paymentStatus,
+            String search, int page, int size) {
+        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "orderedAt"));
+        String normalizedSearch = search == null || search.isBlank() ? null : search.trim();
+        return PageResponse.from(orders.findForAdmin(status, paymentStatus, normalizedSearch, pageable)
+                .map(OrderService::summary));
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDetailResponse getAdmin(UUID orderId) {
+        Order order = orders.findById(orderId).orElseThrow(OrderService::notFound);
+        return detail(order, items.findByOrderIdOrderById(orderId),
+                history.findByOrderIdOrderByCreatedAtAsc(orderId));
+    }
+
+    @Transactional
+    public OrderDetailResponse updateStatus(UUID adminId, UUID orderId, UpdateOrderStatusRequest request) {
+        Order order = orders.findByIdForUpdate(orderId).orElseThrow(OrderService::notFound);
+        OrderStatus previous = order.getStatus();
+        OrderStatus next = request.status();
+        stateMachine.requireAdminTransition(previous, next);
+        var orderItems = items.findByOrderIdOrderById(orderId);
+
+        if (next == OrderStatus.CANCELLED) {
+            inventory.releaseAll(orderItems.stream()
+                    .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
+            if (order.getPaymentStatus() == PaymentStatus.PAID) {
+                order.markRefunded();
+                var reference = paymentReferences.findByOrderId(orderId).orElse(null);
+                warnManualRefundRequired(order,
+                        reference == null ? "missing" : reference.appTransId(),
+                        reference == null ? order.getTotalAmount() : reference.amount());
+            }
+        } else if (next == OrderStatus.DELIVERED) {
+            inventory.consumeReservedAll(orderItems.stream()
+                    .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
+            if (order.getPaymentMethod() == PaymentMethod.COD) order.markPaid();
+        }
+
+        order.changeStatus(next);
+        var now = clock.instant();
+        order.addHistory(next, adminNote(request.note(), next), adminId, now);
+        publishStatus(order, previous, now);
+        orders.flush();
+        return detail(order, orderItems, history.findByOrderIdOrderByCreatedAtAsc(orderId));
     }
 
     @Transactional
@@ -177,6 +227,10 @@ public class OrderService implements PaymentCallbackHandler {
 
     private static String cancellationNote(String reason) {
         return reason == null || reason.isBlank() ? "Cancelled by customer" : reason.trim();
+    }
+
+    private static String adminNote(String note, OrderStatus status) {
+        return note == null || note.isBlank() ? "Updated by admin to " + status.name() : note.trim();
     }
 
     private static AppException notFound() {

@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { CheckoutInput, CheckoutResult, OrderDetail, OrderPage, OrderStatus, SavedAddress } from '../types/order'
+import type { CheckoutInput, CheckoutResult, OrderDetail, OrderPage, OrderStatus, PaymentStatus, SavedAddress } from '../types/order'
 
 export const orderApi = {
   checkout: (input: CheckoutInput) => api<CheckoutResult>('/v1/orders/checkout', {
@@ -17,4 +17,28 @@ export const orderApi = {
     body: JSON.stringify({ reason: reason || undefined }),
   }),
   addresses: () => api<SavedAddress[]>('/v1/users/me/addresses'),
+}
+
+type AdminOrderFilters = {
+  status?: OrderStatus | ''
+  paymentStatus?: PaymentStatus | ''
+  search?: string
+  page?: number
+  size?: number
+}
+
+export const adminOrderApi = {
+  list: ({ status = '', paymentStatus = '', search = '', page = 0, size = 20 }: AdminOrderFilters = {}) => {
+    const query = new URLSearchParams({ page: String(page), size: String(size) })
+    if (status) query.set('status', status)
+    if (paymentStatus) query.set('paymentStatus', paymentStatus)
+    if (search) query.set('search', search)
+    return api<OrderPage>(`/v1/admin/orders?${query}`)
+  },
+  get: (id: string) => api<OrderDetail>(`/v1/admin/orders/${id}`),
+  updateStatus: (id: string, status: OrderStatus, note?: string) =>
+    api<OrderDetail>(`/v1/admin/orders/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, note: note?.trim() || undefined }),
+    }),
 }

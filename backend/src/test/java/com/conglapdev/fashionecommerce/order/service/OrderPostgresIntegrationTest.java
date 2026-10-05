@@ -12,7 +12,10 @@ import com.conglapdev.fashionecommerce.cart.service.CartService;
 import com.conglapdev.fashionecommerce.cart.service.CheckoutCartItem;
 import com.conglapdev.fashionecommerce.inventory.service.InventoryService;
 import com.conglapdev.fashionecommerce.order.domain.PaymentMethod;
+import com.conglapdev.fashionecommerce.order.domain.OrderStatus;
+import com.conglapdev.fashionecommerce.order.domain.PaymentStatus;
 import com.conglapdev.fashionecommerce.order.dto.CancelOrderRequest;
+import com.conglapdev.fashionecommerce.order.dto.UpdateOrderStatusRequest;
 import com.conglapdev.fashionecommerce.order.repository.OrderNumberRepository;
 import com.conglapdev.fashionecommerce.promotion.service.PromotionService;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentResult;
@@ -171,6 +174,40 @@ class OrderPostgresIntegrationTest {
                 "app_trans_id=" + reference.appTransId(),
                 "order_number=" + reference.orderNumber(),
                 "amount=100000.00");
+    }
+
+    @Test
+    void adminCanFilterOrdersAndAdvanceAValidStatus() {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), null);
+        String orderNumber = jdbc.queryForObject(
+                "SELECT order_number FROM orders WHERE id = ?", String.class, orderId);
+        jdbc.update("UPDATE orders SET status = 'CONFIRMED', payment_status = 'PAID' WHERE id = ?", orderId);
+
+        var page = orders.listAll(OrderStatus.CONFIRMED, PaymentStatus.PAID,
+                orderNumber.substring(orderNumber.length() - 4), 0, 20);
+        var detail = orders.updateStatus(userId, orderId,
+                new UpdateOrderStatusRequest(OrderStatus.PROCESSING, "Preparing order"));
+
+        assertThat(page.content()).extracting("id").containsExactly(orderId);
+        assertThat(detail.status()).isEqualTo(OrderStatus.PROCESSING);
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM order_status_history WHERE order_id = ? AND status = 'PROCESSING'",
+                Integer.class, orderId)).isEqualTo(1);
+    }
+
+    @Test
+    void deliveringCodOrderConsumesReservationAndMarksPaymentPaid() {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), null);
+        jdbc.update("UPDATE orders SET status = 'SHIPPED', payment_method = 'COD' WHERE id = ?", orderId);
+
+        var detail = orders.updateStatus(userId, orderId,
+                new UpdateOrderStatusRequest(OrderStatus.DELIVERED, null));
+
+        assertThat(detail.status()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(detail.paymentStatus()).isEqualTo(PaymentStatus.PAID);
+        verify(inventory).consumeReservedAll(any());
     }
 
     private UUID user() {

@@ -20,6 +20,18 @@ public class OrderStateMachine {
         throw invalidTransition();
     }
 
+    public void requireAdminTransition(OrderStatus current, OrderStatus next) {
+        boolean allowed = switch (current) {
+            case PENDING -> next == OrderStatus.CONFIRMED || next == OrderStatus.CANCELLED;
+            case CONFIRMED -> next == OrderStatus.PROCESSING || next == OrderStatus.CANCELLED;
+            case PROCESSING -> next == OrderStatus.SHIPPED;
+            case SHIPPED -> next == OrderStatus.DELIVERED;
+            case DELIVERED -> next == OrderStatus.COMPLETED;
+            default -> false;
+        };
+        if (!allowed) throw invalidTransition();
+    }
+
     public static AppException invalidTransition() {
         return new AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION",
                 "Order status transition is not allowed");

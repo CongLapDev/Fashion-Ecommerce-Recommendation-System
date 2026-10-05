@@ -21,6 +21,18 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<Order> findByUserIdAndStatus(UUID userId, OrderStatus status, Pageable pageable);
     Optional<Order> findByIdAndUserId(UUID id, UUID userId);
 
+    @Query("""
+            select o from Order o
+            where (:status is null or o.status = :status)
+              and (:paymentStatus is null or o.paymentStatus = :paymentStatus)
+              and (:search is null or lower(o.orderNumber) like lower(concat('%', :search, '%')))
+            """)
+    Page<Order> findForAdmin(
+            @Param("status") OrderStatus status,
+            @Param("paymentStatus") PaymentStatus paymentStatus,
+            @Param("search") String search,
+            Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id = :id")
     Optional<Order> findByIdForUpdate(@Param("id") UUID id);

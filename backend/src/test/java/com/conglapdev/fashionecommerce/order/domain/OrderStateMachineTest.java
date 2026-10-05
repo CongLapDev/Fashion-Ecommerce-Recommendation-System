@@ -32,4 +32,22 @@ class OrderStateMachineTest {
         assertThat(stateMachine.paymentConfirmation(OrderStatus.CANCELLED))
                 .isEqualTo(OrderStatus.CANCELLED);
     }
+
+    @Test
+    void adminCanAdvanceCoreFulfillmentFlow() {
+        stateMachine.requireAdminTransition(OrderStatus.PENDING, OrderStatus.CONFIRMED);
+        stateMachine.requireAdminTransition(OrderStatus.CONFIRMED, OrderStatus.PROCESSING);
+        stateMachine.requireAdminTransition(OrderStatus.PROCESSING, OrderStatus.SHIPPED);
+        stateMachine.requireAdminTransition(OrderStatus.SHIPPED, OrderStatus.DELIVERED);
+        stateMachine.requireAdminTransition(OrderStatus.DELIVERED, OrderStatus.COMPLETED);
+    }
+
+    @Test
+    void adminCannotSkipFulfillmentStates() {
+        assertThatThrownBy(() -> stateMachine.requireAdminTransition(
+                OrderStatus.CONFIRMED, OrderStatus.SHIPPED))
+                .isInstanceOf(AppException.class)
+                .extracting(exception -> ((AppException) exception).code())
+                .isEqualTo("INVALID_STATUS_TRANSITION");
+    }
 }
