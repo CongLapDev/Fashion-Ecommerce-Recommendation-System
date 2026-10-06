@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { orderApi } from '../api/order'
 import { StoreLayout } from '../components/StoreLayout'
 import type { PaymentReturnResponse, ZaloPayReturnPayload } from '../types/order'
@@ -24,8 +24,11 @@ function payloadFrom(query: string): ZaloPayReturnPayload {
 }
 
 export function PaymentReturnPage() {
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const query = params.toString()
+  const providerStatus = params.get('status') ?? ''
+  const cancelledAtProvider = providerStatus === '-49'
   const [result, setResult] = useState<PaymentReturnResponse | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -35,6 +38,21 @@ export function PaymentReturnPage() {
     let timer: ReturnType<typeof setTimeout> | undefined
     const payload = payloadFrom(query)
 
+    if (!query) {
+      navigate('/account/orders', { replace: true })
+      return
+    }
+    if (!payload.appTransId || !payload.checksum) {
+      if (cancelledAtProvider) {
+        setResult(null)
+        setError('')
+        setLoading(false)
+        return
+      }
+      navigate('/account/orders', { replace: true })
+      return
+    }
+
     async function verify(attempt: number) {
       try {
         const next = await orderApi.verifyZaloPayReturn(payload)
@@ -42,12 +60,19 @@ export function PaymentReturnPage() {
         setResult(next)
         setError('')
         setLoading(false)
+        if (cancelledAtProvider) return
+        if (next.paymentStatus === 'PAID') {
+          timer = setTimeout(() => navigate(`/account/orders/${next.orderId}`, { replace: true }), 1_500)
+          return
+        }
         if (next.paymentStatus === 'PENDING' && attempt < MAX_POLL_ATTEMPTS) {
           timer = setTimeout(() => void verify(attempt + 1), POLL_DELAY_MS)
         }
       } catch (cause) {
         if (stopped) return
-        setError(getErrorMessage(cause))
+        setError(cause instanceof TypeError
+          ? 'Không thể kết nối tới hệ thống để xác thực giao dịch. Đơn hàng vẫn được lưu; vui lòng mở danh sách đơn hàng để kiểm tra trạng thái mới nhất.'
+          : getErrorMessage(cause))
         setLoading(false)
       }
     }
@@ -60,7 +85,32 @@ export function PaymentReturnPage() {
       stopped = true
       if (timer) clearTimeout(timer)
     }
-  }, [query])
+  }, [cancelledAtProvider, navigate, query])
+
+  if (cancelledAtProvider) {
+    return <StoreLayout>
+      <main className="mx-auto flex min-h-[60dvh] max-w-3xl items-center px-5 py-16">
+        <StatusCard
+          tone="border-amber-500 bg-amber-50 text-amber-950"
+          eyebrow="ZaloPay"
+          title="Giao dịch thanh toán chưa hoàn tất"
+          description="Đơn hàng của bạn vẫn được lưu ở trạng thái Chờ thanh toán trong 15 phút. Bạn có thể mở lại đơn hàng để tiếp tục thanh toán trước khi hết hạn."
+          result={result ?? undefined}
+          actions={<>
+            <Link
+              className="rounded-md bg-primary px-5 py-3 font-bold text-white no-underline"
+              to={result ? `/account/orders/${result.orderId}` : '/account/orders'}
+            >
+              {result ? 'Xem đơn hàng & Thanh toán lại' : 'Xem đơn hàng của tôi'}
+            </Link>
+            <Link className="rounded-md border border-line bg-white px-5 py-3 font-bold text-ink no-underline" to="/">
+              Tiếp tục mua sắm
+            </Link>
+          </>}
+        />
+      </main>
+    </StoreLayout>
+  }
 
   return (
     <StoreLayout>
@@ -76,9 +126,14 @@ export function PaymentReturnPage() {
           eyebrow="Không thể xác thực"
           title="Không thể xác thực thông tin giao dịch"
           description={error}
-          actions={<Link className="rounded-md border border-line bg-white px-5 py-3 font-bold text-ink no-underline" to="/">
-            Về cửa hàng
-          </Link>}
+          actions={<>
+            <Link className="rounded-md bg-primary px-5 py-3 font-bold text-white no-underline" to="/account/orders">
+              Về danh sách đơn hàng
+            </Link>
+            <Link className="rounded-md border border-line bg-white px-5 py-3 font-bold text-ink no-underline" to="/">
+              Trở về trang chủ
+            </Link>
+          </>}
         />}
         {!loading && !error && result && <ResultCard result={result} />}
       </main>

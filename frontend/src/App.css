@@ -908,7 +908,7 @@ section.reveal-item {
 
   /* Account */
   .account-shell { @apply min-h-screen lg:grid lg:grid-cols-[250px_1fr]; }
-  .account-shell aside { @apply flex flex-col bg-primary p-6 text-white lg:min-h-screen lg:p-8; }
+  .account-shell > aside { @apply flex flex-col bg-primary p-6 text-white lg:min-h-screen lg:p-8; }
   .account-shell nav { @apply my-6 grid grid-cols-2 gap-1 sm:grid-cols-4 lg:my-14 lg:grid-cols-1; }
   .account-shell nav a { @apply border-l-2 border-transparent px-3 py-3 text-primary-soft no-underline; }
   .account-shell nav a.active { @apply border-white bg-white/10 text-white; }
@@ -953,9 +953,9 @@ section.reveal-item {
   .order-timeline p { @apply mt-1 text-sm text-muted; }
   .cancel-dialog { @apply fixed inset-0 z-50 m-auto w-[min(92vw,480px)] rounded-lg border border-line bg-white p-6 text-ink shadow-2xl backdrop:bg-black/40; }
 
-  /* Admin AccountShell section */
-  .admin-nav-section { @apply mt-4 border-t border-white/20 pt-4; }
-  .admin-nav-label { @apply mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50; }
+  /* Admin entry from the customer account */
+  .account-admin-entry { @apply mt-2 border-t border-white/20 pt-5; }
+  .account-admin-link { @apply flex items-center justify-between rounded-md border border-white/30 bg-white/10 px-4 py-3 font-bold text-white no-underline transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white; }
 
   /* AdminLayout */
   .admin-layout { @apply flex min-h-screen flex-col bg-canvas; }
@@ -966,8 +966,10 @@ section.reveal-item {
   .admin-topbar-link { @apply border-0 bg-transparent text-sm text-white/70 no-underline transition-colors hover:text-white; cursor: pointer; padding: 0; }
   .admin-body { @apply flex flex-1; }
   .admin-sidebar { @apply w-52 shrink-0 border-r border-line bg-panel p-4 lg:p-6; min-height: calc(100vh - 49px); }
-  .admin-nav-link { @apply block border-l-2 border-transparent px-3 py-2 text-sm font-medium text-muted no-underline transition-colors hover:text-ink; }
-  .admin-nav-link.active { @apply border-primary bg-primary-soft text-ink; }
+  .admin-nav-section { @apply mt-4 border-t border-line pt-4; }
+  .admin-nav-label { @apply mb-1 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-ink/60; }
+  .admin-nav-link { @apply block border-l-2 border-transparent px-3 py-2 text-sm font-medium text-ink/80 no-underline transition-colors hover:bg-black/5 hover:text-ink; }
+  .admin-nav-link.active { @apply border-primary bg-primary-soft font-bold text-primary; }
   .admin-main { @apply min-w-0 flex-1; }
 }
 

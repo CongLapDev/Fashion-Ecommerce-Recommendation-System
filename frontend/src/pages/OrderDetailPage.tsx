@@ -28,9 +28,20 @@ export function OrderDetailPage() {
 
   if (!order) return <AccountShell title="Chi tiết đơn hàng">{error ? <div className="notice error">{error}</div> : <p role="status">Đang tải…</p>}</AccountShell>
   const canCancel = order.status === 'PENDING' || order.status === 'CONFIRMED'
+  const canResumeZaloPay = order.paymentMethod === 'ZALOPAY'
+    && order.status === 'PENDING'
+    && order.paymentStatus === 'PENDING'
+    && Boolean(order.paymentUrl)
   return <AccountShell title={order.orderNumber}>
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><Link to="/account/orders">← Danh sách đơn</Link><span className={`order-status status-${order.status.toLowerCase()}`}>{statusLabel(order.status)}</span></div>
     {error && <div className="notice error" role="alert">{error}</div>}
+    {canResumeZaloPay && <section className="mb-6 border-l-4 border-amber-500 bg-amber-50 p-5 text-amber-950">
+      <h2 className="text-xl font-bold">Đơn hàng đang chờ thanh toán ZaloPay</h2>
+      <p className="mt-2 leading-7">Đơn được giữ trong 15 phút. Hãy tiếp tục thanh toán trước khi hệ thống tự động hủy và hoàn lại tồn kho.</p>
+      <a className="mt-4 inline-block rounded-md bg-primary px-5 py-3 font-bold text-white no-underline" href={order.paymentUrl ?? undefined}>
+        Tiếp tục thanh toán ZaloPay
+      </a>
+    </section>}
     <div className="order-detail-grid">
       <section className="space-y-5">
         <div className="account-card max-w-none"><h2 className="text-2xl font-bold">Sản phẩm</h2>{order.items.map(item => <article className="flex gap-4 border-b border-line py-4 last:border-0" key={item.id}>{item.imageUrl ? <img className="h-28 w-20 object-cover" src={item.imageUrl} alt={item.productName} /> : <div className="h-28 w-20 bg-panel" />}<div className="flex-1"><strong>{item.productName}</strong><p className="text-sm text-muted">{[item.color, item.size, item.sku].filter(Boolean).join(' · ')}</p><p className="mt-2">{item.quantity} × {money.format(item.unitPrice)}</p></div><strong>{money.format(item.subtotal)}</strong></article>)}</div>

@@ -11,6 +11,7 @@ export type CheckoutInput = {
   shippingMethod: ShippingMethod
   couponCode?: string
   notes?: string
+  returnUrl?: string
 }
 
 export type CheckoutResult = {
@@ -48,6 +49,7 @@ export type OrderHistory = {
 }
 
 export type OrderDetail = OrderSummary & {
+  paymentUrl?: string | null
   shippingMethod: ShippingMethod
   shippingAddress: {
     name: string
@@ -76,6 +78,8 @@ export type SavedAddress = {
   street: string
   defaultAddress: boolean
 }
+
+export type CreateAddressInput = Omit<SavedAddress, 'id'>
 
 export type ZaloPayReturnPayload = {
   appId: string
