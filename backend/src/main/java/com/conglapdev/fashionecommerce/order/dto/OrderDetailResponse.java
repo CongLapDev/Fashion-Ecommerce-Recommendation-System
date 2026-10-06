@@ -24,5 +24,6 @@ public record OrderDetailResponse(
         String couponCode,
         String notes,
         Instant orderedAt,
+        String paymentUrl,
         List<OrderItemResponse> items,
         List<OrderHistoryResponse> history) {}

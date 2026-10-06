@@ -6,7 +6,6 @@ import com.conglapdev.fashionecommerce.catalog.service.CartCatalogReader;
 import com.conglapdev.fashionecommerce.catalog.service.CartVariantItem;
 import com.conglapdev.fashionecommerce.inventory.service.InventoryFacade;
 import com.conglapdev.fashionecommerce.inventory.service.StockRequest;
-import com.conglapdev.fashionecommerce.order.domain.OrderStateMachine;
 import com.conglapdev.fashionecommerce.order.domain.OrderStatus;
 import com.conglapdev.fashionecommerce.order.domain.PaymentMethod;
 import com.conglapdev.fashionecommerce.order.domain.ShippingMethod;
@@ -23,7 +22,6 @@ import com.conglapdev.fashionecommerce.promotion.service.PromotionService;
 import com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import com.conglapdev.fashionecommerce.shared.messaging.OrderCreatedMessage;
-import com.conglapdev.fashionecommerce.shared.messaging.OrderStatusChangedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducer;
 import com.conglapdev.fashionecommerce.shared.read.UserReadPort;
 import com.conglapdev.fashionecommerce.user.entity.Address;
@@ -59,13 +57,12 @@ public class OrderCheckoutTransaction {
     private final UserReadPort users;
     private final OrderRepository orders;
     private final OrderNumberRepository numbers;
-    private final OrderStateMachine stateMachine;
     private final RabbitMQProducer events;
     private final Clock clock;
 
     public OrderCheckoutTransaction(CartService carts, CartCatalogReader catalog, InventoryFacade inventory,
             PromotionService promotions, AddressRepository addresses, UserReadPort users,
-            OrderRepository orders, OrderNumberRepository numbers, OrderStateMachine stateMachine,
+            OrderRepository orders, OrderNumberRepository numbers,
             RabbitMQProducer events, Clock clock) {
         this.carts = carts;
         this.catalog = catalog;
@@ -75,7 +72,6 @@ public class OrderCheckoutTransaction {
         this.users = users;
         this.orders = orders;
         this.numbers = numbers;
-        this.stateMachine = stateMachine;
         this.events = events;
         this.clock = clock;
     }
@@ -106,20 +102,23 @@ public class OrderCheckoutTransaction {
                 normalizeText(request.notes()), now);
         snapshots.forEach(order::addItem);
         order.addHistory(OrderStatus.PENDING, "Order placed", userId, now);
-        if (request.paymentMethod() == PaymentMethod.COD) {
-            order.changeStatus(stateMachine.paymentConfirmation(order.getStatus()));
-            order.addHistory(OrderStatus.CONFIRMED, "COD order confirmed", userId, now);
-        }
         orders.saveAndFlush(order);
         carts.clearForCheckout(userId);
         events.publish(RabbitMQConfig.RK_ORDER_CREATED,
-                new OrderCreatedMessage(order.getId(), userId, email, total, now));
-        if (request.paymentMethod() == PaymentMethod.COD) {
-            events.publish(RabbitMQConfig.RK_ORDER_STATUS_CHANGED,
-                    new OrderStatusChangedMessage(order.getId(), userId, email,
-                            OrderStatus.PENDING.name(), OrderStatus.CONFIRMED.name(), now));
-        }
-        return placed(order, email, snapshots, cart);
+                orderCreatedMessage(order, email, snapshots, now));
+        return placed(order, email, request.returnUrl(), snapshots, cart);
+    }
+
+    private static OrderCreatedMessage orderCreatedMessage(Order order, String email,
+            List<OrderItemSnapshot> snapshots, Instant now) {
+        List<OrderCreatedMessage.OrderItemSummary> items = snapshots.stream()
+                .map(item -> new OrderCreatedMessage.OrderItemSummary(
+                        item.productName(), item.quantity(), item.unitPrice(), item.imageUrl(),
+                        item.size(), item.color()))
+                .toList();
+        return new OrderCreatedMessage(order.getId(), order.getUserId(), email, order.getOrderNumber(),
+                order.getStatus().name(), order.getPaymentMethod().name(), order.getSubtotal(),
+                order.getShippingFee(), order.getDiscountAmount(), order.getTotalAmount(), items, now);
     }
 
     private List<OrderItemSnapshot> catalogSnapshots(CheckoutCart cart) {
@@ -159,12 +158,13 @@ public class OrderCheckoutTransaction {
                 address.getDistrict(), address.getWard(), address.getStreet());
     }
 
-    private static PlacedOrder placed(Order order, String email, List<OrderItemSnapshot> snapshots, CheckoutCart cart) {
+    private static PlacedOrder placed(Order order, String email, String returnUrl,
+            List<OrderItemSnapshot> snapshots, CheckoutCart cart) {
         List<PaymentLine> lines = snapshots.stream().map(item -> new PaymentLine(
                 item.sku(), item.productName(), item.quantity(), item.unitPrice().longValueExact())).toList();
         return new PlacedOrder(order.getId(), order.getUserId(), order.getOrderNumber(), order.getStatus(),
                 order.getPaymentStatus(), order.getPaymentMethod(), order.getTotalAmount(), email,
-                lines, cart.items());
+                returnUrl, lines, cart.items());
     }
 
     private static String normalizeCoupon(String value) {

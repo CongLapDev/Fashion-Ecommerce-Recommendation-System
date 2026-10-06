@@ -19,10 +19,12 @@ import com.conglapdev.fashionecommerce.order.entity.OrderStatusHistory;
 import com.conglapdev.fashionecommerce.order.repository.OrderItemRepository;
 import com.conglapdev.fashionecommerce.order.repository.OrderRepository;
 import com.conglapdev.fashionecommerce.order.repository.OrderStatusHistoryRepository;
+import com.conglapdev.fashionecommerce.promotion.service.PromotionService;
 import com.conglapdev.fashionecommerce.shared.api.PageResponse;
 import com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import com.conglapdev.fashionecommerce.shared.messaging.OrderStatusChangedMessage;
+import com.conglapdev.fashionecommerce.shared.messaging.OrderCreatedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.PaymentCompletedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducer;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentCallbackHandler;
@@ -52,6 +54,7 @@ public class OrderService implements PaymentCallbackHandler {
     private final OrderStatusHistoryRepository history;
     private final OrderStateMachine stateMachine;
     private final InventoryFacade inventory;
+    private final PromotionService promotions;
     private final UserReadPort users;
     private final RabbitMQProducer events;
     private final PaymentReferenceReader paymentReferences;
@@ -59,13 +62,14 @@ public class OrderService implements PaymentCallbackHandler {
 
     public OrderService(OrderRepository orders, OrderItemRepository items,
             OrderStatusHistoryRepository history, OrderStateMachine stateMachine,
-            InventoryFacade inventory, UserReadPort users, RabbitMQProducer events,
+            InventoryFacade inventory, PromotionService promotions, UserReadPort users, RabbitMQProducer events,
             PaymentReferenceReader paymentReferences, Clock clock) {
         this.orders = orders;
         this.items = items;
         this.history = history;
         this.stateMachine = stateMachine;
         this.inventory = inventory;
+        this.promotions = promotions;
         this.users = users;
         this.events = events;
         this.paymentReferences = paymentReferences;
@@ -126,6 +130,7 @@ public class OrderService implements PaymentCallbackHandler {
         if (next == OrderStatus.CANCELLED) {
             inventory.releaseAll(orderItems.stream()
                     .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
+            if (order.getCouponCode() != null) promotions.revertUsage(order.getCouponCode());
             if (order.getPaymentStatus() == PaymentStatus.PAID) {
                 order.markRefunded();
                 var reference = paymentReferences.findByOrderId(orderId).orElse(null);
@@ -155,6 +160,7 @@ public class OrderService implements PaymentCallbackHandler {
         var orderItems = items.findByOrderIdOrderById(orderId);
         inventory.releaseAll(orderItems.stream()
                 .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
+        if (order.getCouponCode() != null) promotions.revertUsage(order.getCouponCode());
         order.changeStatus(OrderStatus.CANCELLED);
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             order.markRefunded();
@@ -190,9 +196,11 @@ public class OrderService implements PaymentCallbackHandler {
             order.addHistory(next, "ZaloPay payment confirmed", null, result.completedAt());
             if (next != previous) publishStatus(order, previous, result.completedAt());
         }
+        String recipient = email(order.getUserId());
         events.publish(RabbitMQConfig.RK_PAYMENT_COMPLETED,
                 new PaymentCompletedMessage(result.paymentId(), order.getId(), order.getUserId(),
-                        email(order.getUserId()), result.amount(), "ZALOPAY", result.completedAt()));
+                        recipient, result.amount(), "ZALOPAY", result.completedAt(),
+                        orderMessage(order, recipient, result.completedAt())));
     }
 
     @Override
@@ -210,6 +218,7 @@ public class OrderService implements PaymentCallbackHandler {
             var orderItems = items.findByOrderIdOrderById(order.getId());
             inventory.releaseAll(orderItems.stream()
                     .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
+            if (order.getCouponCode() != null) promotions.revertUsage(order.getCouponCode());
             order.changeStatus(OrderStatus.CANCELLED);
             order.addHistory(OrderStatus.CANCELLED, "ZaloPay payment failed", null, result.failedAt());
             publishStatus(order, OrderStatus.PENDING, result.failedAt());
@@ -234,12 +243,22 @@ public class OrderService implements PaymentCallbackHandler {
                 new AppException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User was not found"));
     }
 
+    private OrderCreatedMessage orderMessage(Order order, String recipient, java.time.Instant timestamp) {
+        var summaries = items.findByOrderIdOrderById(order.getId()).stream()
+                .map(item -> new OrderCreatedMessage.OrderItemSummary(item.getProductName(), item.getQuantity(),
+                        item.getUnitPrice(), item.getImageUrl(), item.getSize(), item.getColor()))
+                .toList();
+        return new OrderCreatedMessage(order.getId(), order.getUserId(), recipient, order.getOrderNumber(),
+                order.getStatus().name(), order.getPaymentMethod().name(), order.getSubtotal(),
+                order.getShippingFee(), order.getDiscountAmount(), order.getTotalAmount(), summaries, timestamp);
+    }
+
     private static OrderSummaryResponse summary(Order order) {
         return new OrderSummaryResponse(order.getId(), order.getOrderNumber(), order.getStatus(),
                 order.getPaymentStatus(), order.getPaymentMethod(), order.getTotalAmount(), order.getOrderedAt());
     }
 
-    private static OrderDetailResponse detail(Order order,
+    private OrderDetailResponse detail(Order order,
             java.util.List<OrderItem> items, java.util.List<OrderStatusHistory> history) {
         var address = new ShippingAddressResponse(order.getShippingName(), order.getShippingPhone(),
                 order.getShippingProvince(), order.getShippingDistrict(), order.getShippingWard(),
@@ -248,8 +267,20 @@ public class OrderService implements PaymentCallbackHandler {
                 order.getPaymentStatus(), order.getPaymentMethod(), order.getShippingMethod(), address,
                 order.getSubtotal(), order.getShippingFee(), order.getDiscountAmount(), order.getTotalAmount(),
                 order.getCouponCode(), order.getNotes(), order.getOrderedAt(),
+                resumablePaymentUrl(order),
                 items.stream().map(OrderService::item).toList(),
                 history.stream().map(OrderService::history).toList());
+    }
+
+    private String resumablePaymentUrl(Order order) {
+        if (order.getPaymentMethod() != PaymentMethod.ZALOPAY
+                || order.getStatus() != OrderStatus.PENDING
+                || order.getPaymentStatus() != PaymentStatus.PENDING) {
+            return null;
+        }
+        return paymentReferences.findByOrderId(order.getId())
+                .map(PaymentReferenceReader.PaymentReference::paymentUrl)
+                .orElse(null);
     }
 
     private static OrderItemResponse item(OrderItem item) {

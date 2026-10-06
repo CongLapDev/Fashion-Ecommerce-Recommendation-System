@@ -18,5 +18,6 @@ public record PlacedOrder(
         PaymentMethod paymentMethod,
         BigDecimal totalAmount,
         String appUser,
+        String returnUrl,
         List<PaymentLine> paymentLines,
         List<CheckoutCartItem> originalCart) {}

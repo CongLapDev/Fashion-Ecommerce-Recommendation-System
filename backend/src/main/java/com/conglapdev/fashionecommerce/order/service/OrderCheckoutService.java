@@ -26,7 +26,7 @@ public class OrderCheckoutService {
         if (order.paymentMethod() == PaymentMethod.COD) return response(order, null);
         try {
             var session = payments.create(new CreatePaymentCommand(order.id(), order.appUser(),
-                    order.totalAmount(), order.paymentLines()));
+                    order.totalAmount(), order.returnUrl(), order.paymentLines()));
             return response(order, session.paymentUrl());
         } catch (RuntimeException exception) {
             compensation.compensatePaymentFailure(order);

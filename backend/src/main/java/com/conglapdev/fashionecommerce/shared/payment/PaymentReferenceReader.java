@@ -7,5 +7,5 @@ import java.util.UUID;
 public interface PaymentReferenceReader {
     Optional<PaymentReference> findByOrderId(UUID orderId);
 
-    record PaymentReference(String appTransId, BigDecimal amount) {}
+    record PaymentReference(String appTransId, BigDecimal amount, String paymentUrl) {}
 }

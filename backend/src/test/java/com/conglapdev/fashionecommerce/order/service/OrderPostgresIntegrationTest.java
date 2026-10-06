@@ -2,6 +2,7 @@ package com.conglapdev.fashionecommerce.order.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
@@ -18,6 +19,8 @@ import com.conglapdev.fashionecommerce.order.dto.CancelOrderRequest;
 import com.conglapdev.fashionecommerce.order.dto.UpdateOrderStatusRequest;
 import com.conglapdev.fashionecommerce.order.repository.OrderNumberRepository;
 import com.conglapdev.fashionecommerce.promotion.service.PromotionService;
+import com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig;
+import com.conglapdev.fashionecommerce.shared.messaging.PaymentCompletedMessage;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentResult;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentFailedResult;
 import java.math.BigDecimal;
@@ -33,6 +36,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -71,6 +75,7 @@ class OrderPostgresIntegrationTest {
     @Autowired OrderService orders;
     @Autowired OrderCompensationService compensation;
     @Autowired JdbcTemplate jdbc;
+    @Autowired RabbitTemplate rabbitTemplate;
     @MockitoBean InventoryService inventory;
     @MockitoBean CartService carts;
     @MockitoBean PromotionService promotions;
@@ -87,7 +92,7 @@ class OrderPostgresIntegrationTest {
         jdbc.update("DELETE FROM brands");
         jdbc.update("DELETE FROM categories");
         jdbc.update("DELETE FROM users");
-        reset(inventory, carts, promotions);
+        reset(inventory, carts, promotions, rabbitTemplate);
     }
 
     @Test
@@ -130,7 +135,7 @@ class OrderPostgresIntegrationTest {
                 com.conglapdev.fashionecommerce.order.domain.OrderStatus.PENDING,
                 com.conglapdev.fashionecommerce.order.domain.PaymentStatus.PENDING,
                 PaymentMethod.ZALOPAY, new BigDecimal("100000.00"), userId + "@example.com",
-                List.of(), original);
+                null, List.of(), original);
 
         compensation.compensatePaymentFailure(placed);
         compensation.compensatePaymentFailure(placed);
@@ -143,9 +148,32 @@ class OrderPostgresIntegrationTest {
     }
 
     @Test
-    void cancellingPaidZaloPayOrderWarnsThatManualRefundIsRequired(CapturedOutput output) {
+    void successfulZaloPayPaymentPublishesConfirmedOrderSnapshotForEmail() {
         UUID userId = user();
         UUID orderId = order(userId, UUID.randomUUID(), null);
+        PaymentReference reference = paymentReference(orderId);
+        UUID paymentId = UUID.randomUUID();
+
+        orders.paymentCompleted(new PaymentResult(paymentId, orderId, reference.appTransId(), "zp-paid",
+                new BigDecimal("100000.00"), Instant.parse("2026-10-06T03:00:00Z")));
+
+        verify(rabbitTemplate).convertAndSend(
+                eq("fashionshop.events"),
+                eq(RabbitMQConfig.RK_PAYMENT_COMPLETED),
+                argThat((Object message) -> message instanceof PaymentCompletedMessage completed
+                        && completed.paymentId().equals(paymentId)
+                        && completed.orderId().equals(orderId)
+                        && completed.order() != null
+                        && completed.order().orderStatus().equals("CONFIRMED")
+                        && completed.order().paymentMethod().equals("ZALOPAY")
+                        && completed.order().items().size() == 1
+                        && completed.order().items().getFirst().productName().equals("Shirt")));
+    }
+
+    @Test
+    void cancellingPaidZaloPayOrderWarnsThatManualRefundIsRequired(CapturedOutput output) {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), "SAVE10");
         var reference = paymentReference(orderId);
         jdbc.update("UPDATE orders SET status = 'CONFIRMED', payment_status = 'PAID' WHERE id = ?", orderId);
         jdbc.update("UPDATE payment_transactions SET status = 'SUCCESS', zp_trans_id = 'zp-paid' WHERE order_id = ?",
@@ -158,6 +186,7 @@ class OrderPostgresIntegrationTest {
                 "app_trans_id=" + reference.appTransId(),
                 "order_number=" + reference.orderNumber(),
                 "amount=100000.00");
+        verify(promotions).revertUsage("SAVE10");
     }
 
     @Test
@@ -208,6 +237,18 @@ class OrderPostgresIntegrationTest {
     }
 
     @Test
+    void adminCancellationRevertsCouponUsage() {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), "SAVE10");
+
+        var detail = orders.updateStatus(userId, orderId,
+                new UpdateOrderStatusRequest(OrderStatus.CANCELLED, "Cancelled by admin"));
+
+        assertThat(detail.status()).isEqualTo(OrderStatus.CANCELLED);
+        verify(promotions).revertUsage("SAVE10");
+    }
+
+    @Test
     void deliveringCodOrderConsumesReservationAndMarksPaymentPaid() {
         UUID userId = user();
         UUID orderId = order(userId, UUID.randomUUID(), null);
@@ -224,7 +265,7 @@ class OrderPostgresIntegrationTest {
     @Test
     void failedZaloPayReconciliationCancelsOrderAndReleasesReservation() {
         UUID userId = user();
-        UUID orderId = order(userId, UUID.randomUUID(), null);
+        UUID orderId = order(userId, UUID.randomUUID(), "SAVE10");
 
         orders.paymentFailed(new PaymentFailedResult(
                 UUID.randomUUID(), orderId, "261005_failed", new BigDecimal("100000.00"), Instant.now()));
@@ -233,9 +274,24 @@ class OrderPostgresIntegrationTest {
         assertThat(row.get("status")).isEqualTo("CANCELLED");
         assertThat(row.get("payment_status")).isEqualTo("FAILED");
         verify(inventory).releaseAll(any());
+        verify(promotions).revertUsage("SAVE10");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM order_status_history WHERE order_id = ? AND note = 'ZaloPay payment failed'",
                 Integer.class, orderId)).isEqualTo(1);
+    }
+
+    @Test
+    void pendingZaloPayOrderDetailExposesSavedPaymentUrlOnlyWhilePayable() {
+        UUID userId = user();
+        UUID orderId = order(userId, UUID.randomUUID(), null);
+        String paymentUrl = "https://sandbox.example/pay/continue";
+        jdbc.update("UPDATE payment_transactions SET raw_response = CAST(? AS jsonb) WHERE order_id = ?",
+                "{\"order_url\":\"" + paymentUrl + "\"}", orderId);
+
+        assertThat(orders.get(userId, orderId).paymentUrl()).isEqualTo(paymentUrl);
+
+        jdbc.update("UPDATE orders SET status = 'CONFIRMED', payment_status = 'PAID' WHERE id = ?", orderId);
+        assertThat(orders.get(userId, orderId).paymentUrl()).isNull();
     }
 
     private UUID user() {

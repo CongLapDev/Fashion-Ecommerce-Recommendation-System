@@ -11,6 +11,7 @@ import com.conglapdev.fashionecommerce.TestMessagingConfig;
 import com.conglapdev.fashionecommerce.payment.service.PaymentReconciler;
 import com.conglapdev.fashionecommerce.payment.service.PaymentService;
 import com.conglapdev.fashionecommerce.payment.zalopay.ZaloPayGateway;
+import com.conglapdev.fashionecommerce.promotion.service.PromotionService;
 import com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig;
 import com.conglapdev.fashionecommerce.shared.messaging.OrderStatusChangedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.PaymentCompletedMessage;
@@ -62,6 +63,7 @@ class OrderExpirationPostgresIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired RabbitTemplate rabbitTemplate;
     @MockitoBean ZaloPayGateway gateway;
+    @MockitoBean PromotionService promotions;
 
     @BeforeEach
     void clean() {
@@ -75,7 +77,7 @@ class OrderExpirationPostgresIntegrationTest {
         jdbc.update("DELETE FROM brands");
         jdbc.update("DELETE FROM categories");
         jdbc.update("DELETE FROM users");
-        reset(rabbitTemplate, gateway);
+        reset(rabbitTemplate, gateway, promotions);
     }
 
     @Test
@@ -85,7 +87,8 @@ class OrderExpirationPostgresIntegrationTest {
         UUID expiredVariant = variant("expired", 1);
         UUID freshVariant = variant("fresh", 1);
         UUID codVariant = variant("cod", 1);
-        UUID expiredOrder = order(userId, expiredVariant, "ZALOPAY", now.minus(16, ChronoUnit.MINUTES));
+        UUID expiredOrder = order(userId, expiredVariant, "ZALOPAY",
+                now.minus(16, ChronoUnit.MINUTES), "SAVE10");
         UUID freshOrder = order(userId, freshVariant, "ZALOPAY", now.minus(14, ChronoUnit.MINUTES));
         UUID codOrder = order(userId, codVariant, "COD", now.minus(30, ChronoUnit.MINUTES));
 
@@ -98,6 +101,7 @@ class OrderExpirationPostgresIntegrationTest {
         assertThat(reserved(expiredVariant)).isZero();
         assertThat(reserved(freshVariant)).isEqualTo(1);
         assertThat(reserved(codVariant)).isEqualTo(1);
+        verify(promotions).revertUsage("SAVE10");
         assertThat(jdbc.queryForObject(
                 "SELECT note FROM order_status_history WHERE order_id = ? AND status = 'CANCELLED'",
                 String.class, expiredOrder)).isEqualTo("ZaloPay payment expired");
@@ -196,15 +200,19 @@ class OrderExpirationPostgresIntegrationTest {
     }
 
     private UUID order(UUID userId, UUID variantId, String paymentMethod, Instant orderedAt) {
+        return order(userId, variantId, paymentMethod, orderedAt, null);
+    }
+
+    private UUID order(UUID userId, UUID variantId, String paymentMethod, Instant orderedAt, String couponCode) {
         UUID id = UUID.randomUUID();
         String suffix = id.toString().substring(0, 8);
         jdbc.update("""
                 INSERT INTO orders(id, order_number, user_id, shipping_name, shipping_phone,
                     shipping_province, shipping_district, shipping_street, subtotal, total_amount,
-                    payment_method, ordered_at, updated_at)
+                    payment_method, coupon_code, ordered_at, updated_at)
                 VALUES (?, ?, ?, 'Expiration Test', '0900000000', 'HCM', 'District 1',
-                    'Test street', 10000.00, 10000.00, ?, ?, ?)
-                """, id, "EXP-" + suffix, userId, paymentMethod,
+                    'Test street', 10000.00, 10000.00, ?, ?, ?, ?)
+                """, id, "EXP-" + suffix, userId, paymentMethod, couponCode,
                 Timestamp.from(orderedAt), Timestamp.from(orderedAt));
         jdbc.update("""
                 INSERT INTO order_items(order_id, variant_id, product_name_snapshot,

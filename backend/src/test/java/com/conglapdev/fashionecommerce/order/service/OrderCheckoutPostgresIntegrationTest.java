@@ -3,7 +3,11 @@ package com.conglapdev.fashionecommerce.order.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.conglapdev.fashionecommerce.TestMessagingConfig;
@@ -11,11 +15,14 @@ import com.conglapdev.fashionecommerce.order.domain.PaymentMethod;
 import com.conglapdev.fashionecommerce.order.domain.ShippingMethod;
 import com.conglapdev.fashionecommerce.order.dto.CheckoutRequest;
 import com.conglapdev.fashionecommerce.payment.zalopay.ZaloPayGateway;
+import com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
+import com.conglapdev.fashionecommerce.shared.messaging.OrderCreatedMessage;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -57,6 +64,7 @@ class OrderCheckoutPostgresIntegrationTest {
 
     @Autowired OrderCheckoutService checkout;
     @Autowired JdbcTemplate jdbc;
+    @Autowired RabbitTemplate rabbitTemplate;
     @MockitoBean ZaloPayGateway gateway;
 
     @BeforeEach
@@ -75,30 +83,46 @@ class OrderCheckoutPostgresIntegrationTest {
         jdbc.update("DELETE FROM categories");
         jdbc.update("DELETE FROM addresses");
         jdbc.update("DELETE FROM users");
-        reset(gateway);
+        reset(gateway, rabbitTemplate);
     }
 
     @Test
-    void codCheckoutUsesCatalogSnapshotAndConfirmsOrder() {
+    void codCheckoutUsesCatalogSnapshotAndKeepsOrderPendingForAdminConfirmation() {
         Fixture fixture = fixture();
 
         var result = checkout.checkout(fixture.userId(), new CheckoutRequest(
-                fixture.addressId(), PaymentMethod.COD, ShippingMethod.STANDARD, null, "Leave at door"));
+                fixture.addressId(), PaymentMethod.COD, ShippingMethod.STANDARD, null, "Leave at door", null));
 
         assertThat(result.orderNumber()).matches("FS-\\d{8}-00001");
-        assertThat(result.status().name()).isEqualTo("CONFIRMED");
+        assertThat(result.status().name()).isEqualTo("PENDING");
         assertThat(result.totalAmount()).isEqualByComparingTo("130000.00");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM cart_items", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT reserved_quantity FROM inventory WHERE variant_id = ?",
                 Integer.class, fixture.variantId())).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT product_name_snapshot FROM order_items WHERE order_id = ?",
                 String.class, result.id())).isEqualTo("Snapshot Shirt");
+        verify(rabbitTemplate).convertAndSend(
+                eq(RabbitMQConfig.EVENTS_EXCHANGE),
+                eq(RabbitMQConfig.RK_ORDER_CREATED),
+                argThat((Object message) -> message instanceof OrderCreatedMessage created
+                        && created.orderId().equals(result.id())
+                        && created.orderNumber().equals(result.orderNumber())
+                        && created.orderStatus().equals("PENDING")
+                        && created.paymentMethod().equals("COD")
+                        && created.items().size() == 1
+                        && created.items().getFirst().productName().equals("Snapshot Shirt")
+                        && created.items().getFirst().quantity() == 2));
+        verify(rabbitTemplate, never()).convertAndSend(
+                eq(RabbitMQConfig.EVENTS_EXCHANGE), eq(RabbitMQConfig.RK_ORDER_STATUS_CHANGED),
+                any(Object.class));
     }
 
     @Test
     void zaloPayCheckoutCommitsOrderBeforeProviderAndReturnsRedirectUrl() {
         Fixture fixture = fixture();
         when(gateway.createOrder(any())).thenAnswer(invocation -> {
+            ZaloPayGateway.CreateRequest providerRequest = invocation.getArgument(0);
+            assertThat(providerRequest.returnUrl()).isEqualTo("http://localhost:5173/payment/return");
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM orders", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM payment_transactions", Integer.class)).isEqualTo(1);
             return new ZaloPayGateway.CreateResult("https://sandbox.example/pay",
@@ -106,7 +130,8 @@ class OrderCheckoutPostgresIntegrationTest {
         });
 
         var result = checkout.checkout(fixture.userId(), new CheckoutRequest(
-                fixture.addressId(), PaymentMethod.ZALOPAY, ShippingMethod.EXPRESS, null, null));
+                fixture.addressId(), PaymentMethod.ZALOPAY, ShippingMethod.EXPRESS, null, null,
+                "http://localhost:5173/payment/return"));
 
         assertThat(result.paymentUrl()).isEqualTo("https://sandbox.example/pay");
         assertThat(result.status().name()).isEqualTo("PENDING");
@@ -120,7 +145,7 @@ class OrderCheckoutPostgresIntegrationTest {
                 HttpStatus.BAD_GATEWAY, "ZALOPAY_UNAVAILABLE", "ZaloPay unavailable"));
 
         assertThatThrownBy(() -> checkout.checkout(fixture.userId(), new CheckoutRequest(
-                fixture.addressId(), PaymentMethod.ZALOPAY, ShippingMethod.STANDARD, null, null)))
+                fixture.addressId(), PaymentMethod.ZALOPAY, ShippingMethod.STANDARD, null, null, null)))
                 .isInstanceOf(AppException.class);
 
         assertThat(jdbc.queryForObject("SELECT status FROM orders", String.class)).isEqualTo("CANCELLED");

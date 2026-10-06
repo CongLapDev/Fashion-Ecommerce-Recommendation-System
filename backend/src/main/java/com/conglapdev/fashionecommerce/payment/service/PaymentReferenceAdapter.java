@@ -19,6 +19,7 @@ public class PaymentReferenceAdapter implements PaymentReferenceReader {
     @Transactional(readOnly = true)
     public Optional<PaymentReference> findByOrderId(UUID orderId) {
         return transactions.findByOrderId(orderId)
-                .map(payment -> new PaymentReference(payment.getAppTransId(), payment.getAmount()));
+                .map(payment -> new PaymentReference(
+                        payment.getAppTransId(), payment.getAmount(), payment.paymentUrl()));
     }
 }
