@@ -7,6 +7,7 @@ import com.conglapdev.fashionecommerce.shared.messaging.OrderCreatedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.OrderStatusChangedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.PasswordChangedMessage;
 import com.conglapdev.fashionecommerce.shared.messaging.PasswordResetRequestedMessage;
+import com.conglapdev.fashionecommerce.shared.messaging.PaymentCompletedMessage;
 import com.conglapdev.fashionecommerce.shared.read.UserReadPort;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -64,6 +65,8 @@ public class EmailConsumer {
                 handleOrderCreated(m);
             } else if (deserialized instanceof OrderStatusChangedMessage m) {
                 handleOrderStatusChanged(m);
+            } else if (deserialized instanceof PaymentCompletedMessage m) {
+                handlePaymentCompleted(m);
             } else {
                 log.warn("EmailConsumer: unhandled message type: {}", deserialized.getClass().getSimpleName());
             }
@@ -95,15 +98,41 @@ public class EmailConsumer {
     }
 
     private void handleOrderCreated(OrderCreatedMessage m) {
+        if ("ZALOPAY".equalsIgnoreCase(m.paymentMethod()) && "PENDING".equalsIgnoreCase(m.orderStatus())) {
+            log.debug("Skipping pending ZaloPay order email — order {}", m.orderNumber());
+            return;
+        }
         if (!isEmailVerified(m.userId(), m.email())) {
             log.warn("Skipping order confirmation email — user {} email not verified", m.userId());
             return;
         }
-        emailService.sendOrderConfirmation(m.email(),
-                m.orderId().toString(), m.totalAmount().toPlainString());
+        emailService.sendOrderConfirmation(m.email(), m);
+    }
+
+    private void handlePaymentCompleted(PaymentCompletedMessage m) {
+        if (m.order() == null
+                || !"ZALOPAY".equalsIgnoreCase(m.method())
+                || !"CONFIRMED".equalsIgnoreCase(m.order().orderStatus())) {
+            return;
+        }
+        if (!isEmailVerified(m.userId(), m.email())) {
+            log.warn("Skipping payment confirmation email — user {} email not verified", m.userId());
+            return;
+        }
+        emailService.sendOrderConfirmation(m.email(), m.order());
     }
 
     private void handleOrderStatusChanged(OrderStatusChangedMessage m) {
+        if ("PENDING".equalsIgnoreCase(m.previousStatus())
+                && "CONFIRMED".equalsIgnoreCase(m.newStatus())) {
+            log.debug("Skipping generic confirmation email for order {} — creation/payment event owns it",
+                    m.orderId());
+            return;
+        }
+        if ("CANCELLED".equalsIgnoreCase(m.newStatus())) {
+            log.debug("Skipping email for cancelled order {}", m.orderId());
+            return;
+        }
         if (!isEmailVerified(m.userId(), m.email())) {
             log.warn("Skipping order status email — user {} email not verified", m.userId());
             return;

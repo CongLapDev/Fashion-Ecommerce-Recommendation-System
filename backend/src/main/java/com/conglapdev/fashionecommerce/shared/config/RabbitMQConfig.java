@@ -137,6 +137,11 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(emailQueue()).to(eventsExchange()).with(RK_ORDER_STATUS_CHANGED);
     }
 
+    @Bean
+    public Binding paymentCompletedEmailBinding() {
+        return BindingBuilder.bind(emailQueue()).to(eventsExchange()).with(RK_PAYMENT_COMPLETED);
+    }
+
     // Bindings — notification queue (in-app notifications for all events except password)
     @Bean
     public Binding orderCreatedNotifBinding() {

@@ -21,6 +21,7 @@ import org.springframework.amqp.core.MessageProperties;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,7 +53,10 @@ class NotificationConsumerTest {
         UUID userId = UUID.randomUUID();
         UUID orderId = UUID.randomUUID();
         var messageObj = new OrderCreatedMessage(
-                orderId, userId, "test@example.com", new BigDecimal("99.99"), Instant.now());
+                orderId, userId, "test@example.com", "FS-20261006-00001", "PENDING", "COD",
+                new BigDecimal("99.99"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("99.99"),
+                List.of(new OrderCreatedMessage.OrderItemSummary(
+                        "Shirt", 1, new BigDecimal("99.99"), null, "M", "Green")), Instant.now());
         Message message = createMessage(messageObj, OrderCreatedMessage.class.getName());
 
         notificationConsumer.onEvent(message);
@@ -93,7 +97,12 @@ class NotificationConsumerTest {
         UUID orderId = UUID.randomUUID();
         var messageObj = new PaymentCompletedMessage(
                 paymentId, orderId, userId, "test@example.com",
-                new BigDecimal("49.99"), "CREDIT_CARD", Instant.now());
+                new BigDecimal("49.99"), "CREDIT_CARD", Instant.now(),
+                new OrderCreatedMessage(orderId, userId, "test@example.com", "FS-20261006-00001",
+                        "CONFIRMED", "ZALOPAY", new BigDecimal("49.99"), BigDecimal.ZERO,
+                        BigDecimal.ZERO, new BigDecimal("49.99"), List.of(
+                                new OrderCreatedMessage.OrderItemSummary("Shirt", 1,
+                                        new BigDecimal("49.99"), null, null, null)), Instant.now()));
         Message message = createMessage(messageObj, PaymentCompletedMessage.class.getName());
 
         notificationConsumer.onEvent(message);

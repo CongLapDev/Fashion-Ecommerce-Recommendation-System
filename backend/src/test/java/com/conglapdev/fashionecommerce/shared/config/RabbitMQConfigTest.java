@@ -6,6 +6,7 @@ import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.rabbit.support.ListenerExecutionFailedException;
 import org.springframework.aop.framework.ProxyFactory;
 
@@ -45,6 +46,14 @@ class RabbitMQConfigTest {
                 .containsEntry("x-dead-letter-exchange", "")
                 .containsEntry("x-dead-letter-routing-key", RabbitMQConfig.NOTIFICATION_QUEUE)
                 .containsEntry("x-message-ttl", 60_000);
+    }
+
+    @Test
+    void paymentCompletedEventsAreBoundToEmailQueue() {
+        Binding binding = config.paymentCompletedEmailBinding();
+
+        assertThat(binding.getDestination()).isEqualTo(RabbitMQConfig.EMAIL_QUEUE);
+        assertThat(binding.getRoutingKey()).isEqualTo(RabbitMQConfig.RK_PAYMENT_COMPLETED);
     }
 
     @Test
