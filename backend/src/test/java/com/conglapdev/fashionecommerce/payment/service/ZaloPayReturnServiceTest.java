@@ -64,7 +64,7 @@ class ZaloPayReturnServiceTest {
 
     @Test
     void reconcilesPendingTransactionAndReturnsServerOrderState() {
-        var request = request();
+        var request = request("1");
         validChecksum(request);
         UUID orderId = UUID.randomUUID();
         var payment = new PaymentTransaction(orderId, request.appTransId(),
@@ -82,12 +82,35 @@ class ZaloPayReturnServiceTest {
         assertThat(response.appTransId()).isEqualTo(request.appTransId());
     }
 
+    @Test
+    void userCancelledReturnKeepsPendingStateWithoutReconciliation() {
+        var request = request("-49");
+        validChecksum(request);
+        UUID orderId = UUID.randomUUID();
+        var payment = new PaymentTransaction(orderId, request.appTransId(),
+                new BigDecimal("611100.00"), Instant.parse("2026-10-05T10:00:00Z"));
+        when(transactions.findByAppTransId(request.appTransId())).thenReturn(Optional.of(payment));
+        when(orders.findById(orderId)).thenReturn(Optional.of(new PaymentOrderReader.PaymentOrder(
+                orderId, "FS-20261005-00013", "PENDING", "PENDING", new BigDecimal("611100.00"))));
+
+        var response = service.verify(request);
+
+        verify(payments, never()).reconcile(request.appTransId());
+        assertThat(response.orderId()).isEqualTo(orderId);
+        assertThat(response.orderStatus()).isEqualTo("PENDING");
+        assertThat(response.paymentStatus()).isEqualTo("PENDING");
+    }
+
     private void validChecksum(ZaloPayReturnRequest request) {
         when(signer.verifyRedirect(request.appId(), request.appTransId(), request.pmcid(), request.bankCode(),
                 request.amount(), request.discountAmount(), request.status(), request.checksum())).thenReturn(true);
     }
 
     private static ZaloPayReturnRequest request() {
-        return new ZaloPayReturnRequest("2554", "261005_example", "0", "", "611100", "0", "-49", "checksum");
+        return request("1");
+    }
+
+    private static ZaloPayReturnRequest request(String status) {
+        return new ZaloPayReturnRequest("2554", "261005_example", "0", "", "611100", "0", status, "checksum");
     }
 }

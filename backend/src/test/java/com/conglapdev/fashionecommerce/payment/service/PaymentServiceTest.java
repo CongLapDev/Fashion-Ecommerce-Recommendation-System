@@ -2,6 +2,7 @@ package com.conglapdev.fashionecommerce.payment.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
@@ -54,6 +55,7 @@ class PaymentServiceTest {
                 orderId,
                 "customer-1",
                 new BigDecimal("10000.00"),
+                "https://client.example/payment/return",
                 List.of(new PaymentLine("SKU-1", "Shirt", 1, 10_000)));
         when(transactions.lockOrderById(orderId)).thenReturn(Optional.of(orderId));
         var saved = new AtomicReference<PaymentTransaction>();
@@ -75,6 +77,8 @@ class PaymentServiceTest {
         var order = inOrder(transactions, gateway);
         order.verify(transactions).saveAndFlush(any(PaymentTransaction.class));
         order.verify(gateway).createOrder(any());
+        verify(gateway).createOrder(argThat(request ->
+                "https://client.example/payment/return".equals(request.returnUrl())));
     }
 
     @Test
@@ -202,6 +206,7 @@ class PaymentServiceTest {
                 orderId,
                 "customer-1",
                 new BigDecimal("10000.00"),
+                null,
                 List.of(new PaymentLine("SKU-1", "Shirt", 1, 10_000)));
     }
 }

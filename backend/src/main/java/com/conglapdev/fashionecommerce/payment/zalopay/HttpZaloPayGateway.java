@@ -45,7 +45,7 @@ public class HttpZaloPayGateway implements ZaloPayGateway {
         requireConfiguration(properties.isCreateConfigured());
         long appTime = clock.millis();
         String items = write(request.items());
-        String embedData = embedData();
+        String embedData = embedData(request);
         String mac = signer.createOrderMac(properties.getAppId(), request.appTransId(), request.appUser(),
                 request.amount(), appTime, embedData, items);
         var form = form(
@@ -122,8 +122,11 @@ public class HttpZaloPayGateway implements ZaloPayGateway {
         }
     }
 
-    private String embedData() {
-        return write(Map.of("redirecturl", properties.getRedirectUrl()));
+    private String embedData(CreateRequest request) {
+        String returnUrl = request.returnUrl() == null || request.returnUrl().isBlank()
+                ? properties.getRedirectUrl()
+                : request.returnUrl().trim();
+        return write(Map.of("redirecturl", returnUrl));
     }
 
     private String write(Object value) {

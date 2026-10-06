@@ -8,4 +8,5 @@ public record CreatePaymentCommand(
         UUID orderId,
         String appUser,
         BigDecimal amount,
+        String returnUrl,
         List<PaymentLine> items) {}

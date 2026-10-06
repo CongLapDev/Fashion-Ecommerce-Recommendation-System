@@ -53,7 +53,7 @@ public class PaymentCreationService {
 
         var result = gateway.createOrder(new ZaloPayGateway.CreateRequest(
                 payment.getAppTransId(), command.appUser(), payment.getAmount().longValueExact(),
-                List.copyOf(command.items())));
+                List.copyOf(command.items()), command.returnUrl()));
         payment.recordProviderResponse(result.rawResponse(), clock.instant());
         return session(payment);
     }

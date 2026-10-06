@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class ZaloPayReturnService {
+    private static final String USER_CANCELLED_STATUS = "-49";
     private final PaymentTransactionRepository transactions;
     private final ZaloPaySigner signer;
     private final ZaloPayProperties properties;
@@ -40,7 +41,10 @@ public class ZaloPayReturnService {
 
         var payment = transactions.findByAppTransId(request.appTransId()).orElseThrow(() ->
                 new AppException(HttpStatus.NOT_FOUND, "TRANSACTION_NOT_FOUND", "Transaction was not found"));
-        if (payment.getStatus() == PaymentStatus.PENDING) payments.reconcile(request.appTransId());
+        if (payment.getStatus() == PaymentStatus.PENDING
+                && !USER_CANCELLED_STATUS.equals(request.status())) {
+            payments.reconcile(request.appTransId());
+        }
 
         var order = orders.findById(payment.getOrderId()).orElseThrow(() ->
                 new AppException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order was not found"));
