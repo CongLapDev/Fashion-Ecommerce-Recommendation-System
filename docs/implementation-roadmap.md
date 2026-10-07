@@ -444,7 +444,7 @@ Tuy nhiên, chưa nên coi toàn bộ đặc tả là “đóng 100%” cho đ�
 | Mức độ | Khoảng trống | Cần chốt trước |
 |---|---|---|
 | **Đã đóng cho Phase 5** | Guest Cart không lưu DB khi chưa đăng nhập | Contract `localStorage` version 2 (metadata chỉ để hiển thị), merge request version 1, auto merge sau login, max rule, cap 10, skip invalid và cleanup sau `2xx` đã chốt tại Phase 5 |
-| **Blocker Phase 9** | Review kiểm tra `order_items` nhưng dependency graph chưa mô tả Review đọc Order qua boundary nào | Read contract xác nhận quyền review/purchase eligibility do Order cung cấp |
+| **Đã giải quyết Phase 9** | Purchase eligibility & boundary Review → Order & Catalog | Đã triển khai contract `PurchaseEligibilityReader` (Order module) và `CatalogRatingUpdater` (Catalog module), migration V15 backfill `product_id` vào `order_items` |
 | **Blocker Phase 10** | Recommendation hard-filter theo stock nhưng dependency graph chỉ khai báo Recommendation → Catalog/User | Read contract lấy available stock mà không query xuyên ownership Inventory |
 
 Các điểm sau không chặn Phase 0 nhưng phải được hoàn thiện dần trong Phase sở hữu:

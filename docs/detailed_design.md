@@ -1422,10 +1422,47 @@ Mỗi Order có tối đa một payment attempt. `create()` khóa Order và comm
 
 ### 4.9 Review Endpoints
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/v1/products/{id}/reviews` | — | Reviews của sản phẩm `?page=0&size=10&sort=newest|rating_desc` |
-| POST | `/api/v1/reviews` | Customer | Viết review ← `{productId, orderItemId?, rating, content}` |
+| Method | Path | Auth | Description | Request / Query | Success Response |
+|--------|------|------|-------------|-----------------|------------------|
+| GET | `/api/v1/products/{productId}/reviews` | Public | Danh sách đánh giá đã duyệt của sản phẩm | `?page=0&size=10&sort=newest\|rating_desc\|rating_asc` | `200 PageResponse<ReviewResponse>` |
+| GET | `/api/v1/products/{productId}/reviews/summary` | Public | Thống kê đánh giá trung bình & phân bổ số sao | — | `200 ApiResponse<ProductReviewSummaryResponse>` |
+| GET | `/api/v1/products/{productId}/reviews/eligibility` | Customer | Kiểm tra điều kiện đánh giá sản phẩm | `?orderItemId=` (optional) | `200 ApiResponse<ReviewEligibilityResponse>` |
+| POST | `/api/v1/reviews` | Customer | Gửi đánh giá cho sản phẩm đã mua | `{productId, orderItemId?, rating, content}` | `201 ApiResponse<ReviewResponse>` (status `PENDING`) |
+| GET | `/api/v1/admin/reviews` | ROLE_ADMIN | Quản lý danh sách đánh giá của hệ thống | `?status=PENDING\|APPROVED\|REJECTED&page=0&size=20` | `200 ApiResponse<PageResponse<AdminReviewResponse>>` |
+| PUT | `/api/v1/admin/reviews/{id}/status` | ROLE_ADMIN | Phê duyệt hoặc từ chối đánh giá | `{status: "APPROVED" \| "REJECTED"}` | `200 ApiResponse<AdminReviewResponse>` |
+
+**Review State Machine & Rules:**
+- State machine nghiêm ngặt: chỉ cho phép `PENDING → APPROVED` hoặc `PENDING → REJECTED`.
+- Trạng thái `APPROVED` và `REJECTED` là terminal states: chuyển đổi chéo giữa `APPROVED` và `REJECTED` bị từ chối với lỗi `400 INVALID_STATUS_TRANSITION`.
+- Gửi lại cùng trạng thái terminal là idempotent (no-op, không tính toán lại hay làm sai lệch aggregate).
+- Moderation lấy pessimistic write lock theo thứ tự ổn định Product (`CatalogRatingUpdater.lockProductForModeration`) → Review (`ReviewRepository.findByIdForUpdate`) trong cùng transaction cập nhật trạng thái review và `products.avg_rating / review_count`.
+- Khi không còn review approved nào, `avg_rating = 0.00` và `review_count = 0`.
+
+**Purchase Eligibility Rules:**
+- Khách hàng chỉ được đánh giá sản phẩm đã mua trong đơn hàng thuộc chính họ có trạng thái `DELIVERED` hoặc `COMPLETED`.
+- Nếu truyền `orderItemId`: hệ thống xác minh item thuộc user, thuộc product và order hợp lệ.
+- Nếu không truyền: hệ thống tự động resolve order item hợp lệ mới nhất qua `PurchaseEligibilityReader`.
+- Unique constraints: 1 review / (user, product) (`uk_reviews_user_product`), 1 review / order item (`uk_reviews_order_item`).
+
+**Error Contract:**
+- `REVIEW_NOT_FOUND`: 404
+- `PRODUCT_NOT_FOUND`: 404
+- `PURCHASE_REQUIRED`: 403
+- `ORDER_ITEM_NOT_ELIGIBLE`: 403
+- `ALREADY_REVIEWED`: 409
+- `ORDER_ITEM_ALREADY_REVIEWED`: 409
+- `INVALID_STATUS_TRANSITION`: 400
+- `VALIDATION_ERROR`: 400
+
+**Event & Notification Contract:**
+- `ReviewService` gọi `RabbitMQProducer.publish(...)` đúng một lần. Producer đăng ký một callback `afterCommit`; commit publish một event `ReviewCreatedMessage` qua `review.created`, rollback publish 0 event.
+- Notification Consumer tạo 2 thông báo:
+  1. Gửi cho tất cả Admin (`findAdminUserIds`): tiêu đề "New Review Pending Moderation", thông báo review mới đang chờ duyệt.
+  2. Gửi cho Customer: tiêu đề "Review Submitted", xác nhận đánh giá đã gửi và đang chờ ban quản trị xét duyệt (không nói review đã được công khai).
+
+**Public Review Privacy & Read Performance:**
+- `ReviewResponse` chỉ trả `authorName` và `authorAvatar`, không công khai `userId`.
+- Author của một trang review được tải bằng một lần gọi batch `UserReadPort.findByIds(...)`, không query từng user.
 
 ### 4.10 Recommendation Endpoints
 
