@@ -34,6 +34,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException exception, HttpServletRequest request) {
+        String message = exception.getMessage() != null ? exception.getMessage() : "";
+        Throwable cause = exception.getRootCause();
+        if (cause != null && cause.getMessage() != null) {
+            message = message + " " + cause.getMessage();
+        }
+        if (message.contains("uk_reviews_user_product")) {
+            return error(HttpStatus.CONFLICT, "ALREADY_REVIEWED", "You have already reviewed this product", request);
+        }
+        if (message.contains("uk_reviews_order_item")) {
+            return error(HttpStatus.CONFLICT, "ORDER_ITEM_ALREADY_REVIEWED", "This order item has already been reviewed", request);
+        }
         return error(HttpStatus.CONFLICT, "RESOURCE_CONFLICT", "Resource conflicts with existing data", request);
     }
 

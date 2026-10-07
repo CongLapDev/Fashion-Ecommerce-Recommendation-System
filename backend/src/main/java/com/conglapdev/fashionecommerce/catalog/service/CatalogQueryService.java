@@ -12,6 +12,16 @@ public class CatalogQueryService {
  public List<BrandResponse> brands(){return brands.findByActiveTrueOrderByNameAsc().stream().map(BrandResponse::from).toList();}
  public List<TagResponse> tags(){return tags.findAllByOrderByNameAsc().stream().map(TagResponse::from).toList();}
  public PageResponse<ProductResponse> listProducts(ProductFilter filter,Pageable pageable){return PageResponse.from(products.findAll(ProductSpecifications.publicFilter(filter),pageable).map(p->ProductResponse.from(p,false)));}
- public ProductResponse getProduct(String slug){var p=products.findBySlug(slug).filter(x->x.getStatus()==Product.Status.ACTIVE&&x.getCategory().isActive()&&x.getBrand().isActive()).orElseThrow(()->notFound("CATALOG_PRODUCT_NOT_FOUND"));return ProductResponse.from(p,true);}
+ public ProductResponse getProduct(String slug){
+  var p=products.findBySlug(slug);
+  if(p.isEmpty()){
+   try{
+    java.util.UUID id=java.util.UUID.fromString(slug);
+    p=products.findById(id);
+   }catch(IllegalArgumentException ignored){}
+  }
+  var product=p.filter(x->x.getStatus()==Product.Status.ACTIVE&&x.getCategory().isActive()&&x.getBrand().isActive()).orElseThrow(()->notFound("CATALOG_PRODUCT_NOT_FOUND"));
+  return ProductResponse.from(product,true);
+ }
  private AppException notFound(String code){return new AppException(HttpStatus.NOT_FOUND,code,"Catalog resource not found");}
 }

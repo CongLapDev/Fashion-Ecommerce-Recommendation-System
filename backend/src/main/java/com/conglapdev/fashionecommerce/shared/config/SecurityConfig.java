@@ -35,6 +35,8 @@ public class SecurityConfig {
                                 "/v1/payments/zalopay/verify-return").permitAll()
                         .requestMatchers("/v1/admin/**").hasAuthority("ROLE_ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/v1/products/*/reviews/eligibility").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/v1/categories/**", "/v1/brands/**", "/v1/tags/**", "/v1/products/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))

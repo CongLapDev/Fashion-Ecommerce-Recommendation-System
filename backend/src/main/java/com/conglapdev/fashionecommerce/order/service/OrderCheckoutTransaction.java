@@ -131,7 +131,7 @@ public class OrderCheckoutTransaction {
                 throw new AppException(HttpStatus.CONFLICT, "CART_VARIANT_UNAVAILABLE",
                         "Product variant is unavailable");
             }
-            snapshots.add(new OrderItemSnapshot(variant.variantId(), variant.productName(), variant.sku(),
+            snapshots.add(new OrderItemSnapshot(variant.variantId(), variant.productId(), variant.productName(), variant.sku(),
                     variant.size(), variant.color(), variant.imageUrl(), money(variant.price()), cartItem.quantity()));
         }
         return List.copyOf(snapshots);
