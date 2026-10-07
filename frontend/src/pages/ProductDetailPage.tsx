@@ -8,6 +8,7 @@ import { useAuth } from '../auth/auth-context';
 import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
 import { announceCartAdded } from '../utils/cartFeedback';
 import type { Product, ProductImage, Variant } from '../types/catalog';
+import { ProductReviewsSection } from '../components/ProductReviewsSection';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
@@ -469,12 +470,17 @@ export function ProductDetailPage() {
             </h1>
 
             {/* Rating */}
-            {product.reviewCount > 0 && (
+            {product.reviewCount > 0 ? (
               <div className="mt-2 flex items-center gap-2 text-sm text-muted">
-                <span className="text-accent">{'★'.repeat(Math.round(product.avgRating))}{'☆'.repeat(5 - Math.round(product.avgRating))}</span>
+                <span className="text-amber-500">{'★'.repeat(Math.round(product.avgRating))}{'☆'.repeat(5 - Math.round(product.avgRating))}</span>
                 <span>{Number(product.avgRating).toFixed(1)}</span>
                 <span>·</span>
                 <span>{product.reviewCount} đánh giá</span>
+              </div>
+            ) : (
+              <div className="mt-2 flex items-center gap-2 text-sm text-muted">
+                <span className="text-slate-300">☆☆☆☆☆</span>
+                <span>Chưa có đánh giá</span>
               </div>
             )}
 
@@ -585,6 +591,14 @@ export function ProductDetailPage() {
 
           </section>
         </div>
+
+        {/* Reviews Section */}
+        {product && (
+          <ProductReviewsSection
+            productId={product.id}
+            initialOrderItemId={new URLSearchParams(location.search).get('orderItemId')}
+          />
+        )}
       </main>
     </StoreLayout>
   );
