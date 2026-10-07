@@ -1,5 +1,14 @@
 package com.conglapdev.fashionecommerce.notification.email;
 
+import com.conglapdev.fashionecommerce.shared.messaging.OrderCreatedMessage;
+import jakarta.mail.Multipart;
+import jakarta.mail.Part;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -8,9 +17,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.mail.javamail.JavaMailSender;
-
-import jakarta.mail.internet.MimeMessage;
-import jakarta.mail.internet.InternetAddress;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -92,11 +98,62 @@ class BrevoEmailServiceTest {
             return new MimeMessage(session);
         });
 
-        emailService.sendOrderConfirmation("user@example.com", "ORD-001", "150.00");
+        var order = orderCreated("COD");
+        emailService.sendOrderConfirmation("user@example.com", order);
 
         var captor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(captor.capture());
-        assertThat(captor.getValue().getSubject()).isEqualTo("HCL Shop - Đơn hàng #ORD-001 đã được xác nhận");
+        assertThat(captor.getValue().getSubject())
+                .isEqualTo("[HCL Fashion] Đơn hàng #FS-20261006-00001 đã được đặt thành công");
+        String html = html(captor.getValue());
+        assertThat(html)
+                .contains("FS-20261006-00001", "Áo sơ mi", "2 ×", "M / Xanh")
+                .contains("https://res.cloudinary.com/demo/shirt.jpg")
+                .contains("http://localhost:5173/account/orders/" + order.orderId());
+    }
+
+    @Test
+    void sendOrderConfirmation_marksPendingZaloPayAsAwaitingPayment() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+
+        emailService.sendOrderConfirmation("user@example.com", orderCreated("ZALOPAY"));
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject())
+                .isEqualTo("[HCL Fashion] Đơn hàng #FS-20261006-00001 đang chờ thanh toán ZaloPay");
+        assertThat(html(captor.getValue()))
+                .contains("Đang chờ thanh toán ZaloPay", "15 phút")
+                .doesNotContain("đã được xác nhận thành công");
+    }
+
+    @Test
+    void sendOrderConfirmation_marksPaidZaloPayAsSuccessfulAndIncludesOrderDetails() throws Exception {
+        setFields();
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> {
+            jakarta.mail.Session session = jakarta.mail.Session.getInstance(new java.util.Properties());
+            return new MimeMessage(session);
+        });
+        OrderCreatedMessage pending = orderCreated("ZALOPAY");
+        OrderCreatedMessage confirmed = new OrderCreatedMessage(
+                pending.orderId(), pending.userId(), pending.email(), pending.orderNumber(),
+                "CONFIRMED", pending.paymentMethod(), pending.subtotal(), pending.shippingFee(),
+                pending.discountAmount(), pending.totalAmount(), pending.items(), pending.timestamp());
+
+        emailService.sendOrderConfirmation("user@example.com", confirmed);
+
+        var captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getSubject())
+                .isEqualTo("[HCL Fashion] Đơn hàng #FS-20261006-00001 đã thanh toán thành công");
+        assertThat(html(captor.getValue()))
+                .contains("Thanh toán ZaloPay thành công", "Áo sơ mi", "2 ×")
+                .contains("https://res.cloudinary.com/demo/shirt.jpg")
+                .contains("http://localhost:5173/account/orders/" + confirmed.orderId());
     }
 
     @Test
@@ -140,5 +197,29 @@ class BrevoEmailServiceTest {
         assertThatThrownBy(() -> emailService.sendEmailVerification("user@example.com", "tok"))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Email sending failed");
+    }
+
+    private static OrderCreatedMessage orderCreated(String paymentMethod) {
+        return new OrderCreatedMessage(
+                UUID.randomUUID(), UUID.randomUUID(), "user@example.com", "FS-20261006-00001",
+                "PENDING", paymentMethod, new BigDecimal("100000.00"), new BigDecimal("30000.00"),
+                BigDecimal.ZERO, new BigDecimal("130000.00"),
+                List.of(new OrderCreatedMessage.OrderItemSummary(
+                        "Áo sơ mi", 2, new BigDecimal("50000.00"),
+                        "https://res.cloudinary.com/demo/shirt.jpg", "M", "Xanh")),
+                Instant.parse("2026-10-06T03:00:00Z"));
+    }
+
+    private static String html(Part part) throws Exception {
+        if (part.isMimeType("text/html")) return String.valueOf(part.getContent());
+        Object content = part.getContent();
+        if (content instanceof String text) return text;
+        if (content instanceof Multipart multipart) {
+            for (int index = 0; index < multipart.getCount(); index++) {
+                String nested = html(multipart.getBodyPart(index));
+                if (!nested.isEmpty()) return nested;
+            }
+        }
+        return "";
     }
 }

@@ -1,6 +1,5 @@
 package com.conglapdev.fashionecommerce.payment.repository;
 
-import com.conglapdev.fashionecommerce.payment.entity.PaymentStatus;
 import com.conglapdev.fashionecommerce.payment.entity.PaymentTransaction;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
@@ -25,6 +24,26 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     @Query("select p from PaymentTransaction p where p.appTransId = :appTransId")
     Optional<PaymentTransaction> findByAppTransIdForUpdate(@Param("appTransId") String appTransId);
 
-    List<PaymentTransaction> findByStatusAndCreatedAtBeforeOrderByCreatedAt(
-            PaymentStatus status, Instant before, Pageable pageable);
+    @Query(value = """
+            SELECT pt.*
+            FROM payment_transactions pt
+            JOIN orders o ON o.id = pt.order_id
+            WHERE pt.status = 'PENDING'
+              AND o.status = 'CANCELLED'
+            ORDER BY pt.created_at
+            """, nativeQuery = true)
+    List<PaymentTransaction> findPendingForCancelledOrders(Pageable pageable);
+
+    @Query(value = """
+            SELECT pt.*
+            FROM payment_transactions pt
+            JOIN orders o ON o.id = pt.order_id
+            WHERE pt.status = 'PENDING'
+              AND pt.created_at < :before
+              AND o.status = 'PENDING'
+              AND o.payment_status = 'PENDING'
+            ORDER BY pt.created_at
+            """, nativeQuery = true)
+    List<PaymentTransaction> findPendingForActiveOrders(
+            @Param("before") Instant before, Pageable pageable);
 }

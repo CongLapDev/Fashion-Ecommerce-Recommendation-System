@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 
 export function AccountShell({ title, children }: { title: string; children: ReactNode }) {
@@ -17,15 +17,16 @@ export function AccountShell({ title, children }: { title: string; children: Rea
           <NavLink to="/account/profile">Hồ sơ</NavLink>
           <NavLink to="/account/addresses">Địa chỉ</NavLink>
           <NavLink to="/account/password">Mật khẩu</NavLink>
+          <NavLink to="/account/orders">Đơn hàng</NavLink>
         </nav>
 
         {/* ── Section quản trị — chỉ hiện với ROLE_ADMIN ──────── */}
         {isAdmin && (
-          <div className="admin-nav-section">
-            <p className="admin-nav-label">Quản trị</p>
-            <nav aria-label="Quản trị">
-              <NavLink to="/admin/catalog">Sản phẩm</NavLink>
-            </nav>
+          <div className="account-admin-entry">
+            <Link className="account-admin-link" to="/admin/inventory">
+              <span>Bảng điều khiển quản trị</span>
+              <span aria-hidden="true">→</span>
+            </Link>
           </div>
         )}
 

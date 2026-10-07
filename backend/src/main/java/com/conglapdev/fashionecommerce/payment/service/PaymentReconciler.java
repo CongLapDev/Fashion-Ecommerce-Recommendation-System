@@ -1,6 +1,5 @@
 package com.conglapdev.fashionecommerce.payment.service;
 
-import com.conglapdev.fashionecommerce.payment.entity.PaymentStatus;
 import com.conglapdev.fashionecommerce.payment.repository.PaymentTransactionRepository;
 import com.conglapdev.fashionecommerce.payment.zalopay.ZaloPayProperties;
 import java.time.Clock;
@@ -33,11 +32,17 @@ public class PaymentReconciler {
 
     @Scheduled(fixedDelayString = "${app.zalopay.reconcile-delay:PT5M}")
     public void reconcilePending() {
+        var page = PageRequest.of(0, BATCH_SIZE);
+        transactions.findPendingForCancelledOrders(page).forEach(payment -> {
+            try {
+                payments.failCancelled(payment.getAppTransId());
+            } catch (RuntimeException exception) {
+                log.warn("Failed to close cancelled-order payment transaction {}", payment.getAppTransId());
+            }
+        });
         if (!properties.isQueryConfigured() || !properties.isReconciliationEnabled()) return;
-        var pending = transactions.findByStatusAndCreatedAtBeforeOrderByCreatedAt(
-                PaymentStatus.PENDING,
-                clock.instant().minus(properties.getPendingAge()),
-                PageRequest.of(0, BATCH_SIZE));
+        var pending = transactions.findPendingForActiveOrders(
+                clock.instant().minus(properties.getPendingAge()), page);
         for (var payment : pending) {
             try {
                 payments.reconcile(payment.getAppTransId());

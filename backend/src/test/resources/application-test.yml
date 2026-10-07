@@ -30,6 +30,8 @@ spring:
 app:
   inventory:
     lock-timeout-sql: SET LOCK_TIMEOUT 3000
+  order:
+    expiration-enabled: false
   mail:
     from: test@fashionshop.com
     from-name: HCL Shop Test

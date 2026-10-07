@@ -20,7 +20,7 @@ class SensitiveRequestToStringTest {
                 "google-credential",
                 "refresh-token",
                 "verification-token");
-        var requests = List.of(
+        List<Record> requests = List.of(
                 new LoginRequest("admin@example.com", secrets.get(0)),
                 new RegisterRequest("customer@example.com", "customer", secrets.get(1), "Customer"),
                 new ResetPasswordRequest(secrets.get(2), secrets.get(3)),

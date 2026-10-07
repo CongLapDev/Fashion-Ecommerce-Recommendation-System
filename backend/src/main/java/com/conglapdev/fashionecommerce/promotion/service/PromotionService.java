@@ -118,6 +118,12 @@ public class PromotionService {
         return response;
     }
 
+    public void revertUsage(String code) {
+        Coupon coupon = coupons.findByCodeForUpdate(normalizeCode(code))
+                .orElseThrow(() -> validationError("COUPON_INVALID", "Coupon code is invalid"));
+        coupon.decrementUsage();
+    }
+
     private CouponValidationResponse calculate(Coupon coupon, List<CouponLineRequest> requested, Instant now) {
         validateState(coupon, now);
         Map<UUID, Integer> quantities = normalizeLines(requested);

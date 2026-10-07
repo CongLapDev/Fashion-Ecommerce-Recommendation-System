@@ -38,6 +38,7 @@ class ZaloPaySandboxSmokeTest {
                     orderId,
                     userId.toString(),
                     new BigDecimal("10000.00"),
+                    "http://localhost:5173/payment/return",
                     List.of(new PaymentLine("SANDBOX-" + suffix, "HCL Fashion sandbox item", 1, 10_000))));
 
             URI paymentUrl = URI.create(session.paymentUrl());

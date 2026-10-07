@@ -15,6 +15,11 @@ import { AdminInventoryPage } from './pages/AdminInventoryPage'
 import { AdminCouponsPage } from './pages/AdminCouponsPage'
 import { CartPage } from './pages/CartPage'
 import { WishlistPage } from './pages/WishlistPage'
+import { CheckoutPage } from './pages/CheckoutPage'
+import { OrdersPage } from './pages/OrdersPage'
+import { OrderDetailPage } from './pages/OrderDetailPage'
+import { PaymentReturnPage } from './pages/PaymentReturnPage'
+import { AdminOrdersPage } from './pages/AdminOrdersPage'
 import { AdminLayout } from './components/AdminLayout'
 import './App.css'
 
@@ -33,6 +38,7 @@ export default function App() {
           <Route path="/resend-verification" element={<ResendPage />} />
           <Route path="/forgot-password" element={<ForgotPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/payment/return" element={<PaymentReturnPage />} />
 
           {/* ── Protected: Customer + Admin ────────────────────── */}
           <Route element={<ProtectedRoute />}>
@@ -40,6 +46,9 @@ export default function App() {
             <Route path="/account/addresses" element={<AddressesPage />} />
             <Route path="/account/password" element={<PasswordPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/account/orders" element={<OrdersPage />} />
+            <Route path="/account/orders/:id" element={<OrderDetailPage />} />
 
             {/* ── Admin only — wrapped in AdminLayout ─────────── */}
             <Route element={<AdminRoute />}>
@@ -54,6 +63,10 @@ export default function App() {
               <Route
                 path="/admin/coupons"
                 element={<AdminLayout><AdminCouponsPage /></AdminLayout>}
+              />
+              <Route
+                path="/admin/orders"
+                element={<AdminLayout><AdminOrdersPage /></AdminLayout>}
               />
             </Route>
           </Route>

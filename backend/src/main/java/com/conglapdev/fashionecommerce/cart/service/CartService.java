@@ -114,6 +114,36 @@ public class CartService {
         return new CartMergeResponse(response(cart), List.copyOf(skipped));
     }
 
+    @Transactional
+    public CheckoutCart lockForCheckout(UUID userId) {
+        Cart cart = carts.findByUserIdForUpdate(userId).orElseThrow(() ->
+                new AppException(HttpStatus.BAD_REQUEST, "CART_EMPTY", "Cart is empty"));
+        if (cart.getItems().isEmpty()) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "CART_EMPTY", "Cart is empty");
+        }
+        return new CheckoutCart(cart.getId(), cart.getItems().stream()
+                .map(item -> new CheckoutCartItem(
+                        item.getVariantId(), item.getQuantity(), item.getAddedAt()))
+                .toList());
+    }
+
+    @Transactional
+    public void clearForCheckout(UUID userId) {
+        Cart cart = carts.findByUserIdForUpdate(userId).orElseThrow(() ->
+                new AppException(HttpStatus.CONFLICT, "CART_CHANGED", "Cart changed during checkout"));
+        cart.clearItems();
+    }
+
+    @Transactional
+    public void restoreAfterFailedCheckout(UUID userId, List<CheckoutCartItem> originalItems) {
+        Cart cart = carts.findByUserIdForUpdate(userId).orElseGet(() -> carts.save(new Cart(userId)));
+        for (CheckoutCartItem original : originalItems) {
+            cart.findByVariantId(original.variantId()).ifPresentOrElse(
+                    current -> current.setQuantity(Math.max(current.getQuantity(), original.quantity())),
+                    () -> cart.addItem(original.variantId(), original.quantity(), original.addedAt()));
+        }
+    }
+
     private Map<UUID, GuestCartItemRequest> normalize(List<GuestCartItemRequest> items) {
         Map<UUID, GuestCartItemRequest> result = new LinkedHashMap<>();
         for (GuestCartItemRequest item : items) {

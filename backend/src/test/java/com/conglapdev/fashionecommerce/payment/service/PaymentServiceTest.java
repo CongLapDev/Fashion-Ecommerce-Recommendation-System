@@ -2,6 +2,7 @@ package com.conglapdev.fashionecommerce.payment.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
@@ -54,6 +55,7 @@ class PaymentServiceTest {
                 orderId,
                 "customer-1",
                 new BigDecimal("10000.00"),
+                "https://client.example/payment/return",
                 List.of(new PaymentLine("SKU-1", "Shirt", 1, 10_000)));
         when(transactions.lockOrderById(orderId)).thenReturn(Optional.of(orderId));
         var saved = new AtomicReference<PaymentTransaction>();
@@ -75,6 +77,8 @@ class PaymentServiceTest {
         var order = inOrder(transactions, gateway);
         order.verify(transactions).saveAndFlush(any(PaymentTransaction.class));
         order.verify(gateway).createOrder(any());
+        verify(gateway).createOrder(argThat(request ->
+                "https://client.example/payment/return".equals(request.returnUrl())));
     }
 
     @Test
@@ -156,6 +160,39 @@ class PaymentServiceTest {
         verify(callbackHandler).paymentCompleted(any());
     }
 
+    @Test
+    void failedReconciliationNotifiesOrderOnce() {
+        var payment = payment();
+        when(transactions.findByAppTransIdForUpdate(payment.getAppTransId())).thenReturn(Optional.of(payment));
+        when(gateway.query(payment.getAppTransId())).thenReturn(new ZaloPayGateway.QueryResult(
+                ZaloPayGateway.QueryStatus.FAILED,
+                0,
+                "",
+                Map.of("return_code", 2)));
+
+        service.reconcile(payment.getAppTransId());
+        service.reconcile(payment.getAppTransId());
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.FAILED);
+        verify(callbackHandler).paymentFailed(any());
+    }
+
+    @Test
+    void cancelledOrderPaymentClosesAsFailedButLateSuccessStillCompletes() {
+        var payment = payment();
+        var callback = new ZaloPayGateway.VerifiedCallback(
+                payment.getAppTransId(), 10_000, "zp-late", Map.of("zp_trans_id", "zp-late"));
+        when(transactions.findByAppTransIdForUpdate(payment.getAppTransId())).thenReturn(Optional.of(payment));
+        when(gateway.verifyCallback("late-data", "valid-mac")).thenReturn(Optional.of(callback));
+
+        service.failCancelled(payment.getAppTransId());
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.FAILED);
+
+        assertThat(service.handleCallback("late-data", "valid-mac").returnCode()).isEqualTo(1);
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SUCCESS);
+        verify(callbackHandler).paymentCompleted(any());
+    }
+
     private static PaymentTransaction payment() {
         return new PaymentTransaction(
                 UUID.randomUUID(),
@@ -169,6 +206,7 @@ class PaymentServiceTest {
                 orderId,
                 "customer-1",
                 new BigDecimal("10000.00"),
+                null,
                 List.of(new PaymentLine("SKU-1", "Shirt", 1, 10_000)));
     }
 }

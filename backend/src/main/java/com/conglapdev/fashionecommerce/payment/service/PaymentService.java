@@ -5,6 +5,7 @@ import com.conglapdev.fashionecommerce.payment.repository.PaymentTransactionRepo
 import com.conglapdev.fashionecommerce.payment.zalopay.ZaloPayGateway;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentCallbackHandler;
+import com.conglapdev.fashionecommerce.shared.payment.PaymentFailedResult;
 import com.conglapdev.fashionecommerce.shared.payment.PaymentResult;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -75,8 +76,19 @@ public class PaymentService implements PaymentFacade {
             }
             complete(payment, result.zpTransId(), result.rawResponse());
         } else if (result.status() == ZaloPayGateway.QueryStatus.FAILED) {
-            payment.fail(result.rawResponse(), clock.instant());
+            Instant failedAt = clock.instant();
+            if (payment.fail(result.rawResponse(), failedAt)) {
+                var failure = new PaymentFailedResult(payment.getId(), payment.getOrderId(),
+                        payment.getAppTransId(), payment.getAmount(), failedAt);
+                callbackHandlers.forEach(handler -> handler.paymentFailed(failure));
+            }
         }
+    }
+
+    @Transactional
+    public void failCancelled(String appTransId) {
+        transactions.findByAppTransIdForUpdate(appTransId).ifPresent(payment ->
+                payment.fail(java.util.Map.of("reason", "ORDER_CANCELLED"), clock.instant()));
     }
 
     private void complete(PaymentTransaction payment, String zpTransId, java.util.Map<String, Object> response) {

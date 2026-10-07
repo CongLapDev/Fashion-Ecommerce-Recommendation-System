@@ -172,6 +172,7 @@ class PaymentPostgresIntegrationTest {
                 orderId,
                 "customer-1",
                 new BigDecimal("10000.00"),
+                null,
                 List.of(new PaymentLine("SKU-1", "Shirt", 1, 10_000)));
     }
 

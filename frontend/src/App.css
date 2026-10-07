@@ -908,8 +908,8 @@ section.reveal-item {
 
   /* Account */
   .account-shell { @apply min-h-screen lg:grid lg:grid-cols-[250px_1fr]; }
-  .account-shell aside { @apply flex flex-col bg-primary p-6 text-white lg:min-h-screen lg:p-8; }
-  .account-shell nav { @apply my-6 grid grid-cols-3 gap-1 lg:my-14 lg:grid-cols-1; }
+  .account-shell > aside { @apply flex flex-col bg-primary p-6 text-white lg:min-h-screen lg:p-8; }
+  .account-shell nav { @apply my-6 grid grid-cols-2 gap-1 sm:grid-cols-4 lg:my-14 lg:grid-cols-1; }
   .account-shell nav a { @apply border-l-2 border-transparent px-3 py-3 text-primary-soft no-underline; }
   .account-shell nav a.active { @apply border-white bg-white/10 text-white; }
   .quiet { @apply mt-auto border border-white/40 bg-transparent p-3 text-white; }
@@ -930,9 +930,32 @@ section.reveal-item {
   .checkbox { @apply my-4 flex items-center gap-2; }
   .route-loading { @apply grid min-h-screen place-items-center text-muted; }
 
-  /* Admin AccountShell section */
-  .admin-nav-section { @apply mt-4 border-t border-white/20 pt-4; }
-  .admin-nav-label { @apply mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50; }
+  /* Order & checkout */
+  .checkout-layout, .order-detail-grid { @apply grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]; }
+  .choice-card { @apply flex cursor-pointer items-start gap-3 rounded-md border border-line bg-white p-4 has-[:checked]:border-primary has-[:checked]:bg-primary-soft; }
+  .choice-card input { @apply mt-1 accent-primary; }
+  .order-totals { @apply mt-5 grid gap-3 border-t border-line pt-4; }
+  .order-totals div { @apply flex justify-between gap-4; }
+  .order-totals .total { @apply mt-2 border-t border-line pt-4 text-lg font-bold; }
+  .order-tabs { @apply mb-6 flex gap-2 overflow-x-auto border-b border-line; }
+  .order-tabs button { @apply shrink-0 border-0 border-b-2 border-transparent bg-transparent px-3 py-3 text-sm text-muted; }
+  .order-tabs button.active { @apply border-primary font-bold text-primary; }
+  .order-row { @apply grid items-center gap-3 rounded-md border border-line bg-white p-4 text-ink no-underline transition-colors hover:border-primary sm:grid-cols-[1fr_auto_auto]; }
+  .order-row p { @apply mt-1 text-sm text-muted; }
+  .order-status { @apply inline-flex w-fit rounded-full bg-panel px-3 py-1 text-xs font-bold; }
+  .status-confirmed, .status-completed, .status-delivered { @apply bg-primary-soft text-primary; }
+  .status-cancelled, .status-returned { @apply bg-red-50 text-red-800; }
+  .order-pagination { @apply mt-6 flex items-center justify-center gap-4; }
+  .order-pagination button { @apply border border-line bg-white px-4 py-2 disabled:opacity-50; }
+  .order-timeline { @apply mt-5 grid gap-0; }
+  .order-timeline li { @apply grid grid-cols-[18px_1fr] gap-3 pb-6; }
+  .order-timeline li > span { @apply relative mt-1 size-3 rounded-full bg-primary after:absolute after:left-[5px] after:top-3 after:h-full after:w-px after:bg-line last:after:hidden; }
+  .order-timeline p { @apply mt-1 text-sm text-muted; }
+  .cancel-dialog { @apply fixed inset-0 z-50 m-auto w-[min(92vw,480px)] rounded-lg border border-line bg-white p-6 text-ink shadow-2xl backdrop:bg-black/40; }
+
+  /* Admin entry from the customer account */
+  .account-admin-entry { @apply mt-2 border-t border-white/20 pt-5; }
+  .account-admin-link { @apply flex items-center justify-between rounded-md border border-white/30 bg-white/10 px-4 py-3 font-bold text-white no-underline transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white; }
 
   /* AdminLayout */
   .admin-layout { @apply flex min-h-screen flex-col bg-canvas; }
@@ -943,8 +966,10 @@ section.reveal-item {
   .admin-topbar-link { @apply border-0 bg-transparent text-sm text-white/70 no-underline transition-colors hover:text-white; cursor: pointer; padding: 0; }
   .admin-body { @apply flex flex-1; }
   .admin-sidebar { @apply w-52 shrink-0 border-r border-line bg-panel p-4 lg:p-6; min-height: calc(100vh - 49px); }
-  .admin-nav-link { @apply block border-l-2 border-transparent px-3 py-2 text-sm font-medium text-muted no-underline transition-colors hover:text-ink; }
-  .admin-nav-link.active { @apply border-primary bg-primary-soft text-ink; }
+  .admin-nav-section { @apply mt-4 border-t border-line pt-4; }
+  .admin-nav-label { @apply mb-1 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-ink/60; }
+  .admin-nav-link { @apply block border-l-2 border-transparent px-3 py-2 text-sm font-medium text-ink/80 no-underline transition-colors hover:bg-black/5 hover:text-ink; }
+  .admin-nav-link.active { @apply border-primary bg-primary-soft font-bold text-primary; }
   .admin-main { @apply min-w-0 flex-1; }
 }
 
