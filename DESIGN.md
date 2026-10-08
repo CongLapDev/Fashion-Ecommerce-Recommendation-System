@@ -1,10 +1,10 @@
 ---
-version: "1.2"
-updated: "2026-09-28"
+version: "1.3"
+updated: "2026-10-08"
 name: HCL Fashion Commerce
 description: >
-  Ngôn ngữ thị giác editorial phẳng, lấy cảm hứng từ wearsubset.com.
-  Ưu tiên ảnh sản phẩm, bố cục gọn, animation thở (breathing room).
+  Ngôn ngữ thị giác editorial phẳng, lấy cảm hứng từ phong cách thời trang đương đại Việt Nam.
+  Ưu tiên ảnh sản phẩm thật, bố cục gọn gàng, typography thuần sans-serif hỗ trợ tiếng Việt hoàn chỉnh.
   Dùng cho cả storefront (khách hàng) và admin panel.
 
 # ── DESIGN TOKENS ──────────────────────────────────────────────────
@@ -24,20 +24,24 @@ colors:
   muted: "#6f675b"            # text phụ / label
 
 typography:
+  # Cập nhật ngày 2026-10-08: Thống nhất toàn bộ storefront sang font sans-serif Be Vietnam Pro
+  # Loại bỏ Cormorant Garamond serif nhằm tối ưu hiển thị dấu tiếng Việt và chuẩn hóa thương hiệu hiện đại.
+  fontFamily: "Be Vietnam Pro"
+  weights: [400, 500, 600, 700]
   display:
-    fontFamily: "Cormorant Garamond"
-    fontWeight: 500          # medium — không quá mỏng ở cỡ lớn
-    letterSpacing: "-0.01em"
-    usage: "h1/h2/h3/h4 editorial lớn — serif nhẹ tạo cảm giác tạp chí"
+    fontFamily: "Be Vietnam Pro"
+    fontWeight: 700          # bold / extra-bold cho heading editorial
+    letterSpacing: "-0.02em"
+    usage: "h1/h2/h3/h4 editorial — thuần sans-serif, tạo hierarchy bằng size, weight và tracking"
   body:
-    fontFamily: "Inter"
+    fontFamily: "Be Vietnam Pro"
     fontWeight: 400–600
-    usage: "Body, label, form, table, button — KHÔNG dùng Cormorant cho UI nhỏ"
+    usage: "Body text, label, form, table, button"
   eyebrow:
-    fontFamily: "Inter"
+    fontFamily: "Be Vietnam Pro"
     fontSize: "12px"
     fontWeight: 700
-    letterSpacing: "0.10em"  # Subset spec: --tracking-microlabel 0.10em
+    letterSpacing: "0.10em"
     textTransform: uppercase
     color: "{colors.accent}"
     usage: "Label nhỏ phía trên headline section — tối đa 1 per 3 sections"
