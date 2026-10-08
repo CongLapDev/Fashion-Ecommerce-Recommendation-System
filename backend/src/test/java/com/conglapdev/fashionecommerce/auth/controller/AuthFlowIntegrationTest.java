@@ -15,6 +15,7 @@ import com.conglapdev.fashionecommerce.shared.messaging.PasswordResetRequestedMe
 import com.conglapdev.fashionecommerce.auth.service.GoogleIdentityVerifier;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import org.springframework.http.HttpStatus;
+import com.conglapdev.fashionecommerce.user.entity.User;
 import com.fasterxml.jackson.databind.*;
 import org.mockito.ArgumentCaptor;
 
@@ -39,6 +40,7 @@ class AuthFlowIntegrationTest {
     @Autowired private RabbitTemplate rabbitTemplate;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private GoogleIdentityVerifier googleIdentityVerifier;
+    @Autowired private com.conglapdev.fashionecommerce.user.repository.UserRepository userRepository;
 
     @Test
     void completePasswordAccountLifecycleRotatesAndRevokesTokens() throws Exception {
@@ -136,12 +138,16 @@ class AuthFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.avatarUrl").value(googleAvatar));
 
+        User u = userRepository.findByEmailIgnoreCase("avatar.user@example.com").orElseThrow();
+        u.setAvatar(customAvatar, "hcl-fashion/avatars/custom");
+        userRepository.save(u);
+
         mockMvc.perform(put("/v1/users/me")
                         .header("Authorization", "Bearer " + firstAccessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(java.util.Map.of(
                                 "fullName", "Avatar User",
-                                "avatarUrl", customAvatar))))
+                                "avatarUrl", "https://ignored.example.com/ignored.jpg"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.avatarUrl").value(customAvatar));
 
