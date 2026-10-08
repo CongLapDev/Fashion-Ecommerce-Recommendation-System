@@ -284,7 +284,7 @@ public class OrderService implements PaymentCallbackHandler {
     }
 
     private static OrderItemResponse item(OrderItem item) {
-        return new OrderItemResponse(item.getId(), item.getVariantId(), item.getProductName(), item.getSku(),
+        return new OrderItemResponse(item.getId(), item.getVariantId(), item.getProductId(), item.getProductName(), item.getSku(),
                 item.getSize(), item.getColor(), item.getImageUrl(), item.getUnitPrice(), item.getQuantity(),
                 item.getSubtotal());
     }

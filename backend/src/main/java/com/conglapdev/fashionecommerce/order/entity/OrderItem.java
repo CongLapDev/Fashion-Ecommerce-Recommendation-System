@@ -18,6 +18,7 @@ public class OrderItem {
     @Id @GeneratedValue(strategy = GenerationType.UUID) private UUID id;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "order_id") private Order order;
     @Column(name = "variant_id") private UUID variantId;
+    @Column(name = "product_id") private UUID productId;
     @Column(name = "product_name_snapshot", nullable = false, length = 300) private String productName;
     @Column(name = "variant_sku_snapshot", nullable = false, length = 100) private String sku;
     @Column(name = "variant_size_snapshot", length = 20) private String size;
@@ -31,6 +32,7 @@ public class OrderItem {
     OrderItem(Order order, OrderItemSnapshot snapshot) {
         this.order = order;
         this.variantId = snapshot.variantId();
+        this.productId = snapshot.productId();
         this.productName = snapshot.productName();
         this.sku = snapshot.sku();
         this.size = snapshot.size();
@@ -43,6 +45,7 @@ public class OrderItem {
 
     public UUID getId() { return id; }
     public UUID getVariantId() { return variantId; }
+    public UUID getProductId() { return productId; }
     public String getProductName() { return productName; }
     public String getSku() { return sku; }
     public String getSize() { return size; }

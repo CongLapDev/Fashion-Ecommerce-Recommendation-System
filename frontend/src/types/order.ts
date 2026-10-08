@@ -30,6 +30,7 @@ export type OrderPage = Page<OrderSummary>
 export type OrderItem = {
   id: string
   variantId: string | null
+  productId?: string | null
   productName: string
   sku: string
   size?: string | null

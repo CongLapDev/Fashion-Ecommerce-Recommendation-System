@@ -20,6 +20,7 @@ import { OrdersPage } from './pages/OrdersPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
 import { PaymentReturnPage } from './pages/PaymentReturnPage'
 import { AdminOrdersPage } from './pages/AdminOrdersPage'
+import { AdminReviewsPage } from './pages/AdminReviewsPage'
 import { AdminLayout } from './components/AdminLayout'
 import './App.css'
 
@@ -67,6 +68,10 @@ export default function App() {
               <Route
                 path="/admin/orders"
                 element={<AdminLayout><AdminOrdersPage /></AdminLayout>}
+              />
+              <Route
+                path="/admin/reviews"
+                element={<AdminLayout><AdminReviewsPage /></AdminLayout>}
               />
             </Route>
           </Route>
