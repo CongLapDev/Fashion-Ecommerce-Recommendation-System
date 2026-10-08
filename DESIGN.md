@@ -1,208 +1,262 @@
 ---
-version: alpha
+version: "1.3"
+updated: "2026-10-08"
 name: HCL Fashion Commerce
-description: Hệ thống thị giác ưu tiên sản phẩm cho storefront thời trang và giao diện quản trị thương mại cô đọng.
+description: >
+  Ngôn ngữ thị giác editorial phẳng, lấy cảm hứng từ phong cách thời trang đương đại Việt Nam.
+  Ưu tiên ảnh sản phẩm thật, bố cục gọn gàng, typography thuần sans-serif hỗ trợ tiếng Việt hoàn chỉnh.
+  Dùng cho cả storefront (khách hàng) và admin panel.
+
+# ── DESIGN TOKENS ──────────────────────────────────────────────────
 colors:
-  primary: "#145C5A"
-  primary-hover: "#0F4746"
-  accent: "#B54835"
-  accent-hover: "#913929"
-  surface: "#FFFFFF"
-  surface-subtle: "#F4F5F3"
-  surface-strong: "#E8ECE9"
-  text: "#1C2321"
-  text-muted: "#59635F"
-  border: "#D8DEDB"
-  focus: "#1D6FD6"
-  success: "#247A4B"
-  warning: "#8A5A00"
-  error: "#B42318"
-  on-primary: "#FFFFFF"
-  on-accent: "#FFFFFF"
+  # Gam màu thực tế đang dùng trong index.css @theme
+  primary: "#3f5a3c"          # xanh rừng đậm — nav, action chính (HCL identity)
+  primary-dark: "#324a30"     # hover của primary
+  primary-soft: "#e7eee3"     # nền nhạt, fill badge/tag
+  sage: "#8bbd78"             # sage-green accent: border hairline, icon — KHÔNG dùng làm nền section lớn
+  earth: "#8a6d3f"            # màu đất — dùng tiết chế
+  accent: "#b54835"           # đỏ gạch — eyebrow, promotion, rating sao (HCL identity)
+  burgundy: "#6e2e34"         # tối hơn accent
+  canvas: "#faf8f4"           # nền trang chính (HCL identity)
+  panel: "#f3efe7"            # nền card / panel / hero section
+  line: "#dfd7c9"             # border
+  ink: "#29261f"              # text chính — GIÁ SẢN PHẨM phải dùng ink, không dùng primary
+  muted: "#6f675b"            # text phụ / label
+
 typography:
+  # Cập nhật ngày 2026-10-08: Thống nhất toàn bộ storefront sang font sans-serif Be Vietnam Pro
+  # Loại bỏ Cormorant Garamond serif nhằm tối ưu hiển thị dấu tiếng Việt và chuẩn hóa thương hiệu hiện đại.
+  fontFamily: "Be Vietnam Pro"
+  weights: [400, 500, 600, 700]
   display:
-    fontFamily: Manrope
-    fontSize: 48px
+    fontFamily: "Be Vietnam Pro"
+    fontWeight: 700          # bold / extra-bold cho heading editorial
+    letterSpacing: "-0.02em"
+    usage: "h1/h2/h3/h4 editorial — thuần sans-serif, tạo hierarchy bằng size, weight và tracking"
+  body:
+    fontFamily: "Be Vietnam Pro"
+    fontWeight: 400–600
+    usage: "Body text, label, form, table, button"
+  eyebrow:
+    fontFamily: "Be Vietnam Pro"
+    fontSize: "12px"
     fontWeight: 700
-    lineHeight: 1.12
-    letterSpacing: 0em
-  headline-lg:
-    fontFamily: Manrope
-    fontSize: 32px
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: 0em
-  headline-md:
-    fontFamily: Manrope
-    fontSize: 24px
-    fontWeight: 650
-    lineHeight: 1.25
-    letterSpacing: 0em
-  headline-sm:
-    fontFamily: Manrope
-    fontSize: 20px
-    fontWeight: 650
-    lineHeight: 1.3
-    letterSpacing: 0em
-  body-lg:
-    fontFamily: Inter
-    fontSize: 18px
-    fontWeight: 400
-    lineHeight: 1.55
-    letterSpacing: 0em
-  body-md:
-    fontFamily: Inter
-    fontSize: 16px
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: 0em
-  body-sm:
-    fontFamily: Inter
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 1.45
-    letterSpacing: 0em
-  label-md:
-    fontFamily: Inter
-    fontSize: 14px
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: 0em
-  label-sm:
-    fontFamily: Inter
-    fontSize: 12px
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: 0em
+    letterSpacing: "0.10em"
+    textTransform: uppercase
+    color: "{colors.accent}"
+    usage: "Label nhỏ phía trên headline section — tối đa 1 per 3 sections"
+
 rounded:
-  none: 0px
-  sm: 4px
-  md: 6px
-  lg: 8px
-  full: 999px
+  # HỆ THỐNG NÀY PHẲNG — ảnh sản phẩm KHÔNG bo góc
+  image: "0px"          # ảnh, khung ảnh product card
+  control: "4–6px"      # input, select, filter
+  modal: "8px"          # modal, panel admin
+  pill: "999px"         # badge status, color swatch
+
 spacing:
-  xs: 4px
-  sm: 8px
-  md: 16px
-  lg: 24px
-  xl: 32px
-  xxl: 48px
-  section: 72px
+  # Tailwind scale, đơn vị rem
+  section-y-mobile: "3.5rem"    # py-14
+  section-y-desktop: "5rem"     # lg:py-20
+  card-gap-x: "1rem–1.5rem"    # gap-x-4 / lg:gap-x-6
+  card-gap-y: "2.5rem"          # gap-y-10
+
+# ── ANIMATION TOKENS ────────────────────────────────────────────────
+animation:
+  # Easing chuẩn editorial (ease-out-expo)
+  ease-editorial: "cubic-bezier(0.16, 1, 0.3, 1)"
+  # Easing ảnh (smooth zoom/crossfade)
+  ease-image: "cubic-bezier(0.25, 0.1, 0.25, 1)"
+  # Easing quick-add slide-up
+  ease-slide: "cubic-bezier(0.16, 1, 0.3, 1)"
+
+  durations:
+    crossfade: "450ms"          # image swap opacity
+    zoom: "700ms"               # scale ảnh khi hover
+    quick-add-slide: "300ms"    # translateY nút thêm nhanh
+    quick-add-fade: "250ms"     # opacity nút thêm nhanh
+    scroll-reveal: "650ms"      # reveal-item card
+    scroll-reveal-hero: "800ms" # reveal-item section/hero
+    marquee: "50s"              # announcement bar loop
+
+  scroll-reveal:
+    initial: "opacity 0, translateY 24px"
+    final: "opacity 1, translateY 0"
+    threshold: "0.15"
+    stagger: "100ms per item, tối đa 500ms"
+
+# ── COMPONENTS ──────────────────────────────────────────────────────
 components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.label-md}"
-    rounded: "{rounded.md}"
-    height: 44px
-    padding: 12px
-  button-primary-hover:
-    backgroundColor: "{colors.primary-hover}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.md}"
-  button-secondary:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text}"
-    typography: "{typography.label-md}"
-    rounded: "{rounded.md}"
-    height: 44px
-    padding: 12px
-  input:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.md}"
-    height: 44px
-    padding: 12px
-  card-product:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.sm}"
-    padding: 0px
-  panel-admin:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.md}"
-    padding: 16px
-  badge-status:
-    backgroundColor: "{colors.surface-strong}"
-    textColor: "{colors.text}"
-    typography: "{typography.label-sm}"
-    rounded: "{rounded.full}"
-    padding: 8px
+  product-card:
+    imageRatio: "3/4"
+    imageRadius: "0px"
+    imageShadow: "none"
+    primaryImgBehavior: "opacity 1, z-index 1"
+    secondaryImgBehavior: >
+      Lazy-load src chỉ khi onMouseEnter lần đầu.
+      Trên thiết bị chuột (hover:hover): crossfade 450ms.
+      Trên touch: ẩn hoàn toàn (không swap).
+    quickAddLabel: "Thêm nhanh +"   # TIẾNG VIỆT — không dùng "Quick Add"
+    quickAddBehavior:
+      touch: "Hiển thị tĩnh, opacity 0.72, không slide"
+      pointer: "ẩn (translateY 100%), slide lên khi hover 300ms"
+
+  announcement-bar:
+    type: "marquee liên tục"
+    technique: "translateX animation (KHÔNG dùng margin)"
+    speed: "50s/vòng"
+    behavior: "dừng khi hover/focus (trợ năng)"
+
+  category-card:
+    zoom: "scale 1 → 1.05 khi hover, 700ms"
+    technique: "overflow:hidden + .zoom-wrap"
+    condition: "chỉ trên (hover:hover) and (pointer:fine)"
+
+  hero-section:
+    revealDuration: "800ms"
+    revealEasing: "{animation.ease-editorial}"
 ---
 
-# HCL Fashion Commerce
+# HCL Fashion — Ngôn ngữ Thị giác
 
-## Overview
+> **Phong cách tham chiếu:** wearsubset.com — editorial phẳng, ảnh chính, breathing room.
+> **Cập nhật lần cuối:** 2026-09-27 (Phase 3 Catalog + Animation system v1.1)
 
-Ngôn ngữ thị giác ưu tiên sản phẩm, điềm tĩnh và đáng tin cậy trong vận hành. Màn hình storefront lấy ảnh trang phục, phom dáng, màu sắc, giá và tình trạng hàng làm trọng tâm; phần khung giao diện được tiết chế để Customer so sánh sản phẩm nhanh. Màn hình Admin dùng cùng hệ token nhưng có mật độ thông tin cao hơn, ưu tiên khả năng quét dữ liệu, trạng thái và thao tác lặp lại thay vì trình bày theo kiểu tạp chí.
+---
 
-Hệ thống phục vụ Guest, Customer và Admin trên responsive web layout. Giao diện cần mang cảm giác hiện đại, chính xác thay vì xa xỉ, quá vui nhộn hoặc phụ thuộc nặng vào template. Ảnh sản phẩm phải thể hiện rõ sản phẩm thật, có aspect ratio nhất quán và đủ chi tiết để xem chất liệu, phom dáng và màu sắc.
+## Nguyên tắc cốt lõi
 
-## Colors
+1. **Ảnh sản phẩm là trung tâm.** Giao diện phục vụ ảnh, không cạnh tranh với ảnh.
+2. **Hệ thống phẳng hoàn toàn.** Không đổ bóng, không gradient trang trí, không glassmorphism.
+3. **Không bo góc ảnh.** `border-radius: 0` cho mọi ảnh sản phẩm và khung ảnh.
+4. **Animation thở.** Mọi hiệu ứng phải chậm rãi, mượt, editorial — không bounce, không flashy.
+5. **Thiết bị cảm ứng là ngang hàng.** Hover-effect quan trọng (image swap, quick-add) phải có fallback touch phù hợp.
+6. **Ngôn ngữ thuần Việt.** Mọi label user-facing: "Thêm nhanh +", "Xem chi tiết", "Lọc sản phẩm"…
 
-- `primary` là teal đậm, dùng để nhấn mạnh navigation, control đang chọn và action chính trên màn hình.
-- `accent` là đỏ gạch tiết chế, dùng cho promotion và điểm nhấn thương mại được chọn; không phủ toàn bộ trang.
-- `surface`, `surface-subtle` và `surface-strong` tạo phân cấp bằng tonal layer và border thay vì gradient trang trí.
-- `text` và `text-muted` tạo phân cấp đọc mặc định. Màu trạng thái mang ý nghĩa semantic nhưng không được là tín hiệu duy nhất.
-- `focus` chỉ dùng cho keyboard focus hiển thị rõ. Text và control phải đạt độ tương phản WCAG AA.
+---
 
-Lựa chọn màu Product dùng swatch thực tế kèm tên màu dễ tiếp cận. Ảnh Catalog không bị phủ màu để chạy theo UI palette.
+## Màu sắc
 
-## Typography
+| Token | Hex | Vai trò |
+|---|---|---|
+| `--color-primary` | `#3f5a3c` | Navigation, action chính, wordmark |
+| `--color-primary-dark` | `#324a30` | Hover của primary |
+| `--color-primary-soft` | `#e7eee3` | Nền nhạt, badge |
+| `--color-sage` | `#f1f4ec` | Nền hero / catalog header |
+| `--color-accent` | `#b54835` | Eyebrow, promotion, lỗi |
+| `--color-canvas` | `#faf8f4` | Nền trang chính |
+| `--color-panel` | `#f3efe7` | Nền card, skeleton |
+| `--color-line` | `#dfd7c9` | Border, divider |
+| `--color-ink` | `#29261f` | Text chính |
+| `--color-muted` | `#6f675b` | Text phụ, label |
 
-Manrope tạo đặc trưng thời trang bán lẻ gọn gàng cho heading; Inter hỗ trợ product detail, form, table và dữ liệu Admin có mật độ cao. `display` chỉ dành cho storefront hero thực sự hoặc campaign title, không dùng trong card hay tool panel. Tên Product dùng `headline-sm` hoặc `body-lg`; giá dùng label/body semibold và tabular numeral nếu font hỗ trợ.
+**Quy tắc màu:**
+- Không thêm màu mới khi chưa cập nhật token vào `index.css @theme`.
+- Không truyền thông tin quan trọng (stock, lỗi, trạng thái) chỉ bằng màu sắc.
+- Không dùng gradient trang trí. Không dùng teal `#145C5A` cũ (đã thay bằng `#3f5a3c`).
 
-Cỡ chữ được điều khiển bằng token và không scale liên tục theo chiều rộng viewport. Tên Product dài phải xuống dòng trong số dòng được kiểm soát; label và value không được chồng lên control liền kề.
+---
+
+## Kiểu chữ
+
+- **Display / Heading editorial:** `Cormorant Garamond 500` — h1/h2/h3/h4 lớn. Serif nhẹ tạo cảm giác tạp chí, phân biệt với body text.
+- **Body / UI / Button:** `Inter 400–600` — mọi nơi còn lại. KHÔNG dùng Cormorant cho text nhỏ < 18px.
+- **Eyebrow:** Inter 700 uppercase, `tracking: 0.10em` (không phải 0.18em), màu accent.
+- Không dùng `Be Vietnam Pro` hay `Manrope` (đã xóa khỏi project).
+
+---
 
 ## Layout
 
-Dùng grid 12 cột cho desktop, 8 cột cho tablet và 4 cột cho mobile. Nội dung storefront có chiều rộng đọc tối đa 1280px, gutter 24px trên desktop và 16px trên mobile. Product grid dùng aspect ratio ảnh ổn định, card track nhất quán và khoảng cách theo spacing scale để loading, hover hoặc thay đổi giá không làm dịch chuyển layout.
-
-Trên trang danh sách Product, filter chuyển thành drawer ở màn hình nhỏ và sidebar ổn định trên desktop. Trang Product detail ưu tiên image gallery và purchase control trong viewport đầu tiên; specification và Review nằm phía dưới. Checkout dùng main column tuyến tính và giữ order summary cố định khi không gian viewport cho phép.
-
-Layout Admin dùng navigation rail/sidebar cố định, page header cô đọng, vùng dữ liệu full-width và table cho thông tin cần so sánh nhiều. Page section không đặt trong frame nổi; card chỉ dành cho Product item lặp lại, summary metric và tool có ranh giới thực sự.
-
-## Elevation & Depth
-
-Hệ thống chủ yếu dùng thiết kế phẳng. Border, surface tone, spacing và typography tạo phân cấp; shadow chỉ dùng cho overlay, menu, sticky header và modal. Product card không nổi như tile trang trí và không thay đổi elevation đến mức làm dịch chuyển layout khi hover.
-
-Các state focus, selected, disabled, loading, empty, error và success phải phân biệt rõ về thị giác. Overlay dùng scrim trung tính trong suốt và giữ focus order rõ ràng.
-
-## Shapes
-
-Bo góc được tiết chế: 4px cho Product card và image frame, 6px cho control, tối đa 8px cho panel/modal. Pill chỉ dùng cho status, filter cô đọng và lựa chọn màu/size khi hình dạng giúp truyền đạt trạng thái chọn. Ảnh dùng khung chữ nhật ổn định; avatar và color swatch có thể dùng hình tròn.
-
-Icon lấy từ một thư viện thống nhất và đi kèm tool action khi giúp nhận biết nhanh hơn. Action chỉ có icon quen thuộc vẫn cần accessible name và tooltip; command như checkout, lưu địa chỉ và gửi Review phải giữ text label rõ ràng.
-
-## Components
-
-**Navigation.** Navigation trên desktop cho phép truy cập trực tiếp category, search, account, wishlist và cart. Navigation trên mobile dùng header cô đọng cùng drawer/bottom navigation mà không che giấu shopping path chính.
-
-**Product card.** Hiển thị một ảnh, tên Product, giá, original price tùy chọn, rating và tín hiệu availability cần thiết. Quick action không được che ảnh hoặc gây reflow. Không lồng card bên trong card khác.
-
-**Gallery và variant.** Ảnh giữ aspect ratio nhất quán và hiển thị thumbnail mà không crop mất phần quan trọng của sản phẩm. Size dùng segmented/selectable control; color dùng swatch hiển thị rõ kèm tên chữ; variant không khả dụng phải có disabled state rõ ràng.
-
-**Form.** Label luôn hiển thị phía trên field. Validation xuất hiện cạnh control liên quan và được tổng hợp khi submit nếu cần. Field địa chỉ và checkout dùng input type phù hợp, tab order có thể dự đoán và touch target tối thiểu 44px.
-
-**Table và status.** Table Admin hỗ trợ quét dữ liệu, sort/filter, pagination và row action. Status badge kết hợp text với semantic color. Action phá hủy hoặc không thể đảo ngược cần xác nhận rõ; cập nhật status thông thường chỉ hiển thị các transition kế tiếp hợp lệ.
-
-**Feedback.** Skeleton phải khớp geometry cuối cùng. Empty state nêu rõ điều kiện của domain và đưa ra một action phù hợp. Toast xác nhận side effect chạy nền; transaction failure hiển thị inline và giữ nguyên cho đến khi được xử lý.
-
-## Do's and Don'ts
-
-- Nên để ảnh sản phẩm rõ ràng chiếm ưu thế trên storefront.
-- Chỉ giữ một action chính nổi bật về thị giác trong mỗi vùng quyết định.
-- Dùng chính xác spacing, radius, color và typography token trong file này.
-- Thiết kế mọi control để hỗ trợ keyboard, visible focus và touch target trên mobile.
-- Giữ màn hình Admin cô đọng, dễ dự đoán và ưu tiên table.
-- Không dùng gradient, blob trang trí, glass effect hoặc palette bị một hue chi phối.
-- Không đặt page section trong floating card hoặc lồng card trong card.
-- Không dùng cỡ chữ hero trong dashboard, sidebar, Product card hoặc modal.
-- Không truyền đạt stock, payment, Review hoặc Order status chỉ bằng màu sắc.
-- Không tạo visual state hoặc component variant mới nếu chưa cập nhật source of truth này.
+- Max-width: `max-w-7xl` (1280px), padding ngang 20px mobile / 24px desktop.
+- Product grid: `grid-cols-2 md:grid-cols-3 lg:grid-cols-4`, `gap-x-4 gap-y-10`.
+- Aspect ratio ảnh sản phẩm: `3/4` cố định — không thay đổi.
+- Không dùng floating card lồng trong card khác.
 
 ---
 
-*Baseline thiết kế: 2026-08-27*
+## Animation — Quy tắc bắt buộc
+
+### Hover effects (image swap, zoom, quick-add)
+
+```
+@media (hover: hover) and (pointer: fine) { ... }
+```
+
+**PHẢI** bọc trong media query này. Không áp dụng `:hover` đơn thuần cho hành vi chức năng.
+
+### Touch fallback
+
+| Hiệu ứng | Pointer device | Touch device |
+|---|---|---|
+| Image crossfade | ✅ crossfade 450ms | ❌ không swap — giữ ảnh chính |
+| Image zoom | ✅ scale 1.04 | ❌ không zoom |
+| Nút "Thêm nhanh +" | Ẩn → slide lên khi hover | Hiển thị tĩnh, opacity 72% |
+
+### Ảnh phụ — lazy-src
+
+Không load src ảnh phụ khi render. Gán src lần đầu khi `onMouseEnter`. Dùng `fetchPriority="low"` để không tranh băng thông với ảnh chính.
+
+### Scroll reveal
+
+- Class: `.reveal-item` + hook `useScrollReveal`
+- Stagger: `--reveal-delay: N * 100ms`, tối đa 500ms (index ≤ 5)
+- Threshold IntersectionObserver: `0.15`
+- Initial: `opacity 0, translateY 24px` → Final: `opacity 1, translateY 0`
+
+### Easing chuẩn
+
+| Tình huống | Easing |
+|---|---|
+| Scroll reveal, slide-up | `cubic-bezier(0.16, 1, 0.3, 1)` (ease-out-expo) |
+| Image zoom, crossfade | `cubic-bezier(0.25, 0.1, 0.25, 1)` |
+| Marquee bar | `linear` (chỉ trường hợp này) |
+
+### Accessibility
+
+- `prefers-reduced-motion: reduce` → tắt toàn bộ animation, marquee dừng.
+- `will-change: transform, opacity` chỉ đặt trên phần tử thực sự animate.
+
+---
+
+## Components
+
+### Product Card
+
+- Ảnh: `aspect-[3/4]`, `object-fit: cover`, `border-radius: 0`, không shadow.
+- Dual image: primary + secondary absolute-stacked. Secondary lazy-load.
+- Nút: **"Thêm nhanh +"** (tiếng Việt). Trên touch: hiển thị tĩnh.
+- Scroll reveal: `reveal-item` với stagger delay.
+
+### Announcement Bar
+
+- Marquee liên tục dùng `translateX` animation.
+- Không dùng `margin-left` hay `left` animation (gây jank).
+- Dừng khi hover/focus (trợ năng).
+
+### Category Card / Hero
+
+- Zoom `scale(1.05)` khi hover, bọc trong `.zoom-wrap` có `overflow: hidden`.
+- Chỉ bật trên `(hover: hover) and (pointer: fine)`.
+
+---
+
+## Lỗi thiết kế cần tránh
+
+- ❌ Dùng font `Be Vietnam Pro` hoặc `Manrope` (đã xóa khỏi project — dùng Cormorant cho heading, Inter cho body).
+- ❌ Màu primary teal `#145C5A` (đã thay bằng xanh rừng `#3f5a3c`).
+- ❌ Bo góc ảnh sản phẩm (editorial flat = `border-radius: 0`).
+- ❌ Đổ bóng card sản phẩm (`box-shadow: none`).
+- ❌ Hover effect quan trọng không có fallback touch.
+- ❌ Label tiếng Anh cho user-facing button ("Quick Add", "View Detail"…).
+- ❌ Gradient trang trí, glassmorphism, blob.
+- ❌ Animation bounce hoặc elastic.
+- ❌ Load toàn bộ ảnh phụ ngay khi render grid (phải lazy-src).
+- ❌ Dùng `bg-sage` làm nền section lớn — sage (#8bbd78) là accent xanh lá, chỉ dùng cho border/icon.
+- ❌ Dùng `text-primary` cho giá sản phẩm — giá phải dùng `text-ink`.
+- ❌ Cart badge border-radius > 2px (badges phải gần vuông theo Subset spec).
+- ❌ Eyebrow/microlabel tracking > 0.10em (0.18em là quá rộng).
+
+---
+
+*Phiên bản thiết kế: 1.2 — 2026-09-28*
+*Kế thừa từ: v1.1 (2026-09-27) — v1.2: đổi font display sang Cormorant Garamond serif, redefined sage sang accent xanh lá, fix giá → ink, cart badge → 2px, announcement weight → 400, eyebrow tracking → 0.10em.*

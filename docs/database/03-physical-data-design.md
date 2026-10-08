@@ -14,7 +14,7 @@ Tài liệu này tóm tắt các quyết định thiết kế vật lý trên Po
 | Nhóm | Tóm tắt constraint |
 |---------|--------------------|
 | Identity | Email và username unique; role name unique; refresh/reset/verification token hash unique; `email_verified_at` nullable |
-| Catalog | Slug của category/brand/product/tag và SKU của variant là unique; giá không âm; rating trong khoảng 0-5 |
+| Catalog | Slug của category/brand/product/tag, SKU của variant và `product_images.cloudinary_public_id` (khi có) là unique; giá không âm; rating trong khoảng 0-5 |
 | Inventory | Mỗi variant có một row; số lượng không âm; `reserved_quantity <= quantity`; cột version hỗ trợ phát hiện thay đổi |
 | Cart/Wishlist | Mỗi User có tối đa một Cart; mỗi cặp Cart/Variant có một CartItem; mỗi cặp User/Product có một WishlistItem; quantity phải dương |
 | Order/Payment | Order number và ZaloPay `app_trans_id` là unique; enum shipping/payment/order được kiểm tra; item quantity phải dương |

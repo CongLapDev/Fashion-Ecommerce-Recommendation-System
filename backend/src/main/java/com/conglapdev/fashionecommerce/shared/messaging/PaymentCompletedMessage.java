@@ -11,7 +11,8 @@ public record PaymentCompletedMessage(
         String email,
         BigDecimal amount,
         String method,
-        Instant timestamp
+        Instant timestamp,
+        OrderCreatedMessage order
 ) {
     public PaymentCompletedMessage {
         if (paymentId == null || orderId == null || userId == null || email == null

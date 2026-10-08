@@ -212,8 +212,18 @@ node scripts/seed-categories-brands.js
 node scripts/seed-products.js
 ```
 
-> `DATABASE_URL` defaults to `postgresql://postgres:postgres@localhost:5432/fashion_ecommerce`.
-> Set `CLOUDINARY_URL` to upload images to a CDN instead of storing local paths.
+The scripts read `DATABASE_URL` when provided, otherwise they reuse the same
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` values as the backend.
+Cloudinary requires `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+`CLOUDINARY_API_SECRET`.
+
+When the deterministic assets already exist in `hcl-fashion/products`, restore
+their database references without uploading, overwriting, or deleting assets:
+
+```powershell
+$env:CLOUDINARY_REUSE_EXISTING='true'
+node scripts/seed-products.js
+```
 
 ---
 

@@ -8,7 +8,7 @@
  * Thuộc tính:
  *   - Đọc crawled_products.json (output của crawl-tiki.js)
  *   - Upload ảnh local → Cloudinary (bắt buộc khi seed)
- *   - stock_item.qty = 1000 là giả — gán random 10-200 khi seed inventory
+ *   - stock_item.qty = 1000 là giả — gán deterministic 10-200 theo SKU
  *   - Slugify tên → product slug; prefix slug brand/category để tránh trùng
  *   - gender suy luận từ parent category: "Thời trang nam"→MALE, "Thời trang nữ"→FEMALE, UNISEX cho女装/配饰
  *
@@ -19,6 +19,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const SCRIPT_DIR = __dirname;
 require("dotenv").config({ path: path.join(SCRIPT_DIR, "../.env") });
@@ -28,11 +29,31 @@ const DATA = JSON.parse(fs.readFileSync(DATA_PATH, "utf-8"));
 
 const DATABASE_URL = (process.env.DATABASE_URL || "").trim();
 
+function databaseConfig() {
+  try {
+    const parsed = new URL(DATABASE_URL);
+    if (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") return { connectionString: DATABASE_URL };
+  } catch {
+    // Fall through to the same DB_* fields used by Spring Boot.
+  }
+  return {
+    host: process.env.DB_HOST || "localhost",
+    port: Number(process.env.DB_PORT || 5432),
+    database: process.env.DB_NAME || "fashion_ecommerce_db",
+    user: process.env.DB_USERNAME || "fashion_user",
+    password: process.env.DB_PASSWORD || "",
+  };
+}
+
 const CLOUDINARY_FIELDS = {
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || "",
   api_key: process.env.CLOUDINARY_API_KEY || "",
   api_secret: process.env.CLOUDINARY_API_SECRET || "",
 };
+
+const REUSE_EXISTING_CLOUDINARY = /^(1|true|yes)$/i.test(
+  process.env.CLOUDINARY_REUSE_EXISTING || "",
+);
 
 function slugify(text) {
   return String(text || "")
@@ -57,6 +78,19 @@ function inferGender(parentName, categoryName) {
 
 function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+const DEMO_STOCK_BY_SKU = new Map([
+  ["1004019161036", 0],
+  ["1005700799521", 1],
+  ["1011548835697", 5],
+]);
+
+function deterministicStock(sku) {
+  const demoStock = DEMO_STOCK_BY_SKU.get(String(sku));
+  if (demoStock !== undefined) return demoStock;
+  const hash = crypto.createHash("sha256").update(String(sku)).digest();
+  return 10 + (hash.readUInt32BE(0) % 191);
 }
 
 function randomFloat(min, max) {
@@ -178,10 +212,81 @@ async function uploadToCloudinary(localPath, folder, publicId) {
         { width: 1200, crop: "limit", format: "jpg", quality: "auto:low" },
       ],
     });
-    return res.secure_url;
+    return { url: res.secure_url, publicId: res.public_id };
   } catch (e) {
     throw new Error(`Cloudinary upload failed for ${publicId}: ${e.message}`);
   }
+}
+
+function cloudinaryPublicIdForImage(productCode, imageIndex) {
+  return `hcl-fashion/products/${productCode}_${imageIndex + 1}`;
+}
+
+function expectedCloudinaryPublicIds(data = DATA) {
+  return data.flatMap((product) =>
+    (product.images || []).map((_, imageIndex) =>
+      cloudinaryPublicIdForImage(product.productCode, imageIndex),
+    ),
+  );
+}
+
+async function loadExistingCloudinaryAssets(prefix = "hcl-fashion/products/") {
+  const cld = ensureCloudinaryConfigured._lib;
+  if (!cld) throw new Error("Cloudinary is not configured");
+
+  const assets = new Map();
+  let nextCursor;
+  do {
+    const result = await cld.api.resources({
+      type: "upload",
+      resource_type: "image",
+      prefix,
+      max_results: 500,
+      next_cursor: nextCursor,
+    });
+    for (const resource of result.resources || []) {
+      assets.set(resource.public_id, {
+        url: resource.secure_url,
+        publicId: resource.public_id,
+      });
+    }
+    nextCursor = result.next_cursor;
+  } while (nextCursor);
+
+  return assets;
+}
+
+function cloudinaryPublicIdFromUrl(imageUrl) {
+  try {
+    const pathname = decodeURIComponent(new URL(imageUrl).pathname);
+    const match = pathname.match(/\/image\/upload\/(?:[^/]+\/)*v\d+\/(.+)\.[a-z0-9]+$/i);
+    return match?.[1] || null;
+  } catch {
+    return null;
+  }
+}
+
+async function backfillCloudinaryPublicIds(client) {
+  const result = await client.query(
+    "SELECT id, image_url FROM product_images WHERE cloudinary_public_id IS NULL",
+  );
+  let updated = 0;
+  for (const row of result.rows) {
+    const publicId = cloudinaryPublicIdFromUrl(row.image_url);
+    if (!publicId) continue;
+    await client.query(
+      "UPDATE product_images SET cloudinary_public_id = $1 WHERE id = $2",
+      [publicId, row.id],
+    );
+    updated++;
+  }
+  return updated;
+}
+
+async function deleteFromCloudinary(publicId) {
+  const cld = ensureCloudinaryConfigured._lib;
+  if (!cld || !publicId) return;
+  await cld.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
 }
 
 // ─── Tag generation ───────────────────────────────────────────────────────────
@@ -216,10 +321,6 @@ function inferTags(product) {
 
 // ─── Main seed ────────────────────────────────────────────────────────────────
 async function main() {
-  if (!DATABASE_URL) {
-    throw new Error("DATABASE_URL is required; refusing to use an implicit database fallback");
-  }
-
   let pg;
   try {
     pg = require("pg");
@@ -229,12 +330,32 @@ async function main() {
   }
 
   const hasCloudinary = await ensureCloudinaryConfigured();
-  const client = new pg.Client({ connectionString: DATABASE_URL });
+  let existingCloudinaryAssets = null;
+  if (REUSE_EXISTING_CLOUDINARY) {
+    existingCloudinaryAssets = await loadExistingCloudinaryAssets();
+    const expectedPublicIds = expectedCloudinaryPublicIds();
+    const missingPublicIds = expectedPublicIds.filter(
+      (publicId) => !existingCloudinaryAssets.has(publicId),
+    );
+    if (missingPublicIds.length > 0) {
+      throw new Error(
+        `Cloudinary reuse preflight failed: ${missingPublicIds.length} assets missing; first missing: ${missingPublicIds[0]}`,
+      );
+    }
+    console.log(
+      `[seed] Reusing ${expectedPublicIds.length} existing Cloudinary assets; uploads disabled`,
+    );
+  }
+  const client = new pg.Client(databaseConfig());
   await client.connect();
   console.log(`Connected to DB`);
 
+  const uploadedPublicIds = [];
+
   try {
     await client.query("BEGIN");
+    const publicIdsBackfilled = await backfillCloudinaryPublicIds(client);
+    console.log(`[seed] Backfilled ${publicIdsBackfilled} Cloudinary public IDs`);
     let productCount = 0;
     let productSkipped = 0;
     let variantCount = 0;
@@ -323,24 +444,28 @@ async function main() {
       // ── images ──
       for (let i = 0; i < (p.images || []).length; i++) {
         const img = p.images[i];
+        const expectedPublicId = cloudinaryPublicIdForImage(p.productCode, i);
+        const existingAsset = existingCloudinaryAssets?.get(expectedPublicId);
         // img.path là absolute path của máy đã crawl → resolve lại theo máy hiện tại
         let imageUrl = img.file
           ? path.join(IMAGES_DIR, p.productCode, img.file)
           : null;
 
-        if (!hasCloudinary || !imageUrl || !fs.existsSync(imageUrl)) {
+        if (!existingAsset && (!hasCloudinary || !imageUrl || !fs.existsSync(imageUrl))) {
           throw new Error(`Missing local image for ${p.productCode} index ${i}`);
         }
-        imageUrl = await uploadToCloudinary(
-          imageUrl,
-          "products",
-          `${p.productCode}_${i + 1}`,
-        );
+        const storedImage = existingAsset ||
+          (await uploadToCloudinary(
+            imageUrl,
+            "products",
+            `${p.productCode}_${i + 1}`,
+          ));
+        if (!existingAsset) uploadedPublicIds.push(storedImage.publicId);
 
         await client.query(
-          `INSERT INTO product_images (id, product_id, image_url, sort_order, is_primary)
-           VALUES (gen_random_uuid(), $1, $2, $3, $4)`,
-          [productId, imageUrl, i, i === 0],
+          `INSERT INTO product_images (id, product_id, image_url, cloudinary_public_id, sort_order, is_primary)
+           VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)`,
+          [productId, storedImage.url, storedImage.publicId, i, i === 0],
         );
         imageCount++;
       }
@@ -378,10 +503,13 @@ async function main() {
         realVariantCount++;
 
         // ── inventory (random 10-200, ghi chú stock_item.qty=1000 là giả) ──
-        const stockQty = randomInt(10, 200);
+        const stockQty = deterministicStock(v.sku);
         await client.query(
           `INSERT INTO inventory (id, variant_id, quantity, reserved_quantity)
-           VALUES (gen_random_uuid(), $1, $2, 0)`,
+           VALUES (gen_random_uuid(), $1, $2, 0)
+           ON CONFLICT (variant_id) DO UPDATE
+           SET quantity = EXCLUDED.quantity,
+               reserved_quantity = EXCLUDED.reserved_quantity`,
           [variantId, stockQty],
         );
         inventoryCount++;
@@ -418,10 +546,13 @@ async function main() {
           const variantId = varRes.rows[0].id;
           variantCount++;
 
-          const stockQty = randomInt(10, 200);
+          const stockQty = deterministicStock(v.sku);
           await client.query(
             `INSERT INTO inventory (id, variant_id, quantity, reserved_quantity)
-             VALUES (gen_random_uuid(), $1, $2, 0)`,
+             VALUES (gen_random_uuid(), $1, $2, 0)
+             ON CONFLICT (variant_id) DO UPDATE
+             SET quantity = EXCLUDED.quantity,
+                 reserved_quantity = EXCLUDED.reserved_quantity`,
             [variantId, stockQty],
           );
           inventoryCount++;
@@ -470,6 +601,10 @@ async function main() {
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
+    console.error(`[seed] DB transaction failed; deleting ${uploadedPublicIds.length} uploaded Cloudinary assets`);
+    const cleanup = await Promise.allSettled(uploadedPublicIds.map(deleteFromCloudinary));
+    const cleanupFailed = cleanup.filter((result) => result.status === "rejected").length;
+    if (cleanupFailed > 0) console.error(`[seed] ${cleanupFailed} Cloudinary assets could not be cleaned up`);
     throw error;
   } finally {
     await client.end();
@@ -481,14 +616,22 @@ module.exports = {
   inferGender,
   inferTags,
   randomInt,
+  deterministicStock,
   randomFloat,
   COLOR_PATTERNS,
   detectColorFromName,
   buildSyntheticVariants,
   fitVariantLabel,
+  cloudinaryPublicIdFromUrl,
+  cloudinaryPublicIdForImage,
+  expectedCloudinaryPublicIds,
+  loadExistingCloudinaryAssets,
+  backfillCloudinaryPublicIds,
   ensureCloudinaryConfigured,
   uploadToCloudinary,
+  deleteFromCloudinary,
   main,
+  databaseConfig,
 };
 
 if (require.main === module) {

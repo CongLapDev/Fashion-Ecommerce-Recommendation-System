@@ -25,6 +25,8 @@ public class User {
     private String phone;
     @Column(name = "avatar_url", columnDefinition = "TEXT")
     private String avatarUrl;
+    @Column(name = "avatar_public_id", length = 255)
+    private String avatarPublicId;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
     private Status status = Status.ACTIVE;
     @Column(name = "email_verified_at")
@@ -51,6 +53,7 @@ public class User {
     public String getFullName() { return fullName; }
     public String getPhone() { return phone; }
     public String getAvatarUrl() { return avatarUrl; }
+    public String getAvatarPublicId() { return avatarPublicId; }
     public Status getStatus() { return status; }
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
     public Instant getCreatedAt() { return createdAt; }
@@ -58,10 +61,13 @@ public class User {
     public boolean isEmailVerified() { return emailVerifiedAt != null; }
     public void verifyEmail() { emailVerifiedAt = Instant.now(); }
     public void changePassword(String hash) { passwordHash = hash; }
-    public void updateProfile(String name, String phone, String avatarUrl) { this.fullName = name; this.phone = phone; this.avatarUrl = avatarUrl; }
+    public void updateProfile(String name, String phone) { this.fullName = name; this.phone = phone; }
+    public void setAvatar(String url, String publicId) { this.avatarUrl = url; this.avatarPublicId = publicId; }
+    public void clearAvatar() { this.avatarUrl = null; this.avatarPublicId = null; }
     public void useAvatarIfMissing(String candidateUrl) {
         if ((avatarUrl == null || avatarUrl.isBlank()) && candidateUrl != null && !candidateUrl.isBlank()) {
             avatarUrl = candidateUrl.trim();
         }
     }
+    public void addRole(Role role) { roles.add(role); }
 }

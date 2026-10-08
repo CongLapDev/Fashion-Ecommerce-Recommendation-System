@@ -6,7 +6,7 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
   datasource:
-    url: jdbc:h2:mem:testdb;MODE=PostgreSQL
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;INIT=CREATE ALIAS IF NOT EXISTS unaccent FOR 'com.conglapdev.fashionecommerce.test.H2Functions.unaccent'
     driver-class-name: org.h2.Driver
     username: sa
     password:
@@ -28,6 +28,10 @@ spring:
     password: test
 
 app:
+  inventory:
+    lock-timeout-sql: SET LOCK_TIMEOUT 3000
+  order:
+    expiration-enabled: false
   mail:
     from: test@fashionshop.com
     from-name: HCL Shop Test

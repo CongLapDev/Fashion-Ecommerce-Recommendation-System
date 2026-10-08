@@ -1,0 +1,63 @@
+import type { ReactNode } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/auth-context'
+
+/**
+ * Layout riêng cho khu vực /admin/*.
+ * Không dùng chung Header/Footer của StoreLayout.
+ * Cấu trúc: topbar cố định + sidebar trái + main content.
+ */
+export function AdminLayout({ children }: { children: ReactNode }) {
+  const auth = useAuth()
+  const navigate = useNavigate()
+
+  return (
+    <div className="admin-layout">
+      {/* ── Topbar ────────────────────────────────────────────── */}
+      <header className="admin-topbar">
+        <Link className="admin-wordmark" to="/admin/catalog">
+          HCL Fashion <span>· Quản trị</span>
+        </Link>
+        <div className="admin-topbar-actions">
+          <Link to="/" className="admin-topbar-link">Xem cửa hàng</Link>
+          <button
+            className="admin-topbar-link"
+            onClick={async () => { await auth.logout(); navigate('/login') }}
+          >
+            Đăng xuất
+          </button>
+        </div>
+      </header>
+
+      <div className="admin-body">
+        {/* ── Sidebar ───────────────────────────────────────────── */}
+        <aside className="admin-sidebar">
+          <nav aria-label="Quản trị">
+            <p className="admin-nav-label">Danh mục</p>
+            <NavLink to="/admin/inventory" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+              Tồn kho
+            </NavLink>
+            <NavLink to="/admin/catalog" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+              Sản phẩm
+            </NavLink>
+            <p className="admin-nav-label admin-nav-section">Thương mại</p>
+            <NavLink to="/admin/coupons" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+              Mã giảm giá
+            </NavLink>
+            <NavLink to="/admin/orders" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+              Đơn hàng
+            </NavLink>
+            <NavLink to="/admin/reviews" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+              Đánh giá
+            </NavLink>
+          </nav>
+        </aside>
+
+        {/* ── Main content ──────────────────────────────────────── */}
+        <main className="admin-main">
+          {children}
+        </main>
+      </div>
+    </div>
+  )
+}

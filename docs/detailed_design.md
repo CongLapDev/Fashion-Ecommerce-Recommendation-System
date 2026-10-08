@@ -319,6 +319,13 @@ skinparam shadowing false
         varchar logo_url
         boolean is_active
         timestamptz created_at
+        timestamptz updated_at
+        bigint version
+    }
+
+    class coupon_categories {
+        uuid coupon_id FK
+        uuid category_id FK
     }
 
     class products {
@@ -581,7 +588,7 @@ skinparam shadowing false
     users "1" -- "0..*" orders : places
     orders "1" -- "0..*" order_items : contains
     orders "1" -- "0..*" order_status_history : has
-    orders "1" -- "0..*" payment_transactions : paid_via
+    orders "1" -- "0..1" payment_transactions : paid_via
 
     users "1" -- "0..*" reviews : writes
     products "1" -- "0..*" reviews : receives
@@ -611,6 +618,7 @@ db/migration/
 ├── V7__create_personalization.sql
 ├── V8__create_notifications.sql
 ├── V9__create_indexes.sql
+├── V10__add_cloudinary_public_id.sql
 └── V100__seed_master_data.sql          (dev profile only)
 ```
 
@@ -1066,7 +1074,8 @@ CREATE TABLE payment_transactions (
     created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT uk_payment_app_trans_id UNIQUE (app_trans_id)
+    CONSTRAINT uk_payment_app_trans_id UNIQUE (app_trans_id),
+    CONSTRAINT uk_payment_order UNIQUE (order_id)
 );
 
 CREATE INDEX idx_payment_order_id ON payment_transactions(order_id);
@@ -1237,7 +1246,21 @@ CREATE INDEX idx_rec_logs_user_type ON recommendation_logs(user_id, type, create
 CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 ```
 
-### 3.11 Table Count Summary
+### 3.11 V10 — Cloudinary Asset Identity
+
+```sql
+-- V10__add_cloudinary_public_id.sql
+ALTER TABLE product_images
+    ADD COLUMN cloudinary_public_id VARCHAR(255);
+
+CREATE UNIQUE INDEX uk_product_images_cloudinary_public_id
+    ON product_images(cloudinary_public_id)
+    WHERE cloudinary_public_id IS NOT NULL;
+```
+
+`image_url` phục vụ hiển thị qua CDN, còn `cloudinary_public_id` là định danh quản lý dùng để destroy asset và rollback upload khi transaction database thất bại. Cột nullable để migration tương thích dữ liệu cũ; seed dev backfill từ URL Cloudinary hiện có.
+
+### 3.12 Table Count Summary
 
 | Migration | Tables Created | Count |
 |-----------|---------------|-------|
@@ -1325,27 +1348,58 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | GET | `/api/v1/categories` | — | Danh sách categories | — |
 | GET | `/api/v1/categories/{slug}` | — | Category detail + subcategories | — |
 | GET | `/api/v1/brands` | — | Danh sách brands | — |
+| GET | `/api/v1/tags` | — | Danh sách tag | — |
 | GET | `/api/v1/products` | — | Product list (filter/sort/page) | `?categoryId=&brandId=&gender=&style=&minPrice=&maxPrice=&sort=newest|price_asc|price_desc|popular|rating&page=0&size=20` |
 | GET | `/api/v1/products/{slug}` | — | Product detail (variants, images, reviews) | — |
 | GET | `/api/v1/products/search` | — | Tìm kiếm | `?q=keyword&page=0&size=20` |
 
 ### 4.5 Cart Endpoints
 
-| Method | Path | Auth | Description | Request Body |
-|--------|------|------|-------------|-------------|
-| GET | `/api/v1/cart` | Customer | Xem cart | → CartResponse `{items[], subtotal}` |
-| POST | `/api/v1/cart/items` | Customer | Thêm vào cart | ← `{variantId, quantity}` |
-| PUT | `/api/v1/cart/items/{id}` | Customer | Cập nhật số lượng | ← `{quantity}` |
-| DELETE | `/api/v1/cart/items/{id}` | Customer | Xóa item | → `204` |
+Guest Cart chỉ tồn tại ở frontend trong `localStorage`, với schema version 2. Metadata hiển thị được chụp từ Product Detail tại thời điểm thêm và không phải nguồn dữ liệu tin cậy cho giá/tồn kho khi merge:
+
+```json
+{
+  "version": 2,
+  "items": [
+    {
+      "variantId": "UUID",
+      "quantity": 2,
+      "addedAt": "2026-09-29T10:00:00Z",
+      "productName": "Áo sơ mi Oxford",
+      "thumbnailUrl": "https://...",
+      "price": 499000
+    }
+  ]
+}
+```
+
+Payload `localStorage` version 1 cũ được frontend bỏ qua an toàn như cart rỗng. Trước khi gọi merge, frontend chỉ ánh xạ `variantId`, `quantity`, `addedAt` sang request contract version 1; `productName`, `thumbnailUrl`, `price` không được gửi. Backend luôn tự tra cứu catalog, giá, trạng thái và tồn kho thật.
+
+Backend áp dụng `MAX_QUANTITY_PER_VARIANT = 10`. Cart chỉ đọc tồn kho qua `InventoryFacade.getAvailability()`; thêm/sửa/merge cart không reserve tồn kho. Response item dùng cấu trúc `CartItemResponse {id, variantId, productId, productName, sku, size, color, imageUrl, unitPrice, quantity, availableQuantity, lineTotal}`; `CartResponse {items, subtotal}`.
+
+| Method | Path | Auth | Request | Success response |
+|--------|------|------|---------|------------------|
+| GET | `/api/v1/cart` | Customer | — | `200 CartResponse` (cart chưa có trả danh sách rỗng) |
+| POST | `/api/v1/cart/items` | Customer | `{variantId, quantity}` | `201 CartResponse` |
+| PUT | `/api/v1/cart/items/{itemId}` | Customer | `{quantity}` | `200 CartResponse` |
+| DELETE | `/api/v1/cart/items/{itemId}` | Customer | — | `204` |
+| POST | `/api/v1/cart/merge` | Customer | `{version: 1, items: [{variantId, quantity, addedAt}]}` | `200 {cart: CartResponse, skippedItems: [{variantId, reason}]}` |
+
+**Merge contract:** sau password login hoặc Google login thành công, frontend tự động gọi `/api/v1/cart/merge` trước khi điều hướng; không có màn hình xác nhận. Với variant trùng, `requestedQuantity = max(serverQuantity, guestQuantity)` và quantity lưu cuối cùng là `min(MAX_QUANTITY_PER_VARIANT, availableQuantity, requestedQuantity)`. Variant đã xóa, ngừng bán hoặc hết hàng được bỏ qua mà không làm lỗi toàn bộ request; `reason` lần lượt là `VARIANT_NOT_FOUND`, `VARIANT_INACTIVE` hoặc `OUT_OF_STOCK`. Guest Cart chỉ bị xóa sau response merge `2xx`; nếu request lỗi thì giữ nguyên để thử lại. Merge không đảm bảo idempotent tuyệt đối nếu server cart bị sửa đồng thời ở nơi khác trong lúc merge.
+
+**Validation và lỗi:** `version` chỉ nhận `1`; `items[].variantId`, `items[].quantity` và `items[].addedAt` là bắt buộc; quantity đề nghị phải dương. CRUD Customer giới hạn quantity trong `1..10` và không chấp nhận vượt `availableQuantity`. Các mã lỗi gồm `VALIDATION_ERROR` (`400`), `CART_ITEM_NOT_FOUND` (`404`), `CATALOG_VARIANT_NOT_FOUND` (`404`), `CART_VARIANT_UNAVAILABLE` (`409`) và `INSUFFICIENT_STOCK` (`409`). Frontend hiển thị mọi lỗi qua `getErrorMessage()`.
 
 ### 4.6 Wishlist Endpoints
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/v1/wishlist` | Customer | Danh sách wishlist → List\<WishlistItemResponse\> |
-| POST | `/api/v1/wishlist/{productId}` | Customer | Thêm vào wishlist → `201` |
-| DELETE | `/api/v1/wishlist/{productId}` | Customer | Xóa khỏi wishlist → `204` |
-| POST | `/api/v1/wishlist/{productId}/move-to-cart` | Customer | Chuyển qua cart ← `{variantId, quantity}` |
+Wishlist chỉ hỗ trợ Customer đã đăng nhập; đây là xác nhận ràng buộc `wishlist_items.user_id NOT NULL` hiện có, không phải thu hẹp phạm vi. Response dùng `WishlistItemResponse {id, productId, productName, slug, imageUrl, minPrice, addedAt}`.
+
+| Method | Path | Auth | Request | Success response |
+|--------|------|------|---------|------------------|
+| GET | `/api/v1/wishlist` | Customer | — | `200 {items: WishlistItemResponse[]}` |
+| POST | `/api/v1/wishlist/items` | Customer | `{productId}` | `201 WishlistItemResponse` |
+| DELETE | `/api/v1/wishlist/items/{productId}` | Customer | — | `204` |
+
+Các mã lỗi gồm `VALIDATION_ERROR` (`400`), `CATALOG_PRODUCT_NOT_FOUND` (`404`), `WISHLIST_ITEM_NOT_FOUND` (`404`), `WISHLIST_ITEM_EXISTS` (`409`) và lỗi xác thực/phân quyền chuẩn `UNAUTHORIZED`/`FORBIDDEN`. Frontend hiển thị mọi lỗi qua `getErrorMessage()`.
 
 ### 4.7 Order Endpoints
 
@@ -1360,16 +1414,55 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 
 | Method | Path | Auth | Description | Response |
 |--------|------|------|-------------|---------|
-| POST | `/api/v1/payments/zalopay/create-order` | Customer | Tạo ZaloPay order | → `{paymentUrl, appTransId}` |
-| POST | `/api/v1/payments/zalopay/webhook` | ZaloPay signature | Nhận kết quả chính, verify MAC rồi cập nhật Order qua `PaymentCallbackHandler` | → acknowledgement |
-| GET | `/api/v1/payments/zalopay/status` | Customer/System | Query reconciliation fallback (Should Have) | `?appTransId=...` → `{status, message}` |
+| Internal | `PaymentFacade.create(...)` | Order module | Tạo ZaloPay order sau khi Phase 8 đã tạo Order `PENDING`; không mở API Customer riêng để tránh bỏ qua kiểm tra ownership | → `PaymentSession` |
+| POST | `/api/v1/payments/zalopay/callback` | ZaloPay signature | Nhận kết quả chính, verify MAC rồi cập nhật Order qua `PaymentCallbackHandler` | → `{return_code, return_message}` |
+| Scheduled | `PaymentReconciler` | System | Query reconciliation fallback cho transaction `PENDING`, dùng cùng idempotent completion handler | — |
+
+Mỗi Order có tối đa một payment attempt. `create()` khóa Order và commit transaction `PENDING` trước khi gọi ZaloPay; mọi lần gọi đồng thời hoặc retry đều dùng lại cùng `app_trans_id`. `SUCCESS`/`FAILED` là trạng thái cuối đối với `create()`; một lần thanh toán mới cần một Order mới cho tới khi có thiết kế settlement nhiều attempt rõ ràng.
 
 ### 4.9 Review Endpoints
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/v1/products/{id}/reviews` | — | Reviews của sản phẩm `?page=0&size=10&sort=newest|rating_desc` |
-| POST | `/api/v1/reviews` | Customer | Viết review ← `{productId, orderItemId?, rating, content}` |
+| Method | Path | Auth | Description | Request / Query | Success Response |
+|--------|------|------|-------------|-----------------|------------------|
+| GET | `/api/v1/products/{productId}/reviews` | Public | Danh sách đánh giá đã duyệt của sản phẩm | `?page=0&size=10&sort=newest\|rating_desc\|rating_asc` | `200 PageResponse<ReviewResponse>` |
+| GET | `/api/v1/products/{productId}/reviews/summary` | Public | Thống kê đánh giá trung bình & phân bổ số sao | — | `200 ApiResponse<ProductReviewSummaryResponse>` |
+| GET | `/api/v1/products/{productId}/reviews/eligibility` | Customer | Kiểm tra điều kiện đánh giá sản phẩm | `?orderItemId=` (optional) | `200 ApiResponse<ReviewEligibilityResponse>` |
+| POST | `/api/v1/reviews` | Customer | Gửi đánh giá cho sản phẩm đã mua | `{productId, orderItemId?, rating, content}` | `201 ApiResponse<ReviewResponse>` (status `PENDING`) |
+| GET | `/api/v1/admin/reviews` | ROLE_ADMIN | Quản lý danh sách đánh giá của hệ thống | `?status=PENDING\|APPROVED\|REJECTED&page=0&size=20` | `200 ApiResponse<PageResponse<AdminReviewResponse>>` |
+| PUT | `/api/v1/admin/reviews/{id}/status` | ROLE_ADMIN | Phê duyệt hoặc từ chối đánh giá | `{status: "APPROVED" \| "REJECTED"}` | `200 ApiResponse<AdminReviewResponse>` |
+
+**Review State Machine & Rules:**
+- State machine nghiêm ngặt: chỉ cho phép `PENDING → APPROVED` hoặc `PENDING → REJECTED`.
+- Trạng thái `APPROVED` và `REJECTED` là terminal states: chuyển đổi chéo giữa `APPROVED` và `REJECTED` bị từ chối với lỗi `400 INVALID_STATUS_TRANSITION`.
+- Gửi lại cùng trạng thái terminal là idempotent (no-op, không tính toán lại hay làm sai lệch aggregate).
+- Moderation lấy pessimistic write lock theo thứ tự ổn định Product (`CatalogRatingUpdater.lockProductForModeration`) → Review (`ReviewRepository.findByIdForUpdate`) trong cùng transaction cập nhật trạng thái review và `products.avg_rating / review_count`.
+- Khi không còn review approved nào, `avg_rating = 0.00` và `review_count = 0`.
+
+**Purchase Eligibility Rules:**
+- Khách hàng chỉ được đánh giá sản phẩm đã mua trong đơn hàng thuộc chính họ có trạng thái `DELIVERED` hoặc `COMPLETED`.
+- Nếu truyền `orderItemId`: hệ thống xác minh item thuộc user, thuộc product và order hợp lệ.
+- Nếu không truyền: hệ thống tự động resolve order item hợp lệ mới nhất qua `PurchaseEligibilityReader`.
+- Unique constraints: 1 review / (user, product) (`uk_reviews_user_product`), 1 review / order item (`uk_reviews_order_item`).
+
+**Error Contract:**
+- `REVIEW_NOT_FOUND`: 404
+- `PRODUCT_NOT_FOUND`: 404
+- `PURCHASE_REQUIRED`: 403
+- `ORDER_ITEM_NOT_ELIGIBLE`: 403
+- `ALREADY_REVIEWED`: 409
+- `ORDER_ITEM_ALREADY_REVIEWED`: 409
+- `INVALID_STATUS_TRANSITION`: 400
+- `VALIDATION_ERROR`: 400
+
+**Event & Notification Contract:**
+- `ReviewService` gọi `RabbitMQProducer.publish(...)` đúng một lần. Producer đăng ký một callback `afterCommit`; commit publish một event `ReviewCreatedMessage` qua `review.created`, rollback publish 0 event.
+- Notification Consumer tạo 2 thông báo:
+  1. Gửi cho tất cả Admin (`findAdminUserIds`): tiêu đề "New Review Pending Moderation", thông báo review mới đang chờ duyệt.
+  2. Gửi cho Customer: tiêu đề "Review Submitted", xác nhận đánh giá đã gửi và đang chờ ban quản trị xét duyệt (không nói review đã được công khai).
+
+**Public Review Privacy & Read Performance:**
+- `ReviewResponse` chỉ trả `authorName` và `authorAvatar`, không công khai `userId`.
+- Author của một trang review được tải bằng một lần gọi batch `UserReadPort.findByIds(...)`, không query từng user.
 
 ### 4.10 Recommendation Endpoints
 
@@ -1424,6 +1517,7 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | DELETE | `/api/v1/admin/products/{id}` | Admin | Soft delete (DISCONTINUED) |
 | POST | `/api/v1/admin/products/{id}/variants` | Admin | Thêm variant |
 | PUT | `/api/v1/admin/products/{id}/variants/{vid}` | Admin | Sửa variant |
+| DELETE | `/api/v1/admin/products/{id}/variants/{vid}` | Admin | Ngừng sử dụng variant |
 | POST | `/api/v1/admin/products/{id}/images` | Admin | Upload ảnh (multipart) |
 | DELETE | `/api/v1/admin/products/{id}/images/{imgId}` | Admin | Xóa ảnh |
 | **Categories** | | | |
@@ -1434,9 +1528,14 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | POST | `/api/v1/admin/brands` | Admin | Tạo brand |
 | PUT | `/api/v1/admin/brands/{id}` | Admin | Cập nhật |
 | DELETE | `/api/v1/admin/brands/{id}` | Admin | Soft delete |
+| **Tags** | | | |
+| GET | `/api/v1/admin/tags` | Admin | Danh sách tag |
+| POST | `/api/v1/admin/tags` | Admin | Tạo tag |
+| PUT | `/api/v1/admin/tags/{id}` | Admin | Cập nhật tag |
+| DELETE | `/api/v1/admin/tags/{id}` | Admin | Xóa tag chưa được sử dụng |
 | **Inventory** | | | |
-| GET | `/api/v1/admin/inventory` | Admin | Danh sách inventory `?lowStock=true` |
-| PUT | `/api/v1/admin/inventory/{variantId}` | Admin | Cập nhật stock ← `{quantity}` |
+| GET | `/api/v1/admin/inventory` | Admin | Danh sách phân trang `?page=0&size=20&productId=&variantId=&lowStock=&q=`; response có `size`/`color` nullable và available được tính real-time |
+| PUT | `/api/v1/admin/inventory/{variantId}` | Admin | Set tuyệt đối ← `{quantity, reorderThreshold, expectedVersion}`; không cho sửa reserved quantity |
 | **Orders** | | | |
 | GET | `/api/v1/admin/orders` | Admin | Tất cả orders `?status=&page=0&size=20` |
 | GET | `/api/v1/admin/orders/{id}` | Admin | Chi tiết order |
@@ -1448,9 +1547,11 @@ CREATE INDEX idx_reviews_product_status ON reviews(product_id, status);
 | POST | `/api/v1/admin/recommendations/users/{userId}/recompute` | Admin | Chạy đồng bộ preference job cho một User, sau đó xóa personalized cache |
 | **Coupons** | | | |
 | GET | `/api/v1/admin/coupons` | Admin | Danh sách |
+| GET | `/api/v1/admin/coupons/{id}` | Admin | Chi tiết coupon |
 | POST | `/api/v1/admin/coupons` | Admin | Tạo coupon |
-| PUT | `/api/v1/admin/coupons/{id}` | Admin | Cập nhật |
+| PUT | `/api/v1/admin/coupons/{id}` | Admin | Cập nhật với `expectedVersion` |
 | DELETE | `/api/v1/admin/coupons/{id}` | Admin | Xóa |
+| POST | `/api/v1/coupons/validate` | Customer | Validate bằng `{code, items:[{variantId, quantity}]}`; server đọc giá/category từ Catalog |
 | **Reviews** | | | |
 | GET | `/api/v1/admin/reviews` | Admin | Danh sách (pending) `?status=PENDING` |
 | PUT | `/api/v1/admin/reviews/{id}/status` | Admin | Approve/Reject ← `{status}` |
@@ -1545,7 +1646,7 @@ total_amount    = subtotal + shipping_fee − discount_amount
 > Ngưỡng miễn phí tính trên `subtotal` (trước giảm giá).
 > Các giá trị cấu hình qua `application.yml`: `app.shipping.standard-fee`, `app.shipping.express-fee`, `app.shipping.freeship-threshold`.
 
-### 4.16 Guest Session Tracking & Event Merge
+### 4.16 Guest Session Tracking & Event Merge (Phase 10)
 
 > Đồng bộ với **§5.6** trong [01-project-overview.md](requirements/01-project-overview.md)
 
@@ -1555,9 +1656,11 @@ total_amount    = subtotal + shipping_fee − discount_amount
 - `session_id` (nullable): UUID do frontend sinh, lưu `localStorage`. Guest gửi kèm mọi event.
 - CHECK constraint: `user_id IS NOT NULL OR session_id IS NOT NULL`.
 
-**Merge logic (synchronous — trong request login thành công):**
+Phase 5 không ghi `user_events` cho `VIEW_PRODUCT`, `ADD_TO_CART` hoặc `ADD_TO_WISHLIST`. Event logging và merge `session_id → user_id` thuộc Phase 10, được triển khai nhất quán cho Catalog, Cart và Wishlist thay vì thêm riêng lẻ trong từng module.
 
-Đăng ký email/password chưa tạo phiên Customer và không merge event. Sau khi email đã xác minh, lần login đầu tiên thực hiện merge **đồng bộ trong service layer**. Google login vẫn merge ngay vì backend chỉ chấp nhận claim `email_verified=true`:
+**Merge logic dự kiến của Phase 10 (synchronous — trong request login thành công):**
+
+Đăng ký email/password chưa tạo phiên Customer và không merge event. Sau khi email đã xác minh, lần login đầu tiên thực hiện merge event **đồng bộ trong service layer**. Google login vẫn merge event ngay vì backend chỉ chấp nhận claim `email_verified=true`:
 
 ```sql
 -- 1. Xác thực credentials + email_verified_at, tạo JWT
@@ -1587,15 +1690,14 @@ WHERE  session_id = :sessionId AND user_id IS NULL;
 ```java
 // 1. Shared contracts khai báo interface
 public interface PaymentCallbackHandler {
-    void onPaymentCompleted(String orderId, String paymentStatus, String transactionId);
-    void onPaymentFailed(String orderId, String reason);
+    void paymentCompleted(PaymentResult result);
 }
 
 // 2. Order module implement interface
 @Component
 public class OrderPaymentCallback implements PaymentCallbackHandler {
     @Override
-    public void onPaymentCompleted(...) {
+    public void paymentCompleted(PaymentResult result) {
         // Update order.payment_status = PAID trong DB
     }
 }
@@ -1603,13 +1705,13 @@ public class OrderPaymentCallback implements PaymentCallbackHandler {
 // 3. Payment module inject interface (KHÔNG inject OrderService)
 @Service
 public class ZaloPayService {
-    private final PaymentCallbackHandler callbackHandler; // shared contract, Order implements
+    private final List<PaymentCallbackHandler> callbackHandlers; // shared contract, Order implements
 }
 ```
 
 **Luồng xử lý:**
-1. CheckoutService (Order) gọi `zaloPayService.createOrder()` → **[SYNC]**, cần redirect URL.
-2. ZaloPay gửi signed webhook (Must Have). Payment verify kết quả rồi gọi `paymentCallbackHandler.onPaymentCompleted()` → Order cập nhật `payment_status` **[SYNC, in-process]**.
+1. CheckoutService (Order) tạo Order `PENDING`, rồi gọi `PaymentFacade.create()` → **[SYNC]**, nhận redirect URL.
+2. ZaloPay gửi signed callback (Must Have). Payment verify kết quả rồi gọi `paymentCallbackHandler.paymentCompleted()` → Order cập nhật `payment_status` **[SYNC, in-process]**.
 3. Chỉ sau khi Order update thành công, Order publish `payment.completed` → RabbitMQ cho Notification và Recommendation logging **[ASYNC]**.
 4. Query/polling chỉ là reconciliation fallback Should Have khi webhook bị trễ hoặc không tới.
 
@@ -1642,7 +1744,7 @@ public class ZaloPayService {
 | ✅ Docker Compose | PostgreSQL 16, Redis 7, RabbitMQ 3.13 _(không có MinIO — dùng Cloudinary)_ |
 | ✅ Brevo SMTP | Spring Mail + sender đã verify; cấu hình STARTTLS và secret qua environment |
 | ✅ Spring Boot skeleton | Maven, Java 21, dependencies (Web, JPA, Security, Flyway, Lombok, Validation) |
-| ✅ Flyway V1-V9 | All database migrations |
+| ✅ Flyway V1-V10 | Schema nền và `cloudinary_public_id` cho ProductImage |
 | ✅ `shared/` package | GlobalExceptionHandler, ApiResponse, PageResponse, Constants |
 | ✅ application.yml | Dev/test profiles, database config, shipping fee config (`app.shipping.*`) |
 | ✅ `.env` template | ZaloPay sandbox creds, Cloudinary creds, Google OAuth creds (tham khảo §8 trong 01-project-overview.md) |

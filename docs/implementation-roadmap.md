@@ -163,7 +163,8 @@ Thiết lập tồn kho làm nguồn quyết định duy nhất về khả năng
 
 ### Definition of Done
 
-Admin cập nhật và xem tồn kho được; optimistic check trả phản hồi đúng ở luồng thêm/cập nhật giỏ; kiểm thử đồng thời chứng minh pessimistic lock và reservation không bán vượt tồn; release đưa tồn khả dụng về trạng thái đúng.
+- [x] Backend Inventory quản lý tồn, optimistic check, pessimistic lock, reserve/release và kiểm thử đồng thời không bán vượt tồn.
+- [x] Phase 4.1 cung cấp giao diện Admin xem, tìm kiếm, lọc, phân trang và cập nhật tồn kho; xử lý optimistic version conflict bằng cách tải lại dữ liệu mới nhất.
 
 ### Thời lượng
 
@@ -177,6 +178,10 @@ Deadlock, lock quá lâu và sai công thức `quantity - reserved_quantity` là
 
 Không cần tài khoản dịch vụ mới; cần thống nhất dữ liệu stock ban đầu và các kịch bản cạnh tranh sẽ dùng khi demo/test.
 
+### Phase 4.1 — Admin Inventory UI
+
+Giao diện `/admin/inventory` là deliverable của Phase 4, không phải Phase 11. Trang dùng AdminRoute/AdminLayout hiện có, gọi các endpoint Admin Inventory hiện có để tìm theo SKU/tên sản phẩm, lọc sắp hết hàng, phân trang và cập nhật `quantity`/`reorderThreshold` kèm version. Contract response Admin Inventory bổ sung `size` và `color` nullable để hiển thị biến thể; `availableQuantity` và `lowStock` luôn lấy từ backend.
+
 ## Phase 5 — Cart & Wishlist
 
 ### Mục tiêu
@@ -186,15 +191,17 @@ Hoàn thiện lưu trữ lựa chọn mua hàng cho Customer và trải nghiệm
 ### Phạm vi chính
 
 - Customer Cart
-- Guest Cart trong `localStorage`
-- Guest Cart merge khi login
-- Wishlist
-- Move Wishlist to Cart
+- Guest Cart trong `localStorage` theo schema versioned `{version: 2, items: [{variantId, quantity, addedAt, productName, thumbnailUrl, price}]}`; metadata chỉ để hiển thị, merge vẫn gửi contract version 1 không kèm metadata
+- Tự động merge Guest Cart sau password/Google login thành công và trước điều hướng
+- Wishlist chỉ dành cho Customer đã đăng nhập
 - Cart price và stock revalidation
+- Cart chỉ đọc `availableQuantity` qua `InventoryFacade.getAvailability()`, không reserve
 
 ### Definition of Done
 
-Customer thêm, sửa, xóa và xem cart/wishlist được; Guest Cart tồn tại qua refresh; sau password login của email đã verify hoặc Google Login thành công, cart local được merge đúng một lần, kiểm tra giới hạn tồn kho và được dọn khỏi trình duyệt sau khi server xác nhận thành công.
+Customer thêm, sửa, xóa và xem cart/wishlist được; Guest Cart tồn tại qua refresh. Sau password login của email đã verify hoặc Google Login thành công, frontend tự động gọi `POST /v1/cart/merge` trước khi điều hướng, không có màn hình xác nhận. Variant trùng lấy `max(serverQuantity, guestQuantity)` rồi áp dụng `min(MAX_QUANTITY_PER_VARIANT = 10, availableQuantity, requestedQuantity)`; variant đã xóa, ngừng bán hoặc hết hàng được bỏ qua và trả trong `skippedItems`. Frontend chỉ xóa local Guest Cart sau response `2xx`, lỗi thì giữ lại để thử lại. Merge có known limitation: không đảm bảo idempotent tuyệt đối nếu server cart bị sửa đồng thời ở nơi khác trong lúc merge.
+
+Wishlist không hỗ trợ Guest, xác nhận đúng ràng buộc `wishlist_items.user_id NOT NULL` hiện có. Phase 5 không ghi `user_events`; `VIEW_PRODUCT`, `ADD_TO_CART`, `ADD_TO_WISHLIST` và merge `session_id → user_id` được thực hiện thống nhất ở Phase 10.
 
 ### Thời lượng
 
@@ -202,11 +209,11 @@ Customer thêm, sửa, xóa và xem cart/wishlist được; Guest Cart tồn t�
 
 ### Rủi ro và lưu ý
 
-Đây là **điểm chưa đóng trong đặc tả hiện tại**: database đang quy định `carts.user_id NOT NULL`, còn các docs database và login sequence ghi Guest Cart ngoài phạm vi. Database không nhất thiết phải đổi vì Guest Cart có thể chỉ nằm ở `localStorage`, nhưng contract merge phải được chốt trước khi Phase 5 bắt đầu: định dạng/version dữ liệu local, thời điểm merge, quy tắc trùng variant, giới hạn số lượng, tính idempotent và thời điểm xóa local data.
+Contract Guest Cart đã được chốt: dữ liệu Guest chỉ nằm trong `localStorage`, server cart vẫn giữ `carts.user_id NOT NULL`. Merge bỏ qua item không hợp lệ thay vì rollback toàn request; việc kiểm tra tồn kho chỉ là read qua Inventory facade và chưa reserve cho tới checkout.
 
 ### Bạn cần chuẩn bị
 
-Chọn và ghi nhận quy tắc merge mong muốn trước Phase 5; đồng thời chuẩn bị kịch bản demo có cart server sẵn và Guest Cart chứa variant trùng/khác để kiểm chứng quy tắc.
+Chuẩn bị kịch bản demo có cart server sẵn và Guest Cart chứa variant trùng/khác, variant hết hàng/ngừng bán, quantity vượt cap và lỗi mạng để kiểm chứng merge/cleanup.
 
 ## Phase 6 — Promotion (Coupon)
 
@@ -305,6 +312,14 @@ Checkout thành công end-to-end với cả COD và ZaloPay; giá, địa chỉ,
 
 Chuẩn bị địa chỉ, coupon, tồn kho và hai tài khoản demo cho các kịch bản COD, ZaloPay thành công/thất bại, callback lặp và cancel sau thanh toán. Việc xác nhận tiền sandbox trên giao diện ZaloPay cần bạn thao tác trực tiếp.
 
+#### Giới hạn đã biết — ZaloPay refund
+
+`orders.payment_status = REFUNDED` chỉ là cờ đánh dấu nội bộ rằng một khoản tiền đã thu cần được
+hoàn thủ công. Hệ thống chưa gọi ZaloPay Refund API, do đó trạng thái này không chứng minh tiền đã
+được chuyển trả cho khách. Khi hủy đơn ZaloPay đã `PAID`, hoặc khi callback thành công đến sau lúc
+đơn đã `CANCELLED`, backend ghi WARN kèm `app_trans_id`, `order_number` và số tiền để vận hành xử lý
+hoàn thủ công. Refund API và quy trình đối soát refund tự động được để lại cho phase sau.
+
 ## Phase 9 — Review
 
 ### Mục tiêu
@@ -345,6 +360,7 @@ Hoàn thiện behavior tracking và pipeline recommendation có thể giải th�
 ### Phạm vi chính
 
 - Guest/Customer behavior events và session merge
+- Event logging nhất quán cho Catalog/Cart/Wishlist (`VIEW_PRODUCT`, `ADD_TO_CART`, `ADD_TO_WISHLIST`) — không triển khai rải rác ở Phase 5
 - `UserBehaviorReader`
 - Preference snapshot computation
 - Candidate generation
@@ -368,7 +384,7 @@ score = 0.30 × categoryMatch
 final_score = score × priceMatchMultiplier × recentContextBoost
 ```
 
-Inventory chỉ là hard filter trước scoring; `recentContextBoost` là multiplier. Guest và Customer cold-start chỉ nhận `rec:trending` TTL 15 phút; personalized dùng `rec:{userId}` TTL 30 phút. Scheduler 6 giờ và endpoint `POST /api/v1/admin/recommendations/users/{userId}/recompute` dùng chung `PreferenceComputationService`; recompute xóa cache sau commit và kết quả mới xuất hiện ngay.
+Inventory chỉ là hard filter trước scoring; `recentContextBoost` là multiplier. Guest và Customer cold-start chỉ nhận `rec:trending` TTL 15 phút; personalized dùng `rec:{userId}` TTL 30 phút. Scheduler 6 giờ và endpoint `POST /api/v1/admin/recommendations/users/{userId}/recompute` dùng chung `PreferenceComputationService`; recompute xóa cache sau commit và kết quả mới xuất hiện ngay. Phase 10 phải hoàn thiện cả ghi event cho mọi module liên quan, merge `session_id → user_id`, và sinh dữ liệu tương tác giả lập (synthetic interaction seed) để recommendation có dữ liệu tính toán trong demo/báo cáo khi môi trường dev chưa có lịch sử hành vi thật.
 
 ### Thời lượng
 
@@ -399,6 +415,8 @@ Hoàn thiện góc nhìn vận hành cho Admin sau khi toàn bộ nguồn dữ l
 - Recommendation click logging
 - Customer CTR dashboard
 
+Phase 11 chỉ gồm Dashboard, thống kê vận hành và đo lường CTR; các màn hình quản trị nghiệp vụ như Inventory thuộc Phase sở hữu tương ứng và không được dời sang Phase 11.
+
 ### Definition of Done
 
 Admin xem được các KPI đã thiết kế theo khoảng thời gian; impression/click chỉ được ghi cho Customer có `user_id`; Guest không tạo `recommendation_logs`. Dashboard tính được CTR từ log đo lường và kiểm thử chứng minh việc ghi hoặc lỗi ghi log không block response recommendation, không làm input cho `user_preference_snapshots` và không đổi kết quả scoring.
@@ -425,8 +443,8 @@ Tuy nhiên, chưa nên coi toàn bộ đặc tả là “đóng 100%” cho đ�
 
 | Mức độ | Khoảng trống | Cần chốt trước |
 |---|---|---|
-| **Blocker Phase 5** | Guest Cart được yêu cầu trong roadmap nhưng docs database/login hiện ghi ngoài phạm vi | Contract merge `localStorage`: schema/version, thời điểm merge, xử lý variant trùng, quantity cap, idempotency, cleanup |
-| **Blocker Phase 9** | Review kiểm tra `order_items` nhưng dependency graph chưa mô tả Review đọc Order qua boundary nào | Read contract xác nhận quyền review/purchase eligibility do Order cung cấp |
+| **Đã đóng cho Phase 5** | Guest Cart không lưu DB khi chưa đăng nhập | Contract `localStorage` version 2 (metadata chỉ để hiển thị), merge request version 1, auto merge sau login, max rule, cap 10, skip invalid và cleanup sau `2xx` đã chốt tại Phase 5 |
+| **Đã giải quyết Phase 9** | Purchase eligibility & boundary Review → Order & Catalog | Đã triển khai contract `PurchaseEligibilityReader` (Order module) và `CatalogRatingUpdater` (Catalog module), migration V15 backfill `product_id` vào `order_items` |
 | **Blocker Phase 10** | Recommendation hard-filter theo stock nhưng dependency graph chỉ khai báo Recommendation → Catalog/User | Read contract lấy available stock mà không query xuyên ownership Inventory |
 
 Các điểm sau không chặn Phase 0 nhưng phải được hoàn thiện dần trong Phase sở hữu:
@@ -437,7 +455,7 @@ Các điểm sau không chặn Phase 0 nhưng phải được hoàn thiện dầ
 - `REFUNDED` chỉ ghi nhận hoàn tiền thủ công. Refund API tự động và quy trình return chi tiết vẫn ngoài phạm vi.
 - Credential, sender/domain verification, OAuth consent, Cloudinary assets, ZaloPay sandbox và public HTTPS callback phụ thuộc thao tác/tài khoản của bạn; AI không thể tự đăng ký, duyệt điều khoản hoặc hoàn tất xác minh danh tính thay bạn.
 
-Vì vậy, trạng thái thực tế là: **đủ để triển khai tuần tự từ Phase 0; cần đóng Guest Cart trước Phase 5 và hai read contract trước Phase 9/10 để không phát sinh dependency sai kiến trúc.**
+Vì vậy, trạng thái thực tế là: **đủ để triển khai Phase 5 với contract Guest Cart đã chốt; còn cần đóng hai read contract trước Phase 9/10 để không phát sinh dependency sai kiến trúc.**
 
 ## Bảng tổng hợp
 

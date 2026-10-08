@@ -30,7 +30,14 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/actuator/health", "/actuator/health/**", "/v1/auth/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**", "/v1/auth/**",
+                                "/v1/payments/zalopay/callback",
+                                "/v1/payments/zalopay/verify-return").permitAll()
+                        .requestMatchers("/v1/admin/**").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/v1/products/*/reviews/eligibility").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/v1/categories/**", "/v1/brands/**", "/v1/tags/**", "/v1/products/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .httpBasic(AbstractHttpConfigurer::disable)
