@@ -1,6 +1,14 @@
 import { createContext, useContext } from 'react'
 import type { TokenPair } from '../api/client'
 
+export type RequireAuthOptions = {
+  returnTo?: string
+  intent?: 'wishlist' | 'checkout' | 'review' | 'account' | string
+  message?: string
+  title?: string
+  triggerElement?: HTMLElement | null
+}
+
 export type AuthState = {
   authenticated: boolean
   ready: boolean
@@ -8,6 +16,7 @@ export type AuthState = {
   roles: string[]
   accept: (pair: TokenPair) => void
   logout: () => Promise<void>
+  requireAuth: (options?: RequireAuthOptions) => boolean
 }
 
 /** Đọc mảng roles từ JWT payload (không throw, trả mảng rỗng nếu lỗi) */
@@ -20,6 +29,24 @@ export function decodeRoles(token: string | null): string[] {
     return payload.roles ?? []
   } catch {
     return []
+  }
+}
+
+export function sanitizeReturnTo(target: unknown): string {
+  if (typeof target !== 'string') return '/account/profile'
+  const trimmed = target.trim()
+  if (!trimmed || !trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return '/account/profile'
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || /[\0\r\n]/.test(trimmed)) {
+    return '/account/profile'
+  }
+  try {
+    const parsed = new URL(trimmed, 'http://localhost')
+    if (parsed.origin !== 'http://localhost') return '/account/profile'
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`
+  } catch {
+    return '/account/profile'
   }
 }
 

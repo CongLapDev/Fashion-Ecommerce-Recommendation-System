@@ -11,28 +11,126 @@ export class ApiError extends Error {
   }
 }
 
-let accessToken = sessionStorage.getItem('accessToken')
-export const tokens = {
-  access: () => accessToken,
-  set(pair: TokenPair) { accessToken = pair.accessToken; sessionStorage.setItem('accessToken', pair.accessToken); localStorage.setItem('refreshToken', pair.refreshToken) },
-  clear() { accessToken = null; sessionStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken') },
-  refresh: () => localStorage.getItem('refreshToken'),
+export type AuthEvent =
+  | { type: 'TOKENS_CHANGED'; pair: TokenPair }
+  | { type: 'SESSION_EXPIRED' }
+  | { type: 'LOGOUT' }
+
+type AuthListener = (event: AuthEvent) => void
+const authListeners = new Set<AuthListener>()
+
+export function subscribeAuthEvents(listener: AuthListener): () => void {
+  authListeners.add(listener)
+  return () => {
+    authListeners.delete(listener)
+  }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let response = await request(path, init)
-  if (response.status === 401 && !path.startsWith('/v1/auth/')) {
-    const refreshToken = tokens.refresh()
-    if (refreshToken) {
-      const refresh = await request('/v1/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) })
-      if (refresh.ok) {
-        const refreshed = await refresh.json() as ApiEnvelope<TokenPair>
-        tokens.set(refreshed.data)
-        response = await request(path, init)
-      } else tokens.clear()
+function emitAuthEvent(event: AuthEvent) {
+  for (const listener of authListeners) {
+    try {
+      listener(event)
+    } catch (err) {
+      if (import.meta.env.DEV) console.error('Error in auth listener:', err)
     }
   }
-  const body = await response.json().catch(() => null) as ApiEnvelope<T> | ApiErrorEnvelope | null
+}
+
+let accessToken = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('accessToken') : null
+
+export const tokens = {
+  access: () => accessToken,
+  set(pair: TokenPair, silent = false) {
+    accessToken = pair.accessToken
+    try {
+      sessionStorage.setItem('accessToken', pair.accessToken)
+      localStorage.setItem('refreshToken', pair.refreshToken)
+    } catch {
+      // ignore storage access issues in restricted envs
+    }
+    if (!silent) emitAuthEvent({ type: 'TOKENS_CHANGED', pair })
+  },
+  clear(reason: 'EXPIRED' | 'LOGOUT' = 'EXPIRED') {
+    const hadToken = Boolean(
+      accessToken ||
+      (typeof localStorage !== 'undefined' && localStorage.getItem('refreshToken')) ||
+      (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('accessToken'))
+    )
+    accessToken = null
+    try {
+      sessionStorage.removeItem('accessToken')
+      localStorage.removeItem('refreshToken')
+    } catch {
+      // ignore
+    }
+    if (hadToken) {
+      emitAuthEvent({ type: reason === 'LOGOUT' ? 'LOGOUT' : 'SESSION_EXPIRED' })
+    }
+  },
+  refresh: () => {
+    try {
+      return localStorage.getItem('refreshToken')
+    } catch {
+      return null
+    }
+  },
+}
+
+let activeRefreshPromise: Promise<TokenPair | null> | null = null
+
+export async function executeSingleFlightRefresh(): Promise<TokenPair | null> {
+  if (activeRefreshPromise) {
+    return activeRefreshPromise
+  }
+
+  const refreshToken = tokens.refresh()
+  if (!refreshToken) {
+    tokens.clear('EXPIRED')
+    return null
+  }
+
+  activeRefreshPromise = (async () => {
+    let response: Response
+    try {
+      response = await request('/v1/auth/refresh', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken }),
+      })
+    } catch {
+      throw new ApiError(0, 'NETWORK_UNAVAILABLE')
+    }
+
+    if (response.ok) {
+      const refreshed = (await response.json()) as ApiEnvelope<TokenPair>
+      tokens.set(refreshed.data)
+      return refreshed.data
+    }
+
+    if ([400, 401, 403].includes(response.status)) {
+      tokens.clear('EXPIRED')
+      return null
+    }
+
+    throw new ApiError(response.status, 'AUTH_REFRESH_UNAVAILABLE')
+  })().finally(() => {
+    activeRefreshPromise = null
+  })
+
+  return activeRefreshPromise
+}
+
+export async function api<T>(path: string, init: RequestInit = {}, isRetry = false): Promise<T> {
+  const response = await request(path, init)
+
+  if (response.status === 401 && !path.startsWith('/v1/auth/') && !isRetry) {
+    const refreshed = await executeSingleFlightRefresh()
+    if (refreshed) {
+      // Retry once after successful refresh
+      return api<T>(path, init, true)
+    }
+  }
+
+  const body = (await response.json().catch(() => null)) as ApiEnvelope<T> | ApiErrorEnvelope | null
   if (!response.ok) {
     const errorCode = body && 'errorCode' in body ? body.errorCode : undefined
     const legacyErrorCode = body && 'error' in body ? body.error?.code : undefined
@@ -45,7 +143,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 async function request(path: string, init: RequestInit) {
   const headers = new Headers(init.headers)
   if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
-  if (tokens.access()) headers.set('Authorization', `Bearer ${tokens.access()}`)
+  const token = tokens.access()
+  if (token) headers.set('Authorization', `Bearer ${token}`)
   return fetch(`${API_URL}${path}`, { ...init, headers })
 }
 

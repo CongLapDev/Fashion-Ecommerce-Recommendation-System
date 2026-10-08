@@ -138,7 +138,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     }
     const query = String(new FormData(event.currentTarget).get('q') ?? '').trim();
     if (!query) return;
-    navigate(`/?q=${encodeURIComponent(query)}`);
+    navigate(`/products?q=${encodeURIComponent(query)}`);
     setSearchOpen(false);
   }
 
@@ -242,9 +242,9 @@ export function StoreLayout({ children }: { children: ReactNode }) {
             className="hidden items-center gap-6 text-sm font-semibold md:flex"
             aria-label="Điều hướng chính"
           >
-            <NavLink to="/?gender=MALE">Nam</NavLink>
-            <NavLink to="/?gender=FEMALE">Nữ</NavLink>
-            <NavLink to="/">Sản phẩm</NavLink>
+            <NavLink to="/products?gender=MALE">Nam</NavLink>
+            <NavLink to="/products?gender=FEMALE">Nữ</NavLink>
+            <NavLink to="/products">Sản phẩm</NavLink>
           </nav>
 
           <div className="header-actions ml-auto flex items-center gap-1 text-sm sm:gap-2">
@@ -269,6 +269,16 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                 tabIndex={searchOpen ? 0 : -1}
                 aria-hidden={!searchOpen}
               />
+              {searchOpen && (
+                <button
+                  type="button"
+                  className="px-2 text-xs text-muted hover:text-ink transition-colors"
+                  aria-label="Đóng tìm kiếm"
+                  onClick={() => setSearchOpen(false)}
+                >
+                  ✕
+                </button>
+              )}
               <button
                 type={searchOpen ? 'submit' : 'button'}
                 className="header-action header-search__button"
@@ -302,10 +312,26 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                 </Link>
               </>
             ) : (
-              <Link className="header-action" to="/login" aria-label="Đăng nhập">
-                <UserIcon className="header-action__icon" />
-                <span className="header-action__label">Đăng nhập</span>
-              </Link>
+              <>
+                <button
+                  type="button"
+                  className="header-action"
+                  onClick={(e) => auth.requireAuth({ intent: 'wishlist', triggerElement: e.currentTarget, returnTo: '/wishlist' })}
+                  aria-label="Yêu thích"
+                  title="Yêu thích"
+                >
+                  <HeartIcon className="header-action__icon" />
+                </button>
+                <button
+                  type="button"
+                  className="header-action"
+                  onClick={(e) => auth.requireAuth({ intent: 'account', triggerElement: e.currentTarget, returnTo: '/account/profile' })}
+                  aria-label="Tài khoản"
+                >
+                  <UserIcon className="header-action__icon" />
+                  <span className="header-action__label">Tài khoản</span>
+                </button>
+              </>
             )}
 
             {/* Nút giỏ hàng */}

@@ -10,7 +10,6 @@
    · prefers-reduced-motion tắt toàn bộ animation
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
 @reference "./index.css";
 
 /* ─────────────────────────────────────────────────────────────
@@ -880,17 +879,21 @@ section.reveal-item {
 ───────────────────────────────────────────────────────────── */
 
 @layer components {
-  .wordmark { @apply font-display text-xl font-bold tracking-tight text-inherit no-underline; }
+  .wordmark { @apply font-display text-2xl font-extrabold tracking-tight text-white no-underline lg:text-3xl; }
   .eyebrow, .kicker { @apply mb-3 text-xs font-bold uppercase tracking-[0.10em] text-accent; }
 
   /* Auth */
-  .auth-shell { @apply grid min-h-screen lg:grid-cols-[42%_1fr]; }
-  .brand-panel { @apply flex min-h-64 flex-col justify-between gap-8 bg-primary p-8 text-white lg:p-16; }
-  .brand-panel h2 { @apply max-w-[12ch] text-3xl leading-tight font-bold lg:text-5xl; }
-  .brand-panel p { @apply max-w-md text-primary-soft; }
+  .auth-shell { @apply grid min-h-screen lg:grid-cols-[45%_1fr]; }
+  .brand-panel {
+    @apply flex min-h-52 flex-col justify-between gap-6 p-6 text-white sm:min-h-60 sm:p-8 lg:min-h-screen lg:gap-8 lg:p-14;
+    background: linear-gradient(180deg, rgba(35, 52, 33, 0.82) 0%, rgba(20, 34, 19, 0.92) 100%), url('/generated/auth-fashion-panel.webp') center / cover no-repeat;
+  }
+  .brand-panel h2 { @apply max-w-[14ch] text-2xl leading-tight font-bold text-white lg:text-4xl; }
+  .brand-panel p { @apply max-w-md text-sm text-primary-soft lg:text-base; }
+  .brand-panel small { @apply text-xs font-medium text-primary-soft tracking-wide; }
   .form-panel { @apply grid place-items-center p-6 lg:p-12; }
   .form-card { @apply w-full max-w-md; }
-  .form-card h1, .account-content h1 { @apply mb-8 text-3xl font-bold lg:text-5xl; }
+  .form-card h1, .account-content h1 { @apply mb-8 text-3xl font-bold lg:text-4xl; }
 
   /* Form fields */
   .field { @apply my-4 grid gap-2; }

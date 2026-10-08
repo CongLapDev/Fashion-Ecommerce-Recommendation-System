@@ -8,7 +8,8 @@ import { ForgotPage, ResendPage, ResetPasswordPage, VerifyEmailPage } from './pa
 import { ProfilePage } from './pages/ProfilePage'
 import { AddressesPage } from './pages/AddressesPage'
 import { PasswordPage } from './pages/PasswordPage'
-import { CatalogPage } from './pages/CatalogPage'
+import { HomePage } from './pages/HomePage'
+import { ProductsPage } from './pages/ProductsPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
 import { AdminInventoryPage } from './pages/AdminInventoryPage'
@@ -30,7 +31,8 @@ export default function App() {
       <AuthProvider>
         <Routes>
           {/* ── Public routes ─────────────────────────────────── */}
-          <Route path="/" element={<CatalogPage />} />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/login" element={<LoginPage />} />

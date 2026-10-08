@@ -180,9 +180,18 @@ export function ProductReviewsSection({
         <h3 className="text-lg font-bold text-ink mb-3">Viết đánh giá của bạn</h3>
 
         {!auth.authenticated ? (
-          <p className="text-sm text-muted">
-            Vui lòng đăng nhập bằng tài khoản đã mua sản phẩm để viết đánh giá.
-          </p>
+          <div className="space-y-3">
+            <p className="text-sm text-muted">
+              Vui lòng đăng nhập bằng tài khoản đã mua sản phẩm để viết đánh giá.
+            </p>
+            <button
+              type="button"
+              onClick={() => auth.requireAuth({ intent: 'review' })}
+              className="inline-flex items-center justify-center bg-primary text-white font-bold py-2 px-5 rounded text-xs hover:bg-primary-dark transition-colors uppercase tracking-wider"
+            >
+              Đăng nhập để viết đánh giá
+            </button>
+          </div>
         ) : eligibilityLoading ? (
           <p className="text-sm text-muted">Đang kiểm tra điều kiện đánh giá…</p>
         ) : submitSuccess ? (

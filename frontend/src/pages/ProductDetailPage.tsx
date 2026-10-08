@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { StoreLayout } from '../components/StoreLayout';
 import { getErrorMessage } from '../utils/errors.js';
@@ -284,7 +284,6 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
 export function ProductDetailPage() {
   const auth = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
   const { slug = '' } = useParams();
   const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState('');
@@ -400,9 +399,7 @@ export function ProductDetailPage() {
   async function addToWishlist() {
     if (!product || wishlistLockRef.current) return;
     if (!auth.authenticated) {
-      navigate('/login', {
-        state: { from: location, message: 'Đăng nhập để lưu vào yêu thích' },
-      });
+      auth.requireAuth({ intent: 'wishlist' });
       return;
     }
     wishlistLockRef.current = true;
@@ -434,9 +431,9 @@ export function ProductDetailPage() {
 
         {/* Breadcrumb */}
         <nav className="mb-8 flex items-center gap-2 text-xs text-muted" aria-label="Điều hướng">
-          <Link to="/" className="hover:text-ink transition-colors">Cửa hàng</Link>
+          <Link to="/products" className="hover:text-ink transition-colors">Cửa hàng</Link>
           <span>/</span>
-          <Link to={`/?categoryId=${product.category.id}`} className="hover:text-ink transition-colors">
+          <Link to={`/products?categoryId=${product.category.id}`} className="hover:text-ink transition-colors">
             {product.category.name}
           </Link>
           <span>/</span>

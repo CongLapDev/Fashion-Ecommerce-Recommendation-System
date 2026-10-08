@@ -19,6 +19,8 @@ export const ERROR_MESSAGES = Object.freeze({
   USERNAME_ALREADY_EXISTS: 'Tên đăng nhập đã tồn tại',
   INVALID_OR_EXPIRED_TOKEN: 'Liên kết không hợp lệ hoặc đã hết hạn',
   INVALID_REFRESH_TOKEN: 'Phiên đăng nhập hết hạn, vui lòng đăng nhập lại',
+  AUTH_REFRESH_UNAVAILABLE: 'Hệ thống tạm thời chưa thể khôi phục phiên đăng nhập, vui lòng thử lại',
+  NETWORK_UNAVAILABLE: 'Không thể kết nối đến hệ thống, vui lòng kiểm tra mạng và thử lại',
   INVALID_GOOGLE_TOKEN: 'Đăng nhập Google thất bại, vui lòng thử lại',
   TOO_MANY_REQUESTS: 'Quá nhiều yêu cầu, vui lòng thử lại sau',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này',

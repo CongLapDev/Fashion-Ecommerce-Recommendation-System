@@ -96,9 +96,13 @@ export function CartPage() {
                 <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Đăng nhập để mua hàng</p>
               </div>
               {guestCart.items.length > 0 && (
-                <Link className="inline-flex min-h-11 w-full items-center justify-center bg-primary px-5 py-2.5 text-sm font-bold text-white no-underline transition-colors hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto" to="/login">
-                  Đăng nhập
-                </Link>
+                <button
+                  type="button"
+                  onClick={() => auth.requireAuth({ intent: 'checkout', returnTo: '/checkout' })}
+                  className="inline-flex min-h-11 w-full items-center justify-center bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
+                >
+                  Đăng nhập để thanh toán
+                </button>
               )}
             </div>
             {guestCart.items.length === 0 && <EmptyCart />}

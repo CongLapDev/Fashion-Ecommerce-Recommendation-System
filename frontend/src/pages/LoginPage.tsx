@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, type TokenPair } from '../api/client'
 import { cartApi } from '../api/commerce'
-import { useAuth } from '../auth/auth-context'
+import { sanitizeReturnTo, useAuth } from '../auth/auth-context'
 import { AuthShell } from '../components/AuthShell'
 import { Field, Notice } from '../components/Fields'
 import { getErrorMessage } from '../utils/errors.js'
@@ -11,7 +11,9 @@ import { clearGuestCart, notifyCartChanged, readGuestCart, toCartMergePayload } 
 declare global { interface Window { google?: { accounts: { id: { initialize: (o: object) => void; renderButton: (e: HTMLElement, o: object) => void } } } } }
 export function LoginPage(){
  const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [mergePending,setMergePending]=useState(false);const googleRef=useRef<HTMLDivElement>(null);const auth=useAuth();const navigate=useNavigate();const location=useLocation()
- const from=location.state?.from;const redirectTo=from?.pathname?`${from.pathname}${from.search??''}${from.hash??''}`:'/account/profile';const sourceMessage=location.state?.message
+ const rawReturnTo=location.state?.returnTo??(location.state?.from?.pathname?`${location.state.from.pathname}${location.state.from.search??''}${location.state.from.hash??''}`:null)
+ const redirectTo=sanitizeReturnTo(rawReturnTo)
+ const sourceMessage=location.state?.message
  const mergeAndContinue=useCallback(async()=>{try{await cartApi.merge(toCartMergePayload(readGuestCart()));clearGuestCart();notifyCartChanged();setMergePending(false);navigate(redirectTo,{replace:true})}catch(cause){setMergePending(true);throw cause}},[navigate,redirectTo])
  const finish=useCallback(async(pair:TokenPair)=>{auth.accept(pair);await mergeAndContinue()},[auth,mergeAndContinue])
  async function retryMerge(){setBusy(true);setError('');try{await mergeAndContinue()}catch(x){setError(getErrorMessage(x))}finally{setBusy(false)}}
