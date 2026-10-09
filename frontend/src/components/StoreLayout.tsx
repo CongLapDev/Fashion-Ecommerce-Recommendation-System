@@ -7,6 +7,7 @@ import { guestCartCount, onCartChanged } from '../utils/guestCart';
 import { onCartFeedback } from '../utils/cartFeedback';
 import { CartDrawer } from './CartDrawer';
 import { Notice } from './Fields';
+import { api } from '../api/client';
 
 /* ── Nội dung announcement bar ────────────────────────────── */
 const MESSAGES = [
@@ -28,6 +29,7 @@ type CartFlight = {
 };
 
 type HeaderIconProps = { className?: string };
+type HeaderProfile = { email: string; fullName?: string | null; avatarUrl?: string | null };
 
 function SearchIcon({ className }: HeaderIconProps) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.25 4.25" /></svg>;
@@ -120,6 +122,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   const [cartCount, setCartCount] = useState(0);
   const [cartToast, setCartToast] = useState('');
   const [cartFlight, setCartFlight] = useState<CartFlight | null>(null);
+  const [headerProfile, setHeaderProfile] = useState<HeaderProfile | null>(null);
+  const [headerAvatarFailed, setHeaderAvatarFailed] = useState(false);
   const cartButtonRef = useRef<HTMLButtonElement>(null);
   const cartBadgeRef = useRef<HTMLSpanElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -129,6 +133,25 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus();
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (!auth.authenticated) {
+      setHeaderProfile(null);
+      setHeaderAvatarFailed(false);
+      return;
+    }
+    let active = true;
+    api<HeaderProfile>('/v1/users/me')
+      .then(profile => {
+        if (!active) return;
+        setHeaderProfile(profile);
+        setHeaderAvatarFailed(false);
+      })
+      .catch(cause => {
+        if (import.meta.env.DEV) console.warn(getErrorMessage(cause));
+      });
+    return () => { active = false; };
+  }, [auth.authenticated]);
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -306,9 +329,25 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                 <Link className="header-action" to="/wishlist" aria-label="Yêu thích" title="Yêu thích">
                   <HeartIcon className="header-action__icon" />
                 </Link>
-                <Link className="header-action" to="/account/profile" aria-label="Tài khoản">
-                  <UserIcon className="header-action__icon" />
-                  <span className="header-action__label">Tài khoản</span>
+                <Link
+                  className="header-avatar"
+                  to="/account/profile"
+                  aria-label={headerProfile?.fullName ? `Hồ sơ của ${headerProfile.fullName}` : 'Hồ sơ của tôi'}
+                  title={headerProfile?.fullName ?? 'Hồ sơ của tôi'}
+                >
+                  {headerProfile?.avatarUrl && !headerAvatarFailed ? (
+                    <img
+                      src={headerProfile.avatarUrl}
+                      alt=""
+                      onError={() => setHeaderAvatarFailed(true)}
+                    />
+                  ) : headerProfile ? (
+                    <span aria-hidden="true">
+                      {(headerProfile.fullName || headerProfile.email || 'U').slice(0, 1).toUpperCase()}
+                    </span>
+                  ) : (
+                    <UserIcon className="header-action__icon" />
+                  )}
                 </Link>
               </>
             ) : (

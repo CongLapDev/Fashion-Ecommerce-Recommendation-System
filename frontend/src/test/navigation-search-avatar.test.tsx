@@ -8,8 +8,6 @@ import { ProfilePage } from '../pages/ProfilePage'
 import { tokens } from '../api/client'
 
 const FEATURED_CATEGORY_SLUGS_FOR_TEST = [
-  'thoi-trang-nam',
-  'thoi-trang-nu',
   'ao-thun-nam',
   'ao-so-mi-nam',
   'quan-dai-nam',
@@ -78,12 +76,16 @@ describe('P1 Navigation, Search & Profile Avatar Hardening', () => {
     const popularCta = screen.getByRole('link', { name: 'Sản phẩm bán chạy' })
     expect(popularCta).toHaveAttribute('href', '/products?sort=popular')
 
+    const marqueeControl = screen.getByRole('button', { name: 'Tạm dừng' })
+    fireEvent.click(marqueeControl)
+    expect(screen.getByRole('button', { name: 'Tiếp tục' })).toHaveAttribute('aria-pressed', 'true')
+
     // Ensure hero does NOT have a search input inside hero section (only 1 search exists in header)
     const allSearchInputs = screen.queryAllByRole('searchbox')
     expect(allSearchInputs.length).toBeLessThanOrEqual(1)
   })
 
-  it('HomePage prioritizes the eight categories that have generated editorial assets', async () => {
+  it('HomePage shows six product-type categories with generated circular cutouts', async () => {
     const categories = [
       'giay-dep-nam',
       'giay-dep-nu',
@@ -130,14 +132,21 @@ describe('P1 Navigation, Search & Profile Avatar Hardening', () => {
       </MemoryRouter>
     )
 
-    await screen.findByRole('img', { name: 'thoi-trang-nam' })
-    const categoryImages = FEATURED_CATEGORY_SLUGS_FOR_TEST.map((slug) =>
-      screen.getByRole('img', { name: slug })
+    const categoryNav = await screen.findByRole('navigation', { name: 'Danh mục sản phẩm nổi bật' })
+    const categoryLinks = FEATURED_CATEGORY_SLUGS_FOR_TEST.map((slug) =>
+      categoryNav.querySelector(`a[href*="${categories.find(category => category.slug === slug)?.id}"]`)
     )
 
-    expect(categoryImages).toHaveLength(8)
-    expect(screen.queryByRole('img', { name: 'giay-dep-nam' })).not.toBeInTheDocument()
-    expect(categoryImages[2]).toHaveAttribute('src', '/generated/category-ao-thun-nam.webp')
+    expect(categoryLinks).toHaveLength(6)
+    expect(categoryLinks.every(Boolean)).toBe(true)
+    expect(screen.queryByText('Khám phá theo phong cách')).not.toBeInTheDocument()
+    expect(categoryNav.querySelectorAll('a')).toHaveLength(6)
+    expect(categoryNav.querySelector('a[aria-label="Xem danh mục Nữ"]')).not.toBeInTheDocument()
+    expect(categoryNav.querySelector('a[aria-label="Xem danh mục Nam"]')).not.toBeInTheDocument()
+    const tshirtImage = screen.getByRole('link', { name: 'Xem danh mục Áo thun' }).querySelector('img')
+    expect(tshirtImage).toHaveAttribute('src', '/generated/category-tshirt-cutout.png')
+    expect(tshirtImage?.parentElement).toHaveClass('rounded-full')
+    expect(screen.getByRole('region', { name: 'Đánh giá thực từ cộng đồng' })).toBeInTheDocument()
   })
 
   it('ProductsPage displays contextual titles, has only one search input on navbar, and allows clearing keyword without resetting filters', async () => {

@@ -27,7 +27,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
         JOIN categories c ON p.category_id = c.id
         JOIN brands b ON p.brand_id = b.id
         WHERE p.status = 'ACTIVE' AND c.is_active = TRUE AND b.is_active = TRUE
-          AND (CAST(:categoryId AS uuid) IS NULL OR p.category_id = :categoryId)
+          AND (CAST(:categoryId AS uuid) IS NULL OR p.category_id = :categoryId OR c.parent_id = :categoryId)
           AND (CAST(:brandId AS uuid) IS NULL OR p.brand_id = :brandId)
           AND (CAST(:gender AS varchar) IS NULL OR p.gender = :gender)
           AND (CAST(:style AS varchar) IS NULL OR lower(p.style) = lower(:style))
@@ -70,7 +70,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
         JOIN categories c ON p.category_id = c.id
         JOIN brands b ON p.brand_id = b.id
         WHERE p.status = 'ACTIVE' AND c.is_active = TRUE AND b.is_active = TRUE
-          AND (CAST(:categoryId AS uuid) IS NULL OR p.category_id = :categoryId)
+          AND (CAST(:categoryId AS uuid) IS NULL OR p.category_id = :categoryId OR c.parent_id = :categoryId)
           AND (CAST(:brandId AS uuid) IS NULL OR p.brand_id = :brandId)
           AND (CAST(:gender AS varchar) IS NULL OR p.gender = :gender)
           AND (CAST(:style AS varchar) IS NULL OR lower(p.style) = lower(:style))

@@ -19,8 +19,6 @@ const FALLBACK_BENEFITS = [
 ];
 
 const FEATURED_CATEGORY_SLUGS = [
-  'thoi-trang-nam',
-  'thoi-trang-nu',
   'ao-thun-nam',
   'ao-so-mi-nam',
   'quan-dai-nam',
@@ -28,6 +26,24 @@ const FEATURED_CATEGORY_SLUGS = [
   'chan-vay',
   'phu-kien-thoi-trang-nam',
 ];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  'ao-thun-nam': 'Áo thun',
+  'ao-so-mi-nam': 'Sơ mi',
+  'quan-dai-nam': 'Quần',
+  'dam-nu': 'Đầm',
+  'chan-vay': 'Chân váy',
+  'phu-kien-thoi-trang-nam': 'Phụ kiện',
+};
+
+const CATEGORY_CUTOUTS: Record<string, string> = {
+  'ao-thun-nam': '/generated/category-tshirt-cutout.png',
+  'ao-so-mi-nam': '/generated/category-shirt-cutout.png',
+  'quan-dai-nam': '/generated/category-trousers-cutout.png',
+  'dam-nu': '/generated/category-dress-cutout.png',
+  'chan-vay': '/generated/category-skirt-cutout.png',
+  'phu-kien-thoi-trang-nam': '/generated/category-accessories-cutout.png',
+};
 
 const FEATURES = [
   {
@@ -73,8 +89,7 @@ function SectionLabel({ children }: { children: string }) {
 }
 
 function resolveCategoryImage(cat: Category): string {
-  if (cat.imageUrl) return cat.imageUrl;
-  return `/generated/category-${cat.slug}.webp`;
+  return CATEGORY_CUTOUTS[cat.slug] ?? cat.imageUrl ?? getCategoryFallback(cat.slug);
 }
 
 function getCategoryFallback(slug: string): string {
@@ -87,15 +102,9 @@ function getCategoryFallback(slug: string): string {
 
 function selectFeaturedCategories(categories: Category[]): Category[] {
   const categoriesBySlug = new Map(categories.map((category) => [category.slug, category]));
-  const featured = FEATURED_CATEGORY_SLUGS
+  return FEATURED_CATEGORY_SLUGS
     .map((slug) => categoriesBySlug.get(slug))
     .filter((category): category is Category => Boolean(category));
-  const featuredIds = new Set(featured.map((category) => category.id));
-
-  return [
-    ...featured,
-    ...categories.filter((category) => !featuredIds.has(category.id)),
-  ].slice(0, 8);
 }
 
 export function HomePage() {
@@ -187,10 +196,16 @@ export function HomePage() {
       ══════════════════════════════════════════════════════ */}
       <section
         ref={benefitRef}
-        className="reveal-item border-b border-line bg-white py-2.5"
+        className="reveal-item border-b border-line bg-white py-3.5"
         aria-label="Thương hiệu và cam kết"
       >
-        <MarqueeRow duration={85} gap="3.5rem">
+        <MarqueeRow
+          duration={85}
+          gap="3.5rem"
+          ariaLabel="Các thương hiệu và cam kết của HCL Fashion"
+          showControls
+          className="pr-24"
+        >
           {brands.length > 0
             ? brands.map((b) => (
                 <span
@@ -211,6 +226,56 @@ export function HomePage() {
                 </span>
               ))}
         </MarqueeRow>
+      </section>
+
+      <section
+        ref={categoryRef}
+        className="reveal-item border-b border-line bg-canvas py-4 sm:py-5"
+        aria-label="Danh mục sản phẩm nổi bật"
+      >
+        <div className="mx-auto max-w-7xl rounded-[2rem] bg-white px-4 py-4 shadow-[0_8px_30px_rgba(41,38,31,0.06)] sm:px-6 sm:py-5 lg:px-8">
+          {categories.length === 0 ? (
+            <div className="flex justify-center gap-5 overflow-hidden" aria-hidden="true">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="w-24 shrink-0 animate-pulse sm:w-28 lg:w-32">
+                  <div className="aspect-square rounded-full bg-line/30" />
+                  <div className="mx-auto mt-2 h-3 w-14 bg-line/30" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <nav aria-label="Danh mục sản phẩm nổi bật">
+              <div className="flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-1 sm:gap-7 lg:justify-around lg:overflow-visible">
+                {featuredCategories.map((cat, index) => (
+                  <Link
+                    key={cat.id}
+                    to={`/products?categoryId=${cat.id}#products`}
+                    className="group w-24 shrink-0 snap-start text-center text-ink no-underline sm:w-28 lg:w-32"
+                    aria-label={`Xem danh mục ${CATEGORY_LABELS[cat.slug] ?? cat.name}`}
+                  >
+                    <span className="block aspect-square overflow-hidden rounded-full border border-line/70 bg-[#f2eee8] p-2 transition-colors group-hover:border-primary group-focus-visible:border-primary sm:p-2.5">
+                      <img
+                        src={resolveCategoryImage(cat)}
+                        alt=""
+                        width="384"
+                        height="384"
+                        className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                        loading={index < 4 ? 'eager' : 'lazy'}
+                        onError={(event) => {
+                          const fallback = getCategoryFallback(cat.slug);
+                          if (event.currentTarget.src !== fallback) event.currentTarget.src = fallback;
+                        }}
+                      />
+                    </span>
+                    <span className="mt-2.5 block text-xs font-bold leading-tight text-ink transition-colors group-hover:text-primary sm:text-sm">
+                      {CATEGORY_LABELS[cat.slug] ?? cat.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </nav>
+          )}
+        </div>
       </section>
 
       {/* ══════════════════════════════════════════════════════
@@ -314,60 +379,7 @@ export function HomePage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          CATEGORY GRID — Khám phá theo phong cách
-      ══════════════════════════════════════════════════════ */}
-      <section
-        ref={categoryRef}
-        className="reveal-item mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
-      >
-        <div className="mb-8">
-          <SectionLabel>Danh mục</SectionLabel>
-          <h2 className="mt-1 text-2xl font-bold text-ink sm:text-3xl">Khám phá theo phong cách</h2>
-        </div>
-
-        {categories.length === 0 ? (
-          <div className="grid animate-pulse grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i}>
-                <div className="aspect-[3/4] bg-line/30" />
-                <div className="mt-3 h-4 w-2/3 bg-line/30" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {featuredCategories.map((cat, i) => (
-              <Link
-                key={cat.id}
-                to={`/products?categoryId=${cat.id}#products`}
-                className="group block no-underline"
-                style={{ '--reveal-delay': `${i * 80}ms` } as React.CSSProperties}
-              >
-                <div className="zoom-wrap aspect-[3/4] overflow-hidden bg-panel">
-                  <img
-                    src={resolveCategoryImage(cat)}
-                    alt={cat.name}
-                    className="zoom-target h-full w-full object-cover"
-                    loading="lazy"
-                    onError={(e) => {
-                      const fallback = getCategoryFallback(cat.slug);
-                      if (e.currentTarget.src !== fallback) {
-                        e.currentTarget.src = fallback;
-                      }
-                    }}
-                  />
-                </div>
-                <p className="mt-2.5 text-sm font-semibold text-ink transition-colors group-hover:text-primary">
-                  {cat.name}
-                </p>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* ══════════════════════════════════════════════════════
-          REVIEWS MARQUEE
+          CUSTOMER REVIEWS
       ══════════════════════════════════════════════════════ */}
       <section
         ref={reviewRef}
@@ -378,7 +390,11 @@ export function HomePage() {
           <h2 className="mt-1 text-2xl font-bold text-ink sm:text-3xl">Đánh giá thực từ cộng đồng</h2>
         </div>
 
-        <MarqueeRow duration={80} gap="1.5rem">
+        <MarqueeRow
+          duration={80}
+          gap="1.5rem"
+          ariaLabel="Đánh giá thực từ cộng đồng"
+        >
           {REVIEWS.map((r, i) => (
             <article
               key={i}

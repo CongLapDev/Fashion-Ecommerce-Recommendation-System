@@ -255,4 +255,29 @@ class SearchPostgresIntegrationTest {
         );
         assertThat(resNewest.content()).isNotEmpty();
     }
+
+    @Test
+    @DisplayName("Lọc danh mục cha trả về sản phẩm thuộc danh mục con")
+    void parentCategoryFilterIncludesDirectChildren() {
+        Category parent = categoryRepository.save(new Category("Quần dài nam", "quan-dai-nam"));
+        Category child = new Category("Quần jeans nam", "quan-jeans-nam");
+        child.update("Quần jeans nam", "quan-jeans-nam", null, null, 0, true, parent);
+        child = categoryRepository.save(child);
+
+        Product jeans = new Product(child, brandAligro, "Quần jeans ống đứng", "quan-jeans-ong-dung",
+                BigDecimal.valueOf(450000));
+        productRepository.save(jeans);
+
+        PageResponse<ProductResponse> filtered = catalogQueryService.listProducts(
+                new ProductFilter(parent.getId(), null, null, null, null, null, null),
+                PageRequest.of(0, 20), "newest"
+        );
+        assertThat(filtered.content()).extracting(ProductResponse::id).contains(jeans.getId());
+
+        PageResponse<ProductResponse> searched = catalogQueryService.listProducts(
+                new ProductFilter(parent.getId(), null, null, null, null, null, "jeans"),
+                PageRequest.of(0, 20), "relevance"
+        );
+        assertThat(searched.content()).extracting(ProductResponse::id).contains(jeans.getId());
+    }
 }
