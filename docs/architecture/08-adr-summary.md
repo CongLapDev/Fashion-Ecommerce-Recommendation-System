@@ -46,7 +46,7 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Context:** Recommendation và một số read path có chi phí cao hoặc tần suất lớn, trong khi durable state đã thuộc về PostgreSQL.
 
-**Decision:** Giới hạn Redis trong sáu key pattern có tên và TTL rõ ràng, gồm `rec:{userId}` với 30 phút và `rec:trending` với 15 phút.
+**Decision:** Redis chỉ giữ cache/projection có thể tái tạo. Recommendation dùng `rec:{userId}` 7 giờ, `rec:trending` 15 phút, `sess:{sessionId}:recent` 2 giờ và computation lock 60 giây. Lua qua Spring Data Redis bảo đảm nguyên tử cho session upsert/trim và owner-safe unlock. Event API tái sử dụng counter+TTL pattern của Auth nhưng bắt buộc đồng thời identity bucket mặc định 60/phút và IP bucket 300/phút; chỉ tin forwarded IP từ trusted proxy.
 
 **Rationale:** Cache-aside dựa trên TTL dễ khôi phục và ngăn Redis trở thành source of truth thứ hai; cart và authentication session không lưu trong Redis.
 
@@ -62,7 +62,7 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Context:** Báo cáo cần chứng minh khả năng cá nhân hóa với dữ liệu giới hạn và không có ML platform.
 
-**Decision:** Snapshot chỉ được tính từ `user_events`: tự động mỗi 6 giờ hoặc đồng bộ cho một User qua endpoint `ROLE_ADMIN`, cả hai dùng chung `PreferenceComputationService`. Manual recompute xóa `rec:{userId}` sau commit; behavior event bình thường không invalidate cache. Candidate bị hard filter theo trạng thái và tồn kho trước khi áp dụng `score = 0.30 × categoryMatch + 0.20 × brandMatch + 0.20 × interaction + 0.15 × popularity + 0.15 × rating`, sau đó tính `final_score = score × priceMatchMultiplier × recentContextBoost`; năm thành phần weighted được chuẩn hóa về `0..1`. Guest và Customer cold-start chỉ dùng `rec:trending`; `recommendation_logs` là nhánh đo CTR Customer thuộc Should Have, độc lập với pipeline.
+**Decision:** Dùng engine hai tầng theo [đặc tả chuẩn](09-two-tier-recommendation-engine.md). Tầng batch tạo snapshot/candidate cache; tầng online hard-filter, session boost và diversity. Backfill idempotent chạy trước Phase 10; synthetic data có `synthetic`, `seedRunId` và `SEED:` key để benchmark không trộn dữ liệu. Guest/cold-start dùng trending pool và optional `X-Session-Id`; login merge best effort, không làm login thất bại.
 
 **Rationale:** Cách tiếp cận này có thể giải thích, kiểm thử và phù hợp quy mô catalog; embedding, vector database và model training vẫn nằm ngoài phạm vi.
 
@@ -92,4 +92,4 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 ---
 
-*Phiên bản tài liệu: 1.0 - 2026-08-27*
+*Phiên bản tài liệu: 1.1 - 2026-10-12*

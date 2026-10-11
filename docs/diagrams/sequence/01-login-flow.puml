@@ -32,9 +32,10 @@ alt [Credentials hợp lệ và email_verified_at có giá trị]
     AUTH -> DB : INSERT security_audit_log\n(LOGIN_SUCCESS)
     AUTH -> AUTH : Tạo JWT Access Token\n+ Refresh Token
 
-    opt [Phase 10: Guest có session_id]
-        AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC — trong cùng request]
+    opt [Có optional X-Session-Id]
+        AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[idempotent · best effort]
         EVT -> DB : UPDATE user_events\nSET user_id = :userId\nWHERE session_id = :sessionId
+        EVT --> AUTH : MergeResult hoặc lỗi được bắt\n(log + metric; không fail login)
     end
 
     AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
@@ -75,9 +76,10 @@ alt [Google token hợp lệ và email_verified=true]
 
     AUTH -> DB : UPDATE user SET\nemail_verified_at=COALESCE(email_verified_at, NOW())
 
-    opt [Phase 10: Guest có session_id]
-        AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC]
+    opt [Có optional X-Session-Id]
+        AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[idempotent · best effort]
         EVT -> DB : UPDATE user_events
+        EVT --> AUTH : MergeResult hoặc lỗi được bắt\n(log + metric; không fail login)
     end
 
     AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}

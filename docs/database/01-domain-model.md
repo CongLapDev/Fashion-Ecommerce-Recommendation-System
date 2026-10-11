@@ -176,7 +176,7 @@ OrderItem   ──1:1──  Review   (nullable; xác minh đã mua, ON DELETE S
 
 | Entity | Mô tả |
 |--------|-------|
-| **UserEvent** | Sự kiện hành vi (VIEW, ADD_TO_CART, PURCHASE...); có cả `user_id` (Customer) và `session_id` (Guest). Khi Guest đăng nhập → `mergeSessionEvents` cập nhật `user_id` SYNC |
+| **UserEvent** | Sự kiện `VIEW_PRODUCT`, `ADD_TO_CART`, `ADD_TO_WISHLIST`, `PURCHASE`, `REVIEW`; optional `X-Session-Id`, merge idempotent best effort |
 | **UserPreferenceSnapshot** | Hồ sơ sở thích đã tính sẵn (category/brand/tag scores, price range, style prefs); scheduler 6 giờ và endpoint Admin theo từng User cùng tổng hợp từ `user_events` qua một computation service |
 | **RecommendationLog** | Log impression/click thuộc Should Have, chỉ ghi cho Customer để đo CTR; không làm input cho snapshot, candidate hoặc scoring |
 

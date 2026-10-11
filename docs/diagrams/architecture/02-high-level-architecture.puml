@@ -88,7 +88,7 @@ MOD_REV   -down-> DB : JPA/Hibernate
 MOD_REC   -down-> DB : user_events\n+ preference
 MOD_NOTIF -down-> DB : notifications
 
-MOD_REC   -down-> REDIS : Cache kết quả\nrecommendation (30 phút)
+MOD_REC   -down-> REDIS : Candidate/session cache\n7h / 15m / 2h / lock 60s
 MOD_PROMO -down-> REDIS : Cache coupon\nđang active
 MOD_NOTIF -down-> REDIS : Cache số lượng\nchưa đọc
 
@@ -108,12 +108,16 @@ MOD_NOTIF -right-> SMTP : Gửi email\n(async consumer, STARTTLS)
 ' --- Redis Cache What ---
 note bottom of REDIS
   **Cache:**
-  · rec:{userId} (30min)
+  · rec:{userId} (7h)
   · rec:trending (15min)
+  · sess:{sessionId}:recent (2h)
+  · rec:compute:{userId} (60s)
   · product:{slug} (10min)
   · coupon:active (10min)
   · notif:unread:{userId} (5min)
   · ratelimit:auth:{ip} (1min)
+  · ratelimit:event:identity:* (1min)
+  · ratelimit:event:ip:* (1min)
 end note
 
 ' --- RabbitMQ Events ---

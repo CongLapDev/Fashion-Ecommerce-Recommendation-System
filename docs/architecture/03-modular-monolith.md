@@ -16,7 +16,7 @@ Diagram liệt kê tất cả **11 domain modules** + **1 shared module** và de
 | # | Module | Responsibility | Entity chính (DB) |
 |---|--------|---------------|-------------------|
 | 1 | **Auth** | Register, email verification link, login gate, Google login, JWT, Refresh Token, Forgot/Reset Password, cleanup unverified account sau 7 ngày | `refresh_tokens`, `email_verification_tokens`, `password_reset_tokens` |
-| 2 | **User** | Account/Profile/Role CRUD, Address CRUD, ghi behavior event và merge session events (synchronous) | `users`, `roles`, `user_roles`, `addresses`, `user_events` |
+| 2 | **User** | Account/Profile/Role CRUD, Address CRUD, ghi behavior event và implement idempotent `GuestEventMergePort` | `users`, `roles`, `user_roles`, `addresses`, `user_events` |
 | 3 | **Catalog** | Product, Category, Brand, Tag, Variant, Image CRUD + Search (tsvector) | `products`, `categories`, `brands`, `tags`, `product_variants`, `product_images` |
 | 4 | **Cart** | Cart CRUD, Wishlist CRUD, Move Wishlist → Cart | `carts`, `cart_items`, `wishlist_items` |
 | 5 | **Inventory** | Stock management, Pessimistic Locking (`SELECT FOR UPDATE`) | `inventory` |
@@ -24,7 +24,7 @@ Diagram liệt kê tất cả **11 domain modules** + **1 shared module** và de
 | 7 | **Payment** | ZaloPay sandbox: tạo payment, verify webhook, query reconciliation dự phòng, theo dõi transaction | `payment_transactions` |
 | 8 | **Promotion** | Validate và áp dụng coupon loại PERCENTAGE/FIXED_AMOUNT | `coupons` |
 | 9 | **Review** | Create review (PENDING), Admin moderate (SYNC — rating aggregation trong cùng transaction), notification | `reviews` |
-| 10 | **Recommendation** | Tính preference từ `user_events` qua job 6 giờ hoặc endpoint Admin theo từng User, cùng dùng `PreferenceComputationService`; hard filter trước scoring và fallback một tầng `rec:trending`. Đọc behavior qua **UserBehaviorReader**; `recommendation_logs` chỉ đo CTR Customer thuộc Should Have | `user_preference_snapshots`, `recommendation_logs` |
+| 10 | **Recommendation** | Engine hai tầng theo [đặc tả chuẩn](09-two-tier-recommendation-engine.md): batch candidate cache, online hard-filter/session/diversity. Đọc behavior, stock và purchase history qua read port; không truy cập repository module khác | `user_preference_snapshots`, `recommendation_logs` |
 | 11 | **Notification** | Gửi email thật qua Brevo SMTP và lưu thông báo in-app; mail nghiệp vụ chỉ gửi tới email đã xác minh | `notifications` |
 | 12 | **Shared** | GlobalExceptionHandler, ApiResponse, PageResponse, Constants, DTOs và cross-module ports như `PaymentCallbackHandler` | _(không có table riêng)_ |
 
@@ -57,6 +57,8 @@ Review          → Catalog                   | tra cứu product và cập nh�
 Review          → Notification              | thông báo cho Admin về review mới đang chờ duyệt
 Recommendation  → Catalog                   | đọc product để scoring và candidate generation
 Recommendation  → User                      | dùng `UserBehaviorReader` (read port) và PreferenceSnapshot
+Recommendation  → Inventory                 | dùng `InventoryAvailabilityReader` để lọc stock bằng một batch query
+Recommendation  → Order                     | dùng `OrderPurchaseReader` chỉ để resolve item của PURCHASE message
 ```
 
 ---
@@ -88,7 +90,7 @@ Recommendation  → User                      | dùng `UserBehaviorReader` (read
     ├─── Payment ──→ PaymentCallbackHandler (Shared port, Order implementation)
     ├─── Promotion ──→ Catalog
     ├─── Review ──→ User, Catalog, Notification
-    └─── Recommendation ──→ Catalog, User
+    └─── Recommendation ──→ Catalog, User, Inventory, Order (chỉ read ports)
 ```
 
 ---
@@ -105,6 +107,8 @@ Recommendation  → User                      | dùng `UserBehaviorReader` (read
 
 → **Dependency Inversion Pattern:** contract `PaymentCallbackHandler` nằm trong Shared contracts và được Order implement. Payment chỉ phụ thuộc contract, không import `OrderService` hay repository của Order.
 → Hai chiều gọi tồn tại ở runtime nhưng **không tạo circular dependency khi biên dịch package/module**.
+
+**Recommendation → Inventory/Order:** đây là dependency đọc một chiều. Hai port do module sở hữu dữ liệu cung cấp, chỉ trả projection tối thiểu và không gọi ngược Recommendation. Order vẫn chỉ phát event async; Recommendation không mutation Order/Inventory, nên không tạo vòng mới.
 
 ---
 
@@ -186,7 +190,7 @@ public class CandidateGenerator {
 | **Auth** | 2 | 1 (User) | 1 (Notification) | **1** ✅ |
 | **Cart** | 3 | 3 (User, Catalog, Inventory) | 0 | **3** ✅ |
 | **Review** | 3 | 2 (User, Catalog) | 1 (Notification) | **2** ✅ |
-| **Recommendation** | 2 | 2 (Catalog, User) | 0 | **2** ✅ |
+| **Recommendation** | 4 | 4 (Catalog, User, Inventory, Order qua read ports) | 0 | **4** ✅ |
 | **Payment** | 1 | 1 (Order qua Shared port) | 0 | **1** ✅ |
 | **Order** | 8 | **6** | 2 (Notification, Recommendation) | **6** (accepted trade-off) |
 
@@ -214,9 +218,9 @@ public class CandidateGenerator {
 |---|--------|-----------|
 | 1 | **Payment → Order callback** | ✅ Payment gọi `PaymentCallbackHandler` SYNC để cập nhật Order; sau đó Order phát `payment.completed` ASYNC cho side effect. |
 | 2 | **Review → Notification** | ✅ Async — Review publish `review.created` event → RabbitMQ → NotificationConsumer. |
-| 3 | **Recommendation cache invalidation** | ✅ Bình thường TTL-based (30 min), không listen Catalog/behavior events; ngoại lệ là Admin recompute xóa `rec:{userId}` sau commit. |
+| 3 | **Recommendation cache lifecycle** | ✅ Candidate cache TTL 7 giờ cho batch 6 giờ; Admin/PURCHASE recompute và ghi đè; cache miss có single-flight. |
 | 4 | **Cart → Inventory double-check** | ✅ Đúng design — optimistic check ở cart, pessimistic lock ở checkout. |
 
 ---
 
-*Phiên bản tài liệu: 1.1 — 2026-08-27*
+*Phiên bản tài liệu: 1.2 — 2026-10-12*

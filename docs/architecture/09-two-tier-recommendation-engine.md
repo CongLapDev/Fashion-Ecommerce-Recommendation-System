@@ -1,0 +1,657 @@
+# 09 — Đặc tả Engine Gợi ý Hai tầng (Hybrid Scoring v2)
+
+> **Trạng thái:** Accepted toàn bộ cho Phase 10A.1; các quyết định vận hành tại §16 đã được phê duyệt.
+> **Ngày khóa:** 12/10/2026.
+> **Phạm vi:** đặc tả và test vector; chưa phải bằng chứng implementation/runtime.
+> **Source of truth:** mọi công thức, TTL, cache shape, event contract, read port và benchmark của Recommendation phải trỏ về tài liệu này. Tài liệu khác không được sao chép lại công thức chi tiết.
+
+## 1. Mục tiêu và ranh giới
+
+Engine phản ứng với cả sở thích dài hạn và ý định trong phiên mà vẫn giải thích, kiểm thử và triển khai được trong Spring Boot modular monolith hiện tại.
+
+Ràng buộc:
+
+- Chỉ dùng Java Spring, PostgreSQL, Redis và RabbitMQ hiện có; không có Python service, ML library, vector database hoặc model training.
+- Giữ đúng weighted sum năm yếu tố; không thêm novelty/style/màu thành yếu tố thứ sáu.
+- Không thay đổi state machine, mutation API hoặc transaction contract của Cart, Inventory và Order.
+- Recommendation không truy cập repository thuộc module khác; mọi cross-module read đi qua read port.
+- PostgreSQL là source of truth. Redis chứa dữ liệu dẫn xuất hoặc ngữ cảnh ngắn hạn có thể mất và tạo lại.
+
+Ngoài phạm vi lõi: cosine similarity, co-occurrence, collaborative filtering, propensity correction, online A/B test và novelty multiplier.
+
+## 2. Thuật ngữ và đồng hồ chuẩn
+
+| Ký hiệu | Ý nghĩa |
+|---|---|
+| `t` | thời điểm prediction/held-out event |
+| `b` | batch boundary gần nhất thỏa `b <= t` |
+| `ageDays`, `ageMin` | tuổi event tính từ cùng một evaluation time, không gọi clock riêng cho từng item |
+| `PurchasedProducts(u)` | product đã có PURCHASE event hợp lệ của User `u` |
+| `CandidateRecord` | bản ghi ứng viên đã có `baseScore`, dùng chung cho personalized và trending cache |
+
+Toàn bộ tính toán và benchmark dùng UTC. Giao diện mới chuyển múi giờ khi hiển thị.
+
+## 3. Kiến trúc hai tầng
+
+```text
+TẦNG 1 — BATCH (6 giờ/lần / Admin / sau PURCHASE)
+user_events
+  -> PreferenceComputationService
+  -> user_preference_snapshots
+  -> CandidateScoringService
+  -> rec:{userId}, top 150 CandidateRecord, TTL 7 giờ
+
+TẦNG 2 — ONLINE (mỗi request)
+candidate cache hoặc rec:trending
+  -> hard filter ACTIVE / stock / purchased
+  -> session boost từ sess:{sessionId}:recent
+  -> greedy diversity
+  -> top K (12..20)
+```
+
+Phân trách nhiệm:
+
+- `PreferenceComputationService`: full recompute snapshot, deterministic và idempotent với cùng input/evaluation time.
+- `CandidateScoringService`: sinh/chấm candidate và ghi đè candidate cache.
+- `RecommendationPrecomputeCoordinator`: điều phối scheduler, Admin recompute, PURCHASE và single-flight.
+- Serving path không tính lại snapshot hoặc chấm toàn catalog.
+
+Admin recompute chạy đồng bộ một User. Scheduler và PURCHASE chạy bất đồng bộ; nếu User đang có computation lock thì bỏ qua, vì event bền vững vẫn còn trong PostgreSQL cho lần kế tiếp.
+
+## 4. Snapshot và trọng số dài hạn
+
+Trọng số:
+
+| Event | Weight |
+|---|---:|
+| `VIEW_PRODUCT` | 1 |
+| `ADD_TO_CART` | 3 |
+| `ADD_TO_WISHLIST` | 4 |
+| `REVIEW` | 5 |
+| `PURCHASE` | 6 |
+
+Decay dài hạn:
+
+```text
+longTermDecay(e) = exp(-0.01 * ageDays(e))
+weightedEvent(e) = eventWeight(e) * longTermDecay(e)
+```
+
+Với PURCHASE, contribution theo quantity là:
+
+```text
+purchaseContribution = 6 * min(quantity, 3) * longTermDecay(e)
+```
+
+Category/brand snapshot là tổng contribution theo category/brand. Mọi phép tính trong một batch dùng cùng evaluation time.
+
+Price observations chỉ lấy một giá snapshot dương từ mỗi event thuộc `ADD_TO_CART`, `ADD_TO_WISHLIST` hoặc `PURCHASE`. Không lấy `VIEW_PRODUCT`, vì view chịu ảnh hưởng exposure và tò mò nhiều hơn willingness-to-pay. Không lấy `REVIEW`, vì PURCHASE đã đại diện giá giao dịch và giá Catalog lúc review có thể đã trôi. REVIEW vẫn giữ interaction weight `5`. PURCHASE quantity chỉ ảnh hưởng interaction contribution, không nhân bản price observation theo số lượng.
+
+Price center là trung bình cộng. P25/P75 dùng nội suy tuyến tính tương đương `percentile_cont`: sắp giá tăng dần, với percentile `p` tính vị trí zero-based `x=p*(n-1)`; nếu `x` không nguyên thì nội suy giữa hai phần tử kề nhau. Dưới 3 observation thì price multiplier trung tính theo §5.5.
+
+## 5. Công thức base score
+
+```text
+score = 0.30 * categoryMatch
+      + 0.20 * brandMatch
+      + 0.20 * interaction
+      + 0.15 * popularity
+      + 0.15 * rating
+
+baseScore = score * priceMatchMultiplier * recentContextBoost
+```
+
+Năm signal được clamp về `[0,1]`. Mẫu số bằng `0` cho kết quả signal bằng `0`. `recentContextBoost` là cấu hình, mặc định `1.0`; giá trị `1.3` chỉ dùng cho baseline v1/ablation.
+
+### 5.1 Category và brand
+
+```text
+categoryMatch(u,p) = categoryScore(u, category(p)) / maxCategoryScore(u)
+brandMatch(u,p)    = brandScore(u, brand(p)) / maxBrandScore(u)
+```
+
+Nếu max bằng `0`, signal bằng `0`.
+
+### 5.2 Interaction
+
+```text
+I(u,p) = SUM(weightedEvent(e))
+         với event của u trên p
+
+EligibleInteractionProducts(u) =
+    products có event của u MINUS PurchasedProducts(u)
+
+ImaxEligible(u) = max I(u,q)
+                  với q thuộc EligibleInteractionProducts(u)
+
+interaction(u,p) = 0                                      nếu p đã mua
+                   0                                      nếu ImaxEligible = 0
+                   clamp(I(u,p)/ImaxEligible, 0, 1)       trường hợp khác
+```
+
+Mẫu số không phụ thuộc candidate pool. Dạng `I/(I+kInteraction)` chỉ là ablation, không phải core v2.
+
+### 5.3 Popularity
+
+```text
+P(p) = SUM(global popularityEvent(e) cho product p)
+Pmax = max P(q) trên catalog
+
+popularity(p) = 0                                  nếu Pmax = 0
+                ln(1 + P(p)) / ln(1 + Pmax)       trường hợp khác
+```
+
+Không cộng `products.total_sold` vào popularity personalized. Khi toàn hệ thống chưa có behavior event, riêng builder của `rec:trending` được bootstrap thứ tự bằng `total_sold`; đó là fallback vận hành, không phải term trong hybrid score.
+
+Với `VIEW_PRODUCT`, mỗi cặp `(canonicalIdentity, productId)` chỉ đóng góp tối đa một event trong mỗi ngày UTC; chọn event mới nhất trong ngày, tie-break bằng `id DESC`. `canonicalIdentity = user_id` nếu có, ngược lại là `session_id`. Dedup 5 phút khi ingestion vẫn giữ để giảm ghi thừa; daily cap là bước aggregation riêng nhằm giảm spam/exposure bias. Các event type khác giữ contribution theo rule của chúng.
+
+### 5.4 Rating — Weighted Rating
+
+```text
+C = SUM(reviewCount * avgRating) / SUM(reviewCount)
+    chỉ trên product có reviewCount > 0
+
+C = 0 nếu toàn catalog không có review
+
+WR(p) = v/(v+m) * R + m/(v+m) * C
+rating(p) = clamp(WR(p)/5, 0, 1)
+```
+
+- `v = reviewCount`, `R = avgRating`, `m = 5` cố định trong core v2.
+- Nếu `v=0`, `WR=C`.
+- Aggregate hiện tại đến chủ yếu từ crawl/seed, không tương đương bảng review nội bộ; giới hạn này phải xuất hiện trong báo cáo.
+
+### 5.5 Price multiplier
+
+```text
+priceMatchMultiplier = 1.0                         nếu có < 3 price observations
+priceMatchMultiplier = 1.0                         nếu priceCenter <= 0
+priceMatchMultiplier = 1.2                         nếu price thuộc [P25,P75]
+deviation = abs(price-priceCenter)/priceCenter
+priceMatchMultiplier = 1.0                         nếu ngoài [P25,P75] và deviation <= 0.50
+priceMatchMultiplier = 0.8                         nếu deviation > 0.50
+```
+
+Giá không hợp lệ phải bị loại ở Catalog validation; scoring không dùng original price.
+
+### 5.6 Recent context
+
+Core v2 đặt `recentContextBoost=1.0`. Cấu hình vẫn tồn tại để tái lập baseline v1:
+
+```text
+baseline v1: 1.3 nếu category thuộc tối đa 5 `VIEW_PRODUCT` gần nhất trong [b-1h,b)
+             1.0 nếu không
+```
+
+Không bật đồng thời boost cũ trong production v2 vì candidate cache sống 7 giờ và session layer đã sở hữu short-term intent.
+
+## 6. Candidate cache và single-flight
+
+```text
+CandidateRecord {
+  productId: UUID
+  baseScore: decimal
+  categoryId: UUID
+  brandId: UUID
+  price: decimal
+  computedAt: instant (UTC)
+  schemaVersion: integer
+}
+```
+
+| Key | Shape | Giới hạn | TTL |
+|---|---|---:|---:|
+| `rec:{userId}` | candidate records | 150 | 7 giờ |
+| `rec:trending` | cùng shape; `baseScore` là global trending score, không chạy hybrid cá nhân | 150 | 15 phút |
+| `rec:compute:{userId}` | owner token | 1 | 60 giây |
+
+Cache miss có snapshot:
+
+1. thử `SET rec:compute:{userId} ownerToken NX EX 60`;
+2. chỉ owner kích hoạt async precompute;
+3. mọi request trả `rec:trending` trong lần gọi hiện tại;
+4. owner ghi đè candidate cache rồi compare-and-delete lock;
+5. không `DEL` lock mù; worker lỗi để TTL tự giải phóng.
+
+Admin recompute đang gặp lock trả `409 RECOMPUTE_IN_PROGRESS`. Redis lỗi không rollback snapshot PostgreSQL.
+
+## 7. Session context và online score
+
+`sess:{sessionId}:recent` có TTL 2 giờ và tối đa 20 cặp `(productId,eventType)` duy nhất. Event mới cùng pair thay timestamp/metadata của event cũ, refresh TTL và không chiếm slot mới. `VIEW_PRODUCT` và `ADD_TO_CART` của cùng product là hai pair khác nhau. Replace/insert/trim phải nguyên tử bằng Lua script đã Accepted tại §16.
+
+Trọng số phiên:
+
+| Event | Weight |
+|---|---:|
+| `VIEW_PRODUCT` | 1 |
+| `ADD_TO_WISHLIST` | 2 |
+| `ADD_TO_CART` | 3 |
+
+PURCHASE và REVIEW không vào session cache.
+
+```text
+PriceSim(a,b) = max(0, 1 - abs(ln(priceA/priceB))/ln(3))
+
+sim(p,v) = 0.5 * [same category]
+         + 0.3 * [same brand]
+         + 0.2 * PriceSim(p,v)
+
+S(p) = SUM(w(e) * 2^(-ageMin(e)/30) * sim(p,eventProduct))
+sessionSim(p) = S(p)/(S(p)+1)
+finalScore(p) = baseScore(p) * (1 + 0.5 * sessionSim(p))
+```
+
+Nếu price không dương, `PriceSim=0`. Nếu không có session/event hợp lệ, `S=0`, `sessionSim=0`, `finalScore=baseScore`.
+
+## 8. Online eligibility và diversity
+
+Serving hard-filter loại:
+
+- product không `ACTIVE`;
+- product không có ít nhất một active variant với `quantity-reserved_quantity > 0`;
+- product thuộc `PurchasedProducts(u)`;
+- product hiện tại trên PDP khi endpoint truyền exclusion.
+
+Inventory check là một bulk read qua `InventoryAvailabilityReader`, không gọi theo từng candidate.
+
+Diversity chọn greedy từng vị trí. Với mỗi candidate còn lại:
+
+```text
+adjusted = finalScore
+if category trùng CẢ hai item vừa chọn: adjusted *= 0.75
+if brand trùng item liền trước:       adjusted *= 0.75
+```
+
+Nếu vi phạm cả hai, multiplier là `0.75*0.75=0.5625`. Không sort toàn bộ lại một lần rồi kết thúc; mỗi vị trí đánh giá lại trên danh sách còn lại. Tie-break: `adjusted DESC`, `finalScore DESC`, `productId ASC` theo biểu diễn UUID chuẩn.
+
+Novelty mặc định tắt. Khi được phê duyệt bật, tối đa khoảng 10% pool dành cho product tuổi dưới 7 ngày; product vẫn dùng năm signal và không có novelty multiplier.
+
+## 9. Event ingestion và merge phiên
+
+### 9.1 Event API
+
+```text
+POST /api/v1/events
+Authorization: Bearer <JWT>        optional
+X-Session-Id: <UUID>               optional
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "eventType": "VIEW_PRODUCT | ADD_TO_CART | ADD_TO_WISHLIST",
+  "productId": "uuid",
+  "metadata": {
+    "source": "homepage | product-detail | catalog | search | recommendation",
+    "variantId": "optional uuid"
+  }
+}
+```
+
+`user_events.metadata` là JSONB có whitelist theo nguồn; client không được gửi arbitrary identity hoặc score:
+
+| Nguồn | Keys được lưu | Chủ sở hữu giá trị |
+|---|---|---|
+| Public `VIEW_PRODUCT`/`ADD_TO_CART`/`ADD_TO_WISHLIST` API | client: `source`, `variantId`; backend enrich: `brandId`, `price` | client keys được validate; snapshot keys do Catalog boundary cung cấp; tối đa 1 KiB sau serialize |
+| PURCHASE consumer | `orderId`, `quantity`, `paymentMethod`, `idempotencyKey`, `backfilled`, `brandId`, `price` | backend/RabbitMQ consumer; ưu tiên order snapshot price |
+| REVIEW consumer | `reviewId`, `rating`, `idempotencyKey`, `brandId` | backend/RabbitMQ consumer + Catalog snapshot; không tạo price observation |
+| Synthetic seed | `synthetic=true`, `seedRunId`, `idempotencyKey=SEED:{seedRunId}:{n}` cùng metadata hợp lệ của event | seed application; `n` ổn định và duy nhất trong một seed run |
+
+`user_id`, `session_id`, `product_id`, `category_id`, `event_type` và `created_at` là cột riêng do backend xác định; không sao chép identity từ metadata. `category_id` được resolve từ Catalog tại thời điểm ghi để giữ event snapshot ổn định.
+
+Identity rule:
+
+- JWT hợp lệ xác định `user_id` từ token, không nhận `userId` từ client.
+- Guest bắt buộc có session header hợp lệ.
+- Khi có cả JWT và session header, ghi `user_id` và giữ `session_id` để cập nhật đúng session cache; không tin identity trong metadata.
+
+Response khi insert mới — `201`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "eventId": "uuid",
+    "status": "RECORDED",
+    "sessionContextUpdated": true
+  }
+}
+```
+
+`VIEW_PRODUCT` trùng cùng identity + product trong 5 phút không insert row mới; trả `200`, `status=DEDUPLICATED`. Redis update là best-effort sau DB commit; lỗi Redis không rollback và trả `sessionContextUpdated=false`.
+
+Event API dùng cùng pattern counter + TTL Redis đang áp dụng cho Auth, nhưng mọi request phải qua đồng thời hai bucket cấu hình được trong cửa sổ một phút:
+
+- identity bucket: `ratelimit:event:identity:{identityFingerprint}`, mặc định `60/phút`; identity là User ID khi authenticated, ngược lại là session UUID;
+- IP bucket: `ratelimit:event:ip:{ipFingerprint}`, mặc định `300/phút`, để giảm việc bot xoay session UUID.
+
+Chỉ chấp nhận request khi cả hai bucket còn hạn mức; vượt một trong hai trả `429 RATE_LIMITED`. Redis lỗi thì fail-open như Auth rate limiter để không biến cache thành dependency bền vững. IP trực tiếp lấy từ kết nối. Chỉ đọc `X-Forwarded-For` khi request đến từ reverse proxy nằm trong allow-list cấu hình; không tin header này từ client trực tiếp. Key chỉ lưu fingerprint, không lưu IP thô.
+
+Mã lỗi:
+
+| HTTP | Code | Khi nào |
+|---:|---|---|
+| 400 | `INVALID_EVENT_TYPE` | loại event không thuộc public event API |
+| 400 | `INVALID_SESSION_ID` | header có nhưng không phải UUID hợp lệ |
+| 400 | `EVENT_IDENTITY_REQUIRED` | không JWT và không session header |
+| 400 | `INVALID_EVENT_METADATA` | metadata sai enum/UUID/kích thước |
+| 401 | `UNAUTHORIZED` | JWT có nhưng không hợp lệ/hết hạn |
+| 404 | `EVENT_PRODUCT_NOT_FOUND` | product không tồn tại |
+| 429 | `RATE_LIMITED` | vượt ngưỡng Event API trong cửa sổ cấu hình |
+
+PURCHASE/REVIEW không được client gửi qua endpoint này.
+
+### 9.2 Session merge khi login — Accepted
+
+Password login đã verify và Google login nhận optional `X-Session-Id`. Sau xác thực thành công nhưng trước khi trả token, Auth gọi port merge do User implement:
+
+```text
+GuestEventMergePort.merge(UUID userId, UUID sessionId) -> MergeResult
+```
+
+Registration/email verification không merge. Merge idempotent: chỉ update event có cùng session và `user_id IS NULL`.
+
+Merge là best effort đối với availability của login: lỗi merge không làm login thất bại và không thu hồi token. Auth bắt lỗi, log có cấu trúc và tăng metric; cùng session có thể retry an toàn ở lần gọi đủ điều kiện tiếp theo. Frontend sinh UUID session khi chưa có và gửi `X-Session-Id` cho Event API, Recommendation API, password login và Google login. Khi logout, frontend xóa session UUID cũ và sinh UUID mới trước hành vi Guest tiếp theo. `X-Session-Id` phải nằm trong CORS `allowedHeaders`; thiếu header vẫn hợp lệ cho login/Customer recommendation, sai UUID trả `400 INVALID_SESSION_ID` ở endpoint sử dụng session.
+
+Trade-off đã chấp nhận: nếu merge lỗi và User logout trước lần retry, session cũ có thể còn event chưa gắn User; login vẫn được ưu tiên availability và event bền vững không bị xóa.
+
+### 9.3 RabbitMQ PURCHASE/REVIEW
+
+- ZaloPay PURCHASE từ `payment.completed`.
+- COD PURCHASE từ lần đầu `order.status.changed` có `newStatus=DELIVERED`.
+- `order.created` không tạo PURCHASE.
+- Consumer resolve item qua `OrderPurchaseReader`, ghi một logical PURCHASE cho mỗi product.
+- `user_events.created_at` của PURCHASE bằng `effectiveAt` do Order trả: ZaloPay dùng `paidAt`, COD dùng thời điểm lần đầu `DELIVERED`; không dùng thời điểm consumer xử lý message.
+- Idempotency key: `PURCHASE:{orderId}:{productId}`; redelivery trả kết quả no-op và không recompute/cache-write lần hai.
+- REVIEW nhận từ `review.created`, dùng key `REVIEW:{reviewId}`; redelivery là no-op. Event thể hiện hành vi viết review, không phụ thuộc kết quả kiểm duyệt nội dung.
+
+Idempotency key được lưu tại `metadata.idempotencyKey`. Phase implementation phải thêm unique partial expression index cho mọi row có key này, bao gồm PURCHASE/REVIEW/backfill/synthetic seed; chỉ kiểm tra tồn tại ở application layer không đủ chống hai writer đồng thời. Unique-conflict được map thành no-op thành công. Đây là yêu cầu migration của Phase 10 sau 10A, không sửa migration đã apply trong nhiệm vụ tài liệu này.
+
+### 9.4 Event type canonical và đối chiếu schema
+
+| Canonical value | V7 CHECK constraint | Java enum hiện tại | Ghi chú |
+|---|---|---|---|
+| `VIEW_PRODUCT` | Có | Chưa có | Spec cũ từng viết tắt `VIEW`; đã chuẩn hóa |
+| `ADD_TO_CART` | Có | Chưa có | Spec cũ từng viết tắt `CART`; đã chuẩn hóa |
+| `ADD_TO_WISHLIST` | Có | Chưa có | Spec cũ từng viết tắt `WISHLIST`; đã chuẩn hóa |
+| `PURCHASE` | Có | Chưa có | Chỉ backend consumer/seed ghi |
+| `REVIEW` | Có | Chưa có | Chỉ backend consumer/seed ghi |
+
+V7 là contract dữ liệu hiện hành và không được sửa. Phase 10 tạo Java enum đúng năm literal trên; RabbitMQ routing key như `payment.completed`, `order.status.changed`, `review.created` là message name, không phải `user_events.event_type`.
+
+## 10. Read-port contracts
+
+Các chữ ký dưới đây là contract thiết kế, chưa phải Java source.
+
+```java
+// Shared read contract; Inventory Module implements.
+public interface InventoryAvailabilityReader {
+    Set<UUID> findAvailableProductIds(Collection<UUID> productIds);
+}
+```
+
+Kết quả chỉ chứa product có ít nhất một variant active với inventory available `>0`. Trạng thái product `ACTIVE` do Catalog read boundary cung cấp, không đẩy ownership đó sang Inventory. Implementation thực hiện một bulk query; Recommendation không import Inventory repository/entity.
+
+```java
+// Shared read contract; Order Module implements.
+public interface OrderPurchaseReader {
+    Optional<PurchaseOrderSnapshot> findPurchaseByOrderId(UUID orderId);
+}
+
+public record PurchaseOrderSnapshot(
+    UUID orderId,
+    UUID userId,
+    String paymentMethod,
+    Instant effectiveAt,
+    List<PurchasedItem> items
+) {}
+
+public record PurchasedItem(
+    UUID productId,
+    int quantity,
+    BigDecimal unitPrice
+) {}
+```
+
+Port này chỉ resolve payload PURCHASE theo `orderId`. `paymentMethod` chỉ nhận `ZALOPAY|COD`; `effectiveAt` là `paidAt` của ZaloPay hoặc first-DELIVERED timestamp của COD. Order trả `productId`, quantity và `unitPrice` snapshot từ order item. Item thiếu product ID bị bỏ qua có warning/metric, không suy đoán bằng product name. Purchased hard filter vẫn đọc PURCHASE event qua `UserBehaviorReader`, không đọc lại Order history trong request.
+
+```java
+// Shared write/read contract; User Module implements, Auth calls.
+public interface GuestEventMergePort {
+    MergeResult merge(UUID userId, UUID sessionId);
+}
+
+public record MergeResult(int mergedEventCount) {}
+```
+
+## 11. Module graph và dependency rule
+
+```text
+Recommendation -> Catalog
+Recommendation -> User       (UserBehaviorReader)
+Recommendation -> Inventory  (InventoryAvailabilityReader)
+Recommendation -> Order      (OrderPurchaseReader)
+
+Order -> RabbitMQ -> RecommendationConsumer   [async event, không import Recommendation]
+Review -> RabbitMQ -> RecommendationConsumer  [async event, không import Recommendation]
+```
+
+Shared chỉ chứa port/DTO, không chứa business logic. Order/Inventory implement port; Recommendation phụ thuộc abstraction và không có compile-time cycle.
+
+## 12. Benchmark và siêu tham số
+
+Chronological replay:
+
+- Với prediction tại `t`, lấy batch boundary gần nhất `b<=t`.
+- Batch chỉ đọc event `created_at < b`.
+- Session chỉ đọc event của session có timestamp `<t`.
+- Target tại `t` và future event không xuất hiện trong snapshot, candidate hoặc session context.
+- Baseline v1 dùng tối đa 5 `VIEW_PRODUCT` trong `[b-1h,b)` để bật `recentContextBoost=1.3`.
+- v2 dùng boost `1.0` tại batch và session reranking tại `t`.
+- Iterative revealing: `e1 -> predict e2`, `e1,e2 -> predict e3`, ...
+- Cố định UTC, lịch batch, random seed và train/validation/test cutoff. Event trùng timestamp được replay theo `(created_at ASC, id ASC)`; product tie theo rule §8.
+
+Đánh giá trên toàn catalog. Báo Precision@K, Recall@K, NDCG@K, HR@K; session thêm MRR@K; diversity thêm intra-list diversity và category/brand coverage. Baseline: popularity-only, content-only, hybrid v1 và v2. Ablation: rating WR, popularity decay, session boost, diversity, recent boost cũ, novelty và interaction saturation.
+
+Mỗi lần chỉ thay một siêu tham số trên validation; test chỉ chạy/báo cáo sau khi khóa cấu hình. Benchmark real chỉ đọc row có `metadata.synthetic != true`; benchmark synthetic chỉ đọc đúng một `seedRunId`, tuyệt đối không trộn hai tập. Synthetic data chứng minh tính đúng và khả năng phân biệt persona, không chứng minh hiệu quả người dùng thật.
+
+## 13. Test vectors chuẩn
+
+### TV-01 — Mẫu số bằng 0
+
+| Input | Expected |
+|---|---|
+| max category/brand score = 0 | match = 0 |
+| `ImaxEligible=0` | interaction = 0 |
+| `Pmax=0` | popularity = 0 |
+| catalog không review | `C=0`, product `v=0` có rating = 0 |
+| `S=0` | session multiplier = 1.0 |
+
+### TV-02 — Interaction loại purchased product
+
+Tại cùng evaluation time, bỏ qua decay để dễ kiểm tra:
+
+| Product | Events | I | Purchased? | Expected interaction |
+|---|---|---:|---|---:|
+| A | PURCHASE | 6 | yes | 0 |
+| B | `VIEW_PRODUCT` | 1 | no | `1/3 = 0.333333` |
+| C | ADD_TO_CART | 3 | no | `3/3 = 1` |
+
+`ImaxEligible=3`, không phải 6.
+
+### TV-03 — Weighted Rating với C có trọng số
+
+Catalog rated: P1 `v=10,R=4.5`; P2 `v=5,R=3.0`.
+
+```text
+C=(10*4.5+5*3.0)/(10+5)=4.0
+m=5
+WR(P1)=10/15*4.5+5/15*4.0=4.333333
+rating(P1)=0.866667
+WR(product v=0)=C=4.0; rating=0.8
+```
+
+### TV-04 — Price multiplier biên
+
+Fixture đã có ít nhất 3 price observations và cho `P25=80`, `P75=120`, `center=100`.
+
+Collector check: `VIEW_PRODUCT(price=60)`, `ADD_TO_CART(80)`, `ADD_TO_WISHLIST(120)`, `PURCHASE(100, quantity=3)`, `REVIEW(90)` tạo đúng observations `[80,120,100]`; VIEW và REVIEW bị loại, PURCHASE chỉ thêm một observation.
+
+Percentile compatibility vectors:
+
+| Sorted observations | Expected P25 | Expected P75 |
+|---|---:|---:|
+| `[100,200,300,400]` | 175 | 325 |
+| `[100,200,300,400,500]` | 200 | 400 |
+
+Java calculator và PostgreSQL `percentile_cont` phải cho cùng kết quả với hai vector này.
+
+| Price | Expected |
+|---:|---:|
+| 80 | 1.2 |
+| 120 | 1.2 |
+| 150 | 1.0 (đúng biên 50%) |
+| 151 | 0.8 |
+| bất kỳ, observations=2 | 1.0 |
+| bất kỳ, center=0 | 1.0 |
+
+### TV-05 — Session saturation
+
+| S | sessionSim | Final multiplier (`alpha=0.5`) |
+|---:|---:|---:|
+| 0 | 0 | 1.0 |
+| 1 | 0.5 | 1.25 |
+| 3 | 0.75 | 1.375 |
+
+### TV-06 — Diversity penalty và tie-break
+
+Candidate X có `final=0.8`, category trùng cả hai item trước và brand trùng item trước:
+
+```text
+adjusted(X)=0.8*0.75*0.75=0.45
+```
+
+Tie-break:
+
+| A | B | Winner |
+|---|---|---|
+| A `final=0.9`, không vi phạm → `adjusted=0.9` | B `final=1.2`, vi phạm brand → `adjusted=1.2*0.75=0.9` | B vì `adjusted` bằng nhau nhưng `finalScore` lớn hơn |
+| A/B cùng `adjusted=0.9`, cùng `final=1.2`, UUID chuẩn của A nhỏ hơn B | — | A vì tie-break thứ ba `productId ASC` |
+
+### TV-07 — Single-flight
+
+Hai request R1/R2 đồng thời miss cùng User:
+
+| Step | R1 | R2 | Expected |
+|---|---|---|---|
+| `SET NX` | success token T1 | fail | chỉ R1 enqueue compute; cả hai trả trending |
+| worker cũ compare-delete bằng token sai | fail | — | lock mới không bị xóa |
+| worker T1 hoàn tất đúng token | delete success | — | candidate cache tồn tại, lock mất |
+
+### TV-08 — Session dedupe và trim
+
+1. Insert `VIEW_PRODUCT(A,10:00)`, `VIEW_PRODUCT(A,10:05)` -> một pair `VIEW_PRODUCT/A` với timestamp 10:05.
+2. Insert `ADD_TO_CART(A,10:06)` -> hai pair `VIEW_PRODUCT/A` và `ADD_TO_CART/A`.
+3. Insert 20 pair khác mới hơn -> từ 22 pair trim còn đúng 20 pair mới nhất; hai pair cũ nhất bị loại.
+4. Event hợp lệ refresh TTL về 2 giờ.
+
+### TV-09 — PURCHASE idempotent
+
+Consumer nhận hai lần cùng `payment.completed(order=O1)`; port trả `userId=U1`, `paymentMethod=ZALOPAY`, `effectiveAt=12:05`, P1 quantity 2/unitPrice 100 và P2 quantity 1/unitPrice 250:
+
+- lần đầu tạo đúng hai logical event với key `PURCHASE:O1:P1`, `PURCHASE:O1:P2` và trigger tối đa một user recompute;
+- lần hai tạo `0` row, không tăng contribution và không trigger recompute;
+- hai delivery đồng thời vẫn tạo đúng một row mỗi key nhờ unique enforcement; loser xử lý unique-conflict như no-op;
+- contribution P1 dùng `6*min(2,3)=12`, P2 dùng `6` trước decay.
+- cả hai PURCHASE row có `user_id=U1`, `created_at=12:05`; price observations lần lượt là 100 và 250, không phải thời điểm/giá lúc consumer chạy.
+
+### TV-10 — Đồng hồ benchmark
+
+Batch boundaries: 06:00, 12:00, 18:00 UTC. Prediction `t=14:25`, nên `b=12:00`.
+
+- batch/snapshot/candidate chỉ đọc event `<12:00`;
+- baseline v1 recent window là `[11:00,12:00)` và tối đa 5 `VIEW_PRODUCT`;
+- v2 session đọc event session `<14:25`;
+- held-out event đúng 14:25 và mọi event sau đó bị loại khỏi input;
+- event đúng 12:00 không thuộc batch 12:00, chỉ có thể vào batch kế tiếp/session nếu xảy ra trước `t`.
+
+### TV-11 — Popularity daily VIEW cap
+
+Bỏ qua decay để dễ kiểm tra. Trong ngày `2026-10-12 UTC`, U1 xem P1 lúc 08:00 và 20:00; U2 xem P1 lúc 09:00. Ngày `2026-10-13`, U1 xem P1 lúc 07:00.
+
+- ngày 12 chỉ VIEW 20:00 của U1 và VIEW 09:00 của U2 đóng góp: `2`, không phải `3`;
+- ngày 13 VIEW của U1 đóng góp thêm `1`;
+- tổng VIEW contribution của P1 là `3`; dedup 5 phút không thay đổi expected này.
+
+### TV-12 — Synthetic seed isolation
+
+Seed run `S1` ghi hai event với key `SEED:S1:1`, `SEED:S1:2`; chạy lại cùng `seedRunId` tạo `0` row mới. Seed run `S2` dùng key riêng và được phép ghi.
+
+- benchmark real loại mọi row `metadata.synthetic=true`;
+- benchmark synthetic S1 chỉ lấy `seedRunId=S1`, không lấy S2 hoặc real row;
+- unique-conflict của lần chạy lại được xử lý như no-op.
+
+### TV-13 — Event API dual rate limit và trusted proxy
+
+- Identity U1 gửi request thứ 61 trong cùng cửa sổ một phút, trong khi IP mới có 61 request: request thứ 61 trả `429 RATE_LIMITED` do identity bucket.
+- Cùng một IP gửi 301 request qua nhiều session UUID, mỗi session dưới 60 request: request thứ 301 trả `429 RATE_LIMITED` do IP bucket.
+- Client kết nối trực tiếp tự đặt `X-Forwarded-For`: header bị bỏ qua và IP bucket vẫn dùng remote address.
+- Request đến từ proxy trong allow-list: dùng client IP hợp lệ đã resolve từ forwarded chain; không dùng địa chỉ proxy làm chung bucket cho mọi client.
+
+## 14. Known limitations
+
+1. Purchased hard filter chỉ dựa PURCHASE đã xác nhận; COD chưa giao và ZaloPay chưa thanh toán chưa bị loại.
+2. Popularity có exposure bias; v2 chỉ giảm bằng `VIEW_PRODUCT` dedup 5 phút, daily cap UTC, decay và log normalization, chưa propensity correction. Bot vẫn có thể xoay session UUID/IP để tạo nhiều canonical identity và né daily cap; lớp IP `300/phút` chỉ giảm tốc độ, không chứng minh một người thật duy nhất.
+3. Rating dùng aggregate crawl/seed, không phải hoàn toàn từ review nội bộ.
+4. Synthetic data chỉ chứng minh pipeline đúng và phân biệt được persona.
+5. Candidate metadata có thể cũ tối đa theo TTL; online eligibility phải chặn product không còn bán/còn hàng.
+6. `review.created` phát khi review còn `PENDING`; interaction REVIEW đo hành vi đóng góp, không khẳng định nội dung sau đó được duyệt.
+7. Sản phẩm đang trong giỏ vẫn có thể được gợi ý vì không thêm dependency Recommendation → Cart. Frontend giảm thiểu bằng cách lọc client-side theo cart state hiện có; kết quả có thể ngắn hơn K và không phát sinh contract backend mới.
+8. Merge session lỗi không chặn login; nếu User logout trước lần retry thì event session cũ có thể chưa được gắn User.
+
+## 15. Definition of Done cho implementation sau 10A
+
+- Công thức và edge case pass toàn bộ test vector §13.
+- Không có N+1 trong inventory/order reads.
+- Redis down không làm mất durable event hoặc rollback snapshot.
+- Event API chỉ nhận request khi cả identity bucket `60/phút` và IP bucket `300/phút` còn hạn mức; test không tin `X-Forwarded-For` từ nguồn ngoài trusted-proxy allow-list.
+- Consumer redelivery không tạo duplicate PURCHASE/REVIEW.
+- PostgreSQL có unique enforcement cho mọi `metadata.idempotencyKey` của PURCHASE/REVIEW/backfill/synthetic seed; test gồm retry tuần tự và đồng thời.
+- Scheduler/Admin/PURCHASE dùng cùng computation path và single-flight policy.
+- Runtime evidence tách khỏi automated tests; source inspection không được coi là hoàn tất Phase 10.
+
+## 16. Quyết định vận hành đã Accepted
+
+### ACCEPTED-01 — Backfill và phân tách synthetic data
+
+| Phương án | Ưu điểm | Nhược điểm |
+|---|---|---|
+| Không backfill | đơn giản | hard filter/popularity bỏ toàn bộ lịch sử cũ |
+| Flyway insert event | chạy một lần | trộn domain logic/idempotency vào migration, khó tái chạy theo môi trường |
+| Application backfill idempotent trước khi bật scheduler/API | dùng chung port và idempotency, audit được | cần command/job vận hành một lần |
+
+**Decision Accepted:** application backfill idempotent chạy trước khi bật scheduler/Event API. Chọn ZaloPay đã `PAID` và COD đã `DELIVERED/COMPLETED`; key `PURCHASE:{orderId}:{productId}`. Timestamp ưu tiên payment completed/first delivered từ history, fallback `ordered_at` kèm `metadata.backfilled=true`. Synthetic event bắt buộc có `metadata.synthetic=true`, `seedRunId` và key `SEED:{seedRunId}:{n}`. Backfill chạy trước seed; benchmark lọc real/synthetic theo §12.
+
+### ACCEPTED-02 — Nguyên tử Redis session/lock bằng Lua
+
+| Phương án | Ưu điểm | Nhược điểm |
+|---|---|---|
+| Redis transaction/WATCH | API quen thuộc | cần retry và khó biểu diễn conditional replace/trim |
+| Lua script qua Spring Data Redis | một round trip, nguyên tử cho replace/trim và compare-delete | phải version/test script |
+
+**Decision Accepted:** Lua script qua Spring Data Redis, không thêm hạ tầng. Dùng script riêng cho session upsert/trim và lock compare-delete; version script và test với Redis thật ở Phase 10B/10E. Trade-off chấp nhận là phải quản lý/test script, đổi lại thao tác nguyên tử trong một round trip và không cần retry WATCH.
+
+### ACCEPTED-03 — `X-Session-Id` và login merge best effort
+
+| Phương án | Ưu điểm | Nhược điểm |
+|---|---|---|
+| `X-Session-Id` optional header | đã xuất hiện trong docs, không đổi login request body | custom header cần CORS allow-list |
+| `sessionId` trong body login/event | explicit DTO | sửa nhiều DTO và có hai nguồn identity |
+
+**Decision Accepted:** dùng optional `X-Session-Id`, UUID do frontend sinh và lưu `localStorage`; cho phép header trên Event API, Recommendation API, password login và Google login. Auth gọi `GuestEventMergePort` sau xác thực và trước response nhưng lỗi merge không làm login thất bại; bắt lỗi, log và metric để retry an toàn. Logout xoay UUID mới. CORS phải allow header này. Missing header là hợp lệ; header sai format trả `400 INVALID_SESSION_ID`.
+
+---
+
+*Phiên bản: 1.2 — Phase 10A.1 — 12/10/2026*

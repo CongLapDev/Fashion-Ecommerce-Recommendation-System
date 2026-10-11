@@ -13,7 +13,7 @@ Nguồn PlantUML: [`../diagrams/architecture/05-deployment.puml`](../diagrams/ar
 | `frontend` | `80` | `80` | Phục vụ React static files và chuyển tiếp request `/api` đến backend |
 | `backend` | `8080` | `8080` cho demo/dev | Spring Boot modular monolith và webhook endpoint |
 | `postgres` | `5432` | Mặc định chỉ nội bộ | Database bền vững chính |
-| `redis` | `6379` | Mặc định chỉ nội bộ | Sáu mẫu key cache/rate-limit có phạm vi giới hạn |
+| `redis` | `6379` | Mặc định chỉ nội bộ | Registry key hữu hạn cho cache, session projection, single-flight và rate-limit |
 | `rabbitmq` | `5672`, `15672` | Chỉ mở `15672` để quản trị cục bộ | AMQP broker và management UI tùy chọn |
 
 Chỉ `frontend` bắt buộc phải cho người dùng truy cập công khai. Port `8080` của backend và port quản trị RabbitMQ `15672` có thể được publish lên host khi demo cục bộ; port của database, Redis và AMQP chỉ được truy cập trong `fashion-net`. Môi trường tích hợp công khai phải định tuyến HTTPS đến webhook path của backend để ZaloPay có thể gửi signed callback.

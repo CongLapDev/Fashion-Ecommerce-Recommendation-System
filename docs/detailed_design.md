@@ -1320,7 +1320,7 @@ CREATE UNIQUE INDEX uk_product_images_cloudinary_public_id
 | POST | `/api/v1/auth/register` | — | Đăng ký, tạo account chưa xác minh và publish verification event | `{email, username, password, fullName}` | `201` `{userId, email, verificationRequired: true}` |
 | POST | `/api/v1/auth/verify-email` | — | Xác minh token sau thao tác xác nhận trên frontend | `{token}` | `200`; không tự login |
 | POST | `/api/v1/auth/verification/resend` | — | Vô hiệu token cũ và gửi link mới; response chung chống enumeration | `{email}` | `200` |
-| POST | `/api/v1/auth/login` | — | Đăng nhập; yêu cầu `status=ACTIVE` và email đã xác minh | `{email, password, sessionId?}` | `200` token hoặc `403 EMAIL_NOT_VERIFIED` |
+| POST | `/api/v1/auth/login` | — | Đăng nhập; optional `X-Session-Id`, merge best effort không làm login thất bại | `{email, password}` + optional header | `200` token hoặc `403 EMAIL_NOT_VERIFIED` |
 | POST | `/api/v1/auth/refresh` | — | Refresh token | `{refreshToken}` | `200` `{accessToken, refreshToken, expiresIn}` |
 | POST | `/api/v1/auth/logout` | Customer | Đăng xuất | `{refreshToken}` | `200` |
 | POST | `/api/v1/auth/forgot-password` | — | Quên mật khẩu | `{email}` | `200` (always, prevent email enumeration) |
@@ -1468,34 +1468,13 @@ Mỗi Order có tối đa một payment attempt. `create()` khóa Order và comm
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/v1/recommendations` | Optional (JWT hoặc `X-Session-Id` header) | Gợi ý cá nhân hóa cho Customer có preference; Guest và Customer cold-start chỉ nhận `rec:trending` `?limit=20` |
+| GET | `/api/v1/recommendations` | Optional (JWT hoặc `X-Session-Id` header) | Lấy candidate cache/trending, hard-filter, session re-rank và trả `?limit=12..20` |
 | GET | `/api/v1/products/{id}/similar` | — | Sản phẩm tương tự `?limit=8` |
 | GET | `/api/v1/recommendations/trending` | — | Sản phẩm trending (7 ngày) |
 | POST | `/api/v1/recommendations/impression` | Customer | Should Have — ghi impression độc lập ← `{productIds[], source}` |
 | POST | `/api/v1/recommendations/click` | Customer | Should Have — ghi click độc lập ← `{productId, source}` |
 
-**Core recommendation contract (Must Have):**
-
-1. Candidate Generation tạo khoảng 100-200 candidate từ preference, recent context và popularity.
-2. Hard filter loại product không `ACTIVE` hoặc có `quantity - reserved_quantity <= 0` **trước khi scoring**. Inventory không nằm trong công thức.
-3. Chuẩn hóa `categoryMatch`, `brandMatch`, `interaction`, `popularity`, `rating` về `0..1`, sau đó áp dụng đúng một công thức:
-
-   ```text
-   score = 0.30 × categoryMatch
-         + 0.20 × brandMatch
-         + 0.20 × interaction
-         + 0.15 × popularity
-         + 0.15 × rating
-
-   final_score = score × priceMatchMultiplier × recentContextBoost
-   ```
-
-4. `recentContextBoost = 1.3` khi category thuộc 5 lượt xem gần nhất trong 1 giờ, ngược lại bằng `1.0`; đây là multiplier của `final_score`, không phải thành phần cộng.
-5. Kết quả personalized dùng `rec:{userId}` với TTL 30 phút. Guest và Customer cold-start chỉ dùng `rec:trending` với TTL 15 phút.
-
-`tag_scores` và `style_preferences` trong snapshot chỉ có thể hỗ trợ candidate generation; chúng không tạo thêm term trong weighted sum. Inventory cũng không phải signal xếp hạng mà là hard filter trước Stage 3.
-
-**Snapshot, scoring và CTR logging:** `user_preference_snapshots` chỉ được tính từ `user_events`. Job `@Scheduled` mỗi 6 giờ và endpoint Admin theo từng User cùng gọi `PreferenceComputationService` để tạo cùng cấu trúc snapshot đã chuẩn hóa; endpoint thủ công xóa `rec:{userId}` sau commit. Scheduler và manual recompute không có công thức xếp hạng riêng: request personalized kế tiếp luôn dùng `WeightedScoringEngine` và duy nhất công thức ở trên. Hai endpoint impression/click thuộc Should Have, chỉ dành cho Customer và ghi `recommendation_logs` bằng request riêng sau core response. Log này chỉ phục vụ đo lường CTR, không làm input cho snapshot, candidate hoặc scoring.
+**Contract chuẩn:** [09 — Đặc tả Engine Gợi ý Hai tầng](architecture/09-two-tier-recommendation-engine.md) là nguồn duy nhất cho công thức, normalization, cache, event, cross-module read port và lỗi API. Endpoint không chấm lại toàn catalog khi request; cache miss được bảo vệ bằng single-flight và kích hoạt precompute bất đồng bộ khi có snapshot. `recommendation_logs` chỉ phục vụ đo lường CTR, không làm input cho snapshot/scoring.
 
 ### 4.11 Notification Endpoints
 
@@ -1544,7 +1523,7 @@ Mỗi Order có tối đa một payment attempt. `create()` khóa Order và comm
 | GET | `/api/v1/admin/users` | Admin | Danh sách users `?status=&page=0&size=20` |
 | PUT | `/api/v1/admin/users/{id}/status` | Admin | Ban/activate ← `{status}` |
 | **Recommendations** | | | |
-| POST | `/api/v1/admin/recommendations/users/{userId}/recompute` | Admin | Chạy đồng bộ preference job cho một User, sau đó xóa personalized cache |
+| POST | `/api/v1/admin/recommendations/users/{userId}/recompute` | Admin | Full recompute đồng bộ snapshot và ghi đè personalized candidate cache cho một User |
 | **Coupons** | | | |
 | GET | `/api/v1/admin/coupons` | Admin | Danh sách |
 | GET | `/api/v1/admin/coupons/{id}` | Admin | Chi tiết coupon |
@@ -1565,8 +1544,8 @@ Mỗi Order có tối đa một payment attempt. `create()` khóa Order và comm
 - Chỉ `ROLE_ADMIN`, request body rỗng; UI đặt nút **“Chạy job ngay lập tức”** tại action của User được chọn.
 - Controller gọi cùng `PreferenceComputationService.recomputeUser(userId)` mà scheduler sử dụng; không nhân đôi thuật toán và không có endpoint recompute toàn bộ User.
 - Service đọc behavior hợp lệ qua `UserBehaviorReader`, full recompute và UPSERT snapshot trong transaction. Thao tác idempotent: cùng một tập event cho cùng kết quả.
-- Nếu không có event hợp lệ, xóa snapshot cũ nếu có để giữ đúng cold-start, commit rồi xóa `rec:{userId}` và trả `COLD_START_NO_EVENTS`.
-- Sau commit thành công, xóa `rec:{userId}`. Behavior event bình thường không xóa cache. Ghi `security_audit_logs` cho thao tác Admin.
+- Nếu không có event hợp lệ, xóa snapshot cũ nếu có để giữ đúng cold-start, xóa stale personalized cache và trả `COLD_START_NO_EVENTS`.
+- Nếu có event, sau commit phải ghi đè `rec:{userId}` bằng candidate cache mới; không dùng chiến lược chỉ xóa key. Ghi `security_audit_logs` cho thao tác Admin.
 - UI khóa nút và hiện loading trong lúc chạy; sau response hiển thị success, cold-start/no-events hoặc lỗi, rồi refresh vùng recommendation khi đang demo.
 
 ```json
@@ -1575,17 +1554,17 @@ Mỗi Order có tối đa một payment attempt. `create()` khóa Order và comm
   "status": "RECOMPUTED",
   "eventCount": 42,
   "computedAt": "2026-08-28T10:30:00Z",
-  "cacheInvalidated": true
+  "candidateCacheRefreshed": true
 }
 ```
 
-`status` nhận `RECOMPUTED | COLD_START_NO_EVENTS`; User không tồn tại trả `404 USER_NOT_FOUND`. Redis lỗi không rollback snapshot đã commit; trả `cacheInvalidated=false` để UI cảnh báo và cache cũ tự hết hạn theo TTL.
+`status` nhận `RECOMPUTED | COLD_START_NO_EVENTS`; User không tồn tại trả `404 USER_NOT_FOUND`. Redis lỗi không rollback snapshot đã commit; trả `candidateCacheRefreshed=false` để UI cảnh báo. Lock đang bận trả `409 RECOMPUTE_IN_PROGRESS`.
 
 ### 4.13 Behavior Tracking Endpoint
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| POST | `/api/v1/events` | — (optional) | Track user event ← `{eventType, productId?, sessionId?, metadata?}` · Guest gửi `sessionId`; Customer gửi JWT (tự có `user_id`). Ít nhất một trong hai phải có. |
+| POST | `/api/v1/events` | Optional JWT và `X-Session-Id` | Ghi PostgreSQL rồi cập nhật session Redis best effort; phải qua Redis identity limit 60/phút và IP limit 300/phút, đều cấu hình được; contract theo [đặc tả chuẩn](architecture/09-two-tier-recommendation-engine.md). |
 
 ### 4.14 Order Status State Machine
 
@@ -1648,36 +1627,11 @@ total_amount    = subtotal + shipping_fee − discount_amount
 
 ### 4.16 Guest Session Tracking & Event Merge (Phase 10)
 
-> Đồng bộ với **§5.6** trong [01-project-overview.md](requirements/01-project-overview.md)
+> Contract chuẩn nằm tại [09 — Đặc tả Engine Gợi ý Hai tầng](architecture/09-two-tier-recommendation-engine.md), đặc biệt §9, §10 và ACCEPTED-03. Phase 10 mới triển khai event logging; state contract của Cart/Wishlist/Auth không đổi.
 
-**Schema trên `user_events`:**
-
-- `user_id` (nullable): có giá trị khi Customer đăng nhập.
-- `session_id` (nullable): UUID do frontend sinh, lưu `localStorage`. Guest gửi kèm mọi event.
-- CHECK constraint: `user_id IS NOT NULL OR session_id IS NOT NULL`.
-
-Phase 5 không ghi `user_events` cho `VIEW_PRODUCT`, `ADD_TO_CART` hoặc `ADD_TO_WISHLIST`. Event logging và merge `session_id → user_id` thuộc Phase 10, được triển khai nhất quán cho Catalog, Cart và Wishlist thay vì thêm riêng lẻ trong từng module.
-
-**Merge logic dự kiến của Phase 10 (synchronous — trong request login thành công):**
-
-Đăng ký email/password chưa tạo phiên Customer và không merge event. Sau khi email đã xác minh, lần login đầu tiên thực hiện merge event **đồng bộ trong service layer**. Google login vẫn merge event ngay vì backend chỉ chấp nhận claim `email_verified=true`:
-
-```sql
--- 1. Xác thực credentials + email_verified_at, tạo JWT
--- 2. Merge (cùng request, đồng bộ):
-UPDATE user_events
-SET    user_id = :userId
-WHERE  session_id = :sessionId AND user_id IS NULL;
--- 3. Trả response {accessToken, refreshToken, ...}
-```
-
-> **Timing:** Merge chạy TRƯỚC khi trả response login. Nhờ đó hành vi Guest (view, add-to-cart, etc.) được gắn vào user profile ngay lập tức — không mất event do race condition giữa login response và merge request tiếp theo.
-
-**Recommendation fallback:**
-
-- Guest: chỉ trả `rec:trending` với TTL 15 phút; danh sách chỉ gồm product `ACTIVE` còn hàng, không personalized scoring và không ghi `recommendation_logs`.
-- Customer cold-start: dùng cùng `rec:trending`; không onboarding preference hoặc partial personalization.
-- Customer có preference: chạy full weighted scoring pipeline theo công thức chuẩn tại §4.10.
+- `user_events` là dữ liệu bền vững; `sess:{sessionId}:recent` chỉ là projection ngắn hạn, khử trùng theo `(productId,eventType)` và giữ tối đa 20 phần tử.
+- Guest và Customer cold-start lấy candidate từ `rec:trending`, sau đó có thể session re-rank; không tạo preference snapshot cho Guest.
+- Password/Google login nhận optional `X-Session-Id` và gọi merge idempotent sau xác thực. Lỗi merge bị bắt, log và metric nhưng login vẫn thành công; frontend xoay UUID mới khi logout; CORS allow `X-Session-Id`.
 
 ### 4.17 Payment Callback Pattern (DIP)
 
@@ -1727,11 +1681,11 @@ public class ZaloPayService {
 | `auth.password.reset.requested` | Auth | Notification | Gửi link reset cho account đã xác minh; response API luôn chung |
 | `order.created` | Order | Notification | Gửi email xác nhận + tạo notification in-app |
 | `order.status.changed` | Order | Notification | Gửi email thay đổi trạng thái + notification |
-| `payment.completed` | Order | Notification, Recommendation | Side effect sau khi `PaymentCallbackHandler` đã cập nhật Order đồng bộ |
+| `payment.completed` | Order | Notification, Recommendation | ZaloPay PURCHASE source; Recommendation resolve item qua `OrderPurchaseReader` nếu payload thiếu `productId` |
 | `auth.password.changed` | Auth | Notification | Gửi email thông báo thay đổi mật khẩu |
 | `review.created` | Review | Notification | Tạo notification cho Admin khi có review PENDING |
 
-> **Pattern:** Tất cả 7 events đều theo hướng **Producer → RabbitMQ → Consumer**, không có synchronous cross-module calls trong nhánh async. Ngoài `auth.email.verification.requested`, EmailConsumer từ chối gửi mail nếu recipient chưa được xác minh.
+> **Pattern:** Event đi theo hướng **Producer → RabbitMQ → Consumer** và consumer phải idempotent. Với COD, PURCHASE được tạo ở lần đầu Order chuyển `DELIVERED`; đây là behavior side effect của Phase 10, không thay đổi Order state machine. Ngoài `auth.email.verification.requested`, EmailConsumer từ chối gửi mail nếu recipient chưa được xác minh.
 
 ---
 
@@ -1821,18 +1775,18 @@ public class ZaloPayService {
 | Deliverable | Details |
 |-------------|---------|
 | ✅ User event tracking | UserEventService (INSERT on view/cart/wishlist/purchase/review) — supports both `user_id` (Customer) and `session_id` (Guest) |
-| ✅ Guest event merge | On successful verified login/Google login: `UPDATE user_events SET user_id=? WHERE session_id=? AND user_id IS NULL` |
-| ✅ Guest fallback | Chỉ `rec:trending` khi `user_id IS NULL`; không personalization |
+| ✅ Guest event merge | Optional `X-Session-Id`; idempotent, best effort, lỗi không làm login thất bại; logout xoay UUID |
+| ✅ Guest/cold-start pool | `rec:trending`; áp session re-ranking nếu có session context |
 | ✅ Preference computation | `PreferenceComputationService` chỉ đọc `user_events`; scheduler 6 giờ và Admin recompute một User dùng chung service |
-| ✅ Candidate generation | CandidateGenerator (multi-source funnel) |
-| ✅ Weighted scoring | WeightedScoringEngine (formula from design doc) |
-| ✅ Diversity re-ranking | DiversityReranker (category/brand limits) |
-| ✅ Fallback | Guest và Customer cold-start → chỉ `rec:trending` (TTL 15 phút) |
-| ✅ Redis cache | Personalized result `rec:{userId}` TTL 30 phút; `rec:trending` TTL 15 phút |
+| ✅ Candidate generation | Batch top 150 `CandidateRecord` theo [đặc tả chuẩn](architecture/09-two-tier-recommendation-engine.md) |
+| ✅ Weighted scoring | WeightedScoringEngine năm yếu tố, normalization và multiplier theo đặc tả chuẩn |
+| ✅ Online pipeline | Batch availability/purchased filter, session boost, diversity và top K; product trong cart chỉ được frontend lọc best effort |
+| ✅ Fallback | Guest/Customer cold-start dùng `rec:trending` pool rồi session re-rank nếu có context |
+| ✅ Redis cache | `rec:{userId}` 7 giờ; trending 15 phút; session 2 giờ; computation lock 60 giây |
 | ✅ Similar products | Same category + similar price query |
 | ✅ Frontend | Personalized section (homepage), similar products (PDP), Guest sees trending fallback; User Admin action có nút “Chạy job ngay lập tức” với loading/result states |
 
-**Milestone 6:** User đã đăng nhập thấy recommendation cá nhân hóa; Guest nhận trending fallback. Guest event được merge vào profile khi đăng nhập và cache hit dưới 100 ms. Trong demo, Admin chọn User, chạy job ngay và request kế tiếp phản ánh snapshot mới mà không chờ lịch 6 giờ hoặc TTL 30 phút.
+**Milestone 6:** Các test vector chuẩn pass; User thấy recommendation hai tầng, Guest có session re-ranking; Admin recompute ghi đè cache ngay. Benchmark real/synthetic tách bằng metadata/seedRunId; `X-Session-Id`, Lua atomicity và best-effort merge đúng contract Accepted.
 
 > [!WARNING]
 > **RISK GATE — Week 11:** Test với seed data. User Group A (streetwear) phải nhận ≥60% streetwear products. Nếu không → adjust weights.
@@ -1847,7 +1801,7 @@ public class ZaloPayService {
 | ✅ Event publishing | Bảy event chuẩn Auth/Order/Payment/Review → RabbitMQ |
 | ✅ EmailConsumer | Brevo SMTP; verification/reset/password change/order confirmation/status change; chặn mail nghiệp vụ tới email chưa verify |
 | ✅ notification module | In-app notifications (DB-based) |
-| ✅ Rate limiting | Redis-based rate limiter on auth endpoints |
+| ✅ Rate limiting | Auth rate limiter và Event API dual identity/IP limiter trên Redis |
 | ✅ Frontend | Notification dropdown/page |
 
 **Milestone 7:** Verification và mail nghiệp vụ gửi thật qua Brevo; Order created → email sent (async) + in-app notification created.
@@ -1905,7 +1859,7 @@ public class ZaloPayService {
 |-----------|-----------|--------|
 | Week 8 | Behind by >1 week | Drop: Coupon, Review moderation. Simplify: Admin → CRUD only |
 | Week 11 | Behind by >1 week | Drop CTR metrics thuộc Should Have; giữ nguyên công thức scoring và fallback `rec:trending` thuộc core scope |
-| Week 12 | Behind by >2 weeks | Giữ verification email + RabbitMQ + Brevo vì là Must Have; chỉ giảm retry/DLQ nâng cao và template email phụ. Drop rate limiting nâng cao nếu cần |
+| Week 12 | Behind by >2 weeks | Giữ verification email, RabbitMQ, Brevo và Event API dual rate limit; chỉ giảm retry/DLQ, dashboard hoặc template phụ |
 | Week 13 | Behind by >2 weeks | Simplify: Admin → Product CRUD + Order management only |
 
 ---

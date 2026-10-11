@@ -52,8 +52,8 @@ UC_PDP     ..> UC_SIMILAR   : <<include>>
 
 ' ==================== EXTEND ====================
 UC_FILTER   ..> UC_BROWSE   : <<extend>>\n[filter/sort selected]
-UC_MERGE    ..> UC_LOGIN    : <<extend>>\n[sessionId exists]
-UC_MERGE    ..> UC_LOGIN_GG : <<extend>>\n[sessionId exists]
+UC_MERGE    ..> UC_LOGIN    : <<extend>>\n[optional X-Session-Id · best effort]
+UC_MERGE    ..> UC_LOGIN_GG : <<extend>>\n[optional X-Session-Id · best effort]
 UC_REG      ..> UC_EMAIL    : <<include>>
 UC_RESEND   ..> UC_EMAIL    : <<include>>
 UC_EMAIL --> MAIL : RabbitMQ async\nSTARTTLS :587

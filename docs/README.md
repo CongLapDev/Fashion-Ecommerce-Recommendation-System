@@ -38,7 +38,7 @@ Nếu kế hoạch cũ mâu thuẫn với tài liệu chuyên biệt mới hơn,
 - Signed webhook của ZaloPay là kênh kết quả chính thuộc Must Have. Scheduled polling là cơ chế reconciliation dự phòng thuộc Should Have.
 - `RETURNED`, tự động chuyển `DELIVERED -> COMPLETED` và payment reconciliation đều thuộc Should Have.
 - Redis key và bảy RabbitMQ event là các danh sách đóng được định nghĩa trong [`architecture/02-high-level-architecture.md`](architecture/02-high-level-architecture.md).
-- Recommendation dùng một công thức scoring duy nhất và hard filter inventory trước scoring. Guest/Customer cold-start chỉ nhận `rec:trending`; snapshot chỉ đọc `user_events`, được tính theo lịch 6 giờ hoặc chạy ngay cho một User qua endpoint Admin dùng chung computation service. Behavior event không xóa cache; riêng recompute thủ công xóa `rec:{userId}` sau commit để kết quả mới xuất hiện ngay. CTR logging là nhánh Should Have độc lập chỉ dành cho Customer.
+- Recommendation dùng engine hai tầng theo [đặc tả Phase 10A](architecture/09-two-tier-recommendation-engine.md): batch candidate cache 6 giờ, online hard-filter/session/diversity, Admin/PURCHASE ghi đè cache và cache miss single-flight. Guest/cold-start dùng trending pool với session re-ranking; CTR logging là nhánh độc lập.
 
 ## Nguồn sơ đồ
 
