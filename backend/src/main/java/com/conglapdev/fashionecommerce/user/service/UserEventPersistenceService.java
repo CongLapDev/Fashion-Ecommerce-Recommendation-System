@@ -78,6 +78,20 @@ public class UserEventPersistenceService implements UserEventWriter, UserBehavio
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<BehaviorEvent> findByUserUpTo(UUID userId, Instant evaluationTime) {
+        return events.findByUserIdAndCreatedAtLessThanEqualOrderByCreatedAtAscIdAsc(userId, evaluationTime)
+                .stream().map(this::toBehavior).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BehaviorEvent> findAllUpTo(Instant evaluationTime) {
+        return events.findByCreatedAtLessThanEqualOrderByCreatedAtAscIdAsc(evaluationTime)
+                .stream().map(this::toBehavior).toList();
+    }
+
+    @Override
     @Transactional
     public MergeResult merge(UUID userId, UUID sessionId) {
         return new MergeResult(events.mergeGuestEvents(userId, sessionId.toString()));

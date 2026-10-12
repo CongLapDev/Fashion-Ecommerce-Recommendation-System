@@ -115,6 +115,8 @@ app:
     expiration-cron: ${ORDER_EXPIRATION_CRON:0 * * * * *}
   recommendation:
     purchase-backfill-enabled: ${PURCHASE_BACKFILL_ENABLED:false}
+    scoring:
+      recent-context-boost: ${RECOMMENDATION_RECENT_CONTEXT_BOOST:1.0}
     events:
       rate-limit:
         identity-per-minute: ${EVENT_RATE_LIMIT_IDENTITY_PER_MINUTE:60}

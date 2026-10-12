@@ -23,6 +23,10 @@ public interface UserEventRepository extends JpaRepository<UserEvent, UUID> {
 
     List<UserEvent> findBySessionIdOrderByCreatedAtDesc(String sessionId, Pageable pageable);
 
+    List<UserEvent> findByUserIdAndCreatedAtLessThanEqualOrderByCreatedAtAscIdAsc(UUID userId, Instant evaluationTime);
+
+    List<UserEvent> findByCreatedAtLessThanEqualOrderByCreatedAtAscIdAsc(Instant evaluationTime);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update UserEvent e set e.userId = :userId where e.sessionId = :sessionId and e.userId is null")
     int mergeGuestEvents(@Param("userId") UUID userId, @Param("sessionId") String sessionId);

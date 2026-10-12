@@ -9,6 +9,8 @@ import java.util.UUID;
 public interface UserBehaviorReader {
     List<BehaviorEvent> findRecentByUser(UUID userId, int limit);
     List<BehaviorEvent> findRecentBySession(UUID sessionId, int limit);
+    List<BehaviorEvent> findByUserUpTo(UUID userId, Instant evaluationTime);
+    List<BehaviorEvent> findAllUpTo(Instant evaluationTime);
 
     record BehaviorEvent(
             UUID eventId,
