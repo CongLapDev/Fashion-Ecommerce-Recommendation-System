@@ -4,6 +4,7 @@ import { getErrorMessage } from '../utils/errors.js'
 import { AuthContext, decodeRoles, type AuthState, type RequireAuthOptions } from './auth-context'
 import { SessionExpiredModal } from '../components/SessionExpiredModal'
 import { AuthRequiredDialog } from '../components/AuthRequiredDialog'
+import { rotateSessionId } from '../api/session'
 
 const INTENT_MESSAGES: Record<string, string> = {
   wishlist: 'Đăng nhập để lưu sản phẩm yêu thích.',
@@ -108,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (import.meta.env.DEV) console.warn(getErrorMessage(error))
         } finally {
           tokens.clear('LOGOUT')
+          rotateSessionId()
         }
       },
       requireAuth,

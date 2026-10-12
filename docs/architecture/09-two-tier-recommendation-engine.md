@@ -381,6 +381,8 @@ Idempotency key được lưu tại `metadata.idempotencyKey`. Phase implementat
 
 V7 là contract dữ liệu hiện hành và không được sửa. Phase 10 tạo Java enum đúng năm literal trên; RabbitMQ routing key như `payment.completed`, `order.status.changed`, `review.created` là message name, không phải `user_events.event_type`.
 
+Recommendation chỉ bind `payment.completed`, `order.status.changed` và `review.created`; binding `order.created` từng tồn tại ở broker cũ phải được gỡ vì event này không mang ngữ nghĩa PURCHASE. `RecommendationBindingMigration` là runner chuyển tiếp idempotent: nếu recommendation queue chưa tồn tại thì no-op không cảnh báo; nếu tồn tại thì gỡ đúng binding cũ, còn consumer vẫn bỏ qua message lạ để an toàn khi rolling upgrade. Giữ runner trong bản phát hành đầu tiên có Phase 10B và gỡ ở bản phát hành kế tiếp sau khi đã xác nhận mọi môi trường được triển khai ít nhất một lần và RabbitMQ không còn binding `order.created` trên recommendation queue.
+
 ## 10. Read-port contracts
 
 Các chữ ký dưới đây là contract thiết kế, chưa phải Java source.

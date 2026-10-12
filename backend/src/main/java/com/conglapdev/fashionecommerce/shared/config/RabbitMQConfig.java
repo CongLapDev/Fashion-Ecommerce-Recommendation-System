@@ -14,6 +14,7 @@ import org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer;
 import org.springframework.amqp.support.converter.DefaultJackson2JavaTypeMapper;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.amqp.support.converter.SimpleMessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -170,8 +171,13 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public Binding orderCreatedRecBinding() {
-        return BindingBuilder.bind(recommendationQueue()).to(eventsExchange()).with(RK_ORDER_CREATED);
+    public Binding paymentCompletedRecBinding() {
+        return BindingBuilder.bind(recommendationQueue()).to(eventsExchange()).with(RK_PAYMENT_COMPLETED);
+    }
+
+    @Bean
+    public Binding orderStatusChangedRecBinding() {
+        return BindingBuilder.bind(recommendationQueue()).to(eventsExchange()).with(RK_ORDER_STATUS_CHANGED);
     }
 
     @Bean
@@ -199,6 +205,17 @@ public class RabbitMQConfig {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(jsonMessageConverter);
+        factory.setDefaultRequeueRejected(false);
+        factory.setAdviceChain(consumerRetryInterceptor);
+        return factory;
+    }
+
+    @Bean
+    public SimpleRabbitListenerContainerFactory recommendationRabbitListenerContainerFactory(
+            ConnectionFactory connectionFactory, MethodInterceptor consumerRetryInterceptor) {
+        SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
+        factory.setConnectionFactory(connectionFactory);
+        factory.setMessageConverter(new SimpleMessageConverter());
         factory.setDefaultRequeueRejected(false);
         factory.setAdviceChain(consumerRetryInterceptor);
         return factory;

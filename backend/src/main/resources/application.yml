@@ -113,10 +113,17 @@ app:
     expiration-enabled: ${ORDER_EXPIRATION_ENABLED:true}
     expiration-age: ${ORDER_EXPIRATION_AGE:PT15M}
     expiration-cron: ${ORDER_EXPIRATION_CRON:0 * * * * *}
+  recommendation:
+    purchase-backfill-enabled: ${PURCHASE_BACKFILL_ENABLED:false}
+    events:
+      rate-limit:
+        identity-per-minute: ${EVENT_RATE_LIMIT_IDENTITY_PER_MINUTE:60}
+        ip-per-minute: ${EVENT_RATE_LIMIT_IP_PER_MINUTE:300}
   dev:
     admin-email: ${APP_ADMIN_EMAIL:}
   security:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    trusted-proxies: ${TRUSTED_PROXIES:}
     jwt:
       secret: ${JWT_SECRET:}
       issuer: fashion-ecommerce

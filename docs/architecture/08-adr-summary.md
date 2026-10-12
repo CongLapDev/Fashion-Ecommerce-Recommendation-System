@@ -56,6 +56,8 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Decision:** Event catalog gồm `auth.email.verification.requested`, `auth.password.reset.requested`, `auth.password.changed`, `order.created`, `order.status.changed`, `payment.completed` và `review.created`; behavior ingestion ghi trực tiếp vào PostgreSQL.
 
+Recommendation queue chỉ nhận `payment.completed`, `order.status.changed` và `review.created`. Runner chuyển tiếp idempotent gỡ binding `order.created` cũ, no-op khi queue chưa tồn tại, và được xóa ở bản phát hành kế tiếp sau khi xác nhận toàn bộ môi trường đã qua một lần triển khai Phase 10B và broker không còn binding cũ.
+
 **Rationale:** Event catalog đóng cho phép thể hiện xử lý bất đồng bộ bền vững mà không đặt core state transition sau eventual consistency.
 
 ## ADR-008 - Recommendation có thể Giải thích
