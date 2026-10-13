@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from 'react'
+import { catalogApi } from '../api/catalog'
+import { useAuth } from '../auth/auth-context'
+import { useRecommendations } from '../hooks/useRecommendations'
+import type { Product } from '../types/catalog'
+import { ProductCard } from './ProductCard'
+
+const grid = 'grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6'
+
+export function RecommendationSection({ excludeProductId, title }: { excludeProductId?: string; title?: string }) {
+  const { ready } = useAuth()
+  const { productIds, source, loading, empty } = useRecommendations(excludeProductId, ready)
+  const key = JSON.stringify(productIds)
+  const request = useRef<{ key: string; promise: Promise<Product[]> } | null>(null)
+  const [hydrated, setHydrated] = useState<{ key: string; products: Product[] } | null>(null)
+
+  useEffect(() => {
+    if (loading || empty) return
+    let active = true
+    if (request.current?.key !== key) {
+      const ids: string[] = JSON.parse(key)
+      request.current = {
+        key,
+        promise: Promise.allSettled(ids.map(id => catalogApi.detail(id))).then(results => results
+          .flatMap(result => result.status === 'fulfilled' ? [result.value] : [])),
+      }
+    }
+    request.current.promise.then(products => { if (active) setHydrated({ key, products }) })
+    return () => { active = false }
+  }, [key, loading, empty])
+
+  if (empty) return null
+  const pending = loading || hydrated?.key !== key
+  const products = pending ? [] : hydrated?.products ?? []
+  if (!pending && products.length === 0) return null
+  const heading = title ?? (source === 'trending' ? 'Xu hướng' : 'Gợi ý cho bạn')
+
+  return (
+    <section className="py-12 lg:py-16" aria-label={heading} data-recommendation-source={source ?? undefined}>
+      <div className="mb-8 flex items-center gap-3">
+        <h2 className="text-2xl font-semibold tracking-tight lg:text-3xl">{heading}</h2>
+        {title && source === 'trending' && <span className="text-xs text-gray-500">Xu hướng</span>}
+      </div>
+      {pending ? (
+        <div className={grid} role="status" aria-label="Đang tải gợi ý">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="animate-pulse" aria-hidden="true">
+              <div className="aspect-[3/4] bg-gray-100" />
+              <div className="mt-4 h-4 w-3/4 bg-gray-100" />
+              <div className="mt-2 h-4 w-1/3 bg-gray-100" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className={grid}>{products.map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}</div>
+      )}
+    </section>
+  )
+}

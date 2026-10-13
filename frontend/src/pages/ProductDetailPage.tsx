@@ -9,6 +9,7 @@ import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
 import { announceCartAdded } from '../utils/cartFeedback';
 import type { Product, ProductImage, Variant } from '../types/catalog';
 import { ProductReviewsSection } from '../components/ProductReviewsSection';
+import { RecommendationSection } from '../components/RecommendationSection';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
@@ -596,6 +597,7 @@ export function ProductDetailPage() {
             initialOrderItemId={new URLSearchParams(location.search).get('orderItemId')}
           />
         )}
+        <RecommendationSection key={product.id} excludeProductId={product.id} title="Có thể bạn cũng thích" />
       </main>
     </StoreLayout>
   );

@@ -1,0 +1,28 @@
+import { api } from './client'
+
+export interface RecommendationItem {
+  productId: string
+  baseScore: number
+  finalScore: number
+  source: 'personalized' | 'trending'
+}
+
+export interface RecommendationResult {
+  recommendations: RecommendationItem[]
+  source: 'personalized' | 'trending'
+  k: number
+}
+
+export async function fetchRecommendations(options: { excludeProductId?: string; k?: number } = {}): Promise<RecommendationResult> {
+  const params = new URLSearchParams()
+  if (options.excludeProductId) params.set('excludeProductId', options.excludeProductId)
+  if (options.k !== undefined) params.set('k', String(options.k))
+  const query = params.size ? `?${params}` : ''
+  // Best-effort: bypass the client's 401 refresh/retry without changing other APIs.
+  const data = await api<RecommendationResult>(`/v1/recommendations${query}`, {}, true)
+  if (!data || !Array.isArray(data.recommendations) || !['personalized', 'trending'].includes(data.source)
+    || data.recommendations.some(item => !item || typeof item.productId !== 'string')) {
+    throw new TypeError('Invalid recommendation response')
+  }
+  return data
+}

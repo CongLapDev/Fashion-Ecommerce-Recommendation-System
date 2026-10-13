@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { StoreLayout } from '../components/StoreLayout';
 import { ProductCard } from '../components/ProductCard';
+import { RecommendationSection } from '../components/RecommendationSection';
 import { MarqueeRow } from '../components/MarqueeRow';
 import { getErrorMessage } from '../utils/errors.js';
 import { useScrollReveal } from '../hooks/useScrollReveal';
@@ -345,6 +346,9 @@ export function HomePage() {
       {/* ══════════════════════════════════════════════════════
           FEATURE SECTION — 3 cột giá trị
       ══════════════════════════════════════════════════════ */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <RecommendationSection />
+      </div>
       <section
         ref={featureRef}
         className="reveal-item mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"
