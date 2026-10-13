@@ -97,6 +97,32 @@ public class UserEventPersistenceService implements UserEventWriter, UserBehavio
         return new MergeResult(events.mergeGuestEvents(userId, sessionId.toString()));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<UUID> findPurchasedProductIds(UUID userId) {
+        return java.util.Set.copyOf(jdbc.queryForList("""
+                SELECT DISTINCT product_id FROM user_events
+                WHERE user_id=? AND event_type='PURCHASE' AND product_id IS NOT NULL
+                """, UUID.class, userId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findUsersWithBehavior(Instant evaluationTime) {
+        return jdbc.queryForList("""
+                SELECT DISTINCT e.user_id FROM user_events e JOIN users u ON u.id=e.user_id
+                WHERE e.created_at<=? AND u.status='ACTIVE' ORDER BY e.user_id
+                """, UUID.class, java.sql.Timestamp.from(evaluationTime));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasBehaviorEvents(Instant evaluationTime) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM user_events WHERE created_at<=?)", Boolean.class,
+                java.sql.Timestamp.from(evaluationTime)));
+    }
+
     private int bounded(int limit) { return Math.max(1, Math.min(limit, 500)); }
 
     private BehaviorEvent toBehavior(UserEvent event) {

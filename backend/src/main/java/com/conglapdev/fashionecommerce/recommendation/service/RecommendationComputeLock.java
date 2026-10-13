@@ -29,5 +29,9 @@ public class RecommendationComputeLock {
         return deleted != null && deleted == 1L;
     }
 
+    public boolean isOwned(UUID userId, String token) {
+        return token.equals(redis.opsForValue().get(key(userId)));
+    }
+
     private String key(UUID userId) { return "rec:compute:" + userId; }
 }

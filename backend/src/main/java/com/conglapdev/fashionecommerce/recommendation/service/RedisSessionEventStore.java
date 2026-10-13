@@ -30,6 +30,26 @@ public class RedisSessionEventStore implements SessionEventStore {
     }
 
     @Override
+    public List<SessionEvent> readRecent(UUID sessionId) {
+        var members = redis.opsForZSet().reverseRange("sess:" + sessionId + ":recent", 0, MAX_EVENTS - 1);
+        if (members == null) return List.of();
+        var result = new java.util.ArrayList<SessionEvent>();
+        for (String member : members) {
+            try {
+                var node = objectMapper.readTree(member.substring(member.indexOf('|') + 1));
+                UserEventType type = UserEventType.valueOf(node.path("eventType").asText());
+                if (type == UserEventType.PURCHASE || type == UserEventType.REVIEW) continue;
+                result.add(new SessionEvent(UUID.fromString(node.path("productId").asText()),
+                        UUID.fromString(node.path("categoryId").asText()), UUID.fromString(node.path("brandId").asText()),
+                        node.path("price").decimalValue(), type, Instant.parse(node.path("occurredAt").asText())));
+            } catch (java.io.IOException | RuntimeException invalidProjection) {
+                // A malformed cache member must not break recommendations for the whole session.
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    @Override
     public void upsert(UUID sessionId, UUID productId, UUID categoryId, UUID brandId, BigDecimal price,
             UserEventType eventType, Instant occurredAt, Map<String, Object> metadata) {
         String pairPrefix = productId + ":" + eventType.name() + "|";

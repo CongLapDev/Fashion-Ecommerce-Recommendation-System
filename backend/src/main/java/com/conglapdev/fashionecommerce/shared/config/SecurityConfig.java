@@ -38,7 +38,8 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/v1/products/*/reviews/eligibility").authenticated()
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
-                                "/v1/categories/**", "/v1/brands/**", "/v1/tags/**", "/v1/products/**").permitAll()
+                                "/v1/categories/**", "/v1/brands/**", "/v1/tags/**", "/v1/products/**",
+                                "/v1/recommendations").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .httpBasic(AbstractHttpConfigurer::disable)

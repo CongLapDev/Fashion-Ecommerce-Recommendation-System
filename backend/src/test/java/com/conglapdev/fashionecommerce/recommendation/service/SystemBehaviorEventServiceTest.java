@@ -31,7 +31,7 @@ class SystemBehaviorEventServiceTest {
         UUID productId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
         Instant effectiveAt = Instant.parse("2026-10-12T10:00:00Z");
-        when(catalog.findEventProduct(productId, null)).thenReturn(Optional.of(
+        when(catalog.findEventProducts(any())).thenReturn(java.util.Map.of(productId,
                 new EventCatalogReader.EventProductSnapshot(productId, categoryId, UUID.randomUUID(), BigDecimal.TEN)));
         when(writer.recordIdempotent(any())).thenReturn(new UserEventWriter.WriteResult(UUID.randomUUID(), true));
 
@@ -52,7 +52,7 @@ class SystemBehaviorEventServiceTest {
     @Test
     void redeliveryNoOpDoesNotTriggerRefresh() {
         UUID productId = UUID.randomUUID();
-        when(catalog.findEventProduct(productId, null)).thenReturn(Optional.of(
+        when(catalog.findEventProducts(any())).thenReturn(java.util.Map.of(productId,
                 new EventCatalogReader.EventProductSnapshot(productId, UUID.randomUUID(), UUID.randomUUID(), BigDecimal.TEN)));
         when(writer.recordIdempotent(any())).thenReturn(new UserEventWriter.WriteResult(null, false));
         UUID userId = UUID.randomUUID();

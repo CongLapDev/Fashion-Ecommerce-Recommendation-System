@@ -28,10 +28,13 @@ public class SystemBehaviorEventService {
         this.refresh = refresh;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public int recordPurchase(OrderPurchaseReader.PurchaseOrderSnapshot order, boolean backfilled) {
         int inserted = 0;
-        for (OrderPurchaseReader.PurchasedItem item : aggregate(order.items()).values()) {
-            EventCatalogReader.EventProductSnapshot product = catalog.findEventProduct(item.productId(), null).orElse(null);
+        var items = aggregate(order.items());
+        var products = catalog.findEventProducts(items.keySet());
+        for (OrderPurchaseReader.PurchasedItem item : items.values()) {
+            EventCatalogReader.EventProductSnapshot product = products.get(item.productId());
             if (product == null) {
                 log.warn("Skipping PURCHASE because Catalog product is unavailable orderId={} productId={}",
                         order.orderId(), item.productId());
@@ -50,7 +53,7 @@ public class SystemBehaviorEventService {
                     metadata, order.effectiveAt()));
             if (result.inserted()) inserted++;
         }
-        if (inserted > 0 && !backfilled) refresh.behaviorChanged(order.userId());
+        if (inserted > 0 && !backfilled) refreshAfterCommit(order.userId());
         return inserted;
     }
 
@@ -80,8 +83,24 @@ public class SystemBehaviorEventService {
                 "brandId", product.brandId().toString());
         UserEventWriter.WriteResult result = writer.recordIdempotent(new UserEventWriter.EventWrite(
                 userId, null, UserEventType.REVIEW, productId, product.categoryId(), metadata, occurredAt));
-        if (result.inserted()) refresh.behaviorChanged(userId);
+        if (result.inserted()) refreshAfterCommit(userId);
         return result.inserted();
+    }
+
+    private void refreshAfterCommit(UUID userId) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override public void afterCommit() { triggerQuietly(userId); }
+                    });
+        } else {
+            triggerQuietly(userId);
+        }
+    }
+
+    private void triggerQuietly(UUID userId) {
+        try { refresh.behaviorChanged(userId); }
+        catch (RuntimeException failure) { log.warn("Committed behavior refresh failed userId={}", userId, failure); }
     }
 
     private static final class PurchaseAccumulator {

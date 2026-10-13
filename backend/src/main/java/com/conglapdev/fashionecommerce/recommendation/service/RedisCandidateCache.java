@@ -17,6 +17,7 @@ public class RedisCandidateCache implements CandidateCache {
     private static final TypeReference<List<CandidateRecord>> CANDIDATE_LIST = new TypeReference<>() {};
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
+    private volatile TrendingProjection lastTrending = new TrendingProjection(List.of(), java.time.Instant.EPOCH);
 
     public RedisCandidateCache(StringRedisTemplate redis, ObjectMapper objectMapper) {
         this.redis = redis;
@@ -30,6 +31,7 @@ public class RedisCandidateCache implements CandidateCache {
 
     @Override
     public void replaceTrending(List<CandidateRecord> candidates) {
+        lastTrending = new TrendingProjection(List.copyOf(candidates), java.time.Instant.now().plus(TRENDING_TTL));
         write("rec:trending", candidates, TRENDING_TTL);
     }
 
@@ -37,7 +39,23 @@ public class RedisCandidateCache implements CandidateCache {
     public List<CandidateRecord> readUser(UUID userId) { return read("rec:" + userId); }
 
     @Override
-    public List<CandidateRecord> readTrending() { return read("rec:trending"); }
+    public List<CandidateRecord> readTrending() {
+        try {
+            List<CandidateRecord> records = read("rec:trending");
+            if (!records.isEmpty()) {
+                java.time.Instant computedAt = records.stream().map(CandidateRecord::computedAt)
+                        .min(java.time.Instant::compareTo).orElse(java.time.Instant.EPOCH);
+                lastTrending = new TrendingProjection(List.copyOf(records), computedAt.plus(TRENDING_TTL));
+                return records;
+            }
+        } catch (org.springframework.dao.DataAccessException unavailable) {
+            // The last successful projection remains usable only within its normal TTL.
+        }
+        TrendingProjection projection = lastTrending;
+        return projection.expiresAt().isAfter(java.time.Instant.now()) ? projection.records() : List.of();
+    }
+
+    private record TrendingProjection(List<CandidateRecord> records, java.time.Instant expiresAt) {}
 
     private void write(String key, List<CandidateRecord> candidates, Duration ttl) {
         try { redis.opsForValue().set(key, objectMapper.writeValueAsString(candidates), ttl); }

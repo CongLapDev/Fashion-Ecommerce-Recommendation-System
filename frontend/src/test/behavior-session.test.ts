@@ -24,7 +24,7 @@ describe('behavior session', () => {
     expect(getSessionId()).toBe(rotated)
   })
 
-  it.each(['/v1/events', '/v1/auth/login', '/v1/auth/google'])(
+  it.each(['/v1/events', '/v1/recommendations', '/v1/recommendations?k=20', '/v1/auth/login', '/v1/auth/google'])(
     'sends X-Session-Id to behavior-aware endpoint %s',
     async (path) => {
       global.fetch = vi.fn().mockResolvedValue({

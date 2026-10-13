@@ -56,4 +56,45 @@ public class EventCatalogReadService implements EventCatalogReader {
                 row.getBigDecimal("avg_rating"), row.getInt("review_count"), row.getInt("total_sold"),
                 row.getBoolean("active")));
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, EventProductSnapshot> findEventProducts(java.util.Collection<UUID> productIds) {
+        if (productIds.isEmpty()) return java.util.Map.of();
+        var named = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        var result = new java.util.HashMap<UUID, EventProductSnapshot>();
+        named.query("SELECT id,category_id,brand_id,base_price FROM products WHERE id IN (:ids)",
+                java.util.Map.of("ids", productIds), (org.springframework.jdbc.core.RowCallbackHandler) row -> {
+                    UUID id = row.getObject("id", UUID.class);
+                    result.put(id, new EventProductSnapshot(id, row.getObject("category_id", UUID.class),
+                            row.getObject("brand_id", UUID.class), row.getBigDecimal("base_price")));
+                });
+        return java.util.Map.copyOf(result);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<UUID> findActiveProductIds(java.util.Collection<UUID> productIds) {
+        if (productIds.isEmpty()) return java.util.Set.of();
+        var named = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        return java.util.Set.copyOf(named.query("""
+                SELECT p.id FROM products p
+                JOIN categories c ON c.id=p.category_id JOIN brands b ON b.id=p.brand_id
+                WHERE p.id IN (:ids) AND p.status='ACTIVE' AND c.is_active=true AND b.is_active=true
+                """, java.util.Map.of("ids", productIds), (row, index) -> row.getObject(1, UUID.class)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ScoringProductSnapshot> findBootstrapTrendingProducts() {
+        return jdbc.query("""
+                SELECT p.* FROM products p
+                JOIN categories c ON c.id=p.category_id JOIN brands b ON b.id=p.brand_id
+                WHERE p.status='ACTIVE' AND c.is_active=true AND b.is_active=true
+                ORDER BY p.total_sold DESC, p.id ASC LIMIT 150
+                """, (row, index) -> new ScoringProductSnapshot(row.getObject("id", UUID.class),
+                row.getObject("category_id", UUID.class), row.getObject("brand_id", UUID.class),
+                row.getBigDecimal("base_price"), row.getBigDecimal("avg_rating"), row.getInt("review_count"),
+                row.getInt("total_sold"), true));
+    }
 }

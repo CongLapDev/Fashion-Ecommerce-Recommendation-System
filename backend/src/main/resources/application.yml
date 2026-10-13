@@ -115,6 +115,10 @@ app:
     expiration-cron: ${ORDER_EXPIRATION_CRON:0 * * * * *}
   recommendation:
     purchase-backfill-enabled: ${PURCHASE_BACKFILL_ENABLED:false}
+    scheduler:
+      enabled: ${RECOMMENDATION_SCHEDULER_ENABLED:false}
+      cron: ${RECOMMENDATION_SCHEDULER_CRON:0 0 */6 * * *}
+      trending-delay: ${RECOMMENDATION_TRENDING_REFRESH_DELAY:PT10M}
     scoring:
       recent-context-boost: ${RECOMMENDATION_RECENT_CONTEXT_BOOST:1.0}
     events:

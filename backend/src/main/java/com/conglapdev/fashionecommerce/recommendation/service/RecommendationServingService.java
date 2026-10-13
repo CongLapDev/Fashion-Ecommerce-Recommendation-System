@@ -1,0 +1,98 @@
+package com.conglapdev.fashionecommerce.recommendation.service;
+
+import com.conglapdev.fashionecommerce.catalog.service.EventCatalogReader;
+import com.conglapdev.fashionecommerce.recommendation.model.CandidateRecord;
+import com.conglapdev.fashionecommerce.shared.exception.AppException;
+import com.conglapdev.fashionecommerce.shared.read.InventoryAvailabilityReader;
+import com.conglapdev.fashionecommerce.user.service.UserBehaviorReader;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+@Service
+public class RecommendationServingService {
+    private static final Logger log = LoggerFactory.getLogger(RecommendationServingService.class);
+    private final CandidateCache cache;
+    private final PreferenceSnapshotStore snapshots;
+    private final RecommendationPrecomputeCoordinator coordinator;
+    private final InventoryAvailabilityReader inventory;
+    private final EventCatalogReader catalog;
+    private final UserBehaviorReader behavior;
+    private final SessionEventStore sessions;
+
+    public RecommendationServingService(CandidateCache cache, PreferenceSnapshotStore snapshots,
+            RecommendationPrecomputeCoordinator coordinator, InventoryAvailabilityReader inventory,
+            EventCatalogReader catalog, UserBehaviorReader behavior, SessionEventStore sessions) {
+        this.cache = cache; this.snapshots = snapshots; this.coordinator = coordinator; this.inventory = inventory;
+        this.catalog = catalog; this.behavior = behavior; this.sessions = sessions;
+    }
+
+    public RecommendationResult recommend(UUID userId, UUID sessionId, UUID excludeProductId, int k) {
+        if (k < 12 || k > 20) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "k must be 12..20");
+        Instant evaluationTime = Instant.now();
+        List<CandidateRecord> candidates = List.of();
+        String source = "trending";
+        if (userId != null) {
+            try { candidates = valid(cache.readUser(userId)); }
+            catch (RuntimeException failure) { log.warn("Personalized cache unavailable userId={}", userId); }
+            if (!candidates.isEmpty()) source = "personalized";
+            else if (snapshots.findByUserId(userId).isPresent()) coordinator.enqueue(userId);
+        }
+        if (candidates.isEmpty()) candidates = trending(evaluationTime);
+        List<SessionEventStore.SessionEvent> recent = List.of();
+        if (sessionId != null) {
+            try { recent = sessions.readRecent(sessionId); }
+            catch (RuntimeException failure) { log.warn("Session cache unavailable sessionId={}", sessionId); }
+        }
+        List<UUID> ids = candidates.stream().map(CandidateRecord::productId).toList();
+        Set<UUID> active = catalog.findActiveProductIds(ids);
+        Set<UUID> available = inventory.findAvailableProductIds(ids);
+        Set<UUID> purchased = userId == null ? Set.of() : behavior.findPurchasedProductIds(userId);
+        final List<SessionEventStore.SessionEvent> sessionEvents = recent;
+        var eligible = candidates.stream()
+                .filter(candidate -> active.contains(candidate.productId()) && available.contains(candidate.productId()))
+                .filter(candidate -> !purchased.contains(candidate.productId()))
+                .filter(candidate -> !candidate.productId().equals(excludeProductId))
+                .map(candidate -> OnlineRanking.score(candidate, sessionEvents, evaluationTime)).toList();
+        final String resultSource = source;
+        var recommendations = OnlineRanking.diversify(eligible, k).stream().map(candidate -> new RecommendationItem(
+                candidate.record().productId(), candidate.record().baseScore(), candidate.finalScore(), resultSource)).toList();
+        return new RecommendationResult(recommendations, source, k);
+    }
+
+    private List<CandidateRecord> trending(Instant evaluationTime) {
+        try {
+            var records = valid(cache.readTrending());
+            if (!records.isEmpty()) return records;
+        } catch (RuntimeException failure) { log.warn("Trending cache unavailable"); }
+        if (behavior.hasBehaviorEvents(evaluationTime)) {
+            coordinator.enqueueTrending();
+            return List.of();
+        }
+        // Bounded Catalog bootstrap avoids running personalized/batch scoring in a request.
+        List<CandidateRecord> result = catalog.findBootstrapTrendingProducts().stream().map(product -> new CandidateRecord(
+                product.productId(), BigDecimal.valueOf(product.totalSold()), product.categoryId(), product.brandId(),
+                product.price(), evaluationTime, 1)).toList();
+        // Preserve the same [0,1] bootstrap score scale as the batch builder.
+        int maxSold = result.stream().mapToInt(record -> record.baseScore().intValue()).max().orElse(0);
+        result = result.stream().map(record -> new CandidateRecord(record.productId(),
+                BigDecimal.valueOf(HybridScoring.normalized(record.baseScore().doubleValue(), maxSold)),
+                record.categoryId(), record.brandId(), record.price(), record.computedAt(), record.schemaVersion())).toList();
+        try { cache.replaceTrending(result); }
+        catch (RuntimeException failure) { log.warn("Trending bootstrap cache write failed"); }
+        return result;
+    }
+
+    private List<CandidateRecord> valid(List<CandidateRecord> records) {
+        return records.stream().filter(record -> record.schemaVersion() == 1).limit(150).toList();
+    }
+
+    public record RecommendationItem(UUID productId, BigDecimal baseScore, BigDecimal finalScore, String source) {}
+    public record RecommendationResult(List<RecommendationItem> recommendations, String source, int k) {}
+}

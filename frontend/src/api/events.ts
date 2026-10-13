@@ -14,8 +14,10 @@ export function recordEvent(
   productId: string,
   metadata: { source?: EventSource; variantId?: string } = {}
 ) {
-  return api<EventResult>('/v1/events', {
+  void api<EventResult>('/v1/events', {
     method: 'POST',
     body: JSON.stringify({ eventType, productId, metadata }),
+  }).catch(() => {
+    // Behavior telemetry is best-effort and must not interrupt the user's action.
   })
 }
