@@ -1,0 +1,39 @@
+# Explicit opt-in demo profile; root .env provides infrastructure credentials only.
+server:
+  port: 48082
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fashion_ecommerce_demo_db
+  data:
+    redis:
+      database: 14
+  rabbitmq:
+    virtual-host: /fashion-demo
+  devtools:
+    restart:
+      enabled: false
+  jpa:
+    show-sql: false
+app:
+  dev:
+    admin-email: ''
+  demo-seed:
+    enabled: false
+  security:
+    allowed-origins: http://localhost:45175
+    jwt:
+      secret: ${DEMO_JWT_SECRET:}
+  recommendation:
+    scheduler:
+      enabled: false
+    purchase-backfill-enabled: false
+  order:
+    expiration-enabled: false
+  zalopay:
+    enabled: false
+    reconciliation-enabled: false
+logging:
+  level:
+    root: INFO
+    com.conglapdev.fashionecommerce: INFO
+    org.springframework.security: INFO
