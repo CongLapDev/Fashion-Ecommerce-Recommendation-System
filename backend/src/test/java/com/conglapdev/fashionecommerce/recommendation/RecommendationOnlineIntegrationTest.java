@@ -296,7 +296,7 @@ class RecommendationOnlineIntegrationTest {
     }
 
     private CandidateRecord candidate(UUID id) {
-        return new CandidateRecord(id, BigDecimal.ONE, category, brand, BigDecimal.valueOf(100), Instant.now(), 1);
+        return new CandidateRecord(id, BigDecimal.ONE, category, brand, BigDecimal.valueOf(100), Instant.now(), 2);
     }
 
     private void purchaseRow(UUID product) {

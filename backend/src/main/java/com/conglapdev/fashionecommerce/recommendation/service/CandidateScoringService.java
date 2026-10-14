@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class CandidateScoringService {
     private static final int LIMIT = 150;
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
     private final PreferenceComputationService preferences;
     private final UserBehaviorReader behavior;
     private final EventCatalogReader catalog;
@@ -59,11 +59,12 @@ public class CandidateScoringService {
         Map<UUID, Double> popularity = HybridScoring.popularity(behavior.findAllUpTo(evaluationTime), evaluationTime);
         double popularityMax = popularity.values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
         int soldMax = products.stream().mapToInt(ScoringProductSnapshot::totalSold).max().orElse(0);
+        double catalogMean = HybridScoring.catalogRatingMean(products);
         List<CandidateRecord> result = products.stream().filter(ScoringProductSnapshot::active).map(product -> {
             double score = popularityMax > 0
                     ? HybridScoring.popularitySignal(popularity.getOrDefault(product.productId(), 0.0), popularityMax)
                     : HybridScoring.normalized(product.totalSold(), soldMax);
-            return record(product, score, evaluationTime);
+            return record(product, score, HybridScoring.ratingSignal(product, catalogMean), evaluationTime);
         }).sorted(candidateOrder()).limit(LIMIT).toList();
         cache.replaceTrending(result);
         return result;
@@ -80,16 +81,18 @@ public class CandidateScoringService {
         double score = 0.30 * category + 0.20 * brand + 0.20 * interaction + 0.15 * popular + 0.15 * rating;
         double baseScore = score * HybridScoring.priceMultiplier(snapshot.pricePreference(), product.price())
                 * recentContextBoost;
-        return record(product, baseScore, evaluationTime);
+        return record(product, baseScore, rating, evaluationTime);
     }
 
-    private CandidateRecord record(ScoringProductSnapshot product, double score, Instant evaluationTime) {
+    private CandidateRecord record(ScoringProductSnapshot product, double score, double rating, Instant evaluationTime) {
         return new CandidateRecord(product.productId(), BigDecimal.valueOf(score).setScale(8, RoundingMode.HALF_UP),
-                product.categoryId(), product.brandId(), product.price(), evaluationTime, SCHEMA_VERSION);
+                product.categoryId(), product.brandId(), product.price(), evaluationTime, SCHEMA_VERSION,
+                BigDecimal.valueOf(rating).setScale(8, RoundingMode.HALF_UP));
     }
 
     private Comparator<CandidateRecord> candidateOrder() {
         return Comparator.comparing(CandidateRecord::baseScore).reversed()
+                .thenComparing(CandidateRecord::ratingScore, Comparator.reverseOrder())
                 .thenComparing(candidate -> candidate.productId().toString());
     }
 }

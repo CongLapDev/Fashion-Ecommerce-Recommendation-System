@@ -91,7 +91,11 @@ public class EventCatalogReadService implements EventCatalogReader {
                 SELECT p.* FROM products p
                 JOIN categories c ON c.id=p.category_id JOIN brands b ON b.id=p.brand_id
                 WHERE p.status='ACTIVE' AND c.is_active=true AND b.is_active=true
-                ORDER BY p.total_sold DESC, p.id ASC LIMIT 150
+                ORDER BY p.total_sold DESC,
+                  ((p.review_count*p.avg_rating+5*COALESCE((SELECT sum(q.review_count*q.avg_rating)/NULLIF(sum(q.review_count),0)
+                    FROM products q JOIN categories qc ON qc.id=q.category_id JOIN brands qb ON qb.id=q.brand_id
+                    WHERE q.review_count>0),0))/(p.review_count+5)) DESC,
+                  p.id ASC LIMIT 150
                 """, (row, index) -> new ScoringProductSnapshot(row.getObject("id", UUID.class),
                 row.getObject("category_id", UUID.class), row.getObject("brand_id", UUID.class),
                 row.getBigDecimal("base_price"), row.getBigDecimal("avg_rating"), row.getInt("review_count"),

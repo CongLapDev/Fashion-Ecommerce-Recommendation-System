@@ -18,6 +18,17 @@ class OnlineRankingTest {
         assertThat(OnlineRanking.sessionMultiplier(3)).isEqualTo(1.375);
     }
 
+    @Test void tv14BayesianRatingBreaksEqualScoresBeforeUuid() {
+        var low = new CandidateRecord(new UUID(0, 1), BigDecimal.ZERO, category, brand,
+                BigDecimal.TEN, Instant.EPOCH, 2, new BigDecimal("0.8"));
+        var high = new CandidateRecord(new UUID(0, 2), BigDecimal.ZERO, category, brand,
+                BigDecimal.TEN, Instant.EPOCH, 2, new BigDecimal("0.9"));
+        var a = new OnlineRanking.ScoredCandidate(low, BigDecimal.ZERO);
+        var b = new OnlineRanking.ScoredCandidate(high, BigDecimal.ZERO);
+        assertThat(OnlineRanking.chooseNext(List.of(a, b), List.of())).isEqualTo(b);
+        assertThat(OnlineRanking.chooseNext(List.of(a, b), List.of(b))).isEqualTo(b);
+    }
+
     @Test void tv06BothPenaltiesAndFinalScoreTieBreak() {
         var previous = List.of(scored(10, "2", category, brand), scored(11, "2", category, brand));
         assertThat(OnlineRanking.adjusted(scored(3, "0.8", category, brand), previous))

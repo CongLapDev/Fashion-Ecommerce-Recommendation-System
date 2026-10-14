@@ -31,6 +31,14 @@ class CandidateScoringServiceTest {
             new CandidateScoringService(preferences, behavior, catalog, cache, 1.0);
     private final Instant evaluationTime = Instant.parse("2026-10-12T12:00:00Z");
 
+    @Test void tv14TrendingZeroPopularityTieUsesBayesianRatingBeforeUuid() {
+        var low=product(new UUID(0,1),UUID.randomUUID(),UUID.randomUUID(),100,3.0,20,0);
+        var high=product(new UUID(0,2),UUID.randomUUID(),UUID.randomUUID(),100,5.0,20,0);
+        when(catalog.findScoringProducts()).thenReturn(List.of(low,high));
+        assertThat(service.rebuildTrending(evaluationTime)).extracting(CandidateRecord::productId)
+                .containsExactly(high.productId(),low.productId());
+    }
+
     @BeforeEach
     void noGlobalBehaviorByDefault() {
         when(behavior.findAllUpTo(evaluationTime)).thenReturn(List.of());
@@ -61,7 +69,7 @@ class CandidateScoringServiceTest {
         assertThat(result).hasSize(2);
         assertThat(result.getFirst().productId()).isEqualTo(primary.productId());
         assertThat(result.getFirst().baseScore()).isEqualByComparingTo("1.17600000");
-        assertThat(result.getFirst().schemaVersion()).isEqualTo(1);
+        assertThat(result.getFirst().schemaVersion()).isEqualTo(2);
         verify(cache).replaceUser(userId, result);
     }
 

@@ -76,21 +76,26 @@ public class RecommendationServingService {
             return List.of();
         }
         // Bounded Catalog bootstrap avoids running personalized/batch scoring in a request.
-        List<CandidateRecord> result = catalog.findBootstrapTrendingProducts().stream().map(product -> new CandidateRecord(
+        var products = catalog.findBootstrapTrendingProducts();
+        double catalogMean = HybridScoring.catalogRatingMean(catalog.findScoringProducts());
+        List<CandidateRecord> result = products.stream().map(product -> new CandidateRecord(
                 product.productId(), BigDecimal.valueOf(product.totalSold()), product.categoryId(), product.brandId(),
-                product.price(), evaluationTime, 1)).toList();
+                product.price(), evaluationTime, 2, BigDecimal.valueOf(HybridScoring.ratingSignal(product, catalogMean)))).toList();
         // Preserve the same [0,1] bootstrap score scale as the batch builder.
         int maxSold = result.stream().mapToInt(record -> record.baseScore().intValue()).max().orElse(0);
         result = result.stream().map(record -> new CandidateRecord(record.productId(),
                 BigDecimal.valueOf(HybridScoring.normalized(record.baseScore().doubleValue(), maxSold)),
-                record.categoryId(), record.brandId(), record.price(), record.computedAt(), record.schemaVersion())).toList();
+                record.categoryId(), record.brandId(), record.price(), record.computedAt(), record.schemaVersion(), record.ratingScore()))
+                .sorted(java.util.Comparator.comparing(CandidateRecord::baseScore).reversed()
+                        .thenComparing(CandidateRecord::ratingScore, java.util.Comparator.reverseOrder())
+                        .thenComparing(record -> record.productId().toString())).toList();
         try { cache.replaceTrending(result); }
         catch (RuntimeException failure) { log.warn("Trending bootstrap cache write failed"); }
         return result;
     }
 
     private List<CandidateRecord> valid(List<CandidateRecord> records) {
-        return records.stream().filter(record -> record.schemaVersion() == 1).limit(150).toList();
+        return records.stream().filter(record -> record.schemaVersion() == 2 && record.ratingScore() != null).limit(150).toList();
     }
 
     public record RecommendationItem(UUID productId, BigDecimal baseScore, BigDecimal finalScore, String source) {}

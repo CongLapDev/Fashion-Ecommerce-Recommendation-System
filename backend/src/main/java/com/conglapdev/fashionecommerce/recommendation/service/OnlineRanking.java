@@ -59,6 +59,8 @@ public final class OnlineRanking {
         return remaining.stream().min(Comparator
                 .<ScoredCandidate, BigDecimal>comparing(candidate -> adjusted(candidate, selected)).reversed()
                 .thenComparing(ScoredCandidate::finalScore, Comparator.reverseOrder())
+                .thenComparing(candidate -> candidate.record().baseScore(), Comparator.reverseOrder())
+                .thenComparing(candidate -> candidate.record().ratingScore(), Comparator.reverseOrder())
                 .thenComparing(candidate -> candidate.record().productId().toString())).orElseThrow();
     }
 

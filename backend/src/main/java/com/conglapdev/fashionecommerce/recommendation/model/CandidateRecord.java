@@ -11,4 +11,10 @@ public record CandidateRecord(
         UUID brandId,
         BigDecimal price,
         Instant computedAt,
-        int schemaVersion) {}
+        int schemaVersion,
+        BigDecimal ratingScore) {
+    public CandidateRecord(UUID productId, BigDecimal baseScore, UUID categoryId, UUID brandId,
+            BigDecimal price, Instant computedAt, int schemaVersion) {
+        this(productId, baseScore, categoryId, brandId, price, computedAt, schemaVersion, BigDecimal.ZERO);
+    }
+}

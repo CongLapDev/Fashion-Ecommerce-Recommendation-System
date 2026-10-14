@@ -191,6 +191,7 @@ Không bật đồng thời boost cũ trong production v2 vì candidate cache s�
 CandidateRecord {
   productId: UUID
   baseScore: decimal
+  ratingScore: decimal (Bayesian signal; tie-break only)
   categoryId: UUID
   brandId: UUID
   price: decimal
@@ -198,6 +199,8 @@ CandidateRecord {
   schemaVersion: integer
 }
 ```
+
+Phase 10F: cache schemaVersion=2 có ratingScore, không cộng thêm vào baseScore. Record v1 bị coi là cache miss để không dùng rating mặc định giả. Candidate batch/trending sort `baseScore DESC, ratingScore DESC, productId ASC`.
 
 | Key | Shape | Giới hạn | TTL |
 |---|---|---:|---:|
@@ -262,7 +265,7 @@ if category trùng CẢ hai item vừa chọn: adjusted *= 0.75
 if brand trùng item liền trước:       adjusted *= 0.75
 ```
 
-Nếu vi phạm cả hai, multiplier là `0.75*0.75=0.5625`. Không sort toàn bộ lại một lần rồi kết thúc; mỗi vị trí đánh giá lại trên danh sách còn lại. Tie-break: `adjusted DESC`, `finalScore DESC`, `productId ASC` theo biểu diễn UUID chuẩn.
+Nếu vi phạm cả hai, multiplier là `0.75*0.75=0.5625`. Không sort toàn bộ lại một lần rồi kết thúc; mỗi vị trí đánh giá lại trên danh sách còn lại. Tie-break Phase 10F đã Accepted: `adjusted DESC`, `finalScore DESC`, `baseScore DESC`, `ratingScore DESC`, `productId ASC` theo biểu diễn UUID chuẩn. Rating không override session boost/diversity và không phải signal thứ sáu.
 
 Novelty mặc định tắt. Khi được phê duyệt bật, tối đa khoảng 10% pool dành cho product tuổi dưới 7 ngày; product vẫn dùng năm signal và không có novelty multiplier.
 
@@ -540,7 +543,7 @@ Tie-break:
 | A | B | Winner |
 |---|---|---|
 | A `final=0.9`, không vi phạm → `adjusted=0.9` | B `final=1.2`, vi phạm brand → `adjusted=1.2*0.75=0.9` | B vì `adjusted` bằng nhau nhưng `finalScore` lớn hơn |
-| A/B cùng `adjusted=0.9`, cùng `final=1.2`, UUID chuẩn của A nhỏ hơn B | — | A vì tie-break thứ ba `productId ASC` |
+| A/B cùng `adjusted=0.9`, cùng `final=1.2`, cùng base/rating, UUID chuẩn của A nhỏ hơn B | — | A vì tie-break cuối `productId ASC` (Phase 10F bổ sung base/rating trước UUID) |
 
 ### TV-07 — Single-flight
 
@@ -625,6 +628,14 @@ Seed run `S1` ghi hai event với key `SEED:S1:1`, `SEED:S1:2`; chạy lại cù
 - Runtime evidence tách khỏi automated tests; source inspection không được coi là hoàn tất Phase 10.
 
 ## 16. Quyết định vận hành đã Accepted
+
+### DEC-10F-01 — Bayesian rating tie-break (Accepted 2026-10-15)
+
+Khi baseScore hòa ở batch/trending builder, ưu tiên ratingScore Bayesian giảm dần rồi UUID tăng dần. Online giữ adjusted/final làm khóa chính, sau đó base/rating/UUID như §8 (người dùng đã xác nhận thứ tự). Không đổi công thức, trọng số, m=5, pool 150, penalty 0.75 hoặc recentContextBoost=1.0. Cache v2 bổ sung ratingScore; cache cũ miss và được rebuild theo cơ chế hiện có. Cold total_sold bootstrap cũng dùng cùng ratingScore từ catalog mean toàn catalog. C0 không recompute vẫn fallback; Admin recompute C0 tạo pool theo contract hiện có, không ép source giả.
+
+### TV-14 — Rating tie-break, không đổi score
+
+Hai candidate A UUID=...001, B UUID=...002 đều base=final=0, ratingScore A=0.8, B=0.9: chọn B trước A, kể cả adjusted vẫn 0 sau penalty. Nếu rating cũng bằng nhau, chọn UUID nhỏ hơn. Nếu adjusted hoặc final khác nhau, giữ ưu tiên adjusted/final trước rating. Áp dụng batch sort và trending serving; năm signal/base/final không thay đổi.
 
 ### ACCEPTED-01 — Backfill và phân tách synthetic data
 
