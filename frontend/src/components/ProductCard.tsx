@@ -7,6 +7,7 @@ import { catalogApi } from '../api/catalog';
 import { useAuth } from '../auth/auth-context';
 import { announceCartAdded } from '../utils/cartFeedback';
 import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
+import { recordEvent } from '../api/events';
 import { getErrorMessage } from '../utils/errors.js';
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
@@ -77,6 +78,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         thumbnailUrl: variant.imageUrl ?? primaryImage ?? null,
         price: variant.price,
       }, 1);
+      recordEvent('ADD_TO_CART', product.id, { source: 'catalog', variantId: variant.id });
       notifyCartChanged();
       setQuickAddSuccess(true);
       announceCartAdded(quickAddRef.current, variant.imageUrl ?? primaryImage ?? null);
