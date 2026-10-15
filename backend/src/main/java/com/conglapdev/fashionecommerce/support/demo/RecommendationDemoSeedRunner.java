@@ -38,6 +38,7 @@ public class RecommendationDemoSeedRunner implements ApplicationRunner {
     private final String password;
     private final int redisIndex;
     private String run;
+    private boolean cohort;
     private final Set<String> sessionKeys=new HashSet<>();
 
     public RecommendationDemoSeedRunner(JdbcTemplate jdbc, TransactionTemplate transactions, PasswordEncoder passwords,
@@ -61,9 +62,12 @@ public class RecommendationDemoSeedRunner implements ApplicationRunner {
         validateTarget(jdbc.queryForObject("SELECT current_database()", String.class), redisIndex);
         run=args.containsOption("seed-run-id") ? args.getOptionValues("seed-run-id").getFirst() : "phase10f-v1";
         if (!run.matches("[a-z0-9-]{1,24}")) throw new IllegalArgumentException("Invalid seedRunId");
+        cohort=args.containsOption("cohort");
+        if (cohort && run.equals("phase10f-v1")) throw new IllegalArgumentException("Cohort needs a separate seedRunId");
+        if(args.containsOption("ranking-probe")) { rankingProbe(); return; }
         if (args.containsOption("reset")) {
             transactions.executeWithoutResult(status -> reset());
-            for (String persona : List.of("a","b","c0","admin")) redis.delete("rec:"+fixtureId(run,persona));
+            for (String persona : personas()) redis.delete("rec:"+fixtureId(run,persona));
             redis.delete("rec:trending");
             sessionKeys.forEach(redis::delete);
             log.info("DEMO_RESET seedRunId={} completed; only owned synthetic accounts/events removed",run);
@@ -72,6 +76,11 @@ public class RecommendationDemoSeedRunner implements ApplicationRunner {
         if (args.containsOption("replay")) { replay(); return; }
         if (password.length()<12 || password.length()>72) throw new IllegalArgumentException("DEMO_SEED_PASSWORD must have 12..72 characters");
         transactions.executeWithoutResult(status -> seed());
+        if(cohort) {
+            replay();
+            log.info("DEMO_COHORT seedRunId={} users=24; historical candidates and trending ready",run);
+            return;
+        }
         coordinator.recompute(fixtureId(run,"a"));
         coordinator.recompute(fixtureId(run,"b"));
         scoring.rebuildTrending(Instant.now());
@@ -95,6 +104,7 @@ public class RecommendationDemoSeedRunner implements ApplicationRunner {
     }
 
     private void seed() {
+        if(cohort) { seedCohort(); return; }
         for(String persona:List.of("a","b","c0","admin")) account(persona,persona.equals("admin"));
         Instant anchor=Instant.now().truncatedTo(ChronoUnit.DAYS);
         persona("a",List.of("Áo thun nam","Áo sơ mi nam"),List.of("MRM Manlywear","Novelty","ĐŨI VIỆT"),false,anchor);
@@ -140,7 +150,7 @@ public class RecommendationDemoSeedRunner implements ApplicationRunner {
     }
 
     private void event(String persona,Pick p,String type,int n,Instant time,List<String> categories,List<String> brands) {
-        int sequence=(persona.equals("a")?0:24)+n;
+        int sequence=cohort?(personas().indexOf(persona)*100+n):(persona.equals("a")?0:24)+n;
         Map<String,Object> metadata=Map.of("synthetic",true,"seedRunId",run,"idempotencyKey","SEED:"+run+":"+sequence,
                 "brandId",p.brand().toString(),"price",p.price(),"persona",persona,"preferredCategoryIds",categories,"preferredBrandIds",brands);
         try {
@@ -152,7 +162,7 @@ public class RecommendationDemoSeedRunner implements ApplicationRunner {
     }
 
     private void reset() {
-        for(String persona:List.of("a","b","c0","admin")) {
+        for(String persona:personas()) {
             UUID id=fixtureId(run,persona);
             Integer owned=jdbc.queryForObject("SELECT count(*) FROM users WHERE id=? AND email=? AND full_name=?",Integer.class,
                     id,"demo-"+persona+"-"+run+"@example.test","[synthetic:"+run+"] Persona "+persona);
@@ -167,13 +177,92 @@ public class RecommendationDemoSeedRunner implements ApplicationRunner {
     }
 
     private void replay() {
-        for(String persona:List.of("a","b")) {
+        Instant commonBoundary=null;
+        for(String persona:cohort?personas():List.of("a","b")) {
             UUID user=fixtureId(run,persona);
-            var held=jdbc.queryForMap("SELECT product_id,created_at FROM user_events WHERE user_id=? AND metadata->>'seedRunId'=? AND event_type IN ('ADD_TO_CART','ADD_TO_WISHLIST') ORDER BY created_at DESC,id DESC LIMIT 1",user,run);
+            var held=jdbc.queryForMap("SELECT product_id,created_at FROM user_events WHERE user_id=? AND metadata->>'seedRunId'=? AND event_type IN ('ADD_TO_CART','ADD_TO_WISHLIST') ORDER BY created_at DESC,id DESC LIMIT 1 OFFSET ?",user,run,cohort?2:0);
             Instant t=((Timestamp)held.get("created_at")).toInstant();
             Instant b=t.truncatedTo(ChronoUnit.DAYS).plus((t.atZone(java.time.ZoneOffset.UTC).getHour()/6)*6,ChronoUnit.HOURS);
             scoring.recomputeUser(user,b);
+            if(commonBoundary!=null && !commonBoundary.equals(b)) throw new IllegalStateException("Cohort boundaries differ");
+            commonBoundary=b;
             log.info("DEMO_REPLAY persona={} target={} batch={} heldOut={}",persona,held.get("product_id"),b,t);
         }
+        if(cohort) scoring.rebuildTrending(commonBoundary);
+    }
+
+    private List<String> personas() {
+        return cohort?java.util.stream.IntStream.range(0,24).mapToObj(n->"g"+(n/6)+"u"+(n%6)).toList()
+                :List.of("a","b","c0","admin");
+    }
+
+    private void seedCohort() {
+        List<List<String>> groups=List.of(List.of("Áo thun nam","Áo sơ mi nam"),
+                List.of("Giày thể thao nam","Giày thể thao nữ"),List.of("Đầm nữ","Quần nữ"),
+                List.of("Quần jeans nam","Thắt lưng, dây nịt nam"));
+        List<List<String>> brands=List.of(List.of("MRM Manlywear","Novelty","ĐŨI VIỆT"),
+                List.of("Bee Gee","DINCOX"),List.of("Haint Boutique","ARCTIC HUNTER","TRIPLE A"),
+                List.of("Leman","Ninomaxx","ANANSHOP688"));
+        Instant anchor=Instant.now().truncatedTo(ChronoUnit.DAYS);
+        for(int group=0;group<4;group++) {
+            var categories=groups.get(group);
+            var allowedBrands=brands.get(group);
+            List<Pick> choices=jdbc.query("""
+                SELECT p.id,p.category_id,p.brand_id,p.base_price FROM products p
+                JOIN categories c ON c.id=p.category_id JOIN brands b ON b.id=p.brand_id
+                WHERE p.status='ACTIVE' AND c.is_active AND b.is_active AND c.name IN (?,?)
+                  AND b.name IN (%s)
+                  AND EXISTS(SELECT 1 FROM product_variants v JOIN inventory i ON i.variant_id=v.id
+                    WHERE v.product_id=p.id AND v.is_active AND i.quantity-i.reserved_quantity>0)
+                ORDER BY p.id
+                """.formatted(String.join(",",Collections.nCopies(allowedBrands.size(),"?"))),
+                (r,n)->new Pick(r.getObject(1,UUID.class),r.getObject(2,UUID.class),r.getObject(3,UUID.class),r.getBigDecimal(4)),
+                java.util.stream.Stream.concat(categories.stream(),allowedBrands.stream()).toArray());
+            for(int user=0;user<6;user++) {
+                String persona="g"+group+"u"+user;
+                account(persona,false);
+                var selected=cohortSelection(choices,group,user);
+                var categoryIds=selected.stream().map(p->p.category().toString()).distinct().toList();
+                var brandIds=selected.stream().map(p->p.brand().toString()).distinct().toList();
+                if(categoryIds.size()!=2 || brandIds.size()<2 || brandIds.size()>3) throw new IllegalStateException("Cohort preference coverage");
+                for(int n=0;n<14;n++) {
+                    Pick p=selected.get(n);
+                    Instant time=n<11?anchor.minus(7-n/2,ChronoUnit.DAYS).plus(10+n%2,ChronoUnit.HOURS)
+                            :anchor.minus(1,ChronoUnit.DAYS).plus(10,ChronoUnit.HOURS).plus(n-11,ChronoUnit.MINUTES);
+                    if(n<11) event(persona,p,"VIEW_PRODUCT",n*2,time,categoryIds,brandIds);
+                    event(persona,p,n%2==0?"ADD_TO_CART":"ADD_TO_WISHLIST",n*2+1,time.plusSeconds(10),categoryIds,brandIds);
+                }
+            }
+        }
+    }
+
+    static <T> List<T> cohortSelection(List<T> choices,int group,int user) {
+        if(choices.size()<14) throw new IllegalStateException("Cohort requires >=14 products");
+        var shuffled=new ArrayList<>(choices);
+        Collections.shuffle(shuffled,new Random(104000L+group*100L+user));
+        return List.copyOf(shuffled.subList(0,14));
+    }
+
+    private void rankingProbe() {
+        try {
+            var records=json.readValue(redis.opsForValue().get("rec:"+fixtureId(run,"a")),
+                    new com.fasterxml.jackson.core.type.TypeReference<List<com.conglapdev.fashionecommerce.recommendation.model.CandidateRecord>>(){});
+            var available=new HashSet<>(jdbc.queryForList("""
+                SELECT DISTINCT p.id FROM products p JOIN product_variants v ON v.product_id=p.id
+                JOIN inventory i ON i.variant_id=v.id WHERE p.status='ACTIVE' AND v.is_active
+                AND i.quantity-i.reserved_quantity>0
+                """,UUID.class));
+            var purchased=new HashSet<>(jdbc.queryForList("SELECT product_id FROM user_events WHERE user_id=? AND event_type='PURCHASE'",UUID.class,fixtureId(run,"a")));
+            var scored=records.stream().filter(c->available.contains(c.productId())&&!purchased.contains(c.productId()))
+                    .map(c->com.conglapdev.fashionecommerce.recommendation.service.OnlineRanking.score(c,List.of(),Instant.now())).toList();
+            var diverse=com.conglapdev.fashionecommerce.recommendation.service.OnlineRanking.diversify(scored,150);
+            var plain=scored.stream().sorted(Comparator.comparing(
+                    com.conglapdev.fashionecommerce.recommendation.service.OnlineRanking.ScoredCandidate::finalScore).reversed()
+                    .thenComparing(c->c.record().baseScore(),Comparator.reverseOrder())
+                    .thenComparing(c->c.record().ratingScore(),Comparator.reverseOrder())
+                    .thenComparing(c->c.record().productId().toString())).toList();
+            log.info("DEMO_RANKING_PROBE {}",json.writeValueAsString(Map.of("diverse",diverse,"plain",plain,
+                    "maxSessionBoost",com.conglapdev.fashionecommerce.recommendation.service.OnlineRanking.sessionMultiplier(Double.MAX_VALUE))));
+        } catch(java.io.IOException e) { throw new IllegalStateException(e); }
     }
 }

@@ -18,6 +18,32 @@ import com.conglapdev.fashionecommerce.recommendation.service.RecommendationPrec
 import org.junit.jupiter.api.Test;
 
 class RecommendationDemoSeedRunnerTest {
+    @Test void cohortResetTargetsExactly24OwnedUsersAndNeverOriginalPersonas() {
+        var jdbc=mock(JdbcTemplate.class);
+        var tx=mock(TransactionTemplate.class);
+        var redis=mock(StringRedisTemplate.class);
+        when(jdbc.queryForObject("SELECT current_database()",String.class)).thenReturn("fashion_ecommerce_demo_db");
+        when(jdbc.queryForObject(anyString(),eq(Integer.class),any(),any(),any())).thenReturn(1);
+        doAnswer(invocation->{Consumer<TransactionStatus> action=invocation.getArgument(0);action.accept(null);return null;})
+                .when(tx).executeWithoutResult(any());
+        var runner=new RecommendationDemoSeedRunner(jdbc,tx,mock(PasswordEncoder.class),new ObjectMapper(),
+                mock(RecommendationPrecomputeCoordinator.class),mock(CandidateScoringService.class),redis,"",14);
+        runner.run(new DefaultApplicationArguments("--reset","--cohort","--seed-run-id=phase10f-replay-v2"));
+        verify(jdbc,times(24)).update(eq("DELETE FROM users WHERE id=?"),any(UUID.class));
+        for(String persona:List.of("a","b","c0","admin"))
+            verify(jdbc,never()).update("DELETE FROM users WHERE id=?",RecommendationDemoSeedRunner.fixtureId("phase10f-v1",persona));
+        verify(redis).delete("rec:"+RecommendationDemoSeedRunner.fixtureId("phase10f-replay-v2","g3u5"));
+    }
+    @Test void cohortSelectionIsDeterministicIndependentOfScoresAndHasThreeUnseenHeldOutProducts() {
+        var choices=java.util.stream.IntStream.range(0,30).boxed().toList();
+        var first=RecommendationDemoSeedRunner.cohortSelection(choices,0,0);
+        assertThat(first).hasSize(14).doesNotHaveDuplicates();
+        assertThat(first).isEqualTo(RecommendationDemoSeedRunner.cohortSelection(choices,0,0));
+        assertThat(first).isNotEqualTo(RecommendationDemoSeedRunner.cohortSelection(choices,0,1));
+        assertThat(first.subList(11,14)).doesNotContainAnyElementsOf(first.subList(0,11));
+        assertThatThrownBy(()->RecommendationDemoSeedRunner.cohortSelection(List.of(1,2),0,0))
+                .isInstanceOf(IllegalStateException.class);
+    }
     @Test void refusesDevAndSharedRedisEvenWhenProfileIsExplicit() {
         assertThatThrownBy(()->RecommendationDemoSeedRunner.validateTarget("fashion_ecommerce_db",14)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(()->RecommendationDemoSeedRunner.validateTarget("fashion_ecommerce_demo_db",0)).isInstanceOf(IllegalStateException.class);
