@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
-const {root,run,sql,request,login,pool,fixtures,catalog}=require('./demo-utils.cjs');
+const {root,run,sql,request,loginWithBackoff:login,pool,fixtures,catalog}=require('./demo-utils.cjs');
 (async()=>{
   const replay=process.argv.includes('--replay');
   const products=catalog();

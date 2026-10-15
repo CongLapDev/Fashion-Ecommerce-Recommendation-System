@@ -22,6 +22,12 @@ async function request(route, token, init = {}) {
 }
 const credentials=()=>readEnv('.env.demo.local');
 const login=async email => (await request('/v1/auth/login',null,{method:'POST',body:JSON.stringify({email,password:credentials().DEMO_SEED_PASSWORD})})).accessToken;
+async function loginWithBackoff(email) {
+  for(let attempt=0;attempt<8;attempt++) {
+    try { return await login(email); }
+    catch(e) {if(!e.message.includes('HTTP 429')||attempt===7) throw e;await new Promise(resolve=>setTimeout(resolve,15000));}
+  }
+}
 function pool(id) {
   const env=readEnv('.env');
   const get=key=>{
@@ -38,4 +44,4 @@ function fixtures() {
 function catalog() {
   return sql(`SELECT jsonb_agg(jsonb_build_object('productId',p.id,'slug',p.slug,'categoryId',p.category_id,'category',c.name,'brandId',p.brand_id,'brand',b.name,'price',p.base_price)) FROM products p JOIN categories c ON c.id=p.category_id JOIN brands b ON b.id=p.brand_id`);
 }
-module.exports={root,api,run,sql,request,login,pool,fixtures,catalog,credentials};
+module.exports={root,api,run,sql,request,login,loginWithBackoff,pool,fixtures,catalog,credentials};
