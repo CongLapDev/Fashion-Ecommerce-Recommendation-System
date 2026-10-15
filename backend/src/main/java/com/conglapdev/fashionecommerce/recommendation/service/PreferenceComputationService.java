@@ -26,7 +26,11 @@ public class PreferenceComputationService {
     }
 
     public PreferenceSnapshot computeSnapshot(UUID userId, java.time.Instant evaluationTime) {
-        List<BehaviorEvent> events = behavior.findByUserUpTo(userId, evaluationTime).stream()
+        return computeSnapshot(userId, evaluationTime, behavior.findByUserUpTo(userId, evaluationTime));
+    }
+
+    PreferenceSnapshot computeSnapshot(UUID userId, java.time.Instant evaluationTime, List<BehaviorEvent> history) {
+        List<BehaviorEvent> events = history.stream()
                 .filter(event -> !event.createdAt().isAfter(evaluationTime)).toList();
         Map<UUID, Double> categoryScores = new HashMap<>();
         Map<UUID, Double> brandScores = new HashMap<>();

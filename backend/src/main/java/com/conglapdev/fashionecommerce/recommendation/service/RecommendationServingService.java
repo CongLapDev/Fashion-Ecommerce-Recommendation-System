@@ -42,7 +42,8 @@ public class RecommendationServingService {
             try { candidates = valid(cache.readUser(userId)); }
             catch (RuntimeException failure) { log.warn("Personalized cache unavailable userId={}", userId); }
             if (!candidates.isEmpty()) source = "personalized";
-            else if (snapshots.findByUserId(userId).isPresent()) coordinator.enqueue(userId);
+            else if (snapshots.findByUserId(userId).isPresent()
+                    || !behavior.findRecentByUser(userId, 1).isEmpty()) coordinator.enqueue(userId);
         }
         if (candidates.isEmpty()) candidates = trending(evaluationTime);
         List<SessionEventStore.SessionEvent> recent = List.of();

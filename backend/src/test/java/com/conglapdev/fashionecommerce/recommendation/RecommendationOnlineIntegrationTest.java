@@ -257,6 +257,47 @@ class RecommendationOnlineIntegrationTest {
         assertThat(snapshots.findByUserId(user)).isEmpty();
     }
 
+    @Test void firstHistoryRequestInitializesSnapshotOnceInBackground() throws Exception {
+        cache.replaceTrending(List.of(candidate(available)));
+        jdbc.update("""
+                INSERT INTO user_events(user_id,event_type,product_id,category_id,metadata)
+                VALUES (?,'ADD_TO_CART',?,?,CAST(? AS jsonb))
+                """,user,available,category,"{\"brandId\":\""+brand+"\",\"price\":100}");
+        assertThat(snapshots.findByUserId(user)).isEmpty();
+        CountDownLatch started=new CountDownLatch(1), release=new CountDownLatch(1);
+        doAnswer(invocation->{
+            started.countDown();
+            assertThat(release.await(10,TimeUnit.SECONDS)).isTrue();
+            return invocation.callRealMethod();
+        }).when(scoring).recomputeUser(eq(user),any());
+        try {
+            mvc.perform(get("/v1/recommendations").with(jwt().jwt(token->token.subject(user.toString()))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
+            assertThat(started.await(3,TimeUnit.SECONDS)).isTrue();
+            mvc.perform(get("/v1/recommendations").with(jwt().jwt(token->token.subject(user.toString()))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
+            verify(scoring,times(1)).recomputeUser(eq(user),any());
+        } finally { release.countDown(); }
+        awaitCache();
+        assertThat(snapshots.findByUserId(user)).get()
+                .extracting(PreferenceSnapshot::interactionCount).isEqualTo(1L);
+        assertThat(redis.getExpire("rec:"+user)).isBetween(25000L,25200L);
+        mvc.perform(get("/v1/recommendations").with(jwt().jwt(token->token.subject(user.toString()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("personalized"))
+                .andExpect(jsonPath("$.data.recommendations[0].productId").value(available.toString()))
+                .andExpect(jsonPath("$.data.recommendations[0].baseScore").value(0.85));
+        verify(scoring,times(1)).recomputeUser(eq(user),any());
+    }
+
+    @Test void guestRequestDoesNotInitializeAuthenticatedUsersHistory() throws Exception {
+        cache.replaceTrending(List.of(candidate(available)));
+        purchaseRow(available);
+        mvc.perform(get("/v1/recommendations"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
+        verify(scoring,never()).recomputeUser(any(),any());
+        assertThat(snapshots.findByUserId(user)).isEmpty();
+    }
+
     @Test void trendingCacheMissUsesBoundedCatalogBootstrapAndWrites15MinuteTtl() throws Exception {
         jdbc.update("UPDATE products SET total_sold=8 WHERE id=?", available);
         mvc.perform(get("/v1/recommendations")).andExpect(status().isOk())

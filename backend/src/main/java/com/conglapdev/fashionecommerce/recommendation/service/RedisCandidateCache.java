@@ -5,8 +5,11 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.conglapdev.fashionecommerce.recommendation.model.CandidateRecord;
 import java.time.Duration;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -17,11 +20,18 @@ public class RedisCandidateCache implements CandidateCache {
     private static final TypeReference<List<CandidateRecord>> CANDIDATE_LIST = new TypeReference<>() {};
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
+    private final Clock clock;
     private volatile TrendingProjection lastTrending = new TrendingProjection(List.of(), java.time.Instant.EPOCH);
 
+    @Autowired
     public RedisCandidateCache(StringRedisTemplate redis, ObjectMapper objectMapper) {
+        this(redis, objectMapper, Clock.systemUTC());
+    }
+
+    RedisCandidateCache(StringRedisTemplate redis, ObjectMapper objectMapper, Clock clock) {
         this.redis = redis;
         this.objectMapper = objectMapper;
+        this.clock = clock;
     }
 
     @Override
@@ -31,7 +41,7 @@ public class RedisCandidateCache implements CandidateCache {
 
     @Override
     public void replaceTrending(List<CandidateRecord> candidates) {
-        lastTrending = new TrendingProjection(List.copyOf(candidates), java.time.Instant.now().plus(TRENDING_TTL));
+        lastTrending = new TrendingProjection(List.copyOf(candidates), clock.instant().plus(TRENDING_TTL));
         write("rec:trending", candidates, TRENDING_TTL);
     }
 
@@ -43,16 +53,20 @@ public class RedisCandidateCache implements CandidateCache {
         try {
             List<CandidateRecord> records = read("rec:trending");
             if (!records.isEmpty()) {
-                java.time.Instant computedAt = records.stream().map(CandidateRecord::computedAt)
-                        .min(java.time.Instant::compareTo).orElse(java.time.Instant.EPOCH);
-                lastTrending = new TrendingProjection(List.copyOf(records), computedAt.plus(TRENDING_TTL));
-                return records;
+                Long remaining = redis.getExpire("rec:trending", TimeUnit.MILLISECONDS);
+                if (remaining != null && remaining > 0) {
+                    lastTrending = new TrendingProjection(List.copyOf(records),
+                            clock.instant().plusMillis(Math.min(remaining, TRENDING_TTL.toMillis())));
+                    return records;
+                }
             }
+            lastTrending = new TrendingProjection(List.of(), java.time.Instant.EPOCH);
+            return List.of();
         } catch (org.springframework.dao.DataAccessException unavailable) {
             // The last successful projection remains usable only within its normal TTL.
         }
         TrendingProjection projection = lastTrending;
-        return projection.expiresAt().isAfter(java.time.Instant.now()) ? projection.records() : List.of();
+        return projection.expiresAt().isAfter(clock.instant()) ? projection.records() : List.of();
     }
 
     private record TrendingProjection(List<CandidateRecord> records, java.time.Instant expiresAt) {}

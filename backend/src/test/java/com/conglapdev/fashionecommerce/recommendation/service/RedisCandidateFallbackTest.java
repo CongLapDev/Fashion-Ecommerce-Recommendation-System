@@ -14,6 +14,20 @@ import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.RedisConnectionFailureException;
 
 class RedisCandidateFallbackTest {
+    @Test void cacheLifetimeComesFromRedisTtlNotTheHistoricalScoringTime() throws Exception {
+        var redis=mock(StringRedisTemplate.class);
+        @SuppressWarnings("unchecked") ValueOperations<String,String> values=mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        var mapper=new ObjectMapper().findAndRegisterModules();
+        var cache=new RedisCandidateCache(redis,mapper);
+        var candidate=new CandidateRecord(UUID.randomUUID(),BigDecimal.ONE,UUID.randomUUID(),UUID.randomUUID(),
+                BigDecimal.TEN,Instant.now().minusSeconds(3600),2,BigDecimal.ONE);
+        when(values.get("rec:trending")).thenReturn(mapper.writeValueAsString(List.of(candidate)));
+        when(redis.getExpire("rec:trending",java.util.concurrent.TimeUnit.MILLISECONDS)).thenReturn(90000L);
+        assertThat(cache.readTrending()).containsExactly(candidate);
+        when(values.get("rec:trending")).thenThrow(new RedisConnectionFailureException("offline"));
+        assertThat(cache.readTrending()).containsExactly(candidate);
+    }
     @Test void retainsActualTrendingProjectionDuringRedisFailure() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         @SuppressWarnings("unchecked") ValueOperations<String, String> values = mock(ValueOperations.class);
@@ -31,11 +45,16 @@ class RedisCandidateFallbackTest {
         @SuppressWarnings("unchecked") ValueOperations<String, String> values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        RedisCandidateCache cache = new RedisCandidateCache(redis, mapper);
+        var clock=mock(java.time.Clock.class);
+        Instant now=Instant.parse("2026-10-15T12:00:00Z");
+        when(clock.instant()).thenReturn(now);
+        RedisCandidateCache cache = new RedisCandidateCache(redis, mapper, clock);
         CandidateRecord candidate = new CandidateRecord(UUID.randomUUID(), BigDecimal.ONE,
-                UUID.randomUUID(), UUID.randomUUID(), BigDecimal.TEN, Instant.now().minusSeconds(3600), 1);
+                UUID.randomUUID(), UUID.randomUUID(), BigDecimal.TEN, now.plusSeconds(3600), 1);
         when(values.get("rec:trending")).thenReturn(mapper.writeValueAsString(List.of(candidate)));
+        when(redis.getExpire("rec:trending",java.util.concurrent.TimeUnit.MILLISECONDS)).thenReturn(1000L);
         assertThat(cache.readTrending()).hasSize(1);
+        when(clock.instant()).thenReturn(now.plusSeconds(2));
         when(values.get("rec:trending")).thenThrow(new RedisConnectionFailureException("offline"));
         assertThat(cache.readTrending()).isEmpty();
     }

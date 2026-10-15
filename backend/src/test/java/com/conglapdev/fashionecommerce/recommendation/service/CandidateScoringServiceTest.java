@@ -3,6 +3,7 @@ package com.conglapdev.fashionecommerce.recommendation.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import com.conglapdev.fashionecommerce.catalog.service.EventCatalogReader;
@@ -23,6 +24,28 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class CandidateScoringServiceTest {
+    @Test void personalSignalsUseOneHistoryReadEvenWhenLateEventsArriveDuringComputation() {
+        UUID user=UUID.randomUUID(), categoryA=UUID.randomUUID(), categoryB=UUID.randomUUID();
+        UUID brandA=UUID.randomUUID(), brandB=UUID.randomUUID();
+        var a=product(UUID.randomUUID(),categoryA,brandA,100,0,0,0);
+        var b=product(UUID.randomUUID(),categoryB,brandB,100,0,0,0);
+        var original=List.of(new BehaviorEvent(UUID.randomUUID(),user,null,UserEventType.VIEW_PRODUCT,
+                a.productId(),categoryA,Map.of("brandId",brandA.toString()),evaluationTime));
+        var late=List.of(new BehaviorEvent(UUID.randomUUID(),user,null,UserEventType.ADD_TO_CART,
+                b.productId(),categoryB,Map.of("brandId",brandB.toString()),evaluationTime));
+        when(behavior.findByUserUpTo(user,evaluationTime)).thenReturn(original,late);
+        when(behavior.findAllUpTo(evaluationTime)).thenReturn(original);
+        when(catalog.findScoringProducts()).thenReturn(List.of(a,b));
+        var realPreferences=new PreferenceComputationService(behavior,mock(PreferenceSnapshotStore.class));
+        var scoring=new CandidateScoringService(realPreferences,behavior,catalog,cache,1.0);
+
+        var result=scoring.recomputeUser(user,evaluationTime);
+
+        assertThat(result.getFirst().productId()).isEqualTo(a.productId());
+        assertThat(result.getFirst().baseScore()).isEqualByComparingTo("0.85000000");
+        assertThat(result.getLast().baseScore()).isZero();
+        verify(behavior,times(1)).findByUserUpTo(user,evaluationTime);
+    }
     private final PreferenceComputationService preferences = mock(PreferenceComputationService.class);
     private final UserBehaviorReader behavior = mock(UserBehaviorReader.class);
     private final EventCatalogReader catalog = mock(EventCatalogReader.class);
@@ -59,7 +82,7 @@ class CandidateScoringServiceTest {
         List<BehaviorEvent> userEvents = List.of(
                 event(userId, UserEventType.ADD_TO_CART, primary.productId()),
                 event(userId, UserEventType.VIEW_PRODUCT, secondary.productId()));
-        when(preferences.computeSnapshot(userId, evaluationTime)).thenReturn(snapshot);
+        when(preferences.computeSnapshot(userId, evaluationTime, userEvents)).thenReturn(snapshot);
         when(catalog.findScoringProducts()).thenReturn(List.of(primary, secondary));
         when(behavior.findByUserUpTo(userId, evaluationTime)).thenReturn(userEvents);
         when(behavior.findAllUpTo(evaluationTime)).thenReturn(userEvents);
@@ -82,7 +105,7 @@ class CandidateScoringServiceTest {
         for (int index = 151; index >= 1; index--) {
             products.add(product(new UUID(0, index), UUID.randomUUID(), UUID.randomUUID(), 100, 0, 0, 0));
         }
-        when(preferences.computeSnapshot(userId, evaluationTime)).thenReturn(empty);
+        when(preferences.computeSnapshot(userId, evaluationTime, List.of())).thenReturn(empty);
         when(catalog.findScoringProducts()).thenReturn(products);
         when(behavior.findByUserUpTo(userId, evaluationTime)).thenReturn(List.of());
 

@@ -73,8 +73,9 @@ public final class HybridScoring {
     }
 
     public static Map<UUID, Double> popularity(List<BehaviorEvent> events, java.time.Instant evaluationTime) {
-        List<BehaviorEvent> accepted = new ArrayList<>(dailyCappedViews(events));
-        events.stream().filter(event -> event.eventType() != UserEventType.VIEW_PRODUCT).forEach(accepted::add);
+        List<BehaviorEvent> eligible = events.stream().filter(event -> !event.createdAt().isAfter(evaluationTime)).toList();
+        List<BehaviorEvent> accepted = new ArrayList<>(dailyCappedViews(eligible));
+        eligible.stream().filter(event -> event.eventType() != UserEventType.VIEW_PRODUCT).forEach(accepted::add);
         Map<UUID, Double> totals = new HashMap<>();
         for (BehaviorEvent event : accepted) {
             if (event.productId() == null || event.createdAt().isAfter(evaluationTime)) continue;

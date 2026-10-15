@@ -34,7 +34,7 @@ Toàn bộ tính toán và benchmark dùng UTC. Giao diện mới chuyển múi 
 ## 3. Kiến trúc hai tầng
 
 ```text
-TẦNG 1 — BATCH (6 giờ/lần / Admin / sau PURCHASE)
+TẦNG 1 — BATCH (6 giờ/lần / Admin / sau PURCHASE / khởi tạo lần đầu bất đồng bộ)
 user_events
   -> PreferenceComputationService
   -> user_preference_snapshots
@@ -53,7 +53,7 @@ Phân trách nhiệm:
 
 - `PreferenceComputationService`: full recompute snapshot, deterministic và idempotent với cùng input/evaluation time.
 - `CandidateScoringService`: sinh/chấm candidate và ghi đè candidate cache.
-- `RecommendationPrecomputeCoordinator`: điều phối scheduler, Admin recompute, PURCHASE và single-flight.
+- `RecommendationPrecomputeCoordinator`: điều phối scheduler, Admin recompute, PURCHASE, khởi tạo lần đầu từ serving và single-flight.
 - Serving path không tính lại snapshot hoặc chấm toàn catalog.
 
 Admin recompute chạy đồng bộ một User. Scheduler và PURCHASE chạy bất đồng bộ; nếu User đang có computation lock thì bỏ qua, vì event bền vững vẫn còn trong PostgreSQL cho lần kế tiếp.
@@ -208,7 +208,7 @@ Phase 10F: cache schemaVersion=2 có ratingScore, không cộng thêm vào baseS
 | `rec:trending` | cùng shape; `baseScore` là global trending score, không chạy hybrid cá nhân | 150 | 15 phút |
 | `rec:compute:{userId}` | owner token | 1 | 60 giây |
 
-Cache miss có snapshot:
+Cache miss có snapshot, hoặc user đã có lịch sử nhưng chưa có snapshot (DEC-10F-02):
 
 1. thử `SET rec:compute:{userId} ownerToken NX EX 60`;
 2. chỉ owner kích hoạt async precompute;
@@ -217,6 +217,11 @@ Cache miss có snapshot:
 5. không `DEL` lock mù; worker lỗi để TTL tự giải phóng.
 
 Admin recompute đang gặp lock trả `409 RECOMPUTE_IN_PROGRESS`. Redis lỗi không rollback snapshot PostgreSQL.
+
+Khi chưa có snapshot, serving chỉ đọc tối đa một event qua `UserBehaviorReader.findRecentByUser(userId,1)`
+để xác định có lịch sử. Có lịch sử thì enqueue qua coordinator; không compute trong request và không chờ worker.
+Guest hoặc user không có event chỉ dùng trending, không tự tạo snapshot. Cache hit không kích hoạt recompute;
+không thêm trigger cho từng VIEW/CART/WISHLIST. Sau khởi tạo, freshness vẫn theo batch/PURCHASE/cache-miss hiện có.
 
 ## 7. Session context và online score
 
@@ -624,18 +629,27 @@ Seed run `S1` ghi hai event với key `SEED:S1:1`, `SEED:S1:2`; chạy lại cù
 - Event API chỉ nhận request khi cả identity bucket `60/phút` và IP bucket `300/phút` còn hạn mức; test không tin `X-Forwarded-For` từ nguồn ngoài trusted-proxy allow-list.
 - Consumer redelivery không tạo duplicate PURCHASE/REVIEW.
 - PostgreSQL có unique enforcement cho mọi `metadata.idempotencyKey` của PURCHASE/REVIEW/backfill/synthetic seed; test gồm retry tuần tự và đồng thời.
-- Scheduler/Admin/PURCHASE dùng cùng computation path và single-flight policy.
+- Scheduler/Admin/PURCHASE/khởi tạo lần đầu dùng cùng computation path và single-flight policy.
 - Runtime evidence tách khỏi automated tests; source inspection không được coi là hoàn tất Phase 10.
 
 ## 16. Quyết định vận hành đã Accepted
 
 ### DEC-10F-01 — Bayesian rating tie-break (Accepted 2026-10-15)
 
-Khi baseScore hòa ở batch/trending builder, ưu tiên ratingScore Bayesian giảm dần rồi UUID tăng dần. Online giữ adjusted/final làm khóa chính, sau đó base/rating/UUID như §8 (người dùng đã xác nhận thứ tự). Không đổi công thức, trọng số, m=5, pool 150, penalty 0.75 hoặc recentContextBoost=1.0. Cache v2 bổ sung ratingScore; cache cũ miss và được rebuild theo cơ chế hiện có. Cold total_sold bootstrap cũng dùng cùng ratingScore từ catalog mean toàn catalog. C0 không recompute vẫn fallback; Admin recompute C0 tạo pool theo contract hiện có, không ép source giả.
+Khi baseScore hòa ở batch/trending builder, ưu tiên ratingScore Bayesian giảm dần rồi UUID tăng dần. Online giữ adjusted/final làm khóa chính, sau đó base/rating/UUID như §8 (người dùng đã xác nhận thứ tự). Không đổi công thức, trọng số, m=5, pool 150, penalty 0.75 hoặc recentContextBoost=1.0. Cache v2 bổ sung ratingScore; cache cũ miss và được rebuild theo cơ chế hiện có. Cold total_sold bootstrap cũng dùng cùng ratingScore từ catalog mean toàn catalog. User chưa có snapshot vẫn dùng fallback; Admin recompute user không có event tạo pool theo contract hiện có.
 
 ### TV-14 — Rating tie-break, không đổi score
 
 Hai candidate A UUID=...001, B UUID=...002 đều base=final=0, ratingScore A=0.8, B=0.9: chọn B trước A, kể cả adjusted vẫn 0 sau penalty. Nếu rating cũng bằng nhau, chọn UUID nhỏ hơn. Nếu adjusted hoặc final khác nhau, giữ ưu tiên adjusted/final trước rating. Áp dụng batch sort và trending serving; năm signal/base/final không thay đổi.
+
+### DEC-10F-02 — Khởi tạo snapshot từ lịch sử có sẵn (Accepted 2026-10-15)
+
+Người dùng phê duyệt: khi authenticated user có event nhưng chưa có snapshot/candidate cache gọi API gợi ý,
+enqueue precompute bất đồng bộ qua coordinator và compute lock hiện có. Request hiện tại vẫn trả trending;
+request sau khi worker hoàn tất dùng personalized. Nhiều request cùng user chỉ tạo một computation trong khi lock còn hiệu lực.
+Không đổi công thức, tham số, TTL, contract commerce hoặc dependency graph. User không có event và guest giữ nguyên cold-start.
+Regression integration dùng PostgreSQL/Redis Testcontainers kiểm chứng hai request lúc worker đang chạy chỉ compute một lần,
+snapshot/cache TTL 7 giờ được tạo, request tiếp theo personalized, guest/user không history không bị khởi tạo.
 
 ### ACCEPTED-01 — Backfill và phân tách synthetic data
 

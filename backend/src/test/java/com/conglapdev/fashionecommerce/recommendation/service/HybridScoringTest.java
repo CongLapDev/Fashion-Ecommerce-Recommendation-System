@@ -14,6 +14,15 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class HybridScoringTest {
+    @Test void futureViewCannotReplaceAValidViewBeforeDailyCap() {
+        UUID user=UUID.randomUUID(), product=UUID.randomUUID();
+        Instant evaluation=Instant.parse("2026-10-12T10:00:00Z");
+        var valid=event(user,UserEventType.VIEW_PRODUCT,product,"2026-10-12T09:00:00Z");
+        var future=event(user,UserEventType.VIEW_PRODUCT,product,"2026-10-12T11:00:00Z");
+
+        assertThat(HybridScoring.popularity(List.of(valid,future),evaluation))
+                .isEqualTo(HybridScoring.popularity(List.of(valid),evaluation));
+    }
 
     @Test
     void tv01ZeroDenominatorsReturnZero() {

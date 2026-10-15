@@ -36,10 +36,11 @@ public class CandidateScoringService {
     }
 
     public List<CandidateRecord> recomputeUser(UUID userId, Instant evaluationTime) {
-        PreferenceSnapshot snapshot = preferences.computeSnapshot(userId, evaluationTime);
+        var userEvents = behavior.findByUserUpTo(userId, evaluationTime);
+        PreferenceSnapshot snapshot = preferences.computeSnapshot(userId, evaluationTime, userEvents);
         List<ScoringProductSnapshot> products = catalog.findScoringProducts();
         HybridScoring.InteractionProfile interactions = HybridScoring.interactions(
-                behavior.findByUserUpTo(userId, evaluationTime), evaluationTime);
+                userEvents, evaluationTime);
         Map<UUID, Double> popularity = HybridScoring.popularity(behavior.findAllUpTo(evaluationTime), evaluationTime);
         double popularityMax = popularity.values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
         double categoryMax = snapshot.categoryScores().values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
