@@ -109,3 +109,81 @@ powershell -File scripts/recommendation/run-demo.ps1 -Mode Reset
 Wrapper truyền `--reset` cho runner. Chỉ xóa account khớp deterministic ID + email + full_name marker,
 event thuộc account đó, dữ liệu phụ thuộc và cache/session owned. Không xóa catalog hoặc account khác.
 Reset xong dừng process; Mode Seed tạo lại cùng IDs/dataset. Không dùng `docker compose down -v`.
+
+## Replay cohort 24 user (10F 4b, không tuning)
+
+Backup dev/demo bằng `pg_dump` trước khi chạy; lưu `data-fingerprint.cjs` trước/sau để so đủ 32 bảng dev.
+Dừng backend demo cũ (đúng process của profile demo), build JAR mới. Không chạy hai bộ seed đồng thời.
+
+```powershell
+node scripts/recommendation/data-fingerprint.cjs step4b-before-fingerprints.json
+powershell -File scripts/recommendation/run-demo.ps1 -Mode Seed -Cohort -SeedRunId phase10f-replay-v2
+# terminal khác, Docker read và HTTP vào DB demo:
+$env:DEMO_SEED_RUN_ID='phase10f-replay-v2'
+node scripts/recommendation/replay-cohort.cjs
+node --test scripts/recommendation/replay-metrics.test.cjs
+```
+
+- 24 fixture `demo-g{0..3}u{0..5}-phase10f-replay-v2@example.test`, marker và key seed riêng.
+- 4 nhóm: áo nam; giày nam/nữ; đầm/quần nữ; jeans/thắt lưng nam. Mỗi nhóm 2 category, 2–3 brand.
+- 14 sản phẩm/user được shuffle bằng Java Random seed cố định, không dùng điểm. 11 sản phẩm đầu có
+  VIEW + CART/WISHLIST; 3 sản phẩm cuối chỉ CART/WISHLIST, hoàn toàn chưa có trong history user.
+  25 event/user trên 7 ngày, tổng 600; 3 hành động cuối/user là 72 target.
+- Profile **demo-replay** tự bật khi `-Cohort`: adapter chỉ đọc synthetic đúng seedRunId và `created_at < b`;
+  không xóa event A/B, không sửa formula hoặc service chấm điểm. Current và trending dùng cùng b.
+  Không dùng profile này cho demo A/B hay production. Không dùng kết quả lượt chưa cô lập seedRunId.
+- HTTP current/trending dùng serving thật; random lấy 12 không lặp trong catalog ACTIVE/còn hàng,
+  RNG seed `1042026 + userIndex`. Bootstrap percentile 95%, 1000 lần, resample user;
+  lift current−trending dùng paired bootstrap. Không phải 24 user thật/24 quan sát độc lập hoàn toàn.
+- Harness tôn trọng rate-limit login bằng bounded retry 429; có thể mất vài phút. Ba request/user
+  phải giống nhau, không phải ba lần tái tạo toàn hệ thống. Không gửi session context vào replay.
+- Chỉ model hóa temporal behavior; catalog/rating/tồn kho static. Generator cùng giả định category/brand,
+  không chứng minh hiệu quả thật. Không chỉnh tham số sau khi xem kết quả.
+
+Reset đúng cohort (không xóa A/B), sau khi dừng backend demo:
+
+```powershell
+powershell -File scripts/recommendation/run-demo.ps1 -Mode Reset -Cohort -SeedRunId phase10f-replay-v2
+```
+
+Sau replay, dừng process, bỏ biến `DEMO_SEED_RUN_ID`, chạy Mode Seed thường để phục hồi cache A/B và trending
+tại thời điểm hiện tại; generator A/B không đổi. Khi muốn so lại dataset ban đầu không có cohort, reset cohort
+rồi chạy Seed thường. Reset xóa dữ liệu fixture sở hữu, không thay catalog.
+
+## Chọn fixture intent từ OnlineRanking thật
+
+Trên cache A hiện tại, chạy probe ở port 48083 (backend demo phục vụ 48082 vẫn chạy):
+
+```powershell
+powershell -File scripts/recommendation/run-demo.ps1 -Mode Probe -Port 48083 *> backups/phase10f/step4b-ranking.log
+# probe in JSON rồi app tiếp tục chạy; đợi DEMO_RANKING_PROBE, dừng đúng process probe
+node scripts/recommendation/prepare-intent.cjs
+```
+
+Probe gọi OnlineRanking.score/diversify thật trên cùng pool/eligibility; so với sort không penalty.
+`prepare-intent` liệt kê toàn bộ qualifier ngoài top-12, base≥final(hạng12)/maxSessionBoost,
+ưu tiên jeans nam nếu có ≥2 qualifier cùng category, sau đó category ngoài sở thích, rồi base cao.
+Ngưỡng này chỉ là điều kiện cần. Không có qualifier không được sửa điểm để ép demo.
+
+Mở Chrome debug 9224 như hướng dẫn trên, Vite 45175 trỏ API demo 48082:
+
+```powershell
+node scripts/recommendation/browser-intent-demo.cjs
+```
+
+Login, VIEW/CART/WISHLIST qua nút UI thật cho 2–3 target cùng category, reload Home, so cache deep-equal,
+lưu ảnh, request status và ID/rank/base/final. Tối đa ba lượt với session mới. Nếu không target vào top-12,
+script ghi STOP và không chạy tiếp màn stock/PURCHASE; không được đổi tham số để vượt gate.
+Ảnh/log/JSON/dump và credentials trong ignored paths, không commit token hoặc password.
+
+Sau STOP chỉ phân tích chỉ đọc, không thử thêm fixture hoặc màn mới:
+
+```powershell
+node scripts/recommendation/explain-intent.cjs
+node --test scripts/recommendation/replay-metrics.test.cjs scripts/recommendation/browser-intent-demo.test.cjs
+```
+
+Diagnostic đọc 9 pair của session vừa capture, gọi `RankingDiagnostic.java` bằng Java source launcher trên
+`backend/target/classes` sau build. Score/rank diagnostic dùng evaluationTime riêng được ghi rõ trong JSON;
+không nhận chúng là finalScore HTTP của item không được trả về. Lệnh không ghi DB/cache.
+Kết quả thực tế và các màn chưa chạy xem [báo cáo 4b–6](../../docs/progress/2026-10-15-phase-10f-step4b-6.md).
