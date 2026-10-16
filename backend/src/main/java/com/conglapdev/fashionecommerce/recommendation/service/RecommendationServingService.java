@@ -72,9 +72,10 @@ public class RecommendationServingService {
             var records = valid(cache.readTrending());
             if (!records.isEmpty()) return records;
         } catch (RuntimeException failure) { log.warn("Trending cache unavailable"); }
-        if (behavior.hasBehaviorEvents(evaluationTime)) {
+        boolean behaviorExists = behavior.hasBehaviorEvents(evaluationTime);
+        if (behaviorExists) {
             coordinator.enqueueTrending();
-            return List.of();
+            log.info("Recommendation fallback source=catalog-fallback");
         }
         // Bounded Catalog bootstrap avoids running personalized/batch scoring in a request.
         var products = catalog.findBootstrapTrendingProducts();
@@ -90,8 +91,10 @@ public class RecommendationServingService {
                 .sorted(java.util.Comparator.comparing(CandidateRecord::baseScore).reversed()
                         .thenComparing(CandidateRecord::ratingScore, java.util.Comparator.reverseOrder())
                         .thenComparing(record -> record.productId().toString())).toList();
-        try { cache.replaceTrending(result); }
-        catch (RuntimeException failure) { log.warn("Trending bootstrap cache write failed"); }
+        if (!behaviorExists) {
+            try { cache.replaceTrending(result); }
+            catch (RuntimeException failure) { log.warn("Trending bootstrap cache write failed"); }
+        }
         return result;
     }
 

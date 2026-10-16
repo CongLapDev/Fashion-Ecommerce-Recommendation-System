@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchRecommendations, type RecommendationResult } from '../api/recommendation'
+import { getSessionId } from '../api/session'
 
-export function useRecommendations(excludeProductId?: string, enabled = true) {
-  const key = excludeProductId ?? ''
+export function useRecommendations(excludeProductId?: string, enabled = true, identity: string | null = null) {
+  const key = JSON.stringify([excludeProductId ?? '', identity, getSessionId()])
   const request = useRef<{ key: string; promise: Promise<RecommendationResult> } | null>(null)
   const [settled, setSettled] = useState<{ key: string; data: RecommendationResult | null } | null>(null)
 
@@ -24,5 +25,7 @@ export function useRecommendations(excludeProductId?: string, enabled = true) {
   const data = loading ? null : settled?.data
   const productIds = [...new Set(data?.recommendations.map(item => item.productId) ?? [])]
     .filter(id => id !== excludeProductId)
-  return { productIds, source: data?.source ?? null, loading, empty: !loading && productIds.length === 0 }
+  const error = !loading && settled?.data === null && settled?.key === key
+  return { productIds, source: data?.source ?? null, loading, error,
+    empty: !loading && !error && productIds.length === 0 }
 }

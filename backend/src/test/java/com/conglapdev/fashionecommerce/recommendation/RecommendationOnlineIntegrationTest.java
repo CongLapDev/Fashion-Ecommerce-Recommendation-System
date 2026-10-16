@@ -306,7 +306,7 @@ class RecommendationOnlineIntegrationTest {
         verify(scoring, never()).recomputeUser(any(), any());
     }
 
-    @Test void behaviorWithoutTrendingProjectionDoesNotFallBackToTotalSold() throws Exception {
+    @Test void behaviorWithoutTrendingProjectionServesUncachedCatalogWhileRefreshing() throws Exception {
         purchaseRow(available);
         CountDownLatch started = new CountDownLatch(1), release = new CountDownLatch(1);
         doAnswer(invocation -> {
@@ -316,7 +316,7 @@ class RecommendationOnlineIntegrationTest {
         try {
             mvc.perform(get("/v1/recommendations")).andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.source").value("trending"))
-                    .andExpect(jsonPath("$.data.recommendations.length()").value(0));
+                    .andExpect(jsonPath("$.data.recommendations.length()").value(1));
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
         } finally { release.countDown(); }
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);

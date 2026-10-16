@@ -8,14 +8,14 @@ import { ProductCard } from './ProductCard'
 const grid = 'grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6'
 
 export function RecommendationSection({ excludeProductId, title }: { excludeProductId?: string; title?: string }) {
-  const { ready } = useAuth()
-  const { productIds, source, loading, empty } = useRecommendations(excludeProductId, ready)
+  const { ready, userId } = useAuth()
+  const { productIds, source, loading, empty, error } = useRecommendations(excludeProductId, ready, userId)
   const key = JSON.stringify(productIds)
   const request = useRef<{ key: string; promise: Promise<Product[]> } | null>(null)
   const [hydrated, setHydrated] = useState<{ key: string; products: Product[] } | null>(null)
 
   useEffect(() => {
-    if (loading || empty) return
+    if (loading || empty || error) return
     let active = true
     if (request.current?.key !== key) {
       const ids: string[] = JSON.parse(key)
@@ -27,9 +27,9 @@ export function RecommendationSection({ excludeProductId, title }: { excludeProd
     }
     request.current.promise.then(products => { if (active) setHydrated({ key, products }) })
     return () => { active = false }
-  }, [key, loading, empty])
+  }, [key, loading, empty, error])
 
-  if (empty) return null
+  if (empty || error) return null
   const pending = loading || hydrated?.key !== key
   const products = pending ? [] : hydrated?.products ?? []
   if (!pending && products.length === 0) return null

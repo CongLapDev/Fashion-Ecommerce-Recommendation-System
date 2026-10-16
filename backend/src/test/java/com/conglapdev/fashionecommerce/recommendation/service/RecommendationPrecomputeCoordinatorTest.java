@@ -25,6 +25,37 @@ class RecommendationPrecomputeCoordinatorTest {
 
     @BeforeEach void ownsAcquiredLock() { when(lock.isOwned(any(), anyString())).thenReturn(true); }
 
+    @Test void fiveConcurrentTrendingMissesSubmitOneTaskAndAllowNextRefreshAfterCompletion() throws Exception {
+        var executor = mock(java.util.concurrent.Executor.class);
+        var subject = new RecommendationPrecomputeCoordinator(scoring, lock, behavior, users,
+                executor, new SimpleMeterRegistry());
+        try (var callers = java.util.concurrent.Executors.newFixedThreadPool(5)) {
+            var start = new java.util.concurrent.CountDownLatch(1);
+            var futures = new ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < 5; i++) futures.add(callers.submit(() -> {
+                try { start.await(); } catch (InterruptedException e) { throw new RuntimeException(e); }
+                subject.enqueueTrending();
+            }));
+            start.countDown();
+            for (var future : futures) future.get();
+        }
+        var task = org.mockito.ArgumentCaptor.forClass(Runnable.class);
+        verify(executor).execute(task.capture());
+        task.getValue().run();
+        subject.enqueueTrending();
+        verify(executor, times(2)).execute(any());
+    }
+
+    @Test void trendingSubmissionFailureDoesNotPermanentlyBlockRefresh() {
+        var executor = mock(java.util.concurrent.Executor.class);
+        doThrow(new java.util.concurrent.RejectedExecutionException()).doNothing().when(executor).execute(any());
+        var subject = new RecommendationPrecomputeCoordinator(scoring, lock, behavior, users,
+                executor, new SimpleMeterRegistry());
+        subject.enqueueTrending();
+        subject.enqueueTrending();
+        verify(executor, times(2)).execute(any());
+    }
+
     @Test void expiredQueuedWorkerDoesNotComputeOrDeleteAnotherOwnersLock() {
         UUID user = UUID.randomUUID();
         when(lock.tryAcquire(eq(user), anyString(), any())).thenReturn(true);

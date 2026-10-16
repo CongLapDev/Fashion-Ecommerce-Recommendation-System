@@ -23,6 +23,7 @@ public class RecommendationPrecomputeCoordinator {
     private final UserReadPort users;
     private final Executor executor;
     private final MeterRegistry metrics;
+    private final java.util.concurrent.atomic.AtomicBoolean trendingInflight = new java.util.concurrent.atomic.AtomicBoolean();
 
     public RecommendationPrecomputeCoordinator(CandidateScoringService scoring, RecommendationComputeLock lock,
             UserBehaviorReader behavior, UserReadPort users,
@@ -76,16 +77,20 @@ public class RecommendationPrecomputeCoordinator {
     }
 
     public void enqueueTrending() {
+        if (!trendingInflight.compareAndSet(false, true)) return;
         Instant evaluationTime = Instant.now();
         try {
             executor.execute(() -> {
+                log.debug("Recommendation trending refresh started computedAt={}", evaluationTime);
                 try { scoring.rebuildTrending(evaluationTime); }
                 catch (RuntimeException failure) {
                     log.warn("Recommendation trending refresh failed", failure);
                     metrics.counter("recommendation.precompute.failure", "stage", "trending").increment();
                 }
+                finally { trendingInflight.set(false); }
             });
         } catch (RuntimeException failure) {
+            trendingInflight.set(false);
             log.warn("Recommendation trending enqueue failed", failure);
         }
     }

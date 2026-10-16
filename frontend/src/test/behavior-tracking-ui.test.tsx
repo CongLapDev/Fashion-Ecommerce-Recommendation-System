@@ -24,7 +24,7 @@ const product: Product = {
   brand: { id: 'b1', slug: 'brand', name: 'Brand', active: true },
   variants: [{ id: 'v1', sku: 'sku', size: 'M', price: 100, active: true }], images: [], tags: [],
 }
-const auth: AuthState = { authenticated: true, ready: true, roles: ['ROLE_CUSTOMER'], accept: vi.fn(), logout: vi.fn(), requireAuth: vi.fn() }
+const auth: AuthState = { userId: 'test-user', authenticated: true, ready: true, roles: ['ROLE_CUSTOMER'], accept: vi.fn(), logout: vi.fn(), requireAuth: vi.fn() }
 function page(authenticated = true, strict = false) {
   const tree = <AuthContext.Provider value={{ ...auth, authenticated }}><MemoryRouter initialEntries={['/products/shirt']}><Routes><Route path="/products/:slug" element={<ProductDetailPage />} /></Routes></MemoryRouter></AuthContext.Provider>
   return render(strict ? <StrictMode>{tree}</StrictMode> : tree)

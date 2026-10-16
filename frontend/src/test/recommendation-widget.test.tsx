@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../auth/AuthContext'
@@ -7,6 +7,8 @@ import { fetchRecommendations } from '../api/recommendation'
 import { tokens } from '../api/client'
 import { useRecommendations } from '../hooks/useRecommendations'
 import { RecommendationSection } from '../components/RecommendationSection'
+import { useAuth } from '../auth/auth-context'
+import { getSessionId } from '../api/session'
 
 const result = (ids: string[], source = 'personalized') => ({
   recommendations: ids.map(productId => ({ productId, baseScore: 0.8, finalScore: 0.9, source })),
@@ -24,6 +26,60 @@ const product = (id: string) => ({
 })
 
 describe('recommendation best-effort widget', () => {
+  it('refetches on A to B login and logout using rotated session, but not same-user token refresh', async () => {
+    const token = (id: string, suffix = 'signature') => `header.${btoa(JSON.stringify({ sub: id, roles: ['ROLE_CUSTOMER'] }))}.${suffix}`
+    const pair = (id: string, suffix?: string) => ({ accessToken: token(id, suffix), refreshToken: 'refresh', tokenType: 'Bearer', expiresIn: 900 })
+    const mock = vi.fn().mockResolvedValue(response(result(['a'])))
+    vi.stubGlobal('fetch', mock)
+    tokens.set(pair('a'), true)
+    function Probe() {
+      const auth = useAuth()
+      useRecommendations(undefined, auth.ready, auth.userId)
+      return <button onClick={() => void auth.logout()}>logout</button>
+    }
+    render(<MemoryRouter><AuthProvider><Probe /></AuthProvider></MemoryRouter>)
+    await waitFor(() => expect(mock).toHaveBeenCalledTimes(1))
+    act(() => tokens.set(pair('b')))
+    await waitFor(() => expect(mock).toHaveBeenCalledTimes(2))
+    act(() => tokens.set(pair('b', 'refreshed')))
+    expect(mock).toHaveBeenCalledTimes(2)
+    const oldSession = getSessionId()
+    await act(async () => screen.getByText('logout').click())
+    await waitFor(() => expect(mock.mock.calls.filter(([url]) => url.includes('/recommendations'))).toHaveLength(3))
+    const recommendationCalls = mock.mock.calls.filter(([url]) => url.includes('/recommendations'))
+    const headers = new Headers(recommendationCalls[recommendationCalls.length - 1][1].headers)
+    expect(headers.get('Authorization')).toBeNull()
+    expect(headers.get('X-Session-Id')).not.toBe(oldSession)
+    expect(headers.get('X-Session-Id')).toBe(getSessionId())
+  })
+  it('separates fetch failure from a successful empty response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+    const failed = renderHook(() => useRecommendations())
+    await waitFor(() => expect(failed.result.current.loading).toBe(false))
+    expect(failed.result.current.error).toBe(true)
+    expect(failed.result.current.empty).toBe(false)
+    failed.unmount()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(result([]))))
+    const empty = renderHook(() => useRecommendations())
+    await waitFor(() => expect(empty.result.current.loading).toBe(false))
+    expect(empty.result.current.error).toBe(false)
+    expect(empty.result.current.empty).toBe(true)
+  })
+
+  it('invalidates a pending response when customer identity changes', async () => {
+    let resolveA!: (value: unknown) => void
+    const mock = vi.fn().mockImplementationOnce(() => new Promise(resolve => { resolveA = resolve }))
+      .mockResolvedValue(response(result(['b'])))
+    vi.stubGlobal('fetch', mock)
+    const { result: hook, rerender } = renderHook(({ identity }) => useRecommendations(undefined, true, identity),
+      { initialProps: { identity: 'user-a' as string | null } })
+    rerender({ identity: 'user-b' })
+    await waitFor(() => expect(hook.current.productIds).toEqual(['b']))
+    resolveA(response(result(['a'])))
+    await waitFor(() => expect(hook.current.productIds).toEqual(['b']))
+    rerender({ identity: null })
+    await waitFor(() => expect(mock).toHaveBeenCalledTimes(3))
+  })
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
@@ -48,7 +104,8 @@ describe('recommendation best-effort widget', () => {
     localStorage.setItem('refreshToken', 'existing-refresh')
     const { result: hook } = renderHook(() => useRecommendations())
     await waitFor(() => expect(hook.current.loading).toBe(false))
-    expect(hook.current.empty).toBe(true)
+    expect(hook.current.error).toBe(true)
+    expect(hook.current.empty).toBe(false)
     expect(hook.current.productIds).toEqual([])
     expect(mock).toHaveBeenCalledTimes(1)
   })
@@ -56,7 +113,7 @@ describe('recommendation best-effort widget', () => {
   it('catches network errors', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
     const { result: hook } = renderHook(() => useRecommendations())
-    await waitFor(() => expect(hook.current.empty).toBe(true))
+    await waitFor(() => expect(hook.current.error).toBe(true))
     expect(hook.current.source).toBeNull()
   })
 

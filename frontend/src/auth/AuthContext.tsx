@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, executeSingleFlightRefresh, subscribeAuthEvents, tokens, type TokenPair } from '../api/client'
 import { getErrorMessage } from '../utils/errors.js'
-import { AuthContext, decodeRoles, type AuthState, type RequireAuthOptions } from './auth-context'
+import { AuthContext, decodeRoles, decodeUserId, type AuthState, type RequireAuthOptions } from './auth-context'
 import { SessionExpiredModal } from '../components/SessionExpiredModal'
 import { AuthRequiredDialog } from '../components/AuthRequiredDialog'
 import { rotateSessionId } from '../api/session'
@@ -17,6 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authenticated, setAuthenticated] = useState(() => Boolean(tokens.access()))
   const [ready, setReady] = useState(() => Boolean(tokens.access()) || !tokens.refresh())
   const [roles, setRoles] = useState<string[]>(() => decodeRoles(tokens.access()))
+  const [userId, setUserId] = useState(() => decodeUserId(tokens.access()))
 
   // Modals state
   const [sessionExpiredOpen, setSessionExpiredOpen] = useState(false)
@@ -32,16 +33,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = subscribeAuthEvents(event => {
       if (event.type === 'TOKENS_CHANGED') {
+        setUserId(decodeUserId(event.pair.accessToken))
         setAuthenticated(true)
         setRoles(decodeRoles(event.pair.accessToken))
         setReady(true)
         setSessionExpiredOpen(false)
       } else if (event.type === 'SESSION_EXPIRED') {
+        setUserId(null)
         setAuthenticated(false)
         setRoles([])
         setReady(true)
         setSessionExpiredOpen(true)
       } else if (event.type === 'LOGOUT') {
+        setUserId(null)
         setAuthenticated(false)
         setRoles([])
         setReady(true)
@@ -90,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthState>(
     () => ({
+      userId,
       authenticated,
       ready,
       roles,
@@ -108,13 +113,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (error) {
           if (import.meta.env.DEV) console.warn(getErrorMessage(error))
         } finally {
-          tokens.clear('LOGOUT')
           rotateSessionId()
+          tokens.clear('LOGOUT')
         }
       },
       requireAuth,
     }),
-    [authenticated, ready, roles, requireAuth]
+    [authenticated, ready, roles, userId, requireAuth]
   )
 
   return (
