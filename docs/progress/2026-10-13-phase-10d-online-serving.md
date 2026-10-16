@@ -42,9 +42,9 @@ Spec không quy định cụ thể tập user của scheduler hoặc chu kỳ re
 | `RECOMMENDATION_SCHEDULER_CRON` | Mặc định `0 0 */6 * * *`, UTC | Khớp lịch Tier 1 |
 | `RECOMMENDATION_TRENDING_REFRESH_DELAY` | Mặc định `PT10M` | Giữ pool behavior-based còn hiệu lực trước TTL 15 phút; batch cá nhân hóa cũng refresh trending cuối lượt |
 | Executor | 1 core worker, tối đa 2, queue 100 | Có giới hạn tài nguyên; task bị reject được log, lock tự hết TTL |
-| Missing/unavailable trending cache | Dùng projection còn TTL trong bộ nhớ; bootstrap từ `total_sold` chỉ khi chưa có event | Không thay behavior-based popularity bằng doanh số hoặc tính lại toàn catalog trong request |
+| Missing/unavailable trending cache | Dùng projection còn TTL; nếu thiếu thì Catalog bootstrap giới hạn, kể cả đã có behavior (mở rộng A2 ngày 16/10/2026) | Nếu đã có behavior: enqueue rebuild, chỉ dùng fallback cho request hiện tại, không ghi fallback đè trending cache |
 
-Nếu đã có event nhưng cả Redis lẫn projection trong bộ nhớ đều thiếu/hết TTL, request trả danh sách trending rỗng và enqueue refresh trending. Worker xây lại pool ngoài request; kết quả có thể xuất hiện ở request tiếp theo. Khi Redis write thất bại, computed trending vẫn có thể phục vụ từ projection trong bộ nhớ trong TTL bình thường. Projection này chỉ có một global pool tối đa 150 record, không tạo cache user không giới hạn. Không cộng `total_sold` vào personalized hybrid score.
+Mở rộng A2 ngày 16/10/2026: nếu đã có event nhưng Redis/projection thiếu hoặc hết TTL, request enqueue refresh và trả Catalog bootstrap ngay; không yêu cầu khách reload để nhìn thấy sản phẩm. Fallback không ghi cache trending trong nhánh có behavior, vẫn qua ACTIVE/stock/purchased/exclusion. Log nội bộ `source=catalog-fallback`; API giữ `source=trending`, Home giữ “Xu hướng”. AtomicBoolean single-flight trending chỉ áp dụng trong một JVM; batch cuối lượt vẫn rebuild tuần tự theo thiết kế. Khi Redis write thất bại, computed trending có thể phục vụ từ projection trong bộ nhớ trong TTL bình thường. Không cộng `total_sold` vào personalized hybrid score.
 
 ### API Admin
 

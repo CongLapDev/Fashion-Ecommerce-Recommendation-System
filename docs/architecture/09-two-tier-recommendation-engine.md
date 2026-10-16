@@ -141,7 +141,7 @@ popularity(p) = 0                                  nếu Pmax = 0
                 ln(1 + P(p)) / ln(1 + Pmax)       trường hợp khác
 ```
 
-Không cộng `products.total_sold` vào popularity personalized. Khi toàn hệ thống chưa có behavior event, riêng builder của `rec:trending` được bootstrap thứ tự bằng `total_sold`; đó là fallback vận hành, không phải term trong hybrid score.
+Không cộng `products.total_sold` vào popularity personalized. Khi toàn hệ thống chưa có behavior event, riêng builder của `rec:trending` được bootstrap thứ tự bằng `total_sold`; đó là fallback vận hành, không phải term trong hybrid score. Mở rộng A2 ngày 16/10/2026: khi đã có behavior nhưng trending cache/projection thiếu, serving cũng dùng Catalog bootstrap giới hạn cho request hiện tại và enqueue rebuild; không ghi bootstrap đè `rec:trending` ở nhánh này. API giữ source `trending`, log nội bộ `catalog-fallback`, mọi hard filter vẫn áp dụng.
 
 Với `VIEW_PRODUCT`, mỗi cặp `(canonicalIdentity, productId)` chỉ đóng góp tối đa một event trong mỗi ngày UTC; chọn event mới nhất trong ngày, tie-break bằng `id DESC`. `canonicalIdentity = user_id` nếu có, ngược lại là `session_id`. Dedup 5 phút khi ingestion vẫn giữ để giảm ghi thừa; daily cap là bước aggregation riêng nhằm giảm spam/exposure bias. Các event type khác giữ contribution theo rule của chúng.
 
@@ -236,6 +236,26 @@ Trọng số phiên:
 | `ADD_TO_CART` | 3 |
 
 PURCHASE và REVIEW không vào session cache.
+
+PDP context (Step B, 16/10/2026): API nhận optional `contextProductId` độc lập với `excludeProductId`. Backend resolve category/brand/price qua Catalog và bổ sung một VIEW chỉ trong bộ nhớ tại evaluationTime nếu chưa có pair VIEW cùng product. Nếu đã có pair thì giữ event/timestamp gốc, không double-count và không refresh thời gian từ GET. Context thiếu/lỗi lookup thì tiếp tục với session gốc. Không persist VIEW ngữ cảnh vào DB/Redis. Các công thức dưới đây giữ nguyên; VIEW public vẫn ghi độc lập best-effort, không block PDP. Context không bảo đảm mỗi lần đổi PDP thay toàn bộ top K.
+
+#### PDP candidate augmentation — bổ sung ngày 16/10/2026
+
+- Chỉ khi resolve được context, gọi `EventCatalogReader.findContextCandidates(categoryId, brandId, 40)` một lần. Catalog query lọc product/category/brand active, cùng category **hoặc** brand, ưu tiên cùng category rồi `total_sold DESC, avg_rating DESC, id ASC`; LIMIT được bind và clamp tối đa 40. Dùng các predicate tương thích index V9, không ép query planner chọn index khi bảng nhỏ.
+- Merge theo productId, giữ nguyên **toàn bộ CandidateRecord cũ** khi trùng. Cache vẫn tối đa 150; pool **trong request PDP** tối đa 190, không ghi đè cache và không tạo key theo PDP. Home không có context thì giữ đường cũ.
+- Với ứng viên mới, chọn một trong các phương án được task PDP augmentation cho phép: `baseScore = normalized(total_sold, maxSoldContext)` trong [0,1], giống dạng bootstrap sold; không gán điểm sàn/trung bình hoặc thêm term vào hybrid. Đây là điểm retrieval fallback, **không phải điểm hybrid cá nhân hóa**. `ratingScore` của phần bổ sung dùng Bayesian m=5 với review-weighted mean của tập context đã query; chỉ dùng tie-break theo OnlineRanking hiện hành, không cộng vào base. Prior cục bộ này không thay global prior của batch hoặc trending; là giới hạn so sánh rating giữa hai nguồn cần lưu ý.
+- Query rỗng/lỗi giữ pool gốc; resolve context được dùng chung với virtual VIEW. Sau merge, active, inventory, purchased và exclusion vẫn được bulk-filter như trước, rồi dùng OnlineRanking nguyên trạng. Không thêm truy vấn repository chéo module hoặc truy vấn từng supplement.
+- Giới hạn của augmentation đơn thuần (lượt 16/10): base thấp có thể khiến không có supplement vào top K. Chính sách selection dưới đây được người dùng duyệt ngày 17/10 để giải quyết riêng PDP, không nâng base hoặc sửa scoring.
+
+#### PDP interleaved blending — Accepted 17/10/2026
+
+- Chỉ áp dụng khi `contextProductId` resolve được snapshot. Home hoặc context không tồn tại/lookup lỗi giữ nguyên `OnlineRanking.diversify(eligible, k)`.
+- Sau hard filter và scoring chung, tách `contextRemaining` (cùng category **hoặc** brand với context) và `personalizedRemaining` (productId thuộc pool cá nhân hóa/trending gốc). Một món được phép thuộc cả hai tập trước selection.
+- Tại vị trí zero-based `step % 3 == 0`, ưu tiên nguồn context; hai vị trí sau ưu tiên nguồn gốc. Với K=12 là các vị trí context 1,4,7,10; K=16/20 tiếp tục cùng nhịp.
+- Mỗi lần chọn gọi `OnlineRanking.chooseNext(targetList, selected)` với toàn bộ prefix đã chọn, không reset diversity giữa nguồn. Sau đó xóa theo productId khỏi **cả hai** danh sách. Nguồn ưu tiên rỗng thì chọn nguồn còn lại; chỉ kết thúc sớm khi cả hai cạn, không để thiếu K khi union đủ món hợp lệ.
+- Bốn vị trí là dành chỗ có điều kiện, không phải điểm thưởng hay hạn mức tối đa. Nếu món liên quan được chọn ở vị trí nguồn gốc thì tổng liên quan có thể >4. Khi đã chọn hết ứng viên liên quan, các vị trí context sau được bù từ nguồn gốc. Giữ số học base/final, tie-break và penalty 0.75 nguyên trạng; thứ tự trả về do policy+diversity, không phải sort finalScore toàn cục.
+- Diversity vẫn là **penalty mềm**, không phải luật cấm ba category liên tiếp. Nếu một nguồn không còn lựa chọn khác, vẫn trả món hợp lệ và đủ K; không bổ sung hard constraint ngoài task.
+- Không thêm key/cache/migration/query theo từng item. Supplemental bootstrap và source response giữ như phần augmentation; không diễn giải source personalized là mọi item có five-factor personalized base. Home không đổi thuật toán, PDP đổi **selection policy**, không đổi công thức điểm.
 
 ```text
 PriceSim(a,b) = max(0, 1 - abs(ln(priceA/priceB))/ln(3))
@@ -633,6 +653,18 @@ Seed run `S1` ghi hai event với key `SEED:S1:1`, `SEED:S1:2`; chạy lại cù
 - Runtime evidence tách khỏi automated tests; source inspection không được coi là hoàn tất Phase 10.
 
 ## 16. Quyết định vận hành đã Accepted
+
+### PDP augmentation và interleaved blending — Accepted (17/10/2026)
+
+Task augmentation cho phép tối đa 40 context candidates, giữ record cũ và cache 150, chọn bootstrap sold thay vì gán điểm trung bình. Lượt 16/10 cho 0/12 liên quan dù đã mở rộng pool vì chênh lệch scale. Người dùng sau đó duyệt chính sách PDP **1 context : 2 nguồn gốc**, với fallback và diversity xuyên nguồn như §7. Trade-off chấp nhận: một số món có final thấp hơn được dành chỗ vì mục tiêu context, làm giảm số slot dành cho sở thích dài hạn. Không thay thang điểm, không tuyên bố cải thiện CTR/chất lượng khách thật. Fixture cũ ngày 17/10 đạt 4/12 đúng slot, không trùng, không ba category liền nhau trong fixture; báo cáo progress giữ bằng chứng và giới hạn.
+
+### Recommendation improvement C — freshness theo nhu cầu (16/10/2026)
+
+- Giữ batch định kỳ và trigger Admin/PURCHASE/REVIEW. Public VIEW/CART/WISHLIST insert mới sau commit gọi typed overload của DeferredRecommendationRefreshTrigger; interface `behaviorChanged(UUID)` cũ không đổi.
+- UserFreshnessTracker in-process, best-effort, mặc định tắt. C0 trên DB clone hiện tại p95 <100ms: view-threshold=3, cooldown=60s, new-user-cooldown=10s; cấu hình được. Hồ sơ mỏng được định nghĩa interactionCount<3; user chưa có snapshot không bị chặn lượt khởi tạo đầu.
+- Cooldown tính từ mốc mới hơn giữa lần enqueue được nhận gần nhất và computedAt (kể cả Admin/batch/PURCHASE/REVIEW vừa hoàn tất). Không áp cooldown để trì hoãn chính trigger cũ. Counter chỉ giảm phần đã claim khi enqueue được nhận; lock bận giữ nguyên. Hành vi đến trong lúc compute giữ pending. Completion không tự enqueue vòng lặp; lần hành vi mới hoặc batch sau xử lý phần còn lại. Worker lỗi trả lại counter đã claim; event vẫn bền vững trong PostgreSQL.
+- Dirty state mất khi restart và không có timer tự chạy đúng thời điểm hết cooldown. Không cam kết mọi event được phản ánh trong base trong 60s. Tracker dành cho một process; single-flight Redis của user vẫn giữ. Không thay trọng số hoặc thuật toán OnlineRanking.
+- BatchScoringContext gồm catalog, popularity/max, catalogMean; xây đúng một lần tại evaluationTime của batch và dùng cho mọi user cùng trending cuối lượt. Không tái sử dụng qua các lượt batch. Path đơn lẻ vẫn xây context riêng.
 
 ### DEC-10F-01 — Bayesian rating tie-break (Accepted 2026-10-15)
 
