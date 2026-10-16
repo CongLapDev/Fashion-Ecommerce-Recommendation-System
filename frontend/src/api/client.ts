@@ -1,3 +1,5 @@
+import { getSessionId } from './session'
+
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api'
 
 export type ApiEnvelope<T> = { success: true; data: T; message: string }
@@ -145,6 +147,10 @@ async function request(path: string, init: RequestInit) {
   if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   const token = tokens.access()
   if (token) headers.set('Authorization', `Bearer ${token}`)
+  const endpoint = path.split('?', 1)[0]
+  if (endpoint === '/v1/events' || endpoint === '/v1/recommendations' || endpoint === '/v1/auth/login' || endpoint === '/v1/auth/google') {
+    headers.set('X-Session-Id', getSessionId())
+  }
   return fetch(`${API_URL}${path}`, { ...init, headers })
 }
 

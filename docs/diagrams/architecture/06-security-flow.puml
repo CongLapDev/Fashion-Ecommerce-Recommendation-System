@@ -55,7 +55,8 @@ else (Google)
   endif
 endif
 
-:Merge Guest events nếu có sessionId;
+:Nếu có X-Session-Id, gọi event merge best effort;
+:Lỗi merge → log + metric, vẫn tiếp tục login;
 :Cấp access token ngắn hạn;
 :Lưu hash của rotating refresh token;
 :Trả token và danh tính User cục bộ;

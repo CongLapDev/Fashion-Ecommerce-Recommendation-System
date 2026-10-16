@@ -22,7 +22,7 @@ SPA React + React Router. Route guard theo JWT role; Guest bị redirect `/login
 
 | # | Trang | Route | Use case |
 |---|-------|-------|----------|
-| 1 | **Trang chủ** | `/` | G1, G6 (fallback rec `rec:trending`), C10 (personalized nếu đã login), G12/G13 (track page view + sinh sessionId) |
+| 1 | **Trang chủ** | `/` | G1, G6 (pool `rec:trending` + session re-rank), C10 (personalized nếu đã login), G12/G13 (`X-Session-Id`) |
 | 2 | **Danh sách sản phẩm** | `/products` | G1 Browse, G2 Filter/Sort |
 | 3 | Danh sách theo danh mục | `/category/:slug` | G1, G2 |
 | 4 | **Kết quả tìm kiếm** | `/search?q=` | G3 Search (relevance cơ bản, **không** personalized) |
@@ -106,7 +106,7 @@ SPA React + React Router. Route guard theo JWT role; Guest bị redirect `/login
 | # | Trang | Route | Use case |
 |---|-------|-------|----------|
 | 39 | **Người dùng** | `/admin/users` | A14 View User List, A15 Ban/Activate User |
-| 40 | Chi tiết người dùng | `/admin/users/:id` | A15, **A23 Recompute User Preference** — nút "Chạy job ngay lập tức", đồng bộ, xóa `rec:{userId}` sau commit |
+| 40 | Chi tiết người dùng | `/admin/users/:id` | A15, **A23 Recompute User Preference** — nút "Chạy job ngay lập tức", đồng bộ, ghi đè candidate cache |
 
 ### 4.6 Promotions & Moderation
 
@@ -164,7 +164,7 @@ SPA React + React Router. Route guard theo JWT role; Guest bị redirect `/login
 **Điểm bám use case cần chú ý khi code UI:**
 
 - Trang chủ và PDP là **hai nơi duy nhất** có Recommendation section. Search **không** personalized (đã chốt Out of Scope).
-- Guest thấy `rec:trending` (TTL 15 phút); Customer có snapshot thấy personalized; Customer cold-start cũng thấy `rec:trending`.
+- Guest/Customer cold-start dùng `rec:trending` TTL 15 phút làm pool và có thể session re-rank; Customer có snapshot dùng personalized candidate pool.
 - Nút "Hủy đơn" chỉ render khi `status ∈ {PENDING, CONFIRMED}`.
 - Admin Update Order Status chỉ hiện các transition hợp lệ theo state machine, không cho sửa tùy ý.
 - Wishlist → Cart bắt buộc bước chọn size/color vì wishlist ở cấp Product, cart ở cấp Variant.

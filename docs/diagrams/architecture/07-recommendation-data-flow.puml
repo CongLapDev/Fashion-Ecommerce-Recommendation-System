@@ -1,103 +1,53 @@
 @startuml 07-recommendation-data-flow
-title Luồng Dữ liệu Recommendation
+title Recommendation v2 — Luồng dữ liệu hai tầng
 left to right direction
-
 skinparam shadowing false
 skinparam componentStyle rectangle
 
-actor "Guest / Customer" as USER
-actor "Customer\n(đã đăng nhập)" as CUSTOMER
-actor "Admin" as ADMIN
-component "Behavior Event API\n(User Module)" as EVENT_API
-database "user_events\nPostgreSQL" as EVENTS
-component "Merge Guest vào User" as MERGE
-component "UserBehaviorReader\nread port" as UBR
-component "Preference Scheduler\n@Scheduled mỗi 6 giờ" as PREF_JOB
-component "Admin UI\nQuản lý User" as ADMIN_UI
-component "Admin Recommendation API\nROLE_ADMIN" as ADMIN_API
-component "PreferenceComputationService\nfull recompute · idempotent" as PREF_SERVICE
-database "user_preference_snapshots\nPostgreSQL" as PREF
-component "Candidate Generation" as CAND
-component "Weighted Scoring" as SCORE
-component "Lọc điều kiện hợp lệ" as FILTER
-component "Diversity Re-ranking" as RERANK
-database "Catalog + Inventory\nPostgreSQL" as CATALOG
-database "Redis\nrec:{userId} 30 phút\nrec:trending 15 phút" as CACHE
-component "Recommendation API" as REC_API
-component "Trending Fallback\n[Must Have]" as TRENDING
-component "CTR Logging API\n[Should Have]" as CTR_API
-database "recommendation_logs\nPostgreSQL" as LOGS
+actor "Guest / Customer" as U
+actor Admin as A
+component "Event API\nIdentity 60/min + IP 300/min" as EVENT
+database "PostgreSQL\nuser_events" as EVENTS
+database "Redis session\nsess:{sessionId}:recent\nTTL 2h · max 20 · dedupe" as SESSION
+component "PreferenceComputationService\n6h / Admin / PURCHASE" as PREF
+database "user_preference_snapshots" as SNAP
+component "CandidateScoringService\n5-factor base score" as SCORE
+database "Redis candidates\nrec:{userId} top 150 · TTL 7h\nrec:trending · TTL 15m" as CAND
+database "Redis single-flight\nrec:compute:{userId} · TTL 60s" as LOCK
+component "Recommendation API\nonline rerank" as API
+component "Catalog read boundary" as CAT
+component "InventoryAvailabilityReader" as INV
+component "OrderPurchaseReader\nPURCHASE consumer only" as ORD
+queue "RabbitMQ\npayment/order status/review events" as MQ
+database "recommendation_logs\nmeasurement only" as LOG
 
-USER --> EVENT_API : xem / tìm kiếm / cart / wishlist / mua / review
-EVENT_API --> EVENTS : INSERT trực tiếp
-MERGE --> EVENTS : liên kết session event sau login
-EVENTS --> UBR : dữ liệu behavior
-PREF_JOB --> PREF_SERVICE : batch user mỗi 6 giờ
-ADMIN --> ADMIN_UI : chọn User + bấm\n"Chạy job ngay lập tức"
-ADMIN_UI --> ADMIN_API : POST .../users/{userId}/recompute
-ADMIN_API --> PREF_SERVICE : recomputeUser(userId) đồng bộ
-UBR --> PREF_SERVICE : user_events có trọng số
-PREF_SERVICE --> PREF : UPSERT snapshot\nhoặc xóa nếu không có event
-PREF_SERVICE --> CACHE : DEL rec:{userId}\n[manual, sau commit]
-PREF_SERVICE --> ADMIN_API : RECOMPUTED hoặc\nCOLD_START_NO_EVENTS
+U --> EVENT : POST /api/v1/events
+EVENT --> EVENTS : INSERT first
+EVENT --> SESSION : best effort update
+MQ --> ORD : resolve PURCHASE items by orderId
+ORD --> EVENTS : INSERT PURCHASE idempotently
+MQ --> EVENTS : INSERT REVIEW idempotently
+EVENTS --> PREF : UserBehaviorReader
+A --> PREF : admin recompute one user
+PREF --> SNAP : UPSERT / cold-start
+SNAP --> SCORE
+SCORE --> CAT : batch product attributes
+SCORE --> CAND : overwrite candidates
 
-USER --> REC_API : yêu cầu recommendation
-REC_API --> TRENDING : Guest hoặc Customer cold-start
-TRENDING --> CACHE : GET/SET rec:trending\nTTL 15 phút
-TRENDING --> REC_API : product ACTIVE còn hàng
-REC_API --> CACHE : Customer có snapshot:\nGET rec:{userId}
-CACHE --> REC_API : personalized hit:\ndanh sách product ID đã sắp xếp
-REC_API --> CAND : personalized miss:\nbắt đầu pipeline
-PREF --> CAND : category / brand / tag / price / style\n[tag/style chỉ tạo candidate]
-UBR --> CAND : tương tác gần đây
-CATALOG --> CAND : Candidate đa nguồn + độ phổ biến
-CAND --> FILTER : khoảng 100-200 candidate
-CATALOG --> FILTER : Product ACTIVE + còn tồn kho
-FILTER --> SCORE : candidate hợp lệ
-PREF --> SCORE : category / brand / price inputs
-UBR --> SCORE : recent context
-SCORE --> RERANK : sắp xếp theo final_score
-RERANK --> CACHE : cache ID cuối cùng
-RERANK --> REC_API : danh sách cuối
-REC_API --> USER : Product cá nhân hóa hoặc fallback
-CUSTOMER --> CTR_API : impression / click\nrequest riêng, không block
-CTR_API --> LOGS : INSERT với user_id
+U --> API : GET recommendations
+API --> CAND : personalized or trending pool
+API --> LOCK : SET NX on cache miss
+API --> CAT : batch ACTIVE/current data
+API --> INV : one batch availability read
+EVENTS --> API : purchased set via UserBehaviorReader
+SESSION --> API : recent session context
+API --> API : hard filter → session boost\n→ greedy diversity → top 12..20
+API --> U : recommendation response
+U --> LOG : impression/click (independent)
 
-note bottom of EVENTS
-  Behavior ingestion không dùng RabbitMQ.
-  Recommendation chỉ đọc qua UserBehaviorReader.
+note bottom
+  Công thức, cache shape, event/read-port contract và test vector:
+  docs/architecture/09-two-tier-recommendation-engine.md
+  PostgreSQL là source of truth; Recommendation không query repository module khác.
 end note
-
-note bottom of CACHE
-  Dữ liệu dẫn xuất, có thể tái tạo.
-  Guest/Customer cold-start chỉ dùng rec:trending.
-  Trending chỉ gồm product ACTIVE còn hàng.
-  Bình thường invalidation dựa trên TTL.
-  Manual recompute xóa rec:{userId} sau commit.
-end note
-
-note bottom of PREF_SERVICE
-  Scheduler và Admin endpoint dùng chung service.
-  Cả hai tạo cùng snapshot chuẩn hóa.
-  Request sau đó dùng cùng WeightedScoringEngine.
-  Không có recompute-all endpoint trong MVP.
-  Redis lỗi không rollback snapshot đã commit.
-end note
-
-note bottom of SCORE
-  Chuẩn hóa 0..1 trước khi tính:
-  score = 0.30×categoryMatch + 0.20×brandMatch
-        + 0.20×interaction + 0.15×popularity + 0.15×rating
-  final_score = score × priceMatchMultiplier × recentContextBoost
-  recentContextBoost là multiplier: 1.3 nếu category thuộc
-  5 lượt xem gần nhất trong 1 giờ; ngược lại 1.0.
-  Không phải thành phần cộng; inventory là hard filter riêng.
-end note
-
-note bottom of LOGS
-  Chỉ phục vụ đo lường CTR.
-  Không làm input cho snapshot hoặc scoring.
-  Không ghi log cho Guest vì user_id NOT NULL.
-end note
-
 @enduml

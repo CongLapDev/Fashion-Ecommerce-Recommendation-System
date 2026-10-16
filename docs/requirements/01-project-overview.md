@@ -32,7 +32,7 @@ Fashion E-Commerce là nền tảng TMĐT trên Web chuyên về thời trang (q
 - **Mục tiêu chính:**
   - Xây dựng hệ thống TMĐT đầy đủ chức năng với kiến trúc chuẩn, bảo mật nhiều lớp.
   - Thu thập hành vi người dùng (xem, tìm kiếm, thêm giỏ hàng, mua, đánh giá) để xây dựng hồ sơ sở thích.
-  - Áp dụng thuật toán tính điểm đa yếu tố theo category, brand, interaction, popularity và rating; price và recent context là multiplier, còn inventory là hard filter trước scoring.
+  - Áp dụng thuật toán tính điểm đa yếu tố theo category, brand, interaction, popularity và rating; price là multiplier của batch base score, recent context là online multiplier, còn inventory là online hard filter trước session/diversity re-ranking.
   - Xử lý bất đồng bộ với RabbitMQ để giảm thời gian chờ và tách nghiệp vụ phụ.
 
 ---
@@ -87,7 +87,7 @@ Xây dựng hệ thống TMĐT thời trang trên Web gồm **Backend RESTful AP
 - Transaction + Pessimistic Locking cho nghiệp vụ đặt hàng / tồn kho
 - **Tích hợp ZaloPay sandbox:** bảng `payment_transactions`, create order API, webhook xác nhận kết quả; query status API dành cho reconciliation (Should Have)
 - **Tính phí vận chuyển theo rule cố định** (xem §5.5)
-- **Thu thập hành vi cho cả Customer (`user_id`) và Guest (`session_id`)**, merge event khi Guest đăng nhập thành công; đăng ký email/password chỉ merge ở lần đăng nhập đầu tiên sau xác minh, còn Google login merge ngay
+- **Thu thập hành vi cho Customer và Guest** qua optional `X-Session-Id`; login merge best effort, lỗi merge không làm login thất bại
 - Xác minh email bằng link dùng một lần trước login; tự động xóa tài khoản chưa xác minh sau 7 ngày
 - Gửi email thật bằng Brevo SMTP qua RabbitMQ (xác minh email, reset/thay đổi mật khẩu, xác nhận đơn hàng, thay đổi trạng thái). Ngoài email xác minh, Notification chỉ gửi mail nghiệp vụ đến địa chỉ đã xác minh
 - Tạo thông báo trong ứng dụng khi có sự kiện liên quan
@@ -168,40 +168,15 @@ total_amount    = subtotal + shipping_fee − discount_amount
 
 ### 5.6 Recommendation Scoring và Fallback
 
-> **Phạm vi đã chốt:** Customer có preference snapshot chạy weighted scoring; Guest và Customer cold-start chỉ nhận danh sách trending dùng chung, không chạy weighted scoring engine.
+> **Nguồn chuẩn:** [Đặc tả Engine Gợi ý Hai tầng](../architecture/09-two-tier-recommendation-engine.md). Tài liệu yêu cầu chỉ mô tả hành vi; công thức chi tiết, chuẩn hóa, TTL, cache shape, read port, event contract và test vector không được nhân bản tại đây.
 
-**Công thức scoring chuẩn duy nhất:**
-
-```text
-score = 0.30 × categoryMatch
-      + 0.20 × brandMatch
-      + 0.20 × interaction
-      + 0.15 × popularity
-      + 0.15 × rating
-
-final_score = score × priceMatchMultiplier × recentContextBoost
-```
-
-- `categoryMatch`, `brandMatch`, `interaction`, `popularity` và `rating` phải được chuẩn hóa về thang `0..1` trước khi nhân trọng số.
-- `priceMatchMultiplier` điều chỉnh theo khoảng giá sở thích.
-- `recentContextBoost = 1.3` khi category của product thuộc 5 lượt xem gần nhất trong 1 giờ; các trường hợp khác dùng `1.0`. Đây là multiplier của `final_score`, không phải thành phần cộng trong `score`.
-- Product không `ACTIVE` hoặc không còn tồn kho khả dụng bị loại bằng hard filter **trước khi scoring**. Inventory không nằm trong công thức và không được dùng để trừ điểm.
-
-**Cơ chế:**
-
-1. **Tracking:** Bảng behavior event (`user_events`) có thêm cột `session_id` (nullable) song song với `user_id` (chuyển thành nullable). Guest gửi event kèm `session_id`; Customer gửi kèm `user_id`.
-2. **Gợi ý cho Guest:** Chỉ trả danh sách trending từ `rec:trending` với TTL 15 phút; danh sách này chỉ gồm product `ACTIVE` còn tồn kho khả dụng. Không tính `user_preference_snapshots`, không chạy weighted scoring và không diversity re-ranking.
-3. **Customer cold-start:** Khi chưa có behavior data hoặc preference snapshot, dùng cùng danh sách `rec:trending`; không có onboarding preference hoặc partial personalization.
-4. **Merge sau xác thực thành công:** Khi Guest password-login với email đã verify hoặc Google-login thành công, hệ thống gán `user_id` cho toàn bộ event có `session_id` tương ứng (`UPDATE user_events SET user_id = ? WHERE session_id = ? AND user_id IS NULL`). Registration chưa merge vì account chưa được xác minh.
-5. **Ràng buộc dữ liệu:** Mỗi event phải có ít nhất một trong hai — `user_id` hoặc `session_id` (CHECK constraint).
-6. **Tính snapshot và áp dụng scoring:** Job `@Scheduled` mỗi 6 giờ chỉ đọc `user_events` và UPSERT `user_preference_snapshots`; không có trigger tự động theo số lượng event. Để vận hành và demo, Admin có thể chọn một User rồi gọi `POST /api/v1/admin/recommendations/users/{userId}/recompute`; endpoint đồng bộ dùng chung `PreferenceComputationService` với scheduler, UPSERT snapshot hoặc giữ cold-start nếu không có event hợp lệ, rồi xóa `rec:{userId}` sau commit thành công. Hai trigger tạo cùng cấu trúc snapshot chuẩn hóa; request personalized kế tiếp luôn chạy công thức scoring duy nhất ở trên, không có thuật toán riêng cho manual recompute.
-7. **Đo lường Should Have:** Impression/click chỉ ghi `recommendation_logs` cho Customer ở nhánh độc lập, không block core response và không làm input cho snapshot, candidate hoặc scoring. Guest không ghi log này.
-
-**Giới hạn đã biết (nêu rõ trong báo cáo):**
-
-- Guest không có hồ sơ sở thích riêng → gợi ý giống nhau giữa các Guest.
-- `session_id` do frontend sinh và lưu ở `localStorage`/cookie, mất khi user xóa storage.
-- Không cross-device tracking cho Guest.
+- Tầng batch chạy mỗi 6 giờ, Admin recompute hoặc sau PURCHASE để tạo snapshot và ghi đè top 150 `CandidateRecord` vào `rec:{userId}`; cache personalized sống 7 giờ.
+- Tầng online hard-filter product/variant/stock và sản phẩm đã mua; sau đó áp session boost, diversity re-ranking và trả top `12..20`. Product trong cart được frontend lọc best effort từ cart state hiện có.
+- Guest và Customer cold-start dùng pool `rec:trending`, nhưng vẫn được re-rank theo session nếu có `X-Session-Id` hợp lệ.
+- Weighted sum vẫn chỉ có năm yếu tố category, brand, interaction, popularity và rating. `recentContextBoost` giữ làm cấu hình tương thích với mặc định `1.0`; bản `1.3` chỉ dùng để tái lập baseline v1.
+- Event hành vi phải qua đồng thời rate limit theo identity `60/phút` và IP `300/phút`, sau đó được ghi PostgreSQL trước rồi cập nhật Redis session theo best effort. Forwarded IP chỉ được tin từ reverse proxy đã cấu hình. PURCHASE có nguồn từ `payment.completed` cho ZaloPay và lần đầu chuyển `DELIVERED` cho COD; thiếu `productId` phải resolve qua read boundary do Order sở hữu, không sửa contract Phase 8.
+- Impression/click trong `recommendation_logs` là nhánh đo lường độc lập, không làm input cho snapshot hoặc scoring.
+- Backfill/synthetic isolation, Redis Lua atomicity và `X-Session-Id`/merge semantics đã Accepted tại §16 của nguồn chuẩn.
 
 ---
 
@@ -235,7 +210,7 @@ _Không làm trong đồ án này:_
 | Hoàn tiền tự động                | `REFUNDED` chỉ là trạng thái ghi nhận — không gọi Refund API của ZaloPay                     |
 | Mobile app                       | Không phát triển iOS/Android — backend API có thể tái sử dụng sau                            |
 | ML/AI Recommendation             | Gợi ý dựa trên rule-based scoring, không dùng mô hình học máy                                 |
-| Personalized rec cho Guest       | Guest chỉ nhận `rec:trending`, không có hồ sơ sở thích riêng                                  |
+| Long-term profile cho Guest      | Guest không có snapshot dài hạn; dùng trending pool và session re-ranking ngắn hạn             |
 | Personalized ranking trong Search | Kết quả search hiển thị theo relevance cơ bản (text match + filter), không dùng personalized scoring |
 | Data Lakehouse / Big Data        | Không xây dựng module phân tích dữ liệu lớn                                                  |
 | Real-time notification           | Không dùng WebSocket/SSE — hiển thị khi user fetch                                            |

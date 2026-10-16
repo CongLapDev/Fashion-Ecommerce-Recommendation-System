@@ -50,20 +50,18 @@ Customer dùng luồng này để dừng đơn trước khi bước xử lý hà
 
 ## 05 — Luồng recommendation (`05-recommendation-flow.puml`)
 
-Luồng recommendation cung cấp danh sách khám phá phù hợp cho cả Guest và Customer mà không giả định mọi người đã có preference snapshot. Guest nhận fallback dùng chung, còn Customer được chạy pipeline cá nhân hóa khi cache miss. Thiết kế dùng scoring giải thích được và cache TTL thay vì ML hoặc stream processing để phù hợp dữ liệu, thời gian và phạm vi đồ án. Admin có thể chọn một User và bấm “Chạy job ngay lập tức”; endpoint đồng bộ dùng chung computation service với scheduler 6 giờ rồi xóa personalized cache sau commit, nên demo không phải chờ scheduler hoặc TTL.
+Luồng recommendation dùng batch candidate scoring và online filter/session/diversity. Contract chi tiết nằm duy nhất tại [đặc tả Phase 10A](../../architecture/09-two-tier-recommendation-engine.md); README chỉ giải thích diagram.
 
 Các nhánh trong diagram:
-- **Guest**: Chỉ trả product `ACTIVE` còn hàng từ `rec:trending` với TTL 15 phút; không personalized scoring và không ghi `recommendation_logs`.
-- **Customer**: Kiểm tra personalized cache với TTL 30 phút. Khi miss và đã có preference, hệ thống tạo khoảng 100-200 candidate, hard filter product không `ACTIVE` hoặc hết hàng trước scoring, áp dụng công thức chuẩn rồi diversity re-ranking và cache kết quả.
-- **Customer Cold Start**: Khi chưa có behavior data hoặc preference snapshot, dùng cùng `rec:trending` như Guest; không onboarding preference và không partial personalization.
-- **Admin Recompute**: `ROLE_ADMIN` chạy lại cho đúng một User. Có event thì UPSERT snapshot; không có event thì giữ cold-start và trả `COLD_START_NO_EVENTS`; cả hai nhánh xóa `rec:{userId}` sau commit.
+- **Batch**: Scheduler 6 giờ, Admin và PURCHASE dùng chung precompute path, ghi top 150 candidate TTL 7 giờ.
+- **Online**: lấy personalized/trending pool, gọi read ports theo batch, hard-filter, session boost, diversity và top K.
+- **Cache miss**: single-flight kích hoạt async precompute; request hiện tại vẫn có trending pool.
+- **Guest/Cold start**: không có long-term snapshot nhưng có thể session re-rank.
 
-Công thức duy nhất là `score = 0.30×categoryMatch + 0.20×brandMatch + 0.20×interaction + 0.15×popularity + 0.15×rating`, sau đó `final_score = score × priceMatchMultiplier × recentContextBoost`. Năm thành phần cộng được chuẩn hóa về `0..1`; `recentContextBoost` là multiplier `1.3` khi category thuộc 5 lượt xem gần nhất trong 1 giờ, ngược lại là `1.0`. Inventory chỉ là hard filter, không nằm trong công thức.
-
-**Modules tham gia**: Recommendation, Catalog, User (PreferenceSnapshot)  
+**Modules tham gia**: Recommendation, Catalog, User, Inventory, Order (chỉ read ports)
 **Kiểu gọi**: SYNC trong core pipeline. Impression/click là request Should Have độc lập sau response, chỉ dành cho Customer, ghi trực tiếp PostgreSQL và không làm input cho snapshot/scoring.
-**Redis cache**: `rec:{userId}` TTL 30 phút, `rec:trending` TTL 15 phút. Behavior event không invalidate cache; Admin recompute là ngoại lệ explicit.
-**Snapshot source**: Scheduler 6 giờ và Admin recompute tạo cùng snapshot chuẩn hóa từ `user_events`; request kế tiếp luôn dùng cùng công thức `WeightedScoringEngine`.
+**Redis cache**: xem §6–7 của đặc tả chuẩn; Admin/PURCHASE ghi đè, không chỉ xóa.
+**Snapshot source**: Scheduler 6 giờ, Admin recompute và PURCHASE dùng cùng computation service.
 
 ---
 
@@ -99,7 +97,7 @@ Dưới đây là các điểm từng mâu thuẫn với [03-modular-monolith.md
 | 2 | **Order → Catalog SYNC trong Checkout** | Checkout flow gọi `ProductService.getActiveVariant()` SYNC. Ở modular-monolith, Order → Catalog là **SYNC**. | ✅ OK — thống nhất |
 | 3 | **Review → Product** | Khi approve, Review cập nhật `avg_rating` và `review_count` SYNC trong cùng transaction. | ✅ Đã chốt |
 | 4 | **Recommendation đọc user_events** | CandidateGenerator đọc qua `UserBehaviorReader` read port; không import repository của module khác. | ✅ Đã chốt |
-| 5 | **Login merge scope** | Phase 5: frontend auto merge Guest Cart sau password/Google login và trước điều hướng. Phase 10: backend merge `user_events` khi có `sessionId`. Registration không auto-login nên không merge. | ✅ Đã sửa |
+| 5 | **Login merge scope** | Guest Cart Phase 5 giữ nguyên. Phase 10 dùng optional `X-Session-Id`, merge best effort; lỗi không fail login, logout xoay UUID. | ✅ Accepted |
 | 6 | **Inventory trong Cart (optimistic)** | 02-add-to-cart-flow dùng optimistic check (không lock). Checkout dùng pessimistic lock (`SELECT FOR UPDATE`). Hai cơ chế khác nhau trong cùng Inventory Module. | ✅ OK — đúng thiết kế: optimistic ở read-time, pessimistic ở commit-time |
 
 **Tóm tắt**: Sáu điểm đối chiếu trên đã có quyết định; bộ sequence hiện gồm bảy luồng và không còn cảnh báo mở.

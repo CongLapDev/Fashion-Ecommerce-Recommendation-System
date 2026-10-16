@@ -15,6 +15,7 @@ Nguồn PlantUML: [`../diagrams/architecture/06-security-flow.puml`](../diagrams
 - Mọi request đến protected API đều phải xác minh signature và expiry của access token, định danh User cục bộ và thực thi RBAC.
 - Refresh token là credential ngẫu nhiên; hệ thống lưu hash cùng trạng thái hết hạn/thu hồi. Refresh thành công sẽ rotate refresh token và vô hiệu token trước đó.
 - Logout thu hồi refresh token hiện tại. Access token hết hạn không được tự động gia hạn; client phải gọi refresh flow.
+- Password/Google login nhận optional `X-Session-Id` và gọi merge event best effort sau xác thực. Lỗi merge được log/metric nhưng không làm login thất bại. Frontend xoay session UUID mới khi logout; CORS phải cho phép header `X-Session-Id`.
 - Auth endpoint sử dụng `ratelimit:auth:{ip}` với TTL một phút theo phạm vi Redis chuẩn.
 - Scheduled cleanup hằng ngày xóa User có `email_verified_at IS NULL` và `created_at < NOW() - INTERVAL '7 days'`; các account này chưa thể tạo Order nên không xóa lịch sử giao dịch.
 

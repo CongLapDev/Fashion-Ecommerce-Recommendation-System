@@ -117,8 +117,8 @@ UC_CHECKOUT  ..> UC_PAY       : <<include>>
 UC_UPLOAD    ..> UC_CATALOG   : <<extend>>\n[image supplied]
 UC_UPD_STATUS ..> UC_MNG_ORD  : <<extend>>\n[status action selected]
 UC_RECOMPUTE ..> UC_MNG_USR   : <<extend>>\n[user selected]
-UC_MERGE     ..> UC_LOGIN     : <<extend>>\n[sessionId exists]
-UC_MERGE     ..> UC_LOGIN_GG  : <<extend>>\n[sessionId exists]
+UC_MERGE     ..> UC_LOGIN     : <<extend>>\n[optional X-Session-Id · best effort]
+UC_MERGE     ..> UC_LOGIN_GG  : <<extend>>\n[optional X-Session-Id · best effort]
 UC_REGISTER  ..> UC_EMAIL     : <<include>>\n[verification link]
 UC_RESEND    ..> UC_EMAIL     : <<include>>\n[new verification link]
 

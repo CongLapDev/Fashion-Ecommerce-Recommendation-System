@@ -93,7 +93,7 @@ UC_RECOMPUTE ..> UC_VIEW_USR : <<extend>>\n[user selected]
 note right of UC_RECOMPUTE
   UI: "Chạy job ngay lập tức"
   Đồng bộ, chỉ một User.
-  Xóa rec:{userId} sau commit.
+  Ghi đè rec:{userId} sau commit.
 end note
 
 ' ==================== PROMOTIONS ====================

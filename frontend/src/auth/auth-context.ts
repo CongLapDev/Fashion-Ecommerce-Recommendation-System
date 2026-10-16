@@ -10,6 +10,7 @@ export type RequireAuthOptions = {
 }
 
 export type AuthState = {
+  userId: string | null
   authenticated: boolean
   ready: boolean
   /** Danh sách role của user hiện tại, ví dụ ["ROLE_CUSTOMER"] hay ["ROLE_ADMIN"] */
@@ -17,6 +18,16 @@ export type AuthState = {
   accept: (pair: TokenPair) => void
   logout: () => Promise<void>
   requireAuth: (options?: RequireAuthOptions) => boolean
+}
+
+export function decodeUserId(token: string | null): string | null {
+  if (!token) return null
+  try {
+    const payload: { sub?: unknown } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof payload.sub === 'string' && payload.sub.length > 0 ? payload.sub : null
+  } catch {
+    return null
+  }
 }
 
 /** Đọc mảng roles từ JWT payload (không throw, trả mảng rỗng nếu lỗi) */

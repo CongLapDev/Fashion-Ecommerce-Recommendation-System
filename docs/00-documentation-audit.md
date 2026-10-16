@@ -28,8 +28,8 @@ Bộ tài liệu hiện đã bao phủ các sơ đồ và phần diễn giải t
 - Xác định signed webhook là cơ chế chính và polling là reconciliation fallback.
 - Đồng bộ `RETURNED`, auto-completion và reconciliation thành Should Have.
 - Chuẩn hóa Redis key và RabbitMQ event theo nguồn kiến trúc chuẩn.
-- Chuẩn hóa Recommendation về một weighted formula gồm năm signal `0..1`; inventory là hard filter trước scoring và `recentContextBoost` chỉ là multiplier.
-- Thu gọn Guest/Customer cold-start về một fallback `rec:trending` TTL 15 phút; loại bỏ onboarding, best-seller và new arrivals khỏi fallback.
+- Chuẩn hóa Recommendation về engine hai tầng với weighted base score năm signal `0..1`; inventory là online hard filter, còn recent/session context chỉ là multiplier, không phải signal thứ sáu.
+- Thu gọn Guest/Customer cold-start về candidate pool `rec:trending` TTL 15 phút, sau đó session re-rank nếu có context; không tạo long-term Guest snapshot.
 - Tách `recommendation_logs` thành nhánh CTR Should Have chỉ cho Customer; snapshot chỉ đọc `user_events`. Scheduler 6 giờ và Admin recompute dùng chung `PreferenceComputationService` và cùng snapshot chuẩn hóa.
 - Chốt Brevo SMTP + RabbitMQ, verification link 24 giờ, login gate, resend token và cleanup account chưa verify sau 7 ngày.
 - Bổ sung `email_verification_tokens`, nâng tổng số bảng từ 28 lên 29, và thêm sequence flow xác minh email.

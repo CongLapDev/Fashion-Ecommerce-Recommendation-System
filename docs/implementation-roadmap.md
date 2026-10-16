@@ -355,36 +355,22 @@ Chuẩn bị order đã mua hàng và bộ nội dung review hợp lệ/không h
 
 ### Mục tiêu
 
-Hoàn thiện behavior tracking và pipeline recommendation có thể giải thích, cache được và chạy nhất quán giữa scheduler với Admin recompute. Demo phải cập nhật snapshot theo yêu cầu mà không chờ lịch 6 giờ.
+Triển khai engine hai tầng đã khóa tại [đặc tả Phase 10A](architecture/09-two-tier-recommendation-engine.md), có thể giải thích, tái lập và đánh giá offline.
 
 ### Phạm vi chính
 
-- Guest/Customer behavior events và session merge
-- Event logging nhất quán cho Catalog/Cart/Wishlist (`VIEW_PRODUCT`, `ADD_TO_CART`, `ADD_TO_WISHLIST`) — không triển khai rải rác ở Phase 5
+- Guest/Customer behavior events, `X-Session-Id`, Redis session projection và best-effort idempotent merge
+- Event logging nhất quán cho `VIEW_PRODUCT`, `ADD_TO_CART`, `ADD_TO_WISHLIST`, `REVIEW`, `PURCHASE`
 - `UserBehaviorReader`
-- Preference snapshot computation
-- Candidate generation
-- Inventory hard filter
-- Weighted Scoring và diversity reranking
-- Personalized cache và trending fallback cache
-- Scheduler 6 giờ
-- Admin recompute endpoint và nút “Chạy job ngay lập tức”
+- Catalog/Inventory/User batch read cho online filter; `OrderPurchaseReader` resolve item cho PURCHASE consumer
+- Preference snapshot, weighted base score và top 150 candidate
+- Online stock/purchased filter, session boost và diversity
+- Cache/single-flight, scheduler 6 giờ, Admin recompute và PURCHASE recompute
+- Offline benchmark theo thời gian, baseline và ablation
 
 ### Definition of Done
 
-User mẫu nhận kết quả đúng theo pipeline Candidate → Hard Filter → Score → Cache; mọi input scoring được chuẩn hóa `0..1`; công thức duy nhất là:
-
-```text
-score = 0.30 × categoryMatch
-      + 0.20 × brandMatch
-      + 0.20 × interaction
-      + 0.15 × popularity
-      + 0.15 × rating
-
-final_score = score × priceMatchMultiplier × recentContextBoost
-```
-
-Inventory chỉ là hard filter trước scoring; `recentContextBoost` là multiplier. Guest và Customer cold-start chỉ nhận `rec:trending` TTL 15 phút; personalized dùng `rec:{userId}` TTL 30 phút. Scheduler 6 giờ và endpoint `POST /api/v1/admin/recommendations/users/{userId}/recompute` dùng chung `PreferenceComputationService`; recompute xóa cache sau commit và kết quả mới xuất hiện ngay. Phase 10 phải hoàn thiện cả ghi event cho mọi module liên quan, merge `session_id → user_id`, và sinh dữ liệu tương tác giả lập (synthetic interaction seed) để recommendation có dữ liệu tính toán trong demo/báo cáo khi môi trường dev chưa có lịch sử hành vi thật.
+Hoàn thành toàn bộ Definition of Done và test vector tại §13–15 của đặc tả chuẩn. Scheduler, Admin và PURCHASE dùng chung computation path; candidate cache TTL 7 giờ được ghi đè, online request không chấm lại toàn catalog. Có fixture synthetic ghi rõ giới hạn và benchmark không nhìn trước tương lai.
 
 ### Thời lượng
 
@@ -392,7 +378,7 @@ Inventory chỉ là hard filter trước scoring; `recentContextBoost` là multi
 
 ### Rủi ro và lưu ý
 
-Dữ liệu demo quá ít sẽ làm kết quả khó thuyết phục dù thuật toán đúng. Dependency graph chỉ ghi Recommendation → Catalog/User trong khi hard filter cần available stock thuộc Inventory; trước Phase 10 phải chốt read contract hoặc facade hợp lệ để không cho Recommendation/Catalog query xuyên ownership bảng inventory.
+Dữ liệu demo ít và feedback loop từ `VIEW_PRODUCT` có thể làm kết quả trông tốt giả tạo. Thiết kế giảm thiểu bằng daily cap UTC, identity/IP rate limit và tách benchmark real/synthetic; bot xoay session/IP vẫn là known limitation. Backfill, Lua atomicity và session merge đã Accepted.
 
 ### Bạn cần chuẩn bị
 
@@ -445,7 +431,7 @@ Tuy nhiên, chưa nên coi toàn bộ đặc tả là “đóng 100%” cho đ�
 |---|---|---|
 | **Đã đóng cho Phase 5** | Guest Cart không lưu DB khi chưa đăng nhập | Contract `localStorage` version 2 (metadata chỉ để hiển thị), merge request version 1, auto merge sau login, max rule, cap 10, skip invalid và cleanup sau `2xx` đã chốt tại Phase 5 |
 | **Đã giải quyết Phase 9** | Purchase eligibility & boundary Review → Order & Catalog | Đã triển khai contract `PurchaseEligibilityReader` (Order module) và `CatalogRatingUpdater` (Catalog module), migration V15 backfill `product_id` vào `order_items` |
-| **Blocker Phase 10** | Recommendation hard-filter theo stock nhưng dependency graph chỉ khai báo Recommendation → Catalog/User | Read contract lấy available stock mà không query xuyên ownership Inventory |
+| **Đã giải quyết Phase 10A** | Recommendation cần stock và cần resolve item khi order message thiếu `productId` | `InventoryAvailabilityReader` và `OrderPurchaseReader`; purchased filter vẫn đọc PURCHASE event qua User boundary |
 
 Các điểm sau không chặn Phase 0 nhưng phải được hoàn thiện dần trong Phase sở hữu:
 
@@ -455,7 +441,7 @@ Các điểm sau không chặn Phase 0 nhưng phải được hoàn thiện dầ
 - `REFUNDED` chỉ ghi nhận hoàn tiền thủ công. Refund API tự động và quy trình return chi tiết vẫn ngoài phạm vi.
 - Credential, sender/domain verification, OAuth consent, Cloudinary assets, ZaloPay sandbox và public HTTPS callback phụ thuộc thao tác/tài khoản của bạn; AI không thể tự đăng ký, duyệt điều khoản hoặc hoàn tất xác minh danh tính thay bạn.
 
-Vì vậy, trạng thái thực tế là: **đủ để triển khai Phase 5 với contract Guest Cart đã chốt; còn cần đóng hai read contract trước Phase 9/10 để không phát sinh dependency sai kiến trúc.**
+Vì vậy, trạng thái thực tế là: **Phase 10A.1 đã khóa thuật toán, read boundary và ba quyết định vận hành; có thể vào 10B theo Definition of Done của spec 09.**
 
 ## Bảng tổng hợp
 

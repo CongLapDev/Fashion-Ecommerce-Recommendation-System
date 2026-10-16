@@ -23,7 +23,7 @@ package "Domain Modules" as DOMAIN <<Rectangle>> {
   rectangle "Payment Module\nZaloPay Sandbox\nTạo · Verify Webhook\nQuery Reconciliation" as MOD_PAY
   rectangle "Promotion Module\nValidate Coupon\nÁp dụng Discount" as MOD_PROMO
   rectangle "Review Module\nTạo · Kiểm duyệt\nTổng hợp Rating" as MOD_REV
-  rectangle "Recommendation Module\nPreference Snapshot\nScoring · Trending Fallback" as MOD_REC
+  rectangle "Recommendation Module\nBatch Candidates\nOnline Filter · Session · Diversity" as MOD_REC
   rectangle "Notification Module\nBrevo Email · In-App\nVerified Recipient Gate" as MOD_NOTIF
 }
 
@@ -60,6 +60,8 @@ MOD_REV   -up-> MOD_CAT        : [SYNC]\ntra cứu product
 ' --- Recommendation (thông qua read port interface) ---
 MOD_REC   -left-> MOD_CAT      : [SYNC]\nđọc product
 MOD_REC   -up-> MOD_USER       : [SYNC]\nUserBehaviorReader
+MOD_REC   -down-> MOD_INV      : [SYNC read port]\navailable product IDs
+MOD_REC   -right-> MOD_ORD     : [SYNC read port]\npurchased products/order items
 
 ' --- Payment callback through Shared port, implemented by Order ---
 MOD_PAY   -up-> MOD_ORD        : [SYNC in-process]\nPaymentCallbackHandler\n(sau khi xác minh kết quả)

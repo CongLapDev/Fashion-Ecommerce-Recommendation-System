@@ -35,8 +35,8 @@
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │  SẢN PHẨM BÁN CHẠY NHẤT    (h2)                           [Xem tất cả]  │
 │  ─────────────────────────────────────────────────────────────────          │
-│  (chỗ này Guest hoặc Customer chưa có snapshot sẽ xem rec:trending,        │
-│   danh sách dùng chung TTL 15 phút — không hiện personalized)              │
+│  (Guest/cold-start dùng rec:trending làm pool, TTL 15 phút;                │
+│   kết quả có thể được re-rank theo session hiện tại)                       │
 │                                                                            │
 │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐         │
 │  │ [img 3:4]│  │ [img 3:4]│  │ [img 3:4]│  │ [img 3:4]│  │ [img 3:4]│       │
@@ -54,8 +54,8 @@
 │  ⭐ DÀNH CHO BẠN (Personalized) — Customer đã đăng nhập và có snapshot   │
 │  ─────────────────────────────────────────────────────────────────          │
 │  Chỉ hiện khi Customer đã đăng nhập VÀ có preference snapshot.             │
-│  Guest hoặc Customer cold-start: KHÔNG hiện section này — khi đó chỉ có    │
-│  rec:trending ở section trên.                                               │
+│  Guest hoặc Customer cold-start: KHÔNG hiện section này — section trên     │
+│  dùng rec:trending pool và có thể session re-rank.                          │
 │                                                                            │
 │  [Logic — chỉ render khi isPersonalized = true]                            │
 │  ┌─────────────────────────────────────────────────────────────────┐       │
@@ -117,9 +117,9 @@ Header chỉ có **Nam**, **Nữ**, **Giảm giá**. Phạm vi Must Have trong `
 ### 3. Phân biệt Recommendation (quan trọng)
 
 - Section **"DÀNH CHO BẠN"** chỉ render khi Customer đã đăng nhập **và** có `user_preference_snapshots`. Scoring theo công thức chuẩn (5 signal + multiplier).
-- Trường hợp **Guest hoặc Customer chưa có snapshot (cold-start)**: không hiện section "Dành cho bạn"; thay vào đó homepage hiện danh sách **rec:trending** (TTL 15 phút, dùng chung, không weighted scoring, không diversity re-rank).
+- Trường hợp **Guest hoặc Customer chưa có snapshot (cold-start)**: không hiện section "Dành cho bạn"; homepage dùng **rec:trending** TTL 15 phút làm candidate pool, sau đó vẫn có thể session re-rank và diversity ở online layer.
 - **Tracking (C11)**: request ghi impression/click chạy ở background sau khi section render, chỉ cho Customer, không block core response và **không** dùng làm input cho snapshot/scoring. Guest không ghi log này.
-- **Track Page View (G12/G13)**: gửi với `sessionId` sinh ở `localStorage` khi lần đầu truy cập.
+- **Track Page View (G12/G13)**: gửi optional header `X-Session-Id` với UUID sinh trong `localStorage`; logout xoay UUID mới.
 
 ### 4. Product card & ảnh
 

@@ -174,15 +174,7 @@ Dựa trên các hành vi trên, hệ thống xây dựng hồ sơ sở thích c
 
 **5.2. Thuật toán gợi ý sản phẩm**
 
-Trong phạm vi đồ án, hệ thống áp dụng duy nhất công thức:
-
-```text
-score = 0.30 × categoryMatch + 0.20 × brandMatch + 0.20 × interaction
-      + 0.15 × popularity + 0.15 × rating
-final_score = score × priceMatchMultiplier × recentContextBoost
-```
-
-Năm thành phần cộng được chuẩn hóa về `0..1`. `recentContextBoost = 1.3` khi category thuộc 5 lượt xem gần nhất trong 1 giờ, ngược lại là `1.0`; đây là multiplier của `final_score`. Product không `ACTIVE` hoặc hết tồn kho bị hard filter trước scoring, vì inventory không nằm trong công thức. Ngoài danh sách personalized, hệ thống chỉ cung cấp sản phẩm tương tự và fallback `rec:trending` TTL 15 phút cho Guest/Customer cold-start.
+Hệ thống dùng engine hai tầng thuần Java: tầng batch 6 giờ tạo hồ sơ sở thích và candidate cache bằng weighted scoring năm yếu tố; tầng online lọc tồn kho/sản phẩm đã mua, phản ứng với hành vi phiên và tăng đa dạng trước khi trả kết quả. Guest và Customer cold-start dùng trending làm pool ứng viên nhưng vẫn có thể được re-rank theo phiên. Công thức, normalization, TTL và giao thức đánh giá được quản lý duy nhất tại [đặc tả kiến trúc Phase 10A](architecture/09-two-tier-recommendation-engine.md), tránh nhiều phiên bản thuật toán trong báo cáo.
 
 Giải pháp này giúp hệ thống đáp ứng yêu cầu về cá nhân hóa và thuật toán gợi ý mà không phụ thuộc hoàn toàn vào các mô hình AI bên ngoài.
 
@@ -580,6 +572,6 @@ Gợi ý:
 
 Về phần dữ liệu sản phẩm để test dataset sẵn rất nhiều em có thể tìm và làm thêm 1 module import dữ liệu vào ạ
 
-Phần demo dùng `user_events` seed theo các mẫu hành vi rõ ràng để tạo snapshot; không có màn hình onboarding chọn sở thích. Customer đã có snapshot nhận personalized recommendation theo công thức chuẩn. Guest và Customer cold-start chỉ nhận cùng danh sách `rec:trending` TTL 15 phút; không gợi ý cá nhân hóa theo phiên.
+Phần demo dùng `user_events` seed theo các mẫu hành vi rõ ràng để tạo snapshot; không có màn hình onboarding chọn sở thích. Customer đã có snapshot nhận candidate cá nhân hóa; Guest và Customer cold-start dùng `rec:trending` làm pool và có session re-ranking ngắn hạn. Báo cáo phải tách kết quả synthetic khỏi bằng chứng chất lượng trên hành vi thật.
 
 Cô xem giúp em khối lượng như thế đã ổn chưa ạ

@@ -32,14 +32,14 @@
 | G3 | Search Products | — |
 | G4 | View Product Detail | — |
 | G5 | View Similar Products | `<<include>>` trong G4 |
-| G6 | View Fallback Recommendations | `<<extend>>` homepage + PDP; chỉ trả `rec:trending` với TTL 15 phút |
+| G6 | View Fallback Recommendations | `<<extend>>` homepage + PDP; pool `rec:trending` TTL 15 phút, có thể session re-rank |
 | G7 | Register Account | Tạo user chưa verify, phát verification event; không auto-login và chưa merge session |
 | G8 | Verify Email | User mở link rồi bấm xác nhận; token hash one-time, TTL 24 giờ |
 | G9 | Resend Verification | Rate limit; vô hiệu token cũ và gửi link mới |
-| G10 | Login (email/password) | Chỉ thành công khi `email_verified_at` có giá trị; có `sessionId` thì merge |
-| G11 | Login with Google | Backend verify token + `email_verified=true`; có `sessionId` thì merge |
-| G12 | Track Page View Event | Guest gửi `sessionId`; lưu vào `user_events` |
-| G13 | Generate Guest Session ID | `<<extend>>` trong G12 khi lần đầu visit (chưa có `sessionId` trong `localStorage`) |
+| G10 | Login (email/password) | Chỉ thành công khi email verified; optional `X-Session-Id` merge best effort |
+| G11 | Login with Google | Verify token + `email_verified=true`; optional `X-Session-Id` merge best effort |
+| G12 | Track Page View Event | Guest gửi `X-Session-Id`; lưu `VIEW_PRODUCT` vào `user_events` |
+| G13 | Generate Guest Session ID | UUID trong `localStorage`; logout xoay UUID mới |
 
 #### Diễn giải các use case chính của Guest
 
@@ -49,15 +49,15 @@
 
 **View Product Detail và Similar Products.** Guest xem biến thể, hình ảnh, giá, tồn kho khả dụng và đánh giá của một sản phẩm. Similar Products được xem là phần bắt buộc của trang chi tiết nên dùng `include`, nhưng chỉ dựa trên metadata sản phẩm chứ không dựa trên hồ sơ người dùng. Thiết kế này vẫn tạo khả năng khám phá liên quan mà không giả định Guest đã có preference snapshot.
 
-**View Fallback Recommendations.** Luồng này giải quyết cold start cho Guest bằng danh sách `rec:trending` dùng chung với TTL 15 phút. Nó mở rộng homepage hoặc trang chi tiết, không chạy weighted scoring, không tạo hồ sơ sở thích riêng và không ghi impression/click vào `recommendation_logs`. Customer chưa có behavior data hoặc preference snapshot cũng dùng đúng fallback trending này.
+**View Fallback Recommendations.** Luồng này giải quyết cold start bằng `rec:trending` TTL 15 phút làm candidate pool. Guest không có long-term snapshot nhưng online layer vẫn có thể session re-rank và diversity; Customer cold-start dùng cùng cơ chế. Guest không ghi impression/click vào `recommendation_logs`.
 
 **Register Account, Verify Email và Resend Verification.** Registration tạo user với `email_verified_at = NULL`, sinh token random 256-bit nhưng chỉ lưu SHA-256 hash, rồi publish `auth.email.verification.requested` để Brevo SMTP gửi link. Link TTL 24 giờ mở trang React; chỉ khi user bấm xác nhận frontend mới POST token, tránh mail scanner tự xác minh. Resend vô hiệu token cũ trước khi tạo token mới. Verify thành công không auto-login, còn account chưa verify quá 7 ngày bị scheduler xóa.
 
-**Login bằng email/password.** Guest cung cấp thông tin xác thực để nhận access token và refresh token của hệ thống. Backend kiểm tra account status và `email_verified_at`; user chưa verify nhận `403 EMAIL_NOT_VERIFIED` và không được cấp token. Session events chỉ merge sau login đã xác minh thành công.
+**Login bằng email/password.** Backend kiểm tra account status và `email_verified_at`; user chưa verify nhận `403 EMAIL_NOT_VERIFIED`. Nếu có `X-Session-Id`, merge event chạy idempotent best effort; lỗi được log/metric nhưng không làm login thất bại.
 
-**Login with Google.** Guest dùng Google Sign-In nhưng backend vẫn verify ID token server-side, gồm signature, issuer, audience, expiry và `email_verified=true`. User local được đánh dấu `email_verified_at=NOW()` rồi mới phát hành JWT riêng. Session events chỉ merge sau bước này.
+**Login with Google.** Backend verify ID token server-side gồm signature, issuer, audience, expiry và `email_verified=true`; optional session merge dùng cùng failure semantics với password login.
 
-**Track Page View Event và Generate Guest Session ID.** Luồng này ghi nhận hành vi khám phá để phục vụ thống kê và merge về sau, với `sessionId` thay cho `userId`. Session ID chỉ được tạo khi browser chưa có nên Generate Session ID là extension của tracking. Event được ghi trực tiếp vào PostgreSQL; RabbitMQ không được dùng cho hot path này để tránh tăng độ phức tạp không cần thiết.
+**Track Page View Event và Generate Guest Session ID.** Frontend sinh UUID trong `localStorage`, gửi bằng `X-Session-Id` và xoay UUID khi logout. PostgreSQL là nguồn bền vững, Redis session là projection best effort; CORS allow header theo [đặc tả Phase 10A.1](../../architecture/09-two-tier-recommendation-engine.md).
 
 ### Customer (33 use cases)
 
@@ -98,7 +98,7 @@
 | C33 | Reconcile Payment Status | `<<extend>>` C25 khi webhook trễ/không tới; polling Should Have |
 
 > Customer kế thừa khả năng truy cập công khai của Guest như Browse, Search và xem chi tiết sản phẩm.
-> Session events chỉ được merge khi password login đã verify hoặc Google login thành công và request có `sessionId`; registration chưa merge.
+> Merge session event đã Accepted: optional `X-Session-Id`, idempotent và best effort; lỗi merge không làm login thất bại.
 
 #### Diễn giải các use case chính của Customer
 
@@ -110,7 +110,7 @@
 
 **View Product Detail và Similar Products.** Customer xem dữ liệu sản phẩm, biến thể và trạng thái có thể mua trước khi thêm vào cart. Similar Products luôn đi kèm PDP như một nhánh content-based, nên không phụ thuộc preference snapshot. Giá và tồn kho vẫn được kiểm tra lại ở checkout vì dữ liệu trên PDP chỉ phản ánh thời điểm đọc.
 
-**View Personalized Recommendations và Track Impression/Click.** Core use case tạo danh sách từ preference snapshot và hành vi gần đây, hard filter product không hợp lệ hoặc hết hàng trước khi scoring, sau đó weighted scoring và diversity re-ranking. Track Impression/Click là nhánh Should Have riêng sau response, chỉ dành cho Customer và chỉ phục vụ CTR; `recommendation_logs` không tham gia tính snapshot hoặc xếp hạng. Redis giảm chi phí tính lặp lại bằng TTL, còn khi cache lỗi hệ thống tính lại từ PostgreSQL với độ trễ cao hơn.
+**View Personalized Recommendations và Track Impression/Click.** Batch tạo candidate đã có base score; request online hard-filter product không hợp lệ/hết hàng, áp session boost rồi diversity re-ranking. Track Impression/Click là nhánh Should Have riêng sau response, chỉ dành cho Customer và chỉ phục vụ CTR; `recommendation_logs` không tham gia tính snapshot hoặc xếp hạng. Khi personalized cache miss, request hiện tại dùng trending fallback trong lúc single-flight kích hoạt precompute bất đồng bộ nếu có snapshot.
 
 **Manage Cart.** Customer thêm, cập nhật hoặc xóa variant và số lượng dự định mua. Cart chỉ kiểm tra tồn kho theo kiểu optimistic để phản hồi nhanh, không giữ chỗ và không đảm bảo hàng còn đến thời điểm checkout. Pessimistic lock chỉ được dùng khi tạo Order, nơi tính đúng đắn quan trọng hơn độ trễ.
 
@@ -156,7 +156,7 @@
 | A20 | View Stats Overview | `<<include>>` trong A19 |
 | A21 | View Revenue Report | `<<include>>` trong A19 |
 | A22 | View Top Products | `<<include>>` trong A19 |
-| A23 | Recompute User Preference | `<<extend>>` A14 khi Admin chọn User; chạy đồng bộ và xóa `rec:{userId}` sau commit |
+| A23 | Recompute User Preference | `<<extend>>` A14 khi Admin chọn User; chạy đồng bộ và ghi đè candidate cache sau commit |
 
 #### Diễn giải các use case chính của Admin
 
@@ -170,7 +170,7 @@
 
 **Manage Users.** Admin xem danh sách tài khoản và khóa/kích hoạt khi có rủi ro hoặc vi phạm. Quyền này chỉ thay đổi account status, không xóa lịch sử Order, Review hay security audit. RBAC giới hạn use case cho `ROLE_ADMIN`, trong khi audit log giúp giải thích các thay đổi nhạy cảm.
 
-**Recompute User Preference.** Từ danh sách User, Admin chọn một tài khoản và bấm **“Chạy job ngay lập tức”**. Endpoint `POST /api/v1/admin/recommendations/users/{userId}/recompute` chạy đồng bộ cùng `PreferenceComputationService` mà scheduler 6 giờ sử dụng, chỉ đọc `user_events`, rồi UPSERT snapshot và xóa `rec:{userId}` sau commit. Nếu không có event hợp lệ, hệ thống giữ đúng cold-start bằng cách không lưu snapshot rỗng và trả `COLD_START_NO_EVENTS`; thao tác là idempotent và được audit.
+**Recompute User Preference.** Từ danh sách User, Admin chọn một tài khoản và bấm **“Chạy job ngay lập tức”**. Endpoint `POST /api/v1/admin/recommendations/users/{userId}/recompute` chạy đồng bộ cùng computation path của scheduler, UPSERT snapshot và ghi đè candidate cache. Nếu không có event hợp lệ, hệ thống giữ cold-start và trả `COLD_START_NO_EVENTS`; lock bận trả `RECOMPUTE_IN_PROGRESS`. Contract đầy đủ theo [đặc tả Phase 10A](../../architecture/09-two-tier-recommendation-engine.md).
 
 **Manage Coupons.** Admin tạo, cập nhật hoặc vô hiệu hóa coupon với thời hạn, giới hạn sử dụng và điều kiện giá trị đơn. Order chỉ lưu `coupon_code` snapshot để lịch sử không phụ thuộc coupon còn tồn tại hay active. Coupon validation vẫn chạy đồng bộ trong checkout vì discount ảnh hưởng trực tiếp tổng tiền phải trả.
 
@@ -221,7 +221,7 @@
 | Process Payment | Pay with COD | `paymentMethod = COD` |
 | Process Payment | Pay with ZaloPay | `paymentMethod = ZALOPAY` |
 | Pay with ZaloPay | Reconcile Payment Status | Webhook trễ/không tới; Should Have |
-| Login / Google Login | Merge Session Events | Login thành công và request có `sessionId`; registration không merge |
+| Login / Google Login | Merge Session Events | Optional `X-Session-Id`; sau xác thực, best effort; lỗi không fail login |
 | Register / Resend Verification | Send Verification Link | User chưa verify; async qua RabbitMQ + Brevo |
 | Update Order Status | Process Return | Đơn đang `DELIVERED`; Should Have |
 | Create Order (async) | Send Email | Sau khi transaction thành công |
@@ -237,7 +237,7 @@ Dưới đây là các điểm đã được chốt và đã phản ánh trong d
 |---|--------|----------|-------------|
 | 1 | **Google Login — scope xác thực** | Backend verify Google ID token và bắt buộc `email_verified=true`, sau đó set local `email_verified_at` trước khi cấp JWT hệ thống. | ✅ Đã xác nhận — backend verify server-side. |
 | 2 | **Forgot Password — async email** | UC `Forgot Password` gửi email reset password qua RabbitMQ async — cùng pattern với order confirmation và status update emails. | ✅ Đã xác nhận — async qua RabbitMQ. |
-| 3 | **Merge Session Events — timing** | Chỉ merge đồng bộ sau password login đã verify hoặc Google login thành công; registration chưa merge. | ✅ Đã xác nhận. |
+| 3 | **Merge Session Events — header/timing** | `X-Session-Id`, best effort sau xác thực; log/metric khi lỗi; logout xoay UUID. | ✅ Accepted Phase 10A.1 |
 | 4 | **Cancel Order — ai gửi email?** | UC `Cancel Order` extend `Send Email` — nhưng `Cancel Order` do Customer thực hiện, còn email send async. Actor thực tế: ai trigger email? | Rõ ràng: System trigger email sau khi cancel transaction thành công (không phải Customer gửi email trực tiếp). |
 | 5 | **Review Status mặc định** | DB schema default đã sửa thành `'PENDING'` (sửa bug từ `'APPROVED'`). Admin cần approve/reject trước khi review hiển thị công khai. | ✅ Đã fix — default `'PENDING'` trong V6 SQL. |
 | 6 | **Search page personalization** | Không. Personalized rec chỉ ở PDP và Homepage. Search dùng relevance cơ bản (text match + filter), không personalized scoring. | ✅ Đã xác nhận — thêm vào Out of Scope. |

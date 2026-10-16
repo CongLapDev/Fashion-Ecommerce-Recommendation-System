@@ -26,7 +26,7 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 | Module | Trách nhiệm chính |
 |--------|-------------------|
 | **Auth** | Đăng ký, gửi/xác nhận link email, chặn login khi chưa xác minh, đăng nhập Google OAuth, JWT, Refresh Token, quên/đặt lại mật khẩu và cleanup tài khoản chưa xác minh sau 7 ngày |
-| **User** | CRUD Profile và Address, merge session event |
+| **User** | CRUD Profile/Address, behavior event và idempotent Guest event merge qua `X-Session-Id` |
 | **Catalog** | CRUD và tìm kiếm Product, Category, Brand, Tag, ProductVariant, ProductImage |
 | **Cart** | CRUD Cart, Wishlist, chuyển Wishlist sang Cart |
 | **Inventory** | Quản lý tồn kho, Pessimistic Locking (`SELECT FOR UPDATE`), số lượng giữ trước |
@@ -34,7 +34,7 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 | **Payment** | ZaloPay sandbox: tạo payment, verify webhook, query reconciliation dự phòng |
 | **Promotion** | Validate coupon và áp dụng discount |
 | **Review** | Tạo review ở `PENDING`, Admin duyệt/từ chối, tổng hợp rating |
-| **Recommendation** | Tính preference từ `user_events` qua read port, hard filter và scoring, fallback một tầng `rec:trending`, Redis cache; CTR logging Customer thuộc Should Have |
+| **Recommendation** | Engine hai tầng: batch tạo snapshot/candidate cache; online hard-filter, session boost và diversity; đọc User/Inventory/Order qua read port; CTR logging độc lập |
 | **Notification** | Email thật qua Brevo SMTP và thông báo in-app; chỉ verification mail được gửi tới địa chỉ chưa xác minh |
 
 **Cross-cutting concerns:** Shared module chứa `GlobalExceptionHandler`, `ApiResponse`, `PageResponse`, `Constants`.
@@ -44,7 +44,7 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 | Thành phần | Vai trò |
 |------------|---------|
 | **PostgreSQL 16** | Database chính: 29 bảng, ACID transaction, Pessimistic Locking, full-text search (`tsvector`) |
-| **Redis 7** | Tầng cache TTL cho personalized recommendation, trending fallback, product detail, coupon, unread notification count và auth rate limiting |
+| **Redis 7** | Cache/projection có TTL cho recommendation, session context, product/coupon/notification, single-flight và auth/event rate limiting |
 | **RabbitMQ 3.13** | Messaging bất đồng bộ cho email, in-app notification và domain event sau khi transaction chính hoàn tất |
 | **Brevo SMTP** | Dịch vụ ngoài gửi email thật qua STARTTLS; credential và sender lấy từ environment secret |
 
@@ -54,14 +54,18 @@ Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hì
 
 | Cache key pattern | TTL | Module | Lý do |
 |-------------------|-----|--------|-------|
-| `rec:{userId}` | 30 min | Recommendation | Kết quả personalized scoring có chi phí tính lại cao; endpoint Admin recompute xóa key của User sau commit |
+| `rec:{userId}` | 7 hours | Recommendation | Top 150 `CandidateRecord`; TTL dài hơn chu kỳ batch 6 giờ; recompute ghi đè |
 | `rec:trending` | 15 min | Recommendation | Sản phẩm trending thay đổi chậm |
+| `sess:{sessionId}:recent` | 2 hours | Recommendation | Tối đa 20 cặp `(productId,eventType)` mới nhất để online re-rank |
+| `rec:compute:{userId}` | 60 sec | Recommendation | Single-flight chống nhiều request cùng kích hoạt precompute |
 | `product:{slug}` | 10 min | Catalog | Product detail được đọc thường xuyên nhưng ít cập nhật |
 | `coupon:active` | 10 min | Promotion | Danh sách coupon đang active |
 | `notif:unread:{userId}` | 5 min | Notification | Số thông báo chưa đọc — thay đổi thường xuyên |
 | `ratelimit:auth:{ip}` | 1 min | Auth | Giới hạn số lần thử đăng nhập |
+| `ratelimit:event:identity:{identityFingerprint}` | 60 sec | User/Recommendation | Mặc định 60 event/phút/identity; cấu hình được, Redis lỗi fail-open |
+| `ratelimit:event:ip:{ipFingerprint}` | 60 sec | User/Recommendation | Mặc định 300 event/phút/IP; forwarded IP chỉ tin từ trusted proxy |
 
-Hai recommendation key bình thường chỉ hết hạn theo TTL và không bị xóa khi có behavior event mới. `POST /api/v1/admin/recommendations/users/{userId}/recompute` là ngoại lệ thủ công duy nhất: xóa đúng `rec:{userId}` sau khi snapshot commit thành công.
+Chi tiết cache shape, owner-safe unlock và hành vi cache miss theo [đặc tả chuẩn](09-two-tier-recommendation-engine.md). Admin recompute và PURCHASE phải tạo lại rồi ghi đè personalized cache; không dùng chiến lược chỉ xóa key.
 
 ---
 
@@ -93,4 +97,4 @@ Hai recommendation key bình thường chỉ hết hạn theo TTL và không b�
 
 ---
 
-*Phiên bản tài liệu: 1.1 — 2026-08-27*
+*Phiên bản tài liệu: 1.2 — 2026-10-12*

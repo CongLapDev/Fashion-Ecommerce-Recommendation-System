@@ -55,7 +55,7 @@ Hệ thống là một **nền tảng thương mại điện tử thời trang s
 - Multi-Stage Recommendation Funnel (Candidate Generation → Hard Filter → Weighted Scoring → Re-ranking → Serving)
 - Inventory Concurrency Control (Pessimistic Locking)
 - Asynchronous Processing (RabbitMQ cho notification)
-- Caching Strategy (Redis theo sáu key pattern và TTL đã chốt)
+- Caching Strategy (Redis theo key registry và TTL đã chốt)
 - Security Architecture (JWT + RBAC + Rate Limiting)
 - ZaloPay Sandbox Integration (signed webhook là cơ chế chính; query/polling là reconciliation fallback)
 
@@ -80,7 +80,7 @@ Hệ thống là một **nền tảng thương mại điện tử thời trang s
 - [ ] Recommendation Algorithm (Weighted Multi-Factor Scoring)
 - [ ] Multi-Stage Recommendation Funnel
 - [ ] Cold Start + Fallback Strategy
-- [ ] Redis Cache theo 6 key patterns chuẩn trong `architecture/02-high-level-architecture.md`
+- [ ] Redis Cache theo key registry chuẩn trong `architecture/02-high-level-architecture.md`
 - [ ] RabbitMQ cho 5 domain events chuẩn sau core transaction
 - [ ] Review system (rating + moderation)
 - [ ] Promotion/Coupon cơ bản
@@ -132,7 +132,7 @@ Hệ thống là một **nền tảng thương mại điện tử thời trang s
 |---|-----------|--------|
 | 1 | **Single-seller**, không marketplace | Đơn giản hóa order/payment flow, không cần seller management |
 | 2 | **Catalog quy mô demo**: ~100-500 products, ~2000 variants | PostgreSQL đủ cho search, không cần Elasticsearch |
-| 3 | **Users**: ~20-200 test users, ~50,000 behavior events | Recommendation tính trực tiếp bằng SQL + Java, không cần precompute toàn bộ |
+| 3 | **Users**: ~20-200 test users, ~50,000 behavior events | Recommendation batch precompute top candidate bằng SQL + Java; online chỉ filter/re-rank trong bộ nhớ |
 | 4 | **Concurrent users**: <50 đồng thời | Pessimistic locking không gây bottleneck |
 | 5 | **Một currency**: VND | Không cần exchange rate, currency conversion |
 | 6 | **Sản phẩm vật lý** | Cần shipping address, inventory tracking |
@@ -210,7 +210,7 @@ BACKEND --> CLOUDINARY
 | F9 | **Payment** | COD: tạo order trực tiếp. ZaloPay: redirect → pay → signed webhook → confirm; query reconciliation là Should Have |
 | F10 | **Order** | Xem lịch sử đơn hàng, xem chi tiết đơn, hủy đơn (PENDING/CONFIRMED) |
 | F11 | **Review** | Đánh giá sản phẩm đã mua (rating 1-5 + text), 1 review/product/user |
-| F12 | **Recommendation** | Customer có preference nhận personalized recommendation; Product Detail có similar products; Guest và Customer cold-start chỉ nhận `rec:trending` |
+| F12 | **Recommendation** | Customer có preference nhận personalized candidate; Product Detail có similar products; Guest/cold-start dùng trending pool và session re-ranking |
 | F13 | **Notification** | Nhận thông báo trong app và email thật qua Brevo; ngoài verification mail chỉ gửi tới email đã xác minh |
 
 ### 5.2 Admin Functional Requirements
@@ -232,13 +232,13 @@ BACKEND --> CLOUDINARY
 |---|---------|---------|
 | G1 | Browse catalog | Xem sản phẩm, filter, sort, search |
 | G2 | View product detail | Xem chi tiết, hình ảnh, reviews |
-| G3 | View trending recommendation | Chỉ `rec:trending` dùng chung, không personalized |
+| G3 | View recommendation | Dùng `rec:trending` làm candidate pool và session re-rank khi có session hợp lệ |
 | G4 | Register/Verify/Login | Đăng ký → xác minh email → đăng nhập để chuyển thành Customer |
 
 **FINAL DECISION — Guest Personalization: NO.**
-- Không session-based recommendation cho guest
-- Có `session_id` behavior tracking để merge vào Customer sau password login đã verify hoặc Google login thành công; registration chưa merge
-- Guest chỉ nhận `rec:trending` với TTL 15 phút và không ghi `recommendation_logs`
+- Không tạo long-term preference snapshot cho Guest; session re-ranking ngắn hạn vẫn thuộc Phase 10
+- Có Guest behavior tracking qua optional `X-Session-Id`; merge idempotent best effort, lỗi không chặn login
+- Guest dùng `rec:trending` với TTL 15 phút làm pool, có session re-ranking và không ghi `recommendation_logs`
 - Customer cold-start dùng cùng fallback trending, không onboarding preference hoặc partial personalization
 
 ---
@@ -260,7 +260,7 @@ BACKEND --> CLOUDINARY
 | Area | Requirement | Target |
 |------|------------|--------|
 | **Recommendation** | Kết quả gợi ý phù hợp với user preference | ≥60% relevant items cho active users |
-| **Cache** | Stale data chấp nhận trong TTL | 15-30 phút staleness OK |
+| **Cache** | Candidate cache được refresh trước khi hết hạn | Personalized 7 giờ cho batch 6 giờ; trending 15 phút; session 2 giờ |
 | **Notification** | Email/in-app notification gửi được | Retry 3 lần, log nếu fail |
 | **Metrics** | Tracking data ghi nhận đầy đủ | Best-effort, không block main flow |
 | **Search** | Kết quả tìm kiếm đủ tốt | PostgreSQL ILIKE/tsvector đủ cho demo scale |
@@ -422,7 +422,7 @@ SECURITY --> REDIS
 | Module | Responsibility | Owns (Tables) | Depends On |
 |--------|---------------|---------------|------------|
 | `auth` | Register, email verification, Login, JWT, Refresh Token, Password Reset, cleanup unverified account | `refresh_tokens`, `email_verification_tokens`, `password_reset_tokens` | `user` (read/update verification state) |
-| `user` | Profile, Address, Role management, behavior event và merge Guest session | `users`, `roles`, `user_roles`, `addresses`, `user_events` | — |
+| `user` | Profile, Address, Role management, behavior event và idempotent Guest merge port | `users`, `roles`, `user_roles`, `addresses`, `user_events` | — |
 | `catalog` | Product, Category, Brand, Tag, Image management | `categories`, `brands`, `products`, `product_variants`, `product_images`, `tags`, `product_tags` | — |
 | `inventory` | Stock tracking, Reserve/Release | `inventory` | — |
 | `cart` | Cart management (add/update/remove items) | `carts`, `cart_items` | `catalog` (read price, variant info) |
@@ -430,7 +430,7 @@ SECURITY --> REDIS
 | `order` | Checkout, Order lifecycle, Order history | `orders`, `order_items`, `order_status_history` | `catalog` (snapshot), `inventory` (lock+reserve), `cart` (read+clear) |
 | `payment` | ZaloPay integration, COD handling, Payment status | `payment_transactions` | `order` (update payment status) |
 | `review` | Product reviews, Rating aggregation | `reviews` | `catalog` (update avg_rating) |
-| `recommendation` | Preference computation, hard filter, scoring, fallback trending và CTR logging Should Have | `user_preference_snapshots`, `recommendation_logs` | `catalog` (read products), `user` qua `UserBehaviorReader` |
+| `recommendation` | Batch candidate scoring, online hard filter/session/diversity và CTR logging Should Have | `user_preference_snapshots`, `recommendation_logs` | `catalog`, `user`, `inventory`, `order` qua read ports |
 | `notification` | Brevo email sending, In-app notifications; enforce verified-recipient invariant | `notifications` | — (event-driven consumer) |
 | `coupon` | Coupon/Promotion management | `coupons` | — |
 
@@ -477,7 +477,7 @@ AUTH ..> NOTIFICATION : ApplicationEvent
 - Dashed arrows (-.->||) = Spring ApplicationEvent (loose coupling)
 - No circular dependencies
 - `notification` hoàn toàn vận hành theo event và không phụ thuộc domain module khác.
-- `recommendation` đọc product từ `catalog` và behavior từ `user` qua `UserBehaviorReader`, nhưng không đọc trực tiếp repository của hai module này hoặc từ `order`; dữ liệu order được nhận qua event.
+- `recommendation` đọc product, behavior, availability và purchase history qua các read port do `catalog`, `user`, `inventory`, `order` sở hữu; không import repository module khác và không mutation state của module nguồn.
 
 ### 10.3 Inter-Module Communication Rules
 
@@ -641,74 +641,12 @@ participant "@Scheduled Polling" as POLL
 
 ### 12.3 Recommendation Request Flow
 
-```plantuml
-@startuml
-skinparam shadowing false
+Sequence chuẩn nằm tại [05-recommendation-flow.puml](diagrams/sequence/05-recommendation-flow.puml), diễn giải bởi [đặc tả Phase 10A](architecture/09-two-tier-recommendation-engine.md). Luồng gồm hai phần:
 
-actor "Guest / Customer" as C
-participant "React SPA" as FE
-participant RecommendationController as API
-participant RecommendationService as SVC
-database Redis as REDIS
-participant ScoringEngine as ENGINE
-database PostgreSQL as DB
+1. Scheduler 6 giờ, Admin recompute hoặc PURCHASE cùng gọi precompute coordinator, lấy single-flight lock, tính snapshot/candidate và ghi đè top 150 vào Redis.
+2. Request lấy personalized/trending pool, gọi Catalog/Inventory/User read ports theo batch, hard-filter, đọc session projection, session boost, diversity và trả top `12..20`; Order read port chỉ resolve item cho PURCHASE consumer.
 
-group [Must Have] Core recommendation
-    C->>FE: Mở trang có recommendation
-    FE->>API: GET /api/v1/recommendations?limit=20\nJWT hoặc X-Session-Id
-    API->>SVC: getRecommendations(identity, limit)
-
-    alt Guest
-        SVC->>REDIS: GET rec:trending
-        alt Trending cache MISS
-            SVC->>DB: Query product ACTIVE còn hàng\nORDER BY total_sold DESC
-            SVC->>REDIS: SET rec:trending TTL=15min
-        end
-    else Customer
-        SVC->>REDIS: GET rec:{userId}
-        alt Personalized cache HIT
-            REDIS-->>SVC: List<ProductId>
-            SVC->>DB: SELECT products WHERE id IN (cached_ids)
-        else Personalized cache MISS
-            SVC->>DB: Load UserPreferenceSnapshot
-            alt Chưa có behavior data hoặc preference (Cold Start)
-                SVC->>REDIS: GET rec:trending
-                alt Trending cache MISS
-                    SVC->>DB: Query product ACTIVE còn hàng\nORDER BY total_sold DESC
-                    SVC->>REDIS: SET rec:trending TTL=15min
-                end
-            else Có preference (Full Personalized)
-                SVC->>ENGINE: generateCandidates(userId, pref)
-                ENGINE->>DB: Stage 1: Candidate Generation SQL (~150 products)
-                ENGINE->>ENGINE: Stage 2: Hard Filter (ACTIVE, stock, duplicates)
-                ENGINE->>ENGINE: Stage 3: Chuẩn hóa 5 signal về 0..1\nvà áp dụng công thức chuẩn duy nhất
-                ENGINE->>ENGINE: Stage 4: Re-ranking (diversity rules)
-                ENGINE-->>SVC: Top N products
-                SVC->>REDIS: SET rec:{userId} TTL=30min
-            end
-        end
-    end
-
-    SVC-->>API: List<ProductSummary>
-    API-->>FE: 200 OK
-    FE-->>C: Render recommendation
-end
-
-opt [Should Have — request riêng, chỉ Customer]
-    FE->>API: POST /api/v1/recommendations/impression\n{productIds[], source}
-    API->>DB: INSERT recommendation_logs (IMPRESSION)
-    C->>FE: Click product được gợi ý
-    FE->>API: POST /api/v1/recommendations/click\n{productId, source}
-    API->>DB: INSERT recommendation_logs (CLICK)
-    note over FE,DB
-      Không block core response.
-      Không làm input cho snapshot, candidate hoặc scoring.
-      Guest không gọi hai endpoint này.
-    end note
-end
-@enduml
-```
-
+Cache miss không chấm toàn catalog trong request. Impression/click là request đo lường độc lập và không làm input thuật toán.
 ### 12.4 Async Notification Flow (RabbitMQ)
 
 ```plantuml
@@ -908,575 +846,34 @@ end note
 
 ## 16. Recommendation System Architecture
 
-### 16.1 Overall Data Flow
-
-```plantuml
-@startuml
-left to right direction
-skinparam shadowing false
-
-package "User Signals" as INPUT {
-    rectangle "VIEW_PRODUCT" as VIEW
-    rectangle "ADD_TO_CART" as CART
-    rectangle "ADD_TO_WISHLIST" as WISH
-    rectangle "PURCHASE" as BUY
-    rectangle "REVIEW" as RATE
-}
-
-package "Data Storage" as STORAGE {
-    database "user_events\n(raw events)" as EVENTS
-    database "user_preference_snapshots\n(computed profile)" as PREFS
-}
-
-component "PreferenceComputationService\nScheduler 6 giờ + Admin per-user" as PREF_COMP
-
-package "Recommendation Pipeline" as PIPELINE {
-    rectangle "Stage 1: Candidate Generation\n~100-200 products" as CANDIDATE
-    rectangle "Stage 2: Hard Filtering\nACTIVE, Stock, Duplicates" as FILTER
-    rectangle "Stage 3: Weighted Scoring\nCông thức chuẩn duy nhất" as SCORING
-    rectangle "Stage 4: Re-Ranking\nCategory Diversity" as RERANK
-}
-
-package "Serving" as OUTPUT {
-    database "Redis Cache\nTTL=30min" as CACHE
-    rectangle "REST API Response\nTop N Products" as API
-}
-
-INPUT --> EVENTS
-EVENTS --> PREF_COMP : nguồn duy nhất
-PREF_COMP --> PREFS : cùng snapshot chuẩn hóa
-PREFS --> CANDIDATE
-EVENTS --> CANDIDATE : recent events
-CANDIDATE --> FILTER
-FILTER --> SCORING
-SCORING --> RERANK
-RERANK --> CACHE
-CACHE --> API
-RERANK --> API : cache miss
-
-package "Fallback một tầng" as FALLBACK {
-    rectangle "rec:trending\nTTL 15 phút" as F1
-}
-
-rectangle "Guest / Customer cold-start" as COLD
-COLD --> F1
-F1 --> API
-
-package "CTR Measurement [Should Have]" as CTR {
-    actor "Customer" as CTR_CUSTOMER
-    rectangle "Impression / Click API\nCustomer only" as CTR_API
-    database "recommendation_logs\nkhông làm input tính toán" as CTR_LOGS
-}
-
-CTR_CUSTOMER --> CTR_API : request riêng sau core response
-CTR_API --> CTR_LOGS : INSERT với user_id
-
-note bottom of PREF_COMP
-  Scheduler và Admin recompute không có scoring formula riêng.
-  Personalized request kế tiếp luôn dùng cùng WeightedScoringEngine.
-end note
-@enduml
-```
-
-### 16.2 Behavior Signals Collected
-
-| Event | Weight | Classification | Business Value | Recommendation Value | Storage |
-|-------|--------|---------------|---------------|---------------------|---------|
-| `VIEW_PRODUCT` | 1.0 | **MUST COLLECT** | Browse analytics | Weak interest signal | Low per event |
-| `ADD_TO_CART` | 3.0 | **MUST COLLECT** | Purchase intent | Strong intent signal | Low |
-| `ADD_TO_WISHLIST` | 4.0 | **MUST COLLECT** | Deferred interest | Very strong affinity | Low |
-| `PURCHASE` | 6.0 | **MUST COLLECT** | Revenue | Strongest positive signal | Low |
-| `REVIEW` | 5.0 | **MUST COLLECT** | Social proof | Strong opinion signal | Low |
-| `SEARCH` | — | **OPTIONAL** | Search analytics | Weak (store as metadata in VIEW_PRODUCT if click) | — |
-
-**KHÔNG THU THẬP:** `VIEW_CATEGORY` vì tín hiệu quá rộng; `REMOVE_FROM_CART` vì tín hiệu âm làm tăng độ phức tạp nhưng không tạo giá trị tương xứng trong phạm vi demo.
-
-### 16.3 Event Data Structure (Logical)
-
-```
-UserEvent {
-    id: UUID
-    user_id: UUID (FK → users)
-    event_type: Enum [VIEW_PRODUCT, ADD_TO_CART, ADD_TO_WISHLIST, PURCHASE, REVIEW]
-    product_id: UUID (FK → products, nullable for SEARCH)
-    category_id: UUID (FK → categories, derived from product)
-    metadata: JSONB {
-        search_query?: string,
-        session_id?: string,
-        source?: "homepage" | "category" | "search" | "recommendation",
-        variant_id?: UUID
-    }
-    created_at: timestamptz
-}
-```
-
-### 16.4 Long-Term vs Session Context
-
-#### A. LONG-TERM PREFERENCE (Stored in `user_preference_snapshots`)
-
-| Signal | Source | Computation |
-|--------|--------|------------|
-| Category affinity scores | All user_events grouped by category | `SUM(event_weight × time_decay)` per category |
-| Brand affinity scores | All user_events grouped by brand | `SUM(event_weight × time_decay)` per brand |
-| Price range preference | Products user interacted with | Percentile 25-75 of prices |
-| Style preference | Products' style attribute from events | Most frequent styles |
-
-**Tính lại:** Batch job `@Scheduled` chạy mỗi 6 giờ và endpoint `POST /api/v1/admin/recommendations/users/{userId}/recompute` cùng gọi `PreferenceComputationService`. Cả hai chỉ đọc `user_events` và tạo cùng cấu trúc snapshot chuẩn hóa; scheduler xử lý batch, còn endpoint full recompute đồng bộ một User để demo/vận hành. Chúng không có công thức xếp hạng riêng: personalized request kế tiếp luôn dùng công thức duy nhất của `WeightedScoringEngine` tại Stage 3.
-
-`tag_scores` và `style_preferences` là metadata phục vụ candidate generation, không phải term thứ sáu trong weighted sum. Stage 3 chỉ có đúng năm signal trong công thức FINAL bên dưới.
-
-**Time Decay Formula:**
-```
-decay_factor = e^(-λ × days_ago)
-λ = 0.01
-
-Examples:
-  Yesterday:    decay = 0.99  (very recent, high weight)
-  7 days ago:   decay = 0.93
-  30 days ago:  decay = 0.74
-  90 days ago:  decay = 0.41
-  180 days ago: decay = 0.17  (very old, low weight)
-```
-
-#### B. RECENT / SESSION CONTEXT
-
-**QUYẾT ĐỊNH CUỐI — Session Context:** Chỉ dùng PostgreSQL, không dùng Redis.
-
-| Signal | Storage | How Used |
-|--------|---------|----------|
-| Recently viewed products (last 20) | `user_events` table (query `WHERE event_type='VIEW_PRODUCT' ORDER BY created_at DESC LIMIT 20`) | Boost similar products in candidate generation |
-| Recent categories browsed | Derived from recent VIEW_PRODUCT events | Boost category in scoring |
-
-**Vì sao không dùng Redis cho session context:**
-- Query PostgreSQL trên bảng `user_events` đã có index đủ nhanh ở quy mô demo khoảng 50.000 event.
-- Dùng thêm Redis sẽ phát sinh một cache key pattern, logic invalidation và failure mode mới.
-- Complexity cost > benefit at this scale
-- `idx_user_events_user_type_date (user_id, event_type, created_at DESC)` index handles this efficiently
-
-**Cách ngữ cảnh gần đây điều chỉnh sở thích dài hạn:**
-```
-Nếu product.category_id thuộc category của 5 lượt xem gần nhất trong 1 giờ:
-    recentContextBoost = 1.3
-Ngược lại:
-    recentContextBoost = 1.0
-
-final_score = score × priceMatchMultiplier × recentContextBoost
-```
-
-`recentContextBoost` là hệ số nhân lên `final_score`, không phải thành phần cộng trong weighted sum.
-
----
+Nguồn chuẩn duy nhất cho kiến trúc, công thức, normalization, cache shape, event và read port là [09 — Đặc tả Engine Gợi ý Hai tầng](architecture/09-two-tier-recommendation-engine.md). Tóm tắt: batch 6 giờ/Admin/PURCHASE tạo snapshot và top 150 candidate; request online chỉ hard-filter, session boost, diversity và top K.
 
 ## 17. Multi-Stage Recommendation Funnel
 
-### STAGE 1: CANDIDATE GENERATION
-
-**Goal:** Narrow full catalog (~500 products) to ~100-200 candidates WITHOUT scoring everything.
-
-**Candidate Sources (FINAL):**
-
-| Source | Query Strategy | Target Count | Priority |
-|--------|---------------|-------------|----------|
-| **Category Affinity** | Top 3 categories from user preference → Products in those categories | ~60 | HIGH |
-| **Brand Affinity** | Top 3 brands from user preference → Products of those brands | ~40 | HIGH |
-| **Recent Context** | Products in same category as last 5 viewed products | ~30 | MEDIUM |
-| **Similar Products** | Products similar to last 5 viewed (same category + similar price ±30%) | ~30 | MEDIUM |
-| **Popular/Trending** | Global popular products not in other sources | ~20 | LOW (diversity filler) |
-
-**Merge Strategy:**
-1. Execute each source query with LIMIT
-2. UNION ALL results
-3. Remove duplicates (keep highest priority source)
-4. If total < 100, fill from Popular/Trending
-5. Target: 100-200 unique candidate products
-
-**NOT included in candidates:**
-- "Frequently bought together" nằm ngoài phạm vi vì cần ma trận đồng mua và có độ phức tạp quá cao cho 15 tuần.
-- Collaborative filtering → OUT OF SCOPE (requires user-user similarity computation)
-
-### STAGE 2: HARD FILTER
-
-Candidate không hợp lệ bị loại trước khi scoring. Inventory/stock không tham gia công thức và không được biểu diễn bằng điểm phạt hoặc multiplier.
-
-| Filter | Rule | Why |
-|--------|------|-----|
-| Out of stock | `inventory.quantity - inventory.reserved_quantity <= 0` | Cannot sell |
-| Inactive products | `product.status != 'ACTIVE'` | Not published |
-| Current product | Exclude the product user is currently viewing (on PDP) | Obvious |
-| Duplicate variants | One entry per product (not per variant) | Avoid repetition |
-| Recently purchased | Products user purchased in last 30 days | Already owns |
-
-### STAGE 3: WEIGHTED SCORING
-
-**FINAL Scoring Formula:**
-
-```
-score = 0.30 × categoryMatch
-      + 0.20 × brandMatch
-      + 0.20 × interaction
-      + 0.15 × popularity
-      + 0.15 × rating
-
-final_score = score × priceMatchMultiplier × recentContextBoost
-```
-
-Năm thành phần `categoryMatch`, `brandMatch`, `interaction`, `popularity` và `rating` đều phải được chuẩn hóa về thang `0..1` trước khi nhân trọng số.
-
-**Score Components (FINAL):**
-
-| Component | Formula | Range | Why |
-|-----------|---------|-------|-----|
-| **categoryMatch** | `user_pref.category_scores[product.category_id] / max_cat_score` | 0-1 | User's historical category interest |
-| **brandMatch** | `user_pref.brand_scores[product.brand_id] / max_brand_score` | 0-1 | User's brand preference |
-| **interaction** | `SUM(event_weight × time_decay) for user-product events` / normalization | 0-1 | Direct user-product interactions |
-| **popularity** | `LOG10(product.total_sold + 10) / LOG10(MAX_SOLD + 10)` | 0-1 | Global popularity (log scale prevents domination) |
-| **rating** | `product.avg_rating / 5.0` | 0-1 | Quality signal |
-
-**Multipliers:**
-
-| Multiplier | Condition | Value |
-|-----------|-----------|-------|
-| **priceMatchMultiplier** | Price within user's preferred range (P25-P75) | 1.2 |
-| | Price slightly outside range (±30%) | 1.0 |
-| | Price far outside range (>50% deviation) | 0.8 |
-| **recentContextBoost** | Product's category in user's last-5-viewed categories (1 hour) | 1.3 |
-| | Otherwise | 1.0 |
-
-**Cấu hình trọng số:** Lưu trong application properties (`application.yml`) để có thể điều chỉnh mà không sửa code.
-
-```yaml
-recommendation:
-  weights:
-    category-affinity: 0.30
-    brand-affinity: 0.20
-    interaction: 0.20
-    popularity: 0.15
-    rating: 0.15
-  price-range-bonus: 1.2
-  recent-context-boost: 1.3
-  candidate-size: 150
-  result-size: 20
-```
-
-### STAGE 4: RE-RANKING (Diversity)
-
-**FINAL DECISION: YES, simple diversity rules.**
-
-```
-Rules:
-1. Max 5 products from the same category in Top 20
-2. Max 3 products from the same brand in Top 20
-3. If a category/brand exceeds limit, demote excess items
-   (swap with next highest-scoring product from under-represented category)
-
-Algorithm: Simple greedy pass
-  sorted_by_score = [all scored products]
-  result = []
-  category_count = {}
-  brand_count = {}
-
-  for product in sorted_by_score:
-    if category_count[product.category] < 5 AND brand_count[product.brand] < 3:
-      result.add(product)
-      category_count[product.category]++
-      brand_count[product.brand]++
-    if result.size == 20: break
-```
-
-**Why diversity:** Without it, a streetwear user would get Top 20 all Nike t-shirts. Diversity ensures they also see shoes, jackets, other brands they might like.
-
-### FALLBACK MỘT TẦNG (FINAL)
-
-```
-Guest hoặc Customer cold-start chưa có dữ liệu hành vi/snapshot
-    → trả danh sách product ACTIVE còn hàng từ rec:trending (TTL 15 phút)
-```
-
-Không có onboarding preference, partial personalization, best-seller hoặc new arrivals trong fallback recommendation.
-
----
+Các stage chuẩn là: candidate precompute → online eligibility → session scoring → greedy diversity → top `12..20`. Novelty chỉ có thể chèn tối đa một phần nhỏ sản phẩm mới vào candidate pool; không tạo signal thứ sáu. Chi tiết và edge case theo §3–8 của đặc tả chuẩn.
 
 ## 18. Batch vs Near-Real-Time Processing
 
-### Near-Real-Time (Synchronous / @Async within request)
-
-| Signal | Processing | Latency Requirement |
-|--------|-----------|-------------------|
-| User views product | `INSERT user_events` synchronously | Within same request |
-| User adds to cart | `INSERT user_events` synchronously | Within same request |
-| User purchases | `INSERT user_events` via ApplicationEvent (after commit) | Within seconds |
-
-**DECISION:** User event tracking is a simple INSERT — no async needed. The INSERT is fast (<5ms), does not justify RabbitMQ overhead.
-
-### Batch Processing (@Scheduled)
-
-| Job | Frequency | Input | Output | Idempotent? |
-|-----|-----------|-------|--------|-------------|
-| **Recompute User Preferences** | Every 6 hours; Admin có thể chạy ngay cho một User | `user_events` (90 days) | `user_preference_snapshots` (UPSERT hoặc xóa nếu không còn event hợp lệ) | ✅ Yes (full recompute) |
-| **Update Product avg_rating** | Every 1 hour or on review submit | `reviews` aggregate | `products.avg_rating`, `products.review_count` | ✅ Yes |
-| **Cleanup expired refresh tokens** | Daily at 3:00 AM | `refresh_tokens.expires_at < NOW()` | DELETE expired rows | ✅ Yes |
-| **Cleanup unverified accounts** | Daily at 3:15 AM | `users.email_verified_at IS NULL` và `created_at < NOW() - 7 days` | DELETE user; auth tokens cascade | ✅ Yes |
-| **Cleanup old user events** | Weekly | `user_events.created_at < NOW() - 6 months` | DELETE old events | ✅ Yes |
-
-**Xử lý khi lỗi:** Mọi batch job đều idempotent. Job lỗi sẽ chạy lại ở lịch kế tiếp và không làm hỏng dữ liệu.
-
-Scheduler và Admin endpoint không chứa hai bản thuật toán: cả hai gọi `PreferenceComputationService.recomputeUser(userId)`. Endpoint yêu cầu `ROLE_ADMIN`, chạy đồng bộ, xóa `rec:{userId}` sau commit và trả `RECOMPUTED` hoặc `COLD_START_NO_EVENTS`. Không cung cấp recompute-all endpoint trong phạm vi MVP.
-
-**NOT batch:**
-- ❌ Không precompute recommendation cho mọi user vì chi phí cao và phần lớn user không hoạt động.
-- ❌ Frequently bought together matrix (OUT OF SCOPE)
-- ❌ ML model training (OUT OF SCOPE)
-
----
+- PostgreSQL `user_events` là nguồn bền vững; session Redis là projection best effort.
+- Scheduler, Admin recompute và PURCHASE dùng cùng computation path và single-flight.
+- Request không chấm lại toàn catalog; cache miss trả trending pool và chỉ một owner kích hoạt async precompute.
+- `X-Session-Id` và best-effort login merge là contract Accepted; lỗi merge được log/metric, không làm login thất bại.
 
 ## 19. Redis Decision
 
-### 19.1 Use Case Analysis
-
-#### A. Recommendation Result Cache — **MUST USE** ✅
-
-| Aspect | Detail |
-|--------|--------|
-| **Problem** | Recommendation pipeline (SQL + Java scoring) takes 500ms-2s per request |
-| **Cache Key** | `rec:{userId}` |
-| **Value** | JSON array of product IDs (20 items) |
-| **TTL** | 30 minutes |
-| **Write** | After recommendation computation |
-| **Invalidation** | Behavior event không xóa key; Admin recompute xóa `rec:{userId}` sau commit, các trường hợp còn lại dựa trên TTL 30 phút |
-| **Cache Miss** | Compute recommendation, cache, return |
-| **Redis Failure** | Compute directly from DB (slower but functional) |
-| **Complexity** | Low — simple GET/SET |
-
-#### B. Trending Products Cache — **MUST USE** ✅
-
-| Aspect | Detail |
-|--------|--------|
-| **Problem** | Computing popular/trending requires aggregation queries every time |
-| **Cache Key** | `rec:trending` |
-| **Value** | JSON array of product summaries (20 items) |
-| **TTL** | 15 minutes |
-| **Write** | Sau khi query PostgreSQL khi cache miss |
-| **Invalidation** | Chỉ dựa trên TTL 15 phút |
-| **Cache Miss** | Query DB trực tiếp rồi cache kết quả |
-| **Redis Failure** | Query DB directly |
-| **Complexity** | Low |
-
-#### C. Rate Limiting — **MUST USE** ✅
-
-| Aspect | Detail |
-|--------|--------|
-| **Problem** | Brute force login, register spam |
-| **Cache Key** | `ratelimit:auth:{ip}` |
-| **Value** | Counter (INTEGER) |
-| **TTL** | 60 seconds (sliding window) |
-| **Write** | INCREMENT on each request |
-| **Invalidation** | Auto-expire (TTL) |
-| **Redis Failure** | Allow request (fail-open for rate limiting) |
-| **Complexity** | Low |
-
-#### D. Product Detail Cache — **MUST USE** ✅
-
-| Aspect | Detail |
-|--------|--------|
-| **Problem** | Product detail page query involves JOINs (variants, images, inventory) |
-| **Value** | Without cache: ~20-50ms. With cache: ~5ms. |
-| **Decision** | Canonical key `product:{slug}`, TTL 10 minutes |
-| **Complexity** | Medium (invalidation on product/inventory update) |
-
-#### E. Session / Recent Behavior Context — **DO NOT USE** ❌
-
-| Aspect | Detail |
-|--------|--------|
-| **Problem** | Recent viewed products for recommendation context |
-| **Decision** | **NO** — Query `user_events` table with index is fast enough for demo scale |
-| **Why** | Adding Redis for session = another cache pattern + failure mode. PostgreSQL indexed query < 10ms |
-
-### 19.2 FINAL REDIS DECISION
-
-> **YES — Redis scope chuẩn gồm 6 key patterns:**
-> 1. `rec:{userId}` — recommendation result, TTL 30 phút
-> 2. `rec:trending` — popular/trending fallback, TTL 15 phút
-> 3. `product:{slug}` — product detail, TTL 10 phút
-> 4. `coupon:active` — active coupons, TTL 10 phút
-> 5. `notif:unread:{userId}` — unread count, TTL 5 phút
-> 6. `ratelimit:auth:{ip}` — auth rate limit, TTL 1 phút
->
-> **NOT used for:** Session context hoặc Cart; hai dữ liệu này ở PostgreSQL.
-
----
+Recommendation dùng bốn nhóm key: personalized candidates 7 giờ, trending 15 phút, recent session 2 giờ và computation lock 60 giây. Lua script đã Accepted cho session atomicity và owner-safe unlock. Redis không phải source of truth.
 
 ## 20. RabbitMQ Decision
 
-### 20.1 Use Case Comparison
-
-| Use Case | Synchronous | @Async/ApplicationEvent | RabbitMQ |
-|----------|-------------|------------------------|----------|
-| **Email notification** | ❌ Blocks response 2-5s | Loss risk if app crashes mid-send | ✅ Durable, retry, DLQ |
-| **In-app notification** | ✅ Fast INSERT | ✅ Works fine | ✅ Chosen for post-commit order/payment/review events |
-| **User behavior tracking** | ✅ Fast INSERT | ✅ Works fine | Overkill |
-| **Recommendation cache refresh** | ✅ TTL-based + explicit Admin refresh | ✅ Works fine | Không dùng event-driven invalidation; manual recompute xóa đúng key của User |
-| **Security audit logging** | ✅ Direct INSERT | ✅ Works fine | Không dùng trong scope MQ chuẩn |
-
-### 20.2 FINAL RABBITMQ DECISION
-
-> **YES — RabbitMQ mang các domain event sau core transaction:**
-> 1. `auth.email.verification.requested` → email verification qua Brevo
-> 2. `auth.password.reset.requested` và `auth.password.changed` → email bảo mật
-> 3. `order.created` và `order.status.changed` → email + in-app notification
-> 4. `payment.completed` do Order phát sau sync callback → Notification + Recommendation logging
-> 5. `review.created` → notification cho Admin
-
-**Why RabbitMQ over pure @Async:**
-- **Durability:** Email send failure doesn't lose the message. RabbitMQ persists the message.
-- **Retry with DLQ:** Failed emails retry 3 times with exponential backoff, then go to Dead Letter Queue.
-- **Learning value:** Demonstrates message broker pattern for thesis defense.
-- **Decoupling:** NotificationConsumer can be modified independently.
-
-**Why NOT RabbitMQ for user behavior tracking:**
-- `INSERT INTO user_events` takes <5ms
-- Synchronous write is simpler and guarantees data capture
-- No benefit from async here
-
-### 20.3 RabbitMQ Topology
-
-```
-Exchange: fashionshop.events (TOPIC, durable)
-
-Queues:
-  fashionshop.email.queue
-    Bindings: auth.email.verification.requested, auth.password.reset.requested,
-              auth.password.changed, order.created, order.status.changed
-    Consumer: EmailConsumer
-    DLQ: fashionshop.dlq
-
-  fashionshop.notification.queue
-    Bindings: order.created, order.status.changed, payment.completed, review.created
-    Consumer: NotificationConsumer
-
-  fashionshop.recommendation.queue
-    Bindings: payment.completed
-    Consumer: RecommendationConsumer
-
-Dead Letter Exchange: fashionshop.dlx (DIRECT)
-Dead Letter Queue: fashionshop.dlq (for inspection)
-```
-
-`auth.email.verification.requested` là event email duy nhất được phép gửi khi `users.email_verified_at IS NULL`. Trước mọi email nghiệp vụ khác, consumer phải xác nhận `email_verified_at IS NOT NULL`; email không đủ điều kiện bị bỏ qua có log lý do, không gọi Brevo.
-
-### 20.4 DB Commit + MQ Publish Failure
-
-**Problem:** Transaction commits (order created) but RabbitMQ publish fails.
-
-**FINAL DECISION:** Accept eventual inconsistency — **NO Transactional Outbox**.
-
-```
-Strategy:
-  1. Commit DB transaction
-  2. Try publish to RabbitMQ (3 retries, exponential backoff)
-  3. If all retries fail:
-     - Log ERROR with orderId
-     - Order is still valid in DB
-     - User can check order in history
-     - Email just won't be sent
-     - Admin can manually resend
-```
-
-**Vì sao không dùng Outbox Pattern:**
-- Outbox requires: outbox table, polling scheduler, idempotent consumers
-- Adds 3-4 days of implementation
-- Với đồ án chấp nhận được lỗi email, độ phức tạp bổ sung không tạo đủ giá trị.
-- Outbox Pattern được xếp **NICE TO HAVE** để nghiên cứu thêm.
-
----
+RabbitMQ mang PURCHASE/REVIEW domain side effects sau core state. ZaloPay dùng `payment.completed`; COD dùng lần đầu `DELIVERED`. Consumer resolve item qua `OrderPurchaseReader` khi payload thiếu `productId`, dùng business idempotency key và không thay đổi contract của Order/Payment đã đóng. Public behavior Event API vẫn ghi PostgreSQL trực tiếp.
 
 ## 21. Cold Start and Fallback Strategy
 
-### FINAL Fallback Decision Tree
-
-```plantuml
-@startuml
-skinparam shadowing false
-
-start
-:Recommendation Request;
-if (Customer có đủ dữ liệu\nvà snapshot?) then (No - Guest hoặc cold-start)
-    :Đọc rec:trending\nTTL 15 phút;
-else (Yes)
-    :Personalized:\nMulti-Stage Funnel;
-    if (Redis available?) then (Yes)
-        :Check/Store in Redis;
-    else (No)
-        :Compute directly from DB\n(slower, but works);
-    endif
-endif
-:Return Top N;
-stop
-@enduml
-```
-
-### Specific Scenarios
-
-| Scenario | Strategy | Details |
-|----------|----------|--------|
-| **A. Customer cold-start** | Trending | Dùng `rec:trending` chỉ gồm product `ACTIVE` còn hàng; không onboarding hoặc partial personalization |
-| **B. Guest** | Trending | Dùng cùng `rec:trending`; không ghi `recommendation_logs` |
-| **C. Redis Failure** | Đọc danh sách trending từ PostgreSQL | Giữ nguyên kết quả fallback một tầng, chỉ chậm hơn |
-| **D. Personalized processing error** | Trending | Trả cùng danh sách trending thay vì tạo thêm fallback khác |
-
----
+Guest và Customer chưa có snapshot dùng `rec:trending` làm candidate pool. Nếu có session hợp lệ, online layer vẫn re-rank theo session; không tạo long-term Guest profile. Khi personalized cache miss, request hiện tại dùng cùng fallback trong khi single-flight khởi động precompute.
 
 ## 22. Recommendation Metrics and Evaluation
 
-### 22.1 Technical Metrics
-
-| Metric | Classification | How to Track | Target |
-|--------|---------------|-------------|--------|
-| Recommendation API latency (P95) | **MUST HAVE** | Spring Boot Actuator / logging | Cache hit < 100ms, miss < 2s |
-| Cache hit rate | **MUST HAVE** | Redis metrics / custom counter | > 70% |
-| Recommendation error rate | **MUST HAVE** | Error logging | < 1% |
-| Fallback trigger rate | **SHOULD HAVE** | Custom counter cho fallback trending | Informational |
-
-### 22.2 Quality / Business Metrics
-
-| Metric | Classification | How to Track | Admin Dashboard? |
-|--------|---------------|-------------|-----------------|
-| Recommendation impressions | **SHOULD HAVE** | `recommendation_logs` với `type='IMPRESSION'` | SHOULD HAVE |
-| Recommendation clicks | **SHOULD HAVE** | `recommendation_logs` với `type='CLICK'` | SHOULD HAVE |
-| CTR (Click-Through Rate) | **SHOULD HAVE** | clicks / impressions | SHOULD HAVE — **điểm cộng bảo vệ đồ án** |
-| Add-to-cart from recommendation | **NICE TO HAVE** | `user_events` source='recommendation' AND event_type='ADD_TO_CART' | NICE TO HAVE |
-| Purchase conversion from rec | **NICE TO HAVE** | Complex tracking (rec impression → purchase) | NICE TO HAVE |
-| Coverage (% products ever recommended) | **NICE TO HAVE** | Distinct product_ids in recommendation_logs | NICE TO HAVE |
-
-### 22.3 CTR Tracking Design
-
-```
-Tracking flow độc lập, không block core recommendation và không làm input cho snapshot/scoring:
-1. Customer đã đăng nhập tải recommendation section
-   → POST /api/v1/recommendations/impression
-     { recommendationIds: [p1, p2, ...p20], source: "homepage" }
-   → INSERT INTO recommendation_logs (user_id, product_ids, source, type='IMPRESSION', created_at)
-
-2. Customer nhấn vào một sản phẩm được gợi ý
-   → POST /api/v1/recommendations/click
-     { productId: p5, source: "homepage" }
-   → INSERT INTO recommendation_logs (user_id, product_id, source, type='CLICK', created_at)
-
-3. Admin Dashboard query:
-   CTR = COUNT(type='CLICK') / (COUNT(type='IMPRESSION') × 20) × 100%
-   Grouped by date, source
-
-Data source: recommendation_logs table
-Aggregation: on-demand query cho Admin dashboard
-Time range: Last 7 days, 30 days
-```
-
-Nhánh Should Have này chỉ áp dụng cho Customer có `user_id`; Guest không ghi impression/click vào `recommendation_logs`. Snapshot sở thích chỉ được tính từ `user_events` theo lịch 6 giờ hoặc lệnh Admin recompute một User và không đọc bảng log đo lường này.
-
-> [!TIP]
-> **Admin Dashboard hiển thị CTR là một điểm cộng lớn khi bảo vệ đồ án.** Nó chứng minh recommendation system có thể đo lường được, không chỉ "gợi ý cho vui." Complexity: ~1 ngày implement (1 table, 2 API endpoints, 1 chart trong admin).
-
----
-
+Benchmark replay theo thời gian/leave-last-out, không nhìn trước tương lai; so popularity-only, content-only, hybrid v1 và v2, sau đó ablation từng thành phần. Báo accuracy/ranking, diversity và coverage; nêu rõ synthetic data chỉ chứng minh tính đúng, không chứng minh hiệu quả với người dùng thật. Impression/click trong `recommendation_logs` chỉ đo CTR và không làm input scoring.
 ## 23. Database Design Blueprint
 
 ### 23.1 Table Groups
@@ -1670,7 +1067,7 @@ Exception Hierarchy:
 |---|---------|--------|
 | 1 | Problem | Recommendation computation is expensive (500ms-2s). Rate limiting needs fast counter. |
 | 2 | Without Redis | Every recommendation request hits DB. Rate limiting requires DB queries. |
-| 3 | Redis solves | Sáu use case có TTL: recommendation, trending, product detail, coupon active, unread notification và auth rate limit |
+| 3 | Redis solves | Registry TTL hữu hạn cho cache, session projection, single-flight và rate-limit; Redis không là source of truth |
 | 4 | Exact use cases | Theo danh mục cache chuẩn tại `architecture/02-high-level-architecture.md` |
 | 5 | Complexity cost | Low — Spring Data Redis, simple GET/SET/INCREMENT |
 | 6 | Fits 15 weeks? | ✅ Yes — ~2 days to integrate |
@@ -1740,12 +1137,12 @@ Exception Hierarchy:
 |---|---------|---------|--------|-----|-----------|-------------------|
 | 1 | Architecture | Modular Monolith vs Microservices | **Modular Monolith** | 1 developer, 15 weeks, no network overhead | Cannot scale modules independently | K8s, service mesh, distributed tracing |
 | 2 | Database | PostgreSQL only vs PG + Redis | **PG + Redis** | Recommendation cache + rate limiting justify Redis | Extra infrastructure dependency | Redis Cluster, Redis Sentinel |
-| 3 | Redis use cases | Broad cache vs bounded cache | **6 bounded keys with explicit TTL** | Theo scope chuẩn trong High-level Architecture | Thêm hạ tầng Redis | Session storage, Cart in Redis |
+| 3 | Redis use cases | Broad cache vs bounded registry | **Bounded key registry with explicit TTL** | Theo registry chuẩn trong High-level Architecture | Thêm hạ tầng Redis và Lua test | Redis Cart hoặc session source of truth |
 | 4 | Async processing | Sync vs @Async vs RabbitMQ | **Sync cho state transition; RabbitMQ cho side effect** | Cập nhật nghiệp vụ ngay, notification/logging tách bất đồng bộ | RabbitMQ infrastructure | Kafka, distributed choreography |
-| 5 | Recommendation | Dynamic per-request vs Precomputed | **Dynamic + cached 30min** | Precompute for all users is wasteful | Stale 30 min cache | Pre-compute for all users nightly |
+| 5 | Recommendation | Dynamic per-request vs Precomputed | **Batch candidates + online rerank** | Cân bằng chi phí và session freshness | Candidate stale tối đa chu kỳ batch | Dynamic full-catalog scoring |
 | 6 | Preference storage | On-demand calculation vs Snapshot table | **Snapshot table (scheduled + Admin per-user recompute)** | Avoid heavy computation on every request; deterministic demo refresh | Bình thường stale đến batch kế tiếp (6h), trừ khi Admin chạy lại User | Real-time stream processing |
-| 7 | Session context | Redis vs PostgreSQL | **PostgreSQL** | Indexed query fast enough for demo | Slightly slower than Redis | Redis session management |
-| 8 | Guest recommendation | Personalized vs Trending only | **`rec:trending`** | Guest tracking + login merge vẫn có, nhưng chưa tạo preference snapshot cho Guest | No full personalization for guests | Anonymous personalized scoring |
+| 7 | Session context | Redis projection vs PostgreSQL request query | **Redis projection, PostgreSQL source of truth** | Online re-rank đọc tối đa 20 pair với TTL 2 giờ | Projection có thể mất khi Redis down | Redis làm durable event store |
+| 8 | Guest recommendation | Personalized vs Trending only | **Trending pool + session rerank** | Không tạo snapshot Guest nhưng vẫn phản ứng trong phiên | Không có long-term Guest profile | Anonymous full scoring |
 | 9 | Candidate generation | Full catalog scan vs Multi-source funnel | **Multi-source funnel (~150 candidates)** | Avoids scoring 500+ products | May miss edge-case products | Full catalog scoring, ANN |
 | 10 | Scoring strategy | ML model vs Weighted formula | **Weighted Multi-Factor** | Explainable, implementable in Java, no Python | Less accurate than ML | TensorFlow, collaborative filtering |
 | 11 | Inventory strategy | Optimistic vs Pessimistic vs Atomic SQL | **Pessimistic (SELECT FOR UPDATE)** | Simple, guaranteed, testable, demo-friendly | Lock contention at scale | Distributed locks, saga pattern |
@@ -1777,7 +1174,7 @@ Exception Hierarchy:
 4. Keep ZaloPay signed webhook; postpone polling reconciliation (Should Have)
 
 **Week 12 checkpoint — If behind by >2 weeks:**
-1. Drop: Rate limiting → Simple @RateLimiter annotation
+1. Không bỏ Event API dual rate limit; nếu chậm chỉ hoãn dashboard/metric nâng cao
 2. Reduce: Email notification → giữ verification và email thiết yếu qua Brevo; giảm template/retry nâng cao
 3. Drop: Recommendation metrics → No CTR tracking
 4. Giữ nguyên công thức scoring chuẩn và fallback `rec:trending`; không tạo phiên bản thuật toán rút gọn khác
@@ -1799,17 +1196,17 @@ Exception Hierarchy:
 |--------------|-------------|
 | **Architecture** | Modular Monolith — single Spring Boot 3.x application |
 | **Database** | PostgreSQL 16 — System of Record. Flyway migrations. |
-| **Redis** | **YES** — scope theo 6 key patterns trong `02-high-level-architecture.md` |
-| **Redis exact use cases** | `rec:{userId}` 30m, `rec:trending` 15m, `product:{slug}` 10m, `coupon:active` 10m, `notif:unread:{userId}` 5m, `ratelimit:auth:{ip}` 1m |
+| **Redis** | **YES** — scope theo key registry trong `02-high-level-architecture.md` |
+| **Redis exact use cases** | Recommendation: candidates/trending/session/compute lock; Event API: identity limit 60/phút và IP limit 300/phút bằng hai key riêng; các module khác giữ key/TTL riêng |
 | **RabbitMQ** | **YES** — post-transaction email, in-app notification và domain-event side effects |
 | **RabbitMQ exact use cases** | `auth.email.verification.requested`, `auth.password.reset.requested`, `auth.password.changed`, `order.created`, `order.status.changed`, `payment.completed`, `review.created`; behavior ingestion vẫn direct DB |
 | **Email verification** | Link qua Brevo SMTP; token 256-bit lưu SHA-256 hash, TTL 24 giờ, resend invalidates old token, cleanup unverified user sau 7 ngày |
 | **Recommendation strategy** | Rule-Based + Weighted Multi-Factor Scoring + Content-Based Signals |
-| **Candidate generation** | Multi-source funnel: Category Affinity (60) + Brand Affinity (40) + Recent Context (30) + Similar Products (30) + Popular Filler (20) = ~150 candidates |
-| **Ranking signals** | `score = 0.30 × categoryMatch + 0.20 × brandMatch + 0.20 × interaction + 0.15 × popularity + 0.15 × rating`; `final_score = score × priceMatchMultiplier × recentContextBoost`; năm signal chuẩn hóa `0..1` |
+| **Candidate generation** | Batch tạo và lưu top 150; novelty chỉ chèn candidate mới vào pool, không thêm scoring factor |
+| **Ranking signals** | Năm-factor base score và mọi normalization theo đặc tả 09; online chỉ session boost, eligibility và diversity |
 | **Batch jobs** | Recommendation tự recompute mỗi 6 giờ từ `user_events`; Admin có endpoint đồng bộ chạy cùng computation service cho một User khi demo/vận hành |
-| **Session context** | PostgreSQL query on indexed `user_events` table. No Redis for session. |
-| **Guest personalization** | Không có personalized scoring; anonymous `session_id` chỉ merge sau password login đã verify hoặc Google login thành công; Guest nhận `rec:trending` TTL 15 phút. |
+| **Session context** | PostgreSQL `user_events` là source of truth; Redis `sess:{sessionId}:recent` là projection tối đa 20 pair, TTL 2 giờ. |
+| **Guest personalization** | Không có long-term snapshot; Guest dùng trending pool + session re-ranking qua optional `X-Session-Id`; merge best effort. |
 | **Cache strategy** | Cache-aside theo TTL chuẩn trong `02-high-level-architecture.md`. |
 | **Cold start** | Customer chưa có behavior data/snapshot dùng cùng `rec:trending`; không onboarding hoặc partial personalization |
 | **Metrics** | MUST: API latency, cache hit rate, error rate. SHOULD: Customer-only impressions, clicks, CTR và Admin dashboard; log độc lập, không làm input recommendation. NICE: conversion, coverage. |
