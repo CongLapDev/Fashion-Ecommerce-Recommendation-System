@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { fetchRecommendations, type RecommendationResult } from '../api/recommendation'
 import { getSessionId } from '../api/session'
 
-export function useRecommendations(excludeProductId?: string, enabled = true, identity: string | null = null) {
-  const key = JSON.stringify([excludeProductId ?? '', identity, getSessionId()])
+export function useRecommendations(excludeProductId?: string, enabled = true, identity: string | null = null,
+  contextProductId?: string) {
+  const key = JSON.stringify([excludeProductId ?? '', contextProductId ?? '', identity, getSessionId()])
   const request = useRef<{ key: string; promise: Promise<RecommendationResult> } | null>(null)
   const [settled, setSettled] = useState<{ key: string; data: RecommendationResult | null } | null>(null)
 
@@ -12,14 +13,14 @@ export function useRecommendations(excludeProductId?: string, enabled = true, id
     let active = true
     // Reuse the in-flight request during React StrictMode's effect replay.
     if (request.current?.key !== key) {
-      request.current = { key, promise: fetchRecommendations({ excludeProductId }) }
+      request.current = { key, promise: fetchRecommendations({ excludeProductId, contextProductId }) }
     }
     request.current.promise.then(
       data => { if (active) setSettled({ key, data }) },
       () => { if (active) setSettled({ key, data: null }) },
     )
     return () => { active = false }
-  }, [excludeProductId, key, enabled])
+  }, [excludeProductId, contextProductId, key, enabled])
 
   const loading = !enabled || settled?.key !== key
   const data = loading ? null : settled?.data

@@ -7,9 +7,11 @@ import { ProductCard } from './ProductCard'
 
 const grid = 'grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6'
 
-export function RecommendationSection({ excludeProductId, title }: { excludeProductId?: string; title?: string }) {
+export function RecommendationSection({ excludeProductId, contextProductId, title }: {
+  excludeProductId?: string; contextProductId?: string; title?: string
+}) {
   const { ready, userId } = useAuth()
-  const { productIds, source, loading, empty, error } = useRecommendations(excludeProductId, ready, userId)
+  const { productIds, source, loading, empty, error } = useRecommendations(excludeProductId, ready, userId, contextProductId)
   const key = JSON.stringify(productIds)
   const request = useRef<{ key: string; promise: Promise<Product[]> } | null>(null)
   const [hydrated, setHydrated] = useState<{ key: string; products: Product[] } | null>(null)

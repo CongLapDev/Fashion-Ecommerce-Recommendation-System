@@ -609,7 +609,7 @@ export function ProductDetailPage() {
             initialOrderItemId={new URLSearchParams(location.search).get('orderItemId')}
           />
         )}
-        <RecommendationSection key={product.id} excludeProductId={product.id} title="Có thể bạn cũng thích" />
+        <RecommendationSection key={product.id} excludeProductId={product.id} contextProductId={product.id} title="Có thể bạn cũng thích" />
       </main>
     </StoreLayout>
   );

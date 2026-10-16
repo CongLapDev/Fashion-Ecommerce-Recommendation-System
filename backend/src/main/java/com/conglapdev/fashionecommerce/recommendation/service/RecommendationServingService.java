@@ -8,6 +8,9 @@ import com.conglapdev.fashionecommerce.user.service.UserBehaviorReader;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -33,7 +36,8 @@ public class RecommendationServingService {
         this.catalog = catalog; this.behavior = behavior; this.sessions = sessions;
     }
 
-    public RecommendationResult recommend(UUID userId, UUID sessionId, UUID excludeProductId, int k) {
+    public RecommendationResult recommend(UUID userId, UUID sessionId, UUID excludeProductId,
+            UUID contextProductId, int k) {
         if (k < 12 || k > 20) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "k must be 12..20");
         Instant evaluationTime = Instant.now();
         List<CandidateRecord> candidates = List.of();
@@ -51,20 +55,97 @@ public class RecommendationServingService {
             try { recent = sessions.readRecent(sessionId); }
             catch (RuntimeException failure) { log.warn("Session cache unavailable sessionId={}", sessionId); }
         }
+        var context = resolveContext(contextProductId);
+        Set<UUID> originalIds = context == null ? Set.of() : candidates.stream().map(CandidateRecord::productId)
+                .collect(java.util.stream.Collectors.toSet());
+        candidates = augment(candidates, context, evaluationTime);
         List<UUID> ids = candidates.stream().map(CandidateRecord::productId).toList();
         Set<UUID> active = catalog.findActiveProductIds(ids);
         Set<UUID> available = inventory.findAvailableProductIds(ids);
         Set<UUID> purchased = userId == null ? Set.of() : behavior.findPurchasedProductIds(userId);
-        final List<SessionEventStore.SessionEvent> sessionEvents = recent;
+        final List<SessionEventStore.SessionEvent> sessionEvents = withContext(recent, context, evaluationTime);
         var eligible = candidates.stream()
                 .filter(candidate -> active.contains(candidate.productId()) && available.contains(candidate.productId()))
                 .filter(candidate -> !purchased.contains(candidate.productId()))
                 .filter(candidate -> !candidate.productId().equals(excludeProductId))
                 .map(candidate -> OnlineRanking.score(candidate, sessionEvents, evaluationTime)).toList();
         final String resultSource = source;
-        var recommendations = OnlineRanking.diversify(eligible, k).stream().map(candidate -> new RecommendationItem(
+        var selected = context == null ? OnlineRanking.diversify(eligible, k)
+                : interleave(eligible, originalIds, context, k);
+        var recommendations = selected.stream().map(candidate -> new RecommendationItem(
                 candidate.record().productId(), candidate.record().baseScore(), candidate.finalScore(), resultSource)).toList();
         return new RecommendationResult(recommendations, source, k);
+    }
+
+    public RecommendationResult recommend(UUID userId, UUID sessionId, UUID excludeProductId, int k) {
+        return recommend(userId, sessionId, excludeProductId, null, k);
+    }
+
+    private List<OnlineRanking.ScoredCandidate> interleave(List<OnlineRanking.ScoredCandidate> eligible,
+            Set<UUID> originalIds, EventCatalogReader.EventProductSnapshot context, int k) {
+        var contextRemaining = new ArrayList<>(eligible.stream().filter(candidate ->
+                Objects.equals(candidate.record().categoryId(), context.categoryId())
+                        || Objects.equals(candidate.record().brandId(), context.brandId())).toList());
+        var personalizedRemaining = new ArrayList<>(eligible.stream()
+                .filter(candidate -> originalIds.contains(candidate.record().productId())).toList());
+        var selected = new ArrayList<OnlineRanking.ScoredCandidate>();
+        while (selected.size() < k && (!contextRemaining.isEmpty() || !personalizedRemaining.isEmpty())) {
+            boolean contextSlot = selected.size() % 3 == 0;
+            var preferred = contextSlot ? contextRemaining : personalizedRemaining;
+            var fallback = contextSlot ? personalizedRemaining : contextRemaining;
+            var next = OnlineRanking.chooseNext(preferred.isEmpty() ? fallback : preferred, selected);
+            selected.add(next);
+            UUID productId = next.record().productId();
+            contextRemaining.removeIf(candidate -> candidate.record().productId().equals(productId));
+            personalizedRemaining.removeIf(candidate -> candidate.record().productId().equals(productId));
+        }
+        return List.copyOf(selected);
+    }
+
+    private EventCatalogReader.EventProductSnapshot resolveContext(UUID productId) {
+        if (productId == null) return null;
+        try {
+            var product = catalog.findEventProduct(productId, null);
+            if (product.isEmpty()) {
+                log.warn("Recommendation context product unavailable productId={}", productId);
+            }
+            return product.orElse(null);
+        } catch (RuntimeException failure) {
+            log.warn("Recommendation context lookup failed productId={}", productId, failure);
+            return null;
+        }
+    }
+
+    private List<CandidateRecord> augment(List<CandidateRecord> candidates,
+            EventCatalogReader.EventProductSnapshot context, Instant evaluationTime) {
+        if (context == null) return candidates;
+        try {
+            var products = catalog.findContextCandidates(context.categoryId(), context.brandId(), 40);
+            if (products.isEmpty()) return candidates;
+            int maxSold = products.stream().mapToInt(EventCatalogReader.ScoringProductSnapshot::totalSold).max().orElse(0);
+            double mean = HybridScoring.catalogRatingMean(products);
+            var merged = new LinkedHashMap<UUID, CandidateRecord>();
+            candidates.forEach(candidate -> merged.putIfAbsent(candidate.productId(), candidate));
+            products.stream().limit(40).forEach(product -> merged.putIfAbsent(product.productId(), new CandidateRecord(
+                    product.productId(), BigDecimal.valueOf(HybridScoring.normalized(product.totalSold(), maxSold)),
+                    product.categoryId(), product.brandId(), product.price(), evaluationTime, 2,
+                    BigDecimal.valueOf(HybridScoring.ratingSignal(product, mean)))));
+            return List.copyOf(merged.values());
+        } catch (RuntimeException failure) {
+            log.warn("Recommendation context candidates unavailable productId={}", context.productId(), failure);
+            return candidates;
+        }
+    }
+
+    private List<SessionEventStore.SessionEvent> withContext(List<SessionEventStore.SessionEvent> recent,
+            EventCatalogReader.EventProductSnapshot context, Instant evaluationTime) {
+        if (context == null || recent.stream().anyMatch(event -> context.productId().equals(event.productId())
+                && event.eventType() == com.conglapdev.fashionecommerce.user.entity.UserEventType.VIEW_PRODUCT)) return recent;
+        var merged = new java.util.ArrayList<SessionEventStore.SessionEvent>();
+        merged.add(new SessionEventStore.SessionEvent(context.productId(), context.categoryId(), context.brandId(),
+                context.price(), com.conglapdev.fashionecommerce.user.entity.UserEventType.VIEW_PRODUCT, evaluationTime));
+        merged.addAll(recent);
+        return merged;
     }
 
     private List<CandidateRecord> trending(Instant evaluationTime) {

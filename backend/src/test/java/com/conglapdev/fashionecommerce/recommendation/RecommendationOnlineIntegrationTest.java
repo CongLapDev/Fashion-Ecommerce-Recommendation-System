@@ -116,6 +116,29 @@ class RecommendationOnlineIntegrationTest {
 
     @Autowired BehaviorEventService publicEvents;
 
+    @Test void contextCatalogLookupIsBoundedOrderedAndHonorsParentActivation() {
+        jdbc.update("UPDATE products SET status='INACTIVE' WHERE id=?", inactive);
+        jdbc.update("UPDATE products SET total_sold=10 WHERE id=?", available);
+        jdbc.update("UPDATE products SET total_sold=20 WHERE id=?", empty);
+        assertThat(catalog.findContextCandidates(category, brand, 1))
+                .extracting(EventCatalogReader.ScoringProductSnapshot::productId).containsExactly(empty);
+        assertThat(catalog.findContextCandidates(category, brand, 40))
+                .extracting(EventCatalogReader.ScoringProductSnapshot::productId).containsExactly(empty, available);
+        assertThat(catalog.findContextCandidates(category, brand, 0)).isEmpty();
+        assertThat(catalog.findContextCandidates(null, null, 40)).isEmpty();
+        for (int i = 0; i < 45; i++) {
+            UUID id = UUID.randomUUID();
+            jdbc.update("INSERT INTO products(id,category_id,brand_id,name,slug,base_price) VALUES (?,?,?,?,?,100)",
+                    id, category, brand, "Context " + i, "context-" + id);
+        }
+        assertThat(catalog.findContextCandidates(category, brand, 500)).hasSize(40);
+        jdbc.update("UPDATE categories SET is_active=false WHERE id=?", category);
+        assertThat(catalog.findContextCandidates(category, brand, 40)).isEmpty();
+        jdbc.update("UPDATE categories SET is_active=true WHERE id=?", category);
+        jdbc.update("UPDATE brands SET is_active=false WHERE id=?", brand);
+        assertThat(catalog.findContextCandidates(category, brand, 40)).isEmpty();
+    }
+
     @Test void publicFreshnessIsAfterCommitEvenInsideAnOuterTransactionAndNeverOnRollback() {
         var request = new com.conglapdev.fashionecommerce.recommendation.dto.EventRequest(
                 "ADD_TO_CART", available, Map.of());
@@ -128,6 +151,16 @@ class RecommendationOnlineIntegrationTest {
         });
         verify(refresh, never()).behaviorChanged(eq(user), any(UserEventType.class));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_events WHERE user_id=?", Long.class, user)).isZero();
+    }
+
+    @Test void httpContextBoostsWithoutWritingEventsAndExcludesItsOwnProduct() throws Exception {
+        cache.replaceTrending(List.of(candidate(available)));
+        mvc.perform(get("/v1/recommendations").param("contextProductId", available.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.recommendations[0].finalScore").value(1.25));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_events", Long.class)).isZero();
+        mvc.perform(get("/v1/recommendations").param("contextProductId", available.toString())
+                .param("excludeProductId", available.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.recommendations.length()").value(0));
     }
 
     @Test void inventoryBulkUsesExactlyOneSqlAndHonorsActiveVariantAndReservation() throws Exception {

@@ -13,9 +13,10 @@ export interface RecommendationResult {
   k: number
 }
 
-export async function fetchRecommendations(options: { excludeProductId?: string; k?: number } = {}): Promise<RecommendationResult> {
+export async function fetchRecommendations(options: { excludeProductId?: string; contextProductId?: string; k?: number } = {}): Promise<RecommendationResult> {
   const params = new URLSearchParams()
   if (options.excludeProductId) params.set('excludeProductId', options.excludeProductId)
+  if (options.contextProductId) params.set('contextProductId', options.contextProductId)
   if (options.k !== undefined) params.set('k', String(options.k))
   const query = params.size ? `?${params}` : ''
   // Best-effort: bypass the client's 401 refresh/retry without changing other APIs.

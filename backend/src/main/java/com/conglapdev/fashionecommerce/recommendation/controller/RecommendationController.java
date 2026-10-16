@@ -24,6 +24,7 @@ public class RecommendationController {
             @AuthenticationPrincipal Jwt jwt,
             @RequestHeader(value = "X-Session-Id", required = false) String sessionHeader,
             @RequestParam(required = false) UUID excludeProductId,
+            @RequestParam(required = false) UUID contextProductId,
             @RequestParam(defaultValue = "12") int k) {
         UUID sessionId = null;
         if (sessionHeader != null) {
@@ -35,6 +36,6 @@ public class RecommendationController {
             }
         }
         return ApiResponse.success(serving.recommend(jwt == null ? null : UUID.fromString(jwt.getSubject()),
-                sessionId, excludeProductId, k));
+                sessionId, excludeProductId, contextProductId, k));
     }
 }

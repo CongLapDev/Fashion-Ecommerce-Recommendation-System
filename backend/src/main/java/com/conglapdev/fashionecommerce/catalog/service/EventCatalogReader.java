@@ -10,6 +10,7 @@ public interface EventCatalogReader {
     java.util.Map<UUID, EventProductSnapshot> findEventProducts(java.util.Collection<UUID> productIds);
     List<ScoringProductSnapshot> findScoringProducts();
     List<ScoringProductSnapshot> findBootstrapTrendingProducts();
+    List<ScoringProductSnapshot> findContextCandidates(UUID categoryId, UUID brandId, int limit);
     java.util.Set<UUID> findActiveProductIds(java.util.Collection<UUID> productIds);
 
     record EventProductSnapshot(UUID productId, UUID categoryId, UUID brandId, BigDecimal price) {}

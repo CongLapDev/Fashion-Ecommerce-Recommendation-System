@@ -26,6 +26,18 @@ const product = (id: string) => ({
 })
 
 describe('recommendation best-effort widget', () => {
+  it('sends PDP context and refetches when context changes without changing exclusion', async () => {
+    const mock = vi.fn().mockResolvedValue(response(result(['a'])))
+    vi.stubGlobal('fetch', mock)
+    const { rerender } = renderHook(({ context }) => useRecommendations('excluded', true, 'user', context),
+      { initialProps: { context: 'context-a' } })
+    await waitFor(() => expect(mock).toHaveBeenCalledTimes(1))
+    expect(mock.mock.calls[0][0]).toContain('contextProductId=context-a')
+    rerender({ context: 'context-b' })
+    await waitFor(() => expect(mock).toHaveBeenCalledTimes(2))
+    expect(mock.mock.calls[1][0]).toContain('contextProductId=context-b')
+    expect(mock.mock.calls[1][0]).toContain('excludeProductId=excluded')
+  })
   it('refetches on A to B login and logout using rotated session, but not same-user token refresh', async () => {
     const token = (id: string, suffix = 'signature') => `header.${btoa(JSON.stringify({ sub: id, roles: ['ROLE_CUSTOMER'] }))}.${suffix}`
     const pair = (id: string, suffix?: string) => ({ accessToken: token(id, suffix), refreshToken: 'refresh', tokenType: 'Bearer', expiresIn: 900 })

@@ -86,6 +86,26 @@ public class EventCatalogReadService implements EventCatalogReader {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ScoringProductSnapshot> findContextCandidates(UUID categoryId, UUID brandId, int limit) {
+        if (limit <= 0 || (categoryId == null && brandId == null)) return List.of();
+        return jdbc.query("""
+                SELECT p.id, p.category_id, p.brand_id, p.base_price, p.avg_rating,
+                       p.review_count, p.total_sold
+                FROM products p
+                JOIN categories c ON c.id=p.category_id JOIN brands b ON b.id=p.brand_id
+                WHERE p.status='ACTIVE' AND c.is_active=true AND b.is_active=true
+                  AND (p.category_id=? OR p.brand_id=?)
+                ORDER BY CASE WHEN p.category_id=? THEN 0 ELSE 1 END,
+                         p.total_sold DESC, p.avg_rating DESC, p.id ASC
+                LIMIT ?
+                """, (row, index) -> new ScoringProductSnapshot(row.getObject("id", UUID.class),
+                row.getObject("category_id", UUID.class), row.getObject("brand_id", UUID.class),
+                row.getBigDecimal("base_price"), row.getBigDecimal("avg_rating"), row.getInt("review_count"),
+                row.getInt("total_sold"), true), categoryId, brandId, categoryId, Math.min(limit, 40));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ScoringProductSnapshot> findBootstrapTrendingProducts() {
         return jdbc.query("""
                 SELECT p.* FROM products p

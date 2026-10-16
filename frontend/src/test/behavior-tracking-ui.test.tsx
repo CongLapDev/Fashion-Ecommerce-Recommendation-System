@@ -15,7 +15,8 @@ vi.mock('../api/commerce', () => ({ cartApi: { add: vi.fn() }, wishlistApi: { ge
 vi.mock('../api/events', () => ({ recordEvent: vi.fn() }))
 vi.mock('../components/StoreLayout', () => ({ StoreLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
 vi.mock('../components/ProductReviewsSection', () => ({ ProductReviewsSection: () => null }))
-vi.mock('../components/RecommendationSection', () => ({ RecommendationSection: () => null }))
+vi.mock('../components/RecommendationSection', () => ({ RecommendationSection: ({ contextProductId }: { contextProductId?: string }) =>
+  <div data-testid="recommendation-context">{contextProductId}</div> }))
 
 const product: Product = {
   id: 'p1', slug: 'shirt', name: 'Test Shirt', status: 'ACTIVE', basePrice: 100,
@@ -44,6 +45,12 @@ describe('behavior tracking at successful UI actions', () => {
     page(true, true)
     await screen.findByRole('heading', { name: 'Test Shirt', level: 1 })
     expect(recordEvent).toHaveBeenCalledExactlyOnceWith('VIEW_PRODUCT', 'p1', { source: 'product-detail' })
+  })
+  it('mounts recommendation with real PDP context without awaiting the VIEW request', async () => {
+    vi.mocked(recordEvent).mockImplementation(() => new Promise<void>(() => {}))
+    page()
+    await screen.findByRole('heading', { name: 'Test Shirt', level: 1 })
+    expect(screen.getByTestId('recommendation-context')).toHaveTextContent('p1')
   })
   it('does not record a failed detail load', async () => {
     vi.mocked(catalogApi.detail).mockRejectedValue(new Error('failed'))
