@@ -89,6 +89,18 @@ class RecommendationPrecomputeCoordinatorTest {
         verify(lock, never()).release(any(), any());
     }
 
+    @Test void lockReadFailureNotifiesFreshnessSoAcceptedDirtyStateDoesNotRemainInFlightForever() {
+        UUID user = UUID.randomUUID();
+        var publisher = mock(org.springframework.context.ApplicationEventPublisher.class);
+        coordinator.setApplicationEvents(publisher);
+        when(lock.tryAcquire(eq(user), anyString(), any())).thenReturn(true);
+        when(lock.isOwned(eq(user), anyString())).thenThrow(new IllegalStateException("Redis unavailable"));
+        coordinator.enqueue(user);
+        queued.getFirst().run();
+        verify(publisher).publishEvent(new RecommendationPrecomputeCoordinator.ComputationFailed(user));
+        verify(lock, never()).release(any(), any());
+    }
+
     @Test void adminBusyUsesCanonical409() {
         UUID user = UUID.randomUUID();
         when(users.findById(user)).thenReturn(Optional.of(new UserReadPort.UserSnapshot("test", true)));
@@ -100,13 +112,15 @@ class RecommendationPrecomputeCoordinatorTest {
         UUID first = UUID.randomUUID(), second = UUID.randomUUID();
         when(behavior.findUsersWithBehavior(any())).thenReturn(List.of(first, second));
         when(lock.tryAcquire(any(), anyString(), any())).thenReturn(true);
-        when(scoring.recomputeUser(eq(first), any())).thenThrow(new IllegalStateException("failed user"));
-        when(scoring.recomputeUser(eq(second), any())).thenReturn(List.of());
+        var context = new CandidateScoringService.BatchScoringContext(List.of(), java.util.Map.of(), 0, 0);
+        when(scoring.buildBatchContext(any())).thenReturn(context);
+        when(scoring.recomputeUser(eq(first), any(), eq(context))).thenThrow(new IllegalStateException("failed user"));
+        when(scoring.recomputeUser(eq(second), any(), eq(context))).thenReturn(List.of());
         coordinator.enqueueBatch();
         queued.getFirst().run();
         var times = org.mockito.ArgumentCaptor.forClass(java.time.Instant.class);
-        verify(scoring, times(2)).recomputeUser(any(), times.capture());
+        verify(scoring, times(2)).recomputeUser(any(), times.capture(), eq(context));
         assertThat(times.getAllValues().get(0)).isEqualTo(times.getAllValues().get(1));
-        verify(scoring).rebuildTrending(times.getValue());
+        verify(scoring).rebuildTrending(times.getValue(), context);
     }
 }

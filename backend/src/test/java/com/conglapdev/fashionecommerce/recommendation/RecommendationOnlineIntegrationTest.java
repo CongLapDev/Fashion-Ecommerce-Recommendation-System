@@ -114,6 +114,22 @@ class RecommendationOnlineIntegrationTest {
         inactive = product(false, 5, 0);
     }
 
+    @Autowired BehaviorEventService publicEvents;
+
+    @Test void publicFreshnessIsAfterCommitEvenInsideAnOuterTransactionAndNeverOnRollback() {
+        var request = new com.conglapdev.fashionecommerce.recommendation.dto.EventRequest(
+                "ADD_TO_CART", available, Map.of());
+        clearInvocations(refresh);
+        transactions.execute(status -> {
+            publicEvents.record(request, user, UUID.randomUUID(), "127.0.0.1");
+            verify(refresh, never()).behaviorChanged(eq(user), any(UserEventType.class));
+            status.setRollbackOnly();
+            return null;
+        });
+        verify(refresh, never()).behaviorChanged(eq(user), any(UserEventType.class));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_events WHERE user_id=?", Long.class, user)).isZero();
+    }
+
     @Test void inventoryBulkUsesExactlyOneSqlAndHonorsActiveVariantAndReservation() throws Exception {
         var statements = new java.util.concurrent.atomic.AtomicInteger();
         doAnswer(invocation -> {

@@ -36,16 +36,35 @@ public class CandidateScoringService {
     }
 
     public List<CandidateRecord> recomputeUser(UUID userId, Instant evaluationTime) {
+        return recomputeUser(userId, evaluationTime, buildBatchContext(evaluationTime));
+    }
+
+    public BatchScoringContext buildBatchContext(Instant evaluationTime) {
+        var products = catalog.findScoringProducts();
+        var popularity = HybridScoring.popularity(behavior.findAllUpTo(evaluationTime), evaluationTime);
+        double maximum = popularity.values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
+        return new BatchScoringContext(products, popularity, maximum, HybridScoring.catalogRatingMean(products));
+    }
+
+    public record BatchScoringContext(List<ScoringProductSnapshot> products, Map<UUID, Double> popularity,
+            double popularityMax, double catalogMean) {
+        public BatchScoringContext {
+            products = List.copyOf(products);
+            popularity = Map.copyOf(popularity);
+        }
+    }
+
+    public List<CandidateRecord> recomputeUser(UUID userId, Instant evaluationTime, BatchScoringContext context) {
         var userEvents = behavior.findByUserUpTo(userId, evaluationTime);
         PreferenceSnapshot snapshot = preferences.computeSnapshot(userId, evaluationTime, userEvents);
-        List<ScoringProductSnapshot> products = catalog.findScoringProducts();
+        List<ScoringProductSnapshot> products = context.products();
         HybridScoring.InteractionProfile interactions = HybridScoring.interactions(
                 userEvents, evaluationTime);
-        Map<UUID, Double> popularity = HybridScoring.popularity(behavior.findAllUpTo(evaluationTime), evaluationTime);
-        double popularityMax = popularity.values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
+        Map<UUID, Double> popularity = context.popularity();
+        double popularityMax = context.popularityMax();
         double categoryMax = snapshot.categoryScores().values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
         double brandMax = snapshot.brandScores().values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
-        double catalogMean = HybridScoring.catalogRatingMean(products);
+        double catalogMean = context.catalogMean();
 
         List<CandidateRecord> result = products.stream().filter(ScoringProductSnapshot::active)
                 .map(product -> candidate(product, snapshot, interactions, popularity, popularityMax,
@@ -56,11 +75,15 @@ public class CandidateScoringService {
     }
 
     public List<CandidateRecord> rebuildTrending(Instant evaluationTime) {
-        List<ScoringProductSnapshot> products = catalog.findScoringProducts();
-        Map<UUID, Double> popularity = HybridScoring.popularity(behavior.findAllUpTo(evaluationTime), evaluationTime);
-        double popularityMax = popularity.values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
+        return rebuildTrending(evaluationTime, buildBatchContext(evaluationTime));
+    }
+
+    public List<CandidateRecord> rebuildTrending(Instant evaluationTime, BatchScoringContext context) {
+        List<ScoringProductSnapshot> products = context.products();
+        Map<UUID, Double> popularity = context.popularity();
+        double popularityMax = context.popularityMax();
         int soldMax = products.stream().mapToInt(ScoringProductSnapshot::totalSold).max().orElse(0);
-        double catalogMean = HybridScoring.catalogRatingMean(products);
+        double catalogMean = context.catalogMean();
         List<CandidateRecord> result = products.stream().filter(ScoringProductSnapshot::active).map(product -> {
             double score = popularityMax > 0
                     ? HybridScoring.popularitySignal(popularity.getOrDefault(product.productId(), 0.0), popularityMax)

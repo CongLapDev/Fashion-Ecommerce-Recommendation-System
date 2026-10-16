@@ -24,6 +24,12 @@ public class RecommendationPrecomputeCoordinator {
     private final Executor executor;
     private final MeterRegistry metrics;
     private final java.util.concurrent.atomic.AtomicBoolean trendingInflight = new java.util.concurrent.atomic.AtomicBoolean();
+    private org.springframework.context.ApplicationEventPublisher applicationEvents = event -> {};
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setApplicationEvents(org.springframework.context.ApplicationEventPublisher publisher) {
+        applicationEvents = publisher;
+    }
 
     public RecommendationPrecomputeCoordinator(CandidateScoringService scoring, RecommendationComputeLock lock,
             UserBehaviorReader behavior, UserReadPort users,
@@ -60,15 +66,22 @@ public class RecommendationPrecomputeCoordinator {
     public void enqueueBatch() {
         Instant evaluationTime = Instant.now();
         executor.execute(() -> {
+            final CandidateScoringService.BatchScoringContext context;
+            try { context = scoring.buildBatchContext(evaluationTime); }
+            catch (RuntimeException failure) {
+                log.warn("Recommendation batch context failed", failure);
+                metrics.counter("recommendation.precompute.failure", "stage", "batch-context").increment();
+                return;
+            }
             for (UUID userId : behavior.findUsersWithBehavior(evaluationTime)) {
                 String token = UUID.randomUUID().toString();
                 try {
-                    if (acquire(userId, token)) computeQuietly(userId, token, evaluationTime);
+                    if (acquire(userId, token)) computeQuietly(userId, token, evaluationTime, context);
                 } catch (RuntimeException failure) {
                     log.warn("Recommendation batch user failed userId={}", userId, failure);
                 }
             }
-            try { scoring.rebuildTrending(evaluationTime); }
+            try { scoring.rebuildTrending(evaluationTime, context); }
             catch (RuntimeException failure) {
                 log.warn("Recommendation trending refresh failed", failure);
                 metrics.counter("recommendation.precompute.failure", "stage", "trending").increment();
@@ -108,25 +121,39 @@ public class RecommendationPrecomputeCoordinator {
     }
 
     private void computeQuietly(UUID userId, String token, Instant evaluationTime) {
+        computeQuietly(userId, token, evaluationTime, null);
+    }
+
+    private void computeQuietly(UUID userId, String token, Instant evaluationTime,
+            CandidateScoringService.BatchScoringContext context) {
         try {
             if (!lock.isOwned(userId, token)) {
                 log.warn("Recommendation queued worker lost lock before execution userId={}", userId);
+                publishQuietly(new ComputationFailed(userId));
                 return;
             }
-            computeOwned(userId, token, evaluationTime);
+            computeOwned(userId, token, evaluationTime, context);
         }
         catch (RuntimeException failure) {
             log.warn("Recommendation worker failed userId={}; lock expires automatically", userId, failure);
+            publishQuietly(new ComputationFailed(userId));
         }
     }
 
     private RecomputeResult computeOwned(UUID userId, String token, Instant evaluationTime) {
+        return computeOwned(userId, token, evaluationTime, null);
+    }
+
+    private RecomputeResult computeOwned(UUID userId, String token, Instant evaluationTime,
+            CandidateScoringService.BatchScoringContext context) {
         // Snapshot commits inside the scoring path before Redis projection is written.
         final int candidateCount;
         try {
-            candidateCount = scoring.recomputeUser(userId, evaluationTime).size();
+            candidateCount = (context == null ? scoring.recomputeUser(userId, evaluationTime)
+                    : scoring.recomputeUser(userId, evaluationTime, context)).size();
         } catch (RuntimeException failure) {
             metrics.counter("recommendation.precompute.failure", "stage", "compute").increment();
+            publishQuietly(new ComputationFailed(userId));
             throw failure; // A failed worker leaves the lock for TTL recovery.
         }
         try {
@@ -137,8 +164,16 @@ public class RecommendationPrecomputeCoordinator {
         }
         metrics.counter("recommendation.precompute.success").increment();
         log.info("Recommendation recomputed userId={} candidateCount={} computedAt={}", userId, candidateCount, evaluationTime);
-        return new RecomputeResult("RECOMPUTED", userId, candidateCount, evaluationTime);
+        var result = new RecomputeResult("RECOMPUTED", userId, candidateCount, evaluationTime);
+        publishQuietly(result);
+        return result;
     }
 
+    private void publishQuietly(Object event) {
+        try { applicationEvents.publishEvent(event); }
+        catch (RuntimeException failure) { log.warn("Recommendation freshness notification failed", failure); }
+    }
+
+    public record ComputationFailed(UUID userId) {}
     public record RecomputeResult(String status, UUID userId, int candidateCount, Instant computedAt) {}
 }

@@ -26,6 +26,17 @@ import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
 class BehaviorEventServiceTest {
+    @Test void onlyCommittedNewAuthenticatedEventsTriggerTypedFreshness() {
+        var refresh = mock(DeferredRecommendationRefreshTrigger.class);
+        service.setInteractionRefresh(refresh);
+        UUID user = UUID.randomUUID();
+        when(writer.record(any())).thenReturn(new UserEventWriter.WriteResult(UUID.randomUUID(), true));
+        service.record(new EventRequest("ADD_TO_CART", productId, Map.of()), user, sessionId, "127.0.0.1");
+        verify(refresh).behaviorChanged(user, com.conglapdev.fashionecommerce.user.entity.UserEventType.ADD_TO_CART);
+        when(writer.hasRecentView(any(), any(), any(), any())).thenReturn(true);
+        service.record(new EventRequest("VIEW_PRODUCT", productId, Map.of()), user, sessionId, "127.0.0.1");
+        org.mockito.Mockito.verifyNoMoreInteractions(refresh);
+    }
     private final UserEventWriter writer = mock(UserEventWriter.class);
     private final EventCatalogReader catalog = mock(EventCatalogReader.class);
     private final SessionEventStore sessions = mock(SessionEventStore.class);

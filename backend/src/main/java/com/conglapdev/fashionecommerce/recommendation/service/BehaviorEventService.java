@@ -38,6 +38,10 @@ public class BehaviorEventService {
     private final TransactionTemplate transactions;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private DeferredRecommendationRefreshTrigger interactionRefresh;
+
+    @Autowired
+    void setInteractionRefresh(DeferredRecommendationRefreshTrigger refresh) { interactionRefresh = refresh; }
 
     @Autowired
     public BehaviorEventService(
@@ -88,7 +92,23 @@ public class BehaviorEventService {
         UserEventWriter.WriteResult result = transactions.execute(status -> writer.record(new UserEventWriter.EventWrite(
                 userId, sessionId, type, request.productId(), product.categoryId(), metadata, now)));
         boolean sessionUpdated = updateSession(sessionId, product, type, now, metadata);
+        if (result.inserted() && userId != null && interactionRefresh != null) {
+            refreshAfterCommit(userId, type);
+        }
         return new EventResponse(result.eventId(), "RECORDED", sessionUpdated);
+    }
+
+    private void refreshAfterCommit(UUID userId, UserEventType type) {
+        Runnable action = () -> {
+            try { interactionRefresh.behaviorChanged(userId, type); }
+            catch (RuntimeException failure) { log.warn("Committed interaction freshness failed userId={}", userId, failure); }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override public void afterCommit() { action.run(); }
+                    });
+        } else action.run();
     }
 
     private boolean updateSession(UUID sessionId, EventCatalogReader.EventProductSnapshot product,

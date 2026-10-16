@@ -24,6 +24,33 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class CandidateScoringServiceTest {
+    @Test void sharedContextAndStandalonePathProduceExactlyTheSameRecords() {
+        UUID user = UUID.randomUUID();
+        var snapshot = new PreferenceSnapshot(user, Map.of(), Map.of(), PricePreference.empty(), 0, evaluationTime);
+        when(preferences.computeSnapshot(user, evaluationTime, List.of())).thenReturn(snapshot);
+        when(catalog.findScoringProducts()).thenReturn(List.of(product(new UUID(0, 1), UUID.randomUUID(),
+                UUID.randomUUID(), 100, 4.0, 7, 9)));
+        var standalone = service.recomputeUser(user, evaluationTime);
+        var shared = service.recomputeUser(user, evaluationTime, service.buildBatchContext(evaluationTime));
+        assertThat(shared).containsExactlyElementsOf(standalone);
+    }
+    @Test void batchReadsGlobalCatalogAndEventsOnceForAllUsersAndTrending() {
+        UUID first = UUID.randomUUID(), second = UUID.randomUUID();
+        when(behavior.findUsersWithBehavior(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(first, second));
+        when(preferences.computeSnapshot(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyList())).thenAnswer(invocation -> new PreferenceSnapshot(
+                        invocation.getArgument(0), Map.of(), Map.of(), PricePreference.empty(), 0, invocation.getArgument(1)));
+        var lock = mock(RecommendationComputeLock.class);
+        when(lock.tryAcquire(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        when(lock.isOwned(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        var coordinator = new RecommendationPrecomputeCoordinator(service, lock, behavior,
+                mock(com.conglapdev.fashionecommerce.shared.read.UserReadPort.class), Runnable::run,
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        coordinator.enqueueBatch();
+        verify(catalog, times(1)).findScoringProducts();
+        verify(behavior, times(1)).findAllUpTo(org.mockito.ArgumentMatchers.any());
+    }
     @Test void personalSignalsUseOneHistoryReadEvenWhenLateEventsArriveDuringComputation() {
         UUID user=UUID.randomUUID(), categoryA=UUID.randomUUID(), categoryB=UUID.randomUUID();
         UUID brandA=UUID.randomUUID(), brandB=UUID.randomUUID();
