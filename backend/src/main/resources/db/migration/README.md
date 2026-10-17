@@ -1,14 +1,16 @@
-# Flyway Database Migration Scripts
-#
-# Migration files should follow the naming convention:
-#   V{version}__{description}.sql
-#   e.g. V1__create_users_table.sql
-#
-# Flyway will automatically apply migrations in version order.
-# Do NOT modify or delete applied migration files.
-#
-# This directory will be populated during System Design phase
-# after the database schema has been finalized.
+# Flyway migrations — hiện trạng 17/10/2026
 
-Current latest migration: `V13__payment_integrity.sql` adds payment constraints,
-one-transaction-per-order uniqueness, unique provider transaction index, and pending index.
+Có18 migration, V1–V18; PostgreSQL hiện có31 bảng nghiệp vụ và flyway_schema_history. Flyway là nguồn schema thực thi; không copy/chạy lại SQL trong tài liệu.
+
+- V1–V9: schema/domain, seed tham chiếu và indexes.
+- V10: Cloudinary image public ID.
+- V11: inventory defaults/backfill/trigger.
+- V12: coupon category/rules.
+- V13: payment integrity, unique order transaction và provider index.
+- V14: checkout support, order daily counters.
+- V15: review integrity và order item product reference.
+- V16: search enhancement và user avatar.
+- V17: event metadata idempotency partial unique index.
+- V18: price_preference, interaction_count, last_computed_at snapshot.
+
+Không sửa/xóa migration đã áp dụng hoặc tự flyway repair/reset DB. Dùng migration mới khi task code/schema được phê duyệt. [Dictionary schema](../../../../../../docs/detailed_design.md), [data model](../../../../../../docs/database/01-domain-model.md).

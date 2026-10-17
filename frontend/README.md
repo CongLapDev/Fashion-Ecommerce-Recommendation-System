@@ -1,50 +1,25 @@
-# React + TypeScript + Vite
+# Frontend HCL Fashion
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+SPA React18/TypeScript5.6/Vite6.4, Router7, Tailwind4. Không còn template trắng.
 
-Currently, two official plugins are available:
+## Chạy và cấu hình
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Từ frontend: npm ci, npm run dev. envDir='..' đọc .env root. VITE_PORT mặc định5173, VITE_API_URL mặc định http://localhost:8080/api; không có dev proxy /api. Không commit secret vào biến VITE_* vì chúng công khai trong bundle. Google dùng client ID công khai, không đưa client secret lên frontend.
 
-## Expanding the ESLint configuration
+## Routes và state
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+App.tsx có public Home/catalog/PDP/cart/auth/payment-return; ProtectedRoute cho profile/address/password/wishlist/checkout/orders; AdminRoute cho catalog/inventory/coupons/orders/reviews. Không có dashboard analytics/Admin users/recompute UI hoặc notification center route.
 
-- Configure the top-level `parserOptions` property like this:
+Guest cart localStorage v2, merge qua request v1 sau login; server cart mới authoritative về giá/stock. Access token memory/sessionStorage, refresh localStorage; single-flight refresh và auth events. Session UUID localStorage xoay khi logout; recommendation identity key bỏ response cũ.
 
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
+## Recommendation và tracking
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+Home dùng ranking thông thường; PDP truyền excludeProductId và contextProductId độc lập. Hook chỉ fetch theo key/mount, không polling hoặc tự refetch widget liên tục khi đang mount. Backend có cache-miss fallback, virtual VIEW và PDP blending1:2.
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
+VIEW chỉ sau detail thành công, CART/WISHLIST chỉ nhánh thêm thành công. Event API best effort, không toast/throw/retry vô hạn khi429/5xx. PURCHASE/REVIEW do backend messages, không tự gửi từ browser.
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
-```
+## Kiểm chứng
+
+npm run test; npm run lint; npm run build. Gate63 tests/lint/build ngày17/10 đã lưu [progress](../docs/progress/2026-10-16-rec-improvement.md). Happy DOM không tải Google GIS khác browser smoke thật; không dùng pass unit để khẳng định sandbox Google/ZaloPay đã chạy lại.
+
+Nguồn chức năng/API và giới hạn: [hiện trạng](../docs/current-system.md), [API](../docs/api/01-current-api.md).
