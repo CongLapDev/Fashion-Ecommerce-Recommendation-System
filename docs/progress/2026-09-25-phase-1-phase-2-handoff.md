@@ -1,5 +1,8 @@
 # Tổng kết triển khai Phase 1–2 ngày 25/09/2026
 
+> **Lưu trữ lịch sử — rà soát 17/10/2026:** Nội dung bên dưới là kế hoạch/bằng chứng tại thời điểm của tài liệu, không phải mô tả as-built hiện tại. Giữ nguyên test count, hash, quyết định và trạng thái cũ để audit; không được hiểu việc từng đạt gate là đã kiểm lại hôm nay. Các bước/đề xuất demo hoặc contract tương lai chưa chắc còn trong final tree. Đọc [hiện trạng hệ thống](../../docs/current-system.md) và [bảng coverage](../../docs/00-documentation-audit.md) trước khi sử dụng.
+
+
 ## Mục đích tài liệu
 
 Tài liệu này ghi lại trạng thái thực tế của dự án sau phiên làm việc ngày 25/09/2026. Đây là tài liệu bàn giao để lần làm việc sau có thể nắm nhanh những phần đã triển khai, các quyết định bảo mật, cấu hình cần thiết, bằng chứng kiểm thử và những việc vẫn còn mở.

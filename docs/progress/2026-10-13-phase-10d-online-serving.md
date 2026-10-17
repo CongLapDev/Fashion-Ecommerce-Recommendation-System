@@ -1,5 +1,8 @@
 # Phase 10D — Tier 2 Online Serving, Diversity & Single-Flight
 
+> **Lưu trữ lịch sử — rà soát 17/10/2026:** Nội dung bên dưới là kế hoạch/bằng chứng tại thời điểm của tài liệu, không phải mô tả as-built hiện tại. Giữ nguyên test count, hash, quyết định và trạng thái cũ để audit; không được hiểu việc từng đạt gate là đã kiểm lại hôm nay. Các bước/đề xuất demo hoặc contract tương lai chưa chắc còn trong final tree. Đọc [hiện trạng hệ thống](../../docs/current-system.md) và [bảng coverage](../../docs/00-documentation-audit.md) trước khi sử dụng.
+
+
 ## Tóm tắt và phạm vi đóng gate
 
 Phase 10D hoàn thành implementation và automated gate trên nhánh `feature/phase-10-recommendation`, từ mốc Phase 10C `bf735be`. Engine hiện có đường precompute chung cho Admin, scheduler và PURCHASE; serving đọc candidate cache, kiểm tra eligibility bằng bulk reads, áp session context và chọn greedy diversity.

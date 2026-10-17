@@ -1,26 +1,35 @@
-# Luồng Bảo mật - Xác minh Email, Login, JWT, Refresh và Google
+# 06 — Luồng bảo mật hiện hành
 
-Ranh giới bảo mật nằm tại Spring Security layer trong modular monolith. Cả login bằng email/password và Google đều kết thúc bằng việc cấp access token ngắn hạn cùng rotating refresh token của hệ thống; Google ID token không bao giờ được dùng trực tiếp làm session token của ứng dụng.
+Baseline62a0c5a,17/10/2026; [sơ đồ](../diagrams/architecture/06-security-flow.puml), [API](../api/01-current-api.md).
 
-## Sơ đồ
+## Auth và token
 
-Nguồn PlantUML: [`../diagrams/architecture/06-security-flow.puml`](../diagrams/architecture/06-security-flow.puml)
+Register lưu User chưa verified, verification/reset token ngẫu nhiên lưu SHA-256 hash. Email đi RabbitMQ/Brevo. Verify token one-time24h, reset15 phút mặc định; resend invalidates token cũ. Password login cần ACTIVE và email_verified_at; BCrypt cost12. Google ID token được backend verify signature/audience/issuer/expiry và email_verified, không thay access token ứng dụng.
 
-## Quy tắc luồng
+Access JWT mặc định15 phút, rotating refresh credential7 ngày. Frontend access token giữ memory/sessionStorage, refresh token localStorage; **không có HttpOnly refresh-cookie implementation**. Có single-flight refresh khi401; transient network/5xx không được hiểu là logout chắc chắn. Logout revoke refresh token và xoay session UUID.
 
-- Register bằng email/password tạo User với `email_verified_at = NULL`, token xác minh ngẫu nhiên chỉ lưu SHA-256 hash và publish `auth.email.verification.requested` qua RabbitMQ đến Brevo SMTP.
-- Link email mở trang frontend; người dùng phải bấm xác nhận để frontend `POST` token. Token dùng một lần, hiệu lực 24 giờ; resend vô hiệu token cũ.
-- Login bằng password so sánh BCrypt, yêu cầu `status = ACTIVE` và `email_verified_at IS NOT NULL`, rồi ghi kết quả vào `security_audit_logs`. Tài khoản chưa xác minh nhận `403 EMAIL_NOT_VERIFIED` và không được cấp JWT.
-- Khi login bằng Google, frontend gửi ID token đến backend. Backend xác minh signature, issuer, audience, expiry và claim `email_verified=true`; User cục bộ được đánh dấu đã xác minh ngay.
-- Mọi request đến protected API đều phải xác minh signature và expiry của access token, định danh User cục bộ và thực thi RBAC.
-- Refresh token là credential ngẫu nhiên; hệ thống lưu hash cùng trạng thái hết hạn/thu hồi. Refresh thành công sẽ rotate refresh token và vô hiệu token trước đó.
-- Logout thu hồi refresh token hiện tại. Access token hết hạn không được tự động gia hạn; client phải gọi refresh flow.
-- Password/Google login nhận optional `X-Session-Id` và gọi merge event best effort sau xác thực. Lỗi merge được log/metric nhưng không làm login thất bại. Frontend xoay session UUID mới khi logout; CORS phải cho phép header `X-Session-Id`.
-- Auth endpoint sử dụng `ratelimit:auth:{ip}` với TTL một phút theo phạm vi Redis chuẩn.
-- Scheduled cleanup hằng ngày xóa User có `email_verified_at IS NULL` và `created_at < NOW() - INTERVAL '7 days'`; các account này chưa thể tạo Order nên không xóa lịch sử giao dịch.
+JWT roles claim chứa ROLE_CUSTOMER/ROLE_ADMIN, authority prefix giữ nguyên. Security stateless, HTTP Basic/CSRF disabled cho bearer API; CORS allow Authorization/Content-Type/X-Session-Id, origins cấu hình. Không claim đã có permission engine ngoài RBAC thực tế.
 
-Sơ đồ này mô tả bảo mật ở cấp luồng, không phải threat model đầy đủ. Chi tiết endpoint và các trường lưu trữ nằm trong [`../detailed_design.md`](../detailed_design.md).
+## Session và login merge
 
----
+X-Session-Id UUID do frontend tạo/localStorage, không phải credential thay JWT. Password/Google controller merge guest events sau auth service transaction xong. GuestEventMergePort update idempotent; DB lỗi bị catch/log/metric, không làm rollback login. Frontend cart merge là một luồng riêng.
 
-*Phiên bản tài liệu: 1.0 - 2026-08-27*
+## Redis protection thực
+
+- auth:rate:{ip}:1 phút, allowRequest<=5 tại usage trong auth.
+- auth:fail:{email}:{ip}:15 phút, khóa tạm từ5 lần sai, success xóa counter.
+- auth:password-reset:cooldown:{fingerprint}:5 phút; daily:1 ngày/mặc định5.
+- Event identity60/phút + IP300/phút, INCR/EXPIRE Lua; Redis lỗi fail-open theo quyết định đã chốt. Password-reset cooldown SET NX lỗi thì trả false (fail-closed cho gửi mail), không áp chung fail-open cho mọi Auth protection.
+- Không dùng tên ratelimit:auth:{ip} của docs cũ. Auth counters hiện không phải cùng script atomic của Event API.
+
+Trusted proxy allow-list mặc định rỗng; [proxy doc](../deployment/trusted-proxy.md) nêu exact IP/overwrite header và giới hạn multi-hop.
+
+## Quyền
+
+Admin API chỉ ROLE_ADMIN; review eligibility authenticated trước public GET products. Auth/callback/verify-return permitAll nhưng service vẫn validate token/MAC. Các API customer kiểm ownership, không dùng userId do client cung cấp làm chủ dữ liệu.
+
+Email/password account chưa verified không login; cleanup scheduled xóa account chưa verify quá7 ngày. Sender/recipient gate nằm code Notification/Auth; JWT signature hợp lệ không phải một hệ thống revoke access token tức thời cho mọi thay đổi status/role.
+
+## Giới hạn
+
+LocalStorage refresh token có exposure nếu XSS; không ghi token/secret vào logs/docs. Auth↔User còn vòng import như module graph. Đây là mô tả bảo mật đang implement, không phải penetration test, threat model đầy đủ hay chứng nhận production security.

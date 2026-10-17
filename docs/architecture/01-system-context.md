@@ -1,44 +1,24 @@
-# 01 — Sơ đồ bối cảnh hệ thống
+# 01 — Bối cảnh hệ thống hiện tại
 
-> **Sơ đồ:** [`01-system-context.puml`](../diagrams/architecture/01-system-context.puml)
-> **Tham chiếu:** [01-project-overview.md §2](../requirements/01-project-overview.md)
+Đối chiếu source ngày 17/10/2026, baseline 62a0c5a. [Sơ đồ](../diagrams/architecture/01-system-context.puml) · [Phạm vi chức năng](../requirements/01-project-overview.md).
 
----
+## Người dùng
 
-## Mô tả
+| Actor | Chức năng đã có |
+|---|---|
+| Guest | Catalog/search/filter, PDP, giỏ local, đăng ký/xác minh/login, gợi ý trending có session/context |
+| Customer | Profile/địa chỉ/mật khẩu, wishlist, checkout COD/ZaloPay sandbox, đơn hàng/hủy, review, gợi ý cá nhân hóa |
+| Admin | Catalog, inventory, coupon, order, moderation review; recompute một user qua API |
 
-Sơ đồ hộp đen (black-box) thể hiện ranh giới giữa **Fashion E-Commerce System** và các thực thể bên ngoài. Hệ thống là thành phần trung tâm, nhận request từ người dùng và trao đổi dữ liệu với external system.
+Admin user-management, dashboard phân tích, nút recompute trên UI và notification center chưa được triển khai. Không vẽ các mục này như chức năng đang hoạt động.
 
----
+## Hệ thống ngoài
 
-## Actor chính (người dùng trực tiếp)
+| Hệ thống | Giao tiếp thực tế |
+|---|---|
+| Google Identity | Frontend nhận Google ID token; backend xác minh token/claims để tìm hoặc tạo tài khoản. Không có authorization-code callback/client-secret flow của ứng dụng |
+| Cloudinary | Backend upload/delete ảnh catalog và avatar; trình duyệt tải ảnh qua URL CDN |
+| ZaloPay sandbox | Backend create v2/query; callback đã kiểm MAC; browser return được backend verify/query. Reconciliation có code, mặc định tắt |
+| SMTP (cấu hình local dùng Brevo) | EmailConsumer gửi bất đồng bộ qua Spring Mail sau RabbitMQ; không phải gọi SMTP trong controller |
 
-| Actor | Vai trò | Giao diện với hệ thống |
-|-------|---------|------------------------|
-| **Guest** | Khách chưa đăng nhập | Xem sản phẩm, tìm kiếm, lọc, đăng ký, đăng nhập |
-| **Customer** | Khách hàng đã đăng nhập | Mua hàng, quản lý giỏ hàng/đơn, đánh giá, nhận gợi ý cá nhân hóa |
-| **Admin** | Quản trị viên | Quản lý sản phẩm, đơn hàng, người dùng và dashboard |
-
----
-
-## Actor là hệ thống bên ngoài
-
-| Hệ thống | Loại | Vai trò | Hướng tương tác |
-|----------|------|---------|-----------------|
-| **ZaloPay** (Sandbox) | Cổng thanh toán | Tạo thanh toán và gửi kết quả giao dịch | System → ZaloPay: tạo payment · ZaloPay → System: redirect + webhook; System chỉ query ZaloPay để reconciliation dự phòng |
-| **Cloudinary** | CDN hình ảnh | Lưu trữ hình ảnh sản phẩm và avatar | System → Cloudinary: upload/delete asset · Cloudinary → System: trả image URL |
-| **Google Identity** | OAuth 2.0 | Xác minh ID token khi đăng nhập Google | System → Google: `GET /tokeninfo?id_token=...` · Google → System: trả user info |
-| **Brevo SMTP** | Dịch vụ chuyển thư thật | Xác minh email, reset/thay đổi mật khẩu, xác nhận đơn và thay đổi trạng thái | System → Brevo qua RabbitMQ async; verification mail được phép gửi tới địa chỉ chưa xác minh, các mail nghiệp vụ khác chỉ gửi tới email đã xác minh |
-
----
-
-## Lưu ý khi viết báo cáo
-
-- **Không** đưa PostgreSQL, Redis, RabbitMQ vào sơ đồ này vì đây là infrastructure, không phải actor trong use case/context diagram.
-- External actor là các hệ thống mà ứng dụng **giao tiếp trực tiếp** qua HTTP API hoặc SMTP.
-- ZaloPay ở chế độ **sandbox**. Webhook là cơ chế Must Have nhận kết quả; polling/query định kỳ chỉ là Should Have để đối soát webhook bị trễ hoặc thất lạc.
-- Email gửi **bất đồng bộ** qua RabbitMQ và Brevo SMTP — không phải gọi trực tiếp từ request handler. Link xác minh mở trang frontend, sau đó người dùng chủ động `POST` token để tránh email scanner tự kích hoạt tài khoản.
-
----
-
-*Phiên bản tài liệu: 1.1 — 2026-08-27*
+PostgreSQL, Redis và RabbitMQ thuộc hạ tầng bên trong, không phải actor nghiệp vụ. Trình duyệt không kết nối trực tiếp các dịch vụ này. Xem [kiến trúc](02-high-level-architecture.md), [bảo mật](06-security-flow.md) và [giới hạn hiện tại](../current-system.md).

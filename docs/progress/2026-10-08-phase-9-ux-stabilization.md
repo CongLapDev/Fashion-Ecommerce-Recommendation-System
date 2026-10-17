@@ -1,5 +1,8 @@
 # Báo Cáo Tiến Độ: Phase 9.5 — Stabilization & UX Hardening
 
+> **Lưu trữ lịch sử — rà soát 17/10/2026:** Nội dung bên dưới là kế hoạch/bằng chứng tại thời điểm của tài liệu, không phải mô tả as-built hiện tại. Giữ nguyên test count, hash, quyết định và trạng thái cũ để audit; không được hiểu việc từng đạt gate là đã kiểm lại hôm nay. Các bước/đề xuất demo hoặc contract tương lai chưa chắc còn trong final tree. Đọc [hiện trạng hệ thống](../../docs/current-system.md) và [bảng coverage](../../docs/00-documentation-audit.md) trước khi sử dụng.
+
+
 **Ngày thực hiện:** 2026-10-08; kiểm chứng và bàn giao ngày 2026-10-09
 **Trạng thái nhánh:** `dev` (không tạo branch mới; commit/push theo yêu cầu bàn giao của người dùng)
 **Phạm vi:** Ổn định phiên đăng nhập, hoàn thiện popup yêu cầu xác thực, tách route `/` và `/products`, nâng cấp tìm kiếm tiếng Việt không dấu & relevance scoring, thay đổi trường URL avatar sang upload/xóa an toàn trên Cloudinary, chuẩn hóa typography thuần sans-serif `Be Vietnam Pro`, và thiết kế lại hero/login/category visual theo phong cách thời trang Việt Nam đương đại.

@@ -1,38 +1,24 @@
 @startuml 02-payment-state
-title Máy trạng thái của Payment Transaction
-
-hide empty description
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-
-[*] --> PENDING : đã tạo ZaloPay transaction
-PENDING --> SUCCESS : xác minh kết quả thành công cuối cùng
-PENDING --> FAILED : xác minh kết quả thất bại cuối cùng
-PENDING --> PENDING : reconciliation báo đang xử lý\n<<Fallback Should Have>>
-
-SUCCESS --> SUCCESS : webhook/query trùng\nidempotent no-op
-FAILED --> FAILED : webhook/query trùng\nidempotent no-op
-
+hide empty description
+[*] --> PENDING : ensureAttempt commits before provider call
+PENDING --> SUCCESS : Signed callback or successful query
+PENDING --> FAILED : Failed query or cancel lifecycle
+PENDING --> PENDING : Query pending / browser return status -49
+SUCCESS --> SUCCESS : Duplicate result, no-op
+FAILED --> FAILED : Duplicate result, no-op
+FAILED --> SUCCESS : Late verified success callback\nPaymentTransaction.succeed only ignores SUCCESS
 SUCCESS --> [*]
-FAILED --> [*]
-
-note left of PENDING
-  Input chính thuộc Must Have:
-  signed webhook của ZaloPay.
-
-  Fallback thuộc Should Have:
-  scheduled reconciliation cho PENDING quá hạn.
-end note
-
 note right of SUCCESS
-  Ánh xạ orders.payment_status thành PAID
-  qua PaymentCallbackHandler (SYNC).
-  Order chỉ publish payment.completed
-  sau khi cập nhật thành công (ASYNC).
+  PaymentCallbackHandler updates Order synchronously.
+  payment.completed published after successful transaction.
+  Late paid cancelled order needs manual refund handling.
+  Order stays CANCELLED / payment_status becomes REFUNDED.
 end note
-
-note right of FAILED
-  Ánh xạ orders.payment_status thành FAILED
-  qua cùng verified handler.
+note left of PENDING
+  Scheduled reconciliation exists, default off.
+  Browser return verifies signature; -49 keeps pending.
+  Transaction state differs from Order payment_status.
 end note
-
 @enduml

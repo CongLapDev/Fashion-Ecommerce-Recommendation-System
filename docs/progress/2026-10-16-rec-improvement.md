@@ -1,5 +1,8 @@
 # Cải thiện Recommendation A → D — 16/10/2026
 
+> **Lưu trữ lịch sử — rà soát 17/10/2026:** Nội dung bên dưới là kế hoạch/bằng chứng tại thời điểm của tài liệu, không phải mô tả as-built hiện tại. Giữ nguyên test count, hash, quyết định và trạng thái cũ để audit; không được hiểu việc từng đạt gate là đã kiểm lại hôm nay. Các bước/đề xuất demo hoặc contract tương lai chưa chắc còn trong final tree. Đọc [hiện trạng hệ thống](../../docs/current-system.md) và [bảng coverage](../../docs/00-documentation-audit.md) trước khi sử dụng.
+
+
 Nhánh: `feature/rec-improvement`, tạo từ `feature/phase-10-recommendation` tại `2a622b3`. Không commit/push/deploy. Nguồn yêu cầu: prompt A–D của người dùng; nguồn công thức: Spec 09.
 
 **Cập nhật mới nhất 17/10/2026: Step D = DONE.** Đã triển khai policy PDP interleaved blending do người dùng duyệt. Fixture cũ đạt 4/12 liên quan, đúng slot 1/4/7/10; backend 384 run/0 failure/0 error/3 skip, MavenExit=0; frontend 63/63/lint/build; dev 32 bảng 0 diff. Các mục PARTIAL bên dưới giữ lại làm lịch sử chẩn đoán, không xóa bằng chứng lượt cũ. Gate và giới hạn cuối cùng được ghi ở mục chốt Step D.

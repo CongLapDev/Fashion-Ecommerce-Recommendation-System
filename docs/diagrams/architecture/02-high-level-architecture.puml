@@ -1,139 +1,64 @@
 @startuml 02-high-level-architecture
-' ============================================================
-' High-Level Architecture — Modular Monolith
-' React SPA → REST API → Spring Boot → PostgreSQL/Redis/RabbitMQ
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam packageStyle rectangle
-skinparam component {
-  BackgroundColor #FDFDFD
-  BorderColor #4A6785
+left to right direction
+rectangle "Browser: React/TypeScript/Vite" as FE
+rectangle "Spring Security / JWT\nControllers / DTO / validation" as API
+package "Spring Boot 3 modular monolith" {
+  component "Auth / User" as AUTH
+  component Catalog as CAT
+  component Inventory as INV
+  component Cart as CART
+  component Wishlist as WISH
+  component Promotion as PROMO
+  component Order as ORD
+  component Payment as PAY
+  component Review as REV
+  component Recommendation as REC
+  component Notification as NOTIF
+  component "Shared contracts / infrastructure" as SHARED
 }
-
-' ==================== EXTERNAL SYSTEMS ====================
-rectangle "Hệ thống bên ngoài" as EXT {
-  component "ZaloPay\nSandbox" as ZP
-  component "Cloudinary" as CLOUD
-  component "Google\nIdentity" as GOOGLE
-  component "Brevo SMTP\nSTARTTLS :587" as SMTP
-}
-
-' ==================== FRONTEND ====================
-rectangle "Frontend" as FE {
-  component "React + TypeScript\n+ Vite" as SPA
-  component "Axios HTTP Client\n(JWT interceptor)" as AXIOS
-  SPA -down-> AXIOS
-}
-
-' ==================== BACKEND (Spring Boot Modular Monolith) ====================
-package "Spring Boot 3 — Modular Monolith" as BACKEND {
-
-  ' --- API Layer ---
-  rectangle "REST API Layer\n(Controller / DTO / Validation)" as API
-
-  ' --- Security ---
-  rectangle "Security Layer\nSpring Security + JWT\n+ JwtAuthFilter" as SEC
-
-  ' --- Domain Modules ---
-  package "Domain Modules" {
-    rectangle "Auth Module\nĐăng ký · Verify Email · Login\nGoogle ID Token · JWT · Cleanup 7 ngày" as MOD_AUTH
-    rectangle "User Module\nProfile · Address\nĐặt lại mật khẩu"          as MOD_USER
-    rectangle "Catalog Module\nProduct · Category\nBrand · Tag · Image" as MOD_CAT
-    rectangle "Cart Module\nThêm · Cập nhật\nXóa · Wishlist"            as MOD_CART
-    rectangle "Inventory Module\nTồn kho · Giữ trước\nPessimistic Locking"  as MOD_INV
-    rectangle "Order Module\nCheckout · Trạng thái\nHủy · State Machine" as MOD_ORD
-    rectangle "Payment Module\nZaloPay Sandbox\nTạo · Verify Webhook\nQuery Reconciliation"  as MOD_PAY
-    rectangle "Promotion Module\nValidate Coupon\nÁp dụng Discount"       as MOD_PROMO
-    rectangle "Review Module\nTạo · Kiểm duyệt\nTổng hợp Rating"    as MOD_REV
-    rectangle "Recommendation Module\nPreference Snapshot\nScoring · Cache"  as MOD_REC
-    rectangle "Notification Module\nBrevo Email · In-App\nVerified Recipient Gate" as MOD_NOTIF
-    rectangle "Shared / Cross-cutting\nGlobalExceptionHandler\nApiResponse · DTO" as MOD_SHARED
-  }
-
-  ' --- Infrastructure ---
-  rectangle "Tầng hạ tầng" as INFRA {
-    rectangle "PostgreSQL 16\n(Database chính)\nFlyway Migration"  as DB
-    rectangle "Redis 7\n(Tầng Cache)\n+ Rate Limiting"          as REDIS
-    rectangle "RabbitMQ 3.13\n(Messaging bất đồng bộ)\nEmail · Event" as MQ
-  }
-}
-
-' --- Frontend → Backend ---
-SPA -down-> AXIOS
-AXIOS -down-> SEC : HTTP/JSON\nREST API
-
-' --- Security → API ---
-SEC -down-> API : Request đã\nxác thực
-
-' --- API → Modules ---
-API -down-> MOD_AUTH
-API -down-> MOD_USER
-API -down-> MOD_CAT
-API -down-> MOD_CART
-API -down-> MOD_INV
-API -down-> MOD_ORD
-API -down-> MOD_PAY
-API -down-> MOD_PROMO
-API -down-> MOD_REV
-API -down-> MOD_REC
-API -down-> MOD_NOTIF
-
-' --- Modules → Infrastructure ---
-MOD_CAT   -down-> DB : JPA/Hibernate
-MOD_CART  -down-> DB : JPA/Hibernate
-MOD_ORD   -down-> DB : JPA/Hibernate\n(SELECT FOR UPDATE)
-MOD_INV   -down-> DB : JPA/Hibernate\n(Pessimistic Lock)
-MOD_REV   -down-> DB : JPA/Hibernate
-MOD_REC   -down-> DB : user_events\n+ preference
-MOD_NOTIF -down-> DB : notifications
-
-MOD_REC   -down-> REDIS : Candidate/session cache\n7h / 15m / 2h / lock 60s
-MOD_PROMO -down-> REDIS : Cache coupon\nđang active
-MOD_NOTIF -down-> REDIS : Cache số lượng\nchưa đọc
-
-MOD_ORD   -down-> MQ : OrderCreatedEvent\nOrderStatusChangedEvent
-MOD_ORD   -down-> MQ : PaymentCompletedEvent\n(sau khi cập nhật Order sync)
-MOD_REV   -down-> MQ : ReviewCreatedEvent
-MOD_AUTH  -down-> MQ : EmailVerificationRequested\nPasswordResetRequested\nPasswordChangedEvent
-MQ        -up-> MOD_NOTIF : Consume email +\nin-app events
-
-' --- Modules → External ---
-MOD_PAY  -right-> ZP : Tạo / Query dự phòng
-ZP       -left-> MOD_PAY : Kết quả webhook\n(kênh chính)
-MOD_CAT  -right-> CLOUD : Upload/Xóa\nimage (Cloudinary SDK)
-MOD_AUTH -right-> GOOGLE : Xác minh\nid_token
-MOD_NOTIF -right-> SMTP : Gửi email\n(async consumer, STARTTLS)
-
-' --- Redis Cache What ---
-note bottom of REDIS
-  **Cache:**
-  · rec:{userId} (7h)
-  · rec:trending (15min)
-  · sess:{sessionId}:recent (2h)
-  · rec:compute:{userId} (60s)
-  · product:{slug} (10min)
-  · coupon:active (10min)
-  · notif:unread:{userId} (5min)
-  · ratelimit:auth:{ip} (1min)
-  · ratelimit:event:identity:* (1min)
-  · ratelimit:event:ip:* (1min)
+database "PostgreSQL 16\n31 business tables / Flyway V1-V18" as PG
+database "Redis 7\nCandidate/session/lock\nAuth + Event rate-limit\nNotification unread" as R
+queue "RabbitMQ 3.13\nEmail / notification / recommendation" as MQ
+cloud "Google / Cloudinary / ZaloPay / SMTP" as EXT
+FE --> API : HTTP/JSON + Bearer / X-Session-Id
+API --> AUTH
+API --> CAT
+API --> INV
+API --> CART
+API --> WISH
+API --> PROMO
+API --> ORD
+API --> PAY
+API --> REV
+API --> REC
+API --> NOTIF
+AUTH --> PG
+CAT --> PG
+INV --> PG
+CART --> PG
+WISH --> PG
+PROMO --> PG
+ORD --> PG
+PAY --> PG
+REV --> PG
+REC --> PG : Snapshots; behavior via User port
+NOTIF --> PG
+AUTH --> R
+REC --> R
+NOTIF --> R
+AUTH --> MQ
+ORD --> MQ
+REV --> MQ
+MQ --> NOTIF
+MQ --> REC
+AUTH --> EXT
+CAT --> EXT
+PAY --> EXT
+NOTIF --> EXT
+note bottom of R
+  No product:{slug} or coupon:active writer.
+  Exact key/TTL registry: architecture/02 MD.
 end note
-
-' --- RabbitMQ Events ---
-note bottom of MQ
-  **Queues / Events:**
-  · auth.email.verification.requested → EmailConsumer
-  · auth.password.reset.requested → EmailConsumer
-  · order.created → EmailConsumer, NotificationConsumer
-  · order.status.changed → EmailConsumer, NotificationConsumer
-  · payment.completed → Notification, Recommendation logging
-    (Order đã được cập nhật đồng bộ)
-  · auth.password.changed → EmailConsumer
-  · review.created → NotificationConsumer
-  · Behavior Must Have ghi user_events trực tiếp vào PostgreSQL
-  · Impression/click Customer là nhánh CTR Should Have độc lập
-  · Chỉ verification mail được gửi khi email_verified_at IS NULL
-end note
-
 @enduml

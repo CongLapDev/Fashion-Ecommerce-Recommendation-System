@@ -1,5 +1,8 @@
 # Phase 10B — Behavior Ingestion, Boundaries & Session Infrastructure
 
+> **Lưu trữ lịch sử — rà soát 17/10/2026:** Nội dung bên dưới là kế hoạch/bằng chứng tại thời điểm của tài liệu, không phải mô tả as-built hiện tại. Giữ nguyên test count, hash, quyết định và trạng thái cũ để audit; không được hiểu việc từng đạt gate là đã kiểm lại hôm nay. Các bước/đề xuất demo hoặc contract tương lai chưa chắc còn trong final tree. Đọc [hiện trạng hệ thống](../../docs/current-system.md) và [bảng coverage](../../docs/00-documentation-audit.md) trước khi sử dụng.
+
+
 ## Tóm tắt
 
 Phase 10B hoàn thiện nền tảng thu nhận hành vi bền vững cho Recommendation: sự kiện được ghi vào PostgreSQL, ngữ cảnh phiên được duy trì trong Redis, các sự kiện giao dịch được tiếp nhận qua RabbitMQ, và phiên guest được gộp best-effort khi đăng nhập. Phase này chưa triển khai thuật toán chấm điểm hay sinh candidate; đầu ra là dữ liệu và boundary ổn định để Phase 10C xây Tier 1 Batch Computation & Candidate Scoring.

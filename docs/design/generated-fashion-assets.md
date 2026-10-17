@@ -1,12 +1,12 @@
 # Generated Fashion Assets Manifest — HCL Fashion Shop
 
-Tài liệu quản lý và theo dõi các asset hình ảnh tạo mới cho storefront thời trang HCL Fashion Shop trong đợt Phase 9.5 Stabilization & UX Hardening.
+Manifest asset storefront; rà soát filesystem/source ngày 17/10/2026. Bộ Phase 9.5 WebP bên dưới vẫn tồn tại; hiện có thêm sáu PNG cutout, không phải toàn bộ generated đều WebP.
 
 ---
 
 ## 1. Nguyên Tắc Thiết Kế & Art Direction
 
-- **Định dạng file:** 100% WebP chuẩn (Magic bytes `RIFF` tại byte 0–3 và `WEBP` tại byte 8–11). Không đổi đuôi từ JPEG/PNG.
+- **Bộ WebP Phase 9.5:** định dạng WebP như lần xác minh gốc; bộ cutout mới dùng PNG. Không đổi đuôi ảnh để giả định dạng. Hash/size đối chiếu lại ngày 17/10; không coi việc hash trùng là browser smoke mới.
 - **Phong cách:** Editorial thời trang Việt Nam hiện đại, sang trọng nhưng gần gũi và ứng dụng thực tế.
 - **Bảng màu:** Forest Green (xanh rừng), Oatmeal (trắng ngà / be), Charcoal và Pale Stone (đá vôi sáng).
 - **Mẫu:** Người mẫu Việt Nam trưởng thành, tỷ lệ cơ thể và thần thái tự nhiên, biểu cảm ấm áp, tự tin.
@@ -36,8 +36,21 @@ Tài liệu quản lý và theo dõi các asset hình ảnh tạo mới cho stor
 ## 3. Fallback Hierarchy Cho Category Images
 
 Khi hiển thị danh mục trên storefront, hệ thống tuân thủ thứ tự ưu tiên:
-1. `category.imageUrl` từ cơ sở dữ liệu nếu có;
-2. File generated theo slug: `/generated/category-{slug}.webp`;
-3. Fallback riêng theo giới tính/loại sản phẩm (`/cat-men.jpg`, `/cat-women.jpg`, `/cat-skirts.jpg`, `/cat-accessories.jpg`).
+1. Với sáu slug được Home chọn: CATEGORY_CUTOUTS trong HomePage.tsx trước;
+2. category.imageUrl nếu không có cutout;
+3. getCategoryFallback theo slug; nhánh onError dùng fallback đã có trong component.
 
-Homepage ưu tiên đúng 8 slug có editorial asset trong bảng trên; nếu catalog thiếu một slug, danh mục khác được bổ sung để grid vẫn đủ tối đa 8 ô.
+Home hiện ưu tiên sáu slug cố định và chỉ giữ slug tìm thấy trong catalog, không tự bù đủ tám ô. Các WebP cũ vẫn là asset tồn tại, không có nghĩa mọi asset đều đang được Home tham chiếu.
+
+## 4. PNG cutout hiện hành
+
+SHA-256 và byte size được đọc lại từ frontend/public/generated ngày 17/10/2026.
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| category-accessories-cutout.png | 115511 | cc28d6f92cfab1e6a157752496cc34e8e17ec72f725179f512f4f06ded2a94f1 |
+| category-dress-cutout.png | 94296 | cf27c52b05107f7d96cdfe675bd1e7077b7fda7cc6d9bd433c5d93ecf6ea82ce |
+| category-shirt-cutout.png | 137678 | 8a8e958b5af20da03a737eda901d709af836c2e2db9714c247ffe8684a889581 |
+| category-skirt-cutout.png | 105259 | 9569963e181751a8ae111ca246aecc00bf1d3c25952fa0a8f7cd6b4588dfbe30 |
+| category-trousers-cutout.png | 93453 | c5d4556b5ec3b9cabe32387bc588bdf064c68f6a693cc69bee4dc20a8ca7b3ad |
+| category-tshirt-cutout.png | 93221 | cdfac0eab2016ae806d0e66685f0dbfa2c90d0e5aee062fd64a7feca54ceeffd |

@@ -1,8 +1,8 @@
 # 09 — Đặc tả Engine Gợi ý Hai tầng (Hybrid Scoring v2)
 
 > **Trạng thái:** Accepted toàn bộ cho Phase 10A.1; các quyết định vận hành tại §16 đã được phê duyệt.
-> **Ngày khóa:** 12/10/2026.
-> **Phạm vi:** đặc tả và test vector; chưa phải bằng chứng implementation/runtime.
+> **Ngày khóa gốc:** 12/10/2026; đồng bộ implementation 17/10/2026 (62a0c5a).
+> **Phạm vi:** đặc tả chuẩn đã triển khai Phase 10B–10F và cải tiến A–D. Benchmark/ablation ở §12 là giao thức đánh giá, không đồng nghĩa đã có harness hoặc kết quả thực nghiệm. Bằng chứng runtime nằm trong progress theo ngày.
 > **Source of truth:** mọi công thức, TTL, cache shape, event contract, read port và benchmark của Recommendation phải trỏ về tài liệu này. Tài liệu khác không được sao chép lại công thức chi tiết.
 
 ## 1. Mục tiêu và ranh giới
@@ -31,10 +31,12 @@ Ngoài phạm vi lõi: cosine similarity, co-occurrence, collaborative filtering
 
 Toàn bộ tính toán và benchmark dùng UTC. Giao diện mới chuyển múi giờ khi hiển thị.
 
+Implementation read cutoff hiện dùng created_at <= evaluationTime (UserBehaviorReader và scoring); giao thức replay §12 yêu cầu created_at < b và session < t để chống leakage. Harness replay phải lọc strict cutoff riêng, không truyền nguyên tập <= b rồi tự nhận TV-10 đã đạt. Lượt đồng bộ tài liệu không đổi code hay giao thức đã khóa.
+
 ## 3. Kiến trúc hai tầng
 
 ```text
-TẦNG 1 — BATCH (6 giờ/lần / Admin / sau PURCHASE / khởi tạo lần đầu bất đồng bộ)
+TẦNG 1 — PRECOMPUTE (scheduler opt-in 6h / Admin / PURCHASE / REVIEW / khởi tạo đầu / freshness opt-in)
 user_events
   -> PreferenceComputationService
   -> user_preference_snapshots
@@ -45,7 +47,7 @@ TẦNG 2 — ONLINE (mỗi request)
 candidate cache hoặc rec:trending
   -> hard filter ACTIVE / stock / purchased
   -> session boost từ sess:{sessionId}:recent
-  -> greedy diversity
+  -> Home: greedy diversity; PDP hợp lệ: bổ sung context + trộn 1:2, diversity xuyên nguồn
   -> top K (12..20)
 ```
 
@@ -53,10 +55,12 @@ Phân trách nhiệm:
 
 - `PreferenceComputationService`: full recompute snapshot, deterministic và idempotent với cùng input/evaluation time.
 - `CandidateScoringService`: sinh/chấm candidate và ghi đè candidate cache.
-- `RecommendationPrecomputeCoordinator`: điều phối scheduler, Admin recompute, PURCHASE, khởi tạo lần đầu từ serving và single-flight.
+- `RecommendationPrecomputeCoordinator`: điều phối scheduler, Admin recompute, PURCHASE/REVIEW, khởi tạo lần đầu từ serving, freshness opt-in và single-flight. Scheduler mặc định tắt; mỗi batch dùng chung evaluationTime và BatchScoringContext.
 - Serving path không tính lại snapshot hoặc chấm toàn catalog.
 
 Admin recompute chạy đồng bộ một User. Scheduler và PURCHASE chạy bất đồng bộ; nếu User đang có computation lock thì bỏ qua, vì event bền vững vẫn còn trong PostgreSQL cho lần kế tiếp.
+
+Scheduler hiện chọn User ACTIVE có ít nhất một user_event với created_at <= evaluationTime qua UserBehaviorReader.findUsersWithBehavior; không quét mọi tài khoản hay tạo snapshot cho Guest. Cờ mặc định tắt; cron 6 giờ và trending refresh delay 10 phút cấu hình được.
 
 ## 4. Snapshot và trọng số dài hạn
 
@@ -159,7 +163,7 @@ rating(p) = clamp(WR(p)/5, 0, 1)
 
 - `v = reviewCount`, `R = avgRating`, `m = 5` cố định trong core v2.
 - Nếu `v=0`, `WR=C`.
-- Aggregate hiện tại đến chủ yếu từ crawl/seed, không tương đương bảng review nội bộ; giới hạn này phải xuất hiện trong báo cáo.
+- Catalog có thể chứa aggregate crawl/seed ngoài review nội bộ. Admin moderation recompute aggregate từ APPROVED reviews; không mặc định mọi môi trường có cùng phân bố seed. Đây là giới hạn dữ liệu, không phải bằng chứng rating khách thật.
 
 ### 5.5 Price multiplier
 
@@ -174,9 +178,11 @@ priceMatchMultiplier = 0.8                         nếu deviation > 0.50
 
 Giá không hợp lệ phải bị loại ở Catalog validation; scoring không dùng original price.
 
+Guard implementation: price NULL/không dương cũng trả multiplier trung tính 1.0, không phát sinh exception hoặc điểm thưởng. Đây là defensive behavior, không thay trọng số.
+
 ### 5.6 Recent context
 
-Core v2 đặt `recentContextBoost=1.0`. Cấu hình vẫn tồn tại để tái lập baseline v1:
+Core v2 đặt `recentContextBoost=1.0`. Cấu hình hiện tại là scalar nhân base của mọi candidate; chỉ đổi scalar thành 1.3 **không** tái lập điều kiện theo category của v1. Giao thức baseline v1 (cần harness riêng, không được tự nhận đã có):
 
 ```text
 baseline v1: 1.3 nếu category thuộc tối đa 5 `VIEW_PRODUCT` gần nhất trong [b-1h,b)
@@ -220,8 +226,7 @@ Admin recompute đang gặp lock trả `409 RECOMPUTE_IN_PROGRESS`. Redis lỗi 
 
 Khi chưa có snapshot, serving chỉ đọc tối đa một event qua `UserBehaviorReader.findRecentByUser(userId,1)`
 để xác định có lịch sử. Có lịch sử thì enqueue qua coordinator; không compute trong request và không chờ worker.
-Guest hoặc user không có event chỉ dùng trending, không tự tạo snapshot. Cache hit không kích hoạt recompute;
-không thêm trigger cho từng VIEW/CART/WISHLIST. Sau khởi tạo, freshness vẫn theo batch/PURCHASE/cache-miss hiện có.
+Guest hoặc user không có event chỉ dùng trending, không tự tạo snapshot. Cache hit tự nó không kích hoạt recompute. Khi freshness mặc định tắt, public VIEW/CART/WISHLIST không trigger tính base; khi bật, event insert mới gọi tracker để coalesce theo threshold/cooldown tại §16, không recompute đồng bộ mỗi click.
 
 ## 7. Session context và online score
 
@@ -395,25 +400,25 @@ Trade-off đã chấp nhận: nếu merge lỗi và User logout trước lần r
 - Idempotency key: `PURCHASE:{orderId}:{productId}`; redelivery trả kết quả no-op và không recompute/cache-write lần hai.
 - REVIEW nhận từ `review.created`, dùng key `REVIEW:{reviewId}`; redelivery là no-op. Event thể hiện hành vi viết review, không phụ thuộc kết quả kiểm duyệt nội dung.
 
-Idempotency key được lưu tại `metadata.idempotencyKey`. Phase implementation phải thêm unique partial expression index cho mọi row có key này, bao gồm PURCHASE/REVIEW/backfill/synthetic seed; chỉ kiểm tra tồn tại ở application layer không đủ chống hai writer đồng thời. Unique-conflict được map thành no-op thành công. Đây là yêu cầu migration của Phase 10 sau 10A, không sửa migration đã apply trong nhiệm vụ tài liệu này.
+Idempotency key được lưu tại `metadata.idempotencyKey`. Phase implementation phải thêm unique partial expression index cho mọi row có key này, bao gồm PURCHASE/REVIEW/backfill/synthetic seed; chỉ kiểm tra tồn tại ở application layer không đủ chống hai writer đồng thời. Unique-conflict được map thành no-op thành công. Đã triển khai bằng V17; consumer insert ON CONFLICT DO NOTHING để partial redelivery không phá transaction. Không sửa migration đã apply.
 
 ### 9.4 Event type canonical và đối chiếu schema
 
 | Canonical value | V7 CHECK constraint | Java enum hiện tại | Ghi chú |
 |---|---|---|---|
-| `VIEW_PRODUCT` | Có | Chưa có | Spec cũ từng viết tắt `VIEW`; đã chuẩn hóa |
-| `ADD_TO_CART` | Có | Chưa có | Spec cũ từng viết tắt `CART`; đã chuẩn hóa |
-| `ADD_TO_WISHLIST` | Có | Chưa có | Spec cũ từng viết tắt `WISHLIST`; đã chuẩn hóa |
-| `PURCHASE` | Có | Chưa có | Chỉ backend consumer/seed ghi |
-| `REVIEW` | Có | Chưa có | Chỉ backend consumer/seed ghi |
+| `VIEW_PRODUCT` | Có | Có: UserEventType | Spec cũ từng viết tắt `VIEW`; đã chuẩn hóa |
+| `ADD_TO_CART` | Có | Có: UserEventType | Spec cũ từng viết tắt `CART`; đã chuẩn hóa |
+| `ADD_TO_WISHLIST` | Có | Có: UserEventType | Spec cũ từng viết tắt `WISHLIST`; đã chuẩn hóa |
+| `PURCHASE` | Có | Có: UserEventType | Chỉ backend consumer/seed ghi |
+| `REVIEW` | Có | Có: UserEventType | Chỉ backend consumer/seed ghi |
 
-V7 là contract dữ liệu hiện hành và không được sửa. Phase 10 tạo Java enum đúng năm literal trên; RabbitMQ routing key như `payment.completed`, `order.status.changed`, `review.created` là message name, không phải `user_events.event_type`.
+V7 là contract dữ liệu hiện hành và không được sửa. Java enum UserEventType hiện dùng đúng năm literal trên; RabbitMQ routing key như `payment.completed`, `order.status.changed`, `review.created` là message name, không phải `user_events.event_type`.
 
 Recommendation chỉ bind `payment.completed`, `order.status.changed` và `review.created`; binding `order.created` từng tồn tại ở broker cũ phải được gỡ vì event này không mang ngữ nghĩa PURCHASE. `RecommendationBindingMigration` là runner chuyển tiếp idempotent: nếu recommendation queue chưa tồn tại thì no-op không cảnh báo; nếu tồn tại thì gỡ đúng binding cũ, còn consumer vẫn bỏ qua message lạ để an toàn khi rolling upgrade. Giữ runner trong bản phát hành đầu tiên có Phase 10B và gỡ ở bản phát hành kế tiếp sau khi đã xác nhận mọi môi trường được triển khai ít nhất một lần và RabbitMQ không còn binding `order.created` trên recommendation queue.
 
 ## 10. Read-port contracts
 
-Các chữ ký dưới đây là contract thiết kế, chưa phải Java source.
+Các chữ ký dưới đây tóm tắt read-port hiện đã có trong shared/read; record PurchaseOrderSnapshot/PurchasedItem và MergeResult là nested record của interface tương ứng trong Java source.
 
 ```java
 // Shared read contract; Inventory Module implements.
@@ -461,16 +466,18 @@ public record MergeResult(int mergedEventCount) {}
 ```text
 Recommendation -> Catalog
 Recommendation -> User       (UserBehaviorReader)
-Recommendation -> Inventory  (InventoryAvailabilityReader)
-Recommendation -> Order      (OrderPurchaseReader)
+Recommendation -> Shared ports -> Inventory implementation (InventoryAvailabilityReader)
+Recommendation -> Shared ports -> Order implementation     (OrderPurchaseReader)
 
 Order -> RabbitMQ -> RecommendationConsumer   [async event, không import Recommendation]
 Review -> RabbitMQ -> RecommendationConsumer  [async event, không import Recommendation]
 ```
 
-Shared chỉ chứa port/DTO, không chứa business logic. Order/Inventory implement port; Recommendation phụ thuộc abstraction và không có compile-time cycle.
+Shared chứa cả contract và cross-cutting infrastructure/config, không sở hữu domain aggregate. Order/Inventory implement port, Recommendation không import repository/entity của chúng. Đồ thị trên mô tả runtime read; graph import đầy đủ ở 03-modular-monolith.md ghi nhận Auth ↔ User còn vòng import. Không suy từ port Recommendation rằng toàn hệ thống đã là DAG.
 
 ## 12. Benchmark và siêu tham số
+
+Đây là giao thức nghiên cứu/đánh giá, **không phải báo cáo kết quả đã chạy**. Final tree không chứa bộ persona/demo/replay đã bị loại khỏi phạm vi; không tạo lại chúng trong đợt đồng bộ docs. Test vectors và regression không thay thế đánh giá relevance trên khách thật.
 
 Chronological replay:
 
@@ -638,8 +645,12 @@ Seed run `S1` ghi hai event với key `SEED:S1:1`, `SEED:S1:2`; chạy lại cù
 4. Synthetic data chỉ chứng minh pipeline đúng và phân biệt được persona.
 5. Candidate metadata có thể cũ tối đa theo TTL; online eligibility phải chặn product không còn bán/còn hàng.
 6. `review.created` phát khi review còn `PENDING`; interaction REVIEW đo hành vi đóng góp, không khẳng định nội dung sau đó được duyệt.
-7. Sản phẩm đang trong giỏ vẫn có thể được gợi ý vì không thêm dependency Recommendation → Cart. Frontend giảm thiểu bằng cách lọc client-side theo cart state hiện có; kết quả có thể ngắn hơn K và không phát sinh contract backend mới.
+7. Sản phẩm đang trong giỏ vẫn có thể được gợi ý vì không thêm dependency Recommendation → Cart. Hướng giảm thiểu đã đề xuất là lọc client-side theo cart state, không thêm contract backend; **chưa triển khai trong widget hiện tại**. Hook mới dedup ID và exclude PDP. Nếu làm mitigation sau này, kết quả có thể ngắn hơn K.
 8. Merge session lỗi không chặn login; nếu User logout trước lần retry thì event session cũ có thể chưa được gắn User.
+
+9. Diversity là phạt mềm, không bảo đảm cấm ba category liền nhau. PDP có slot ngữ cảnh nên kết quả không sort finalScore toàn cục.
+10. Lock 60 giây chưa có lease renewal/fencing; worker lâu hơn TTL có thể chồng lấn. Freshness tracker in-process mất dirty state khi restart, chưa có coordination tracker đa instance hoặc bound/cleanup rõ ràng.
+11. Public VIEW dedup 5 phút dùng read-before-write, chưa có constraint chống race như idempotency key của consumer. Impression/click writer chưa triển khai.
 
 ## 15. Definition of Done cho implementation sau 10A
 
@@ -713,4 +724,4 @@ snapshot/cache TTL 7 giờ được tạo, request tiếp theo personalized, gue
 
 ---
 
-*Phiên bản: 1.2 — Phase 10A.1 — 12/10/2026*
+*Phiên bản đồng bộ: 1.3 — 17/10/2026; giữ nguyên công thức/siêu tham số đã khóa.*
