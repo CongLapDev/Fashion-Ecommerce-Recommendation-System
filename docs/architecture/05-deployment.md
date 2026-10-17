@@ -1,53 +1,33 @@
-# Kiến trúc Triển khai - Mục tiêu Docker Compose
+# 05 — Hạ tầng hiện có và phần triển khai chưa làm
 
-Đây là mô hình triển khai mục tiêu cho môi trường demo/development trước khi có application code. Docker Compose chạy năm container trên một host và một private bridge network; Cloudinary, Google Identity, ZaloPay Sandbox và **Brevo SMTP** vẫn là các dịch vụ bên ngoài.
+Baseline62a0c5a,17/10/2026. [Sơ đồ](../diagrams/architecture/05-deployment.puml), [root Compose](../../docker-compose.yml).
 
-## Sơ đồ
+## Local thực tế
 
-Nguồn PlantUML: [`../diagrams/architecture/05-deployment.puml`](../diagrams/architecture/05-deployment.puml)
+| Thành phần | Cách chạy | Port mặc định |
+|---|---|---|
+| React/Vite |npm run dev trong frontend, ngoài Compose|5173|
+| Spring Boot |mvnw spring-boot:run trong backend, ngoài Compose|8080, context /api|
+| PostgreSQL16 |postgres:16-alpine|5432|
+| Redis7 |redis:7-alpine|6379|
+| RabbitMQ3.13 |rabbitmq:3.13-management-alpine|5672, management15672|
 
-## Ánh xạ container và port
+Compose có đúng3 services infrastructure, network fashion_ecommerce_network; PostgreSQL/RabbitMQ có named volumes. Host ports của cả DB/Redis/AMQP hiện được publish theo biến .env, **không phải mặc định chỉ nội bộ network**. Đây là cấu hình local, không bảo đảm an toàn Internet.
 
-| Container | Port trong container | Mức công khai trên host | Trách nhiệm |
-|-----------|---------------:|---------------|----------------|
-| `frontend` | `80` | `80` | Phục vụ React static files và chuyển tiếp request `/api` đến backend |
-| `backend` | `8080` | `8080` cho demo/dev | Spring Boot modular monolith và webhook endpoint |
-| `postgres` | `5432` | Mặc định chỉ nội bộ | Database bền vững chính |
-| `redis` | `6379` | Mặc định chỉ nội bộ | Sáu mẫu key cache/rate-limit có phạm vi giới hạn |
-| `rabbitmq` | `5672`, `15672` | Chỉ mở `15672` để quản trị cục bộ | AMQP broker và management UI tùy chọn |
+Không có frontend/backend Dockerfile triển khai sẵn trong infrastructure. Năm-container/Nginx topology là mục tiêu cũ, chưa phải trạng thái đã triển khai. Không bổ sung Azure/production/CI trong lần đồng bộ này.
 
-Chỉ `frontend` bắt buộc phải cho người dùng truy cập công khai. Port `8080` của backend và port quản trị RabbitMQ `15672` có thể được publish lên host khi demo cục bộ; port của database, Redis và AMQP chỉ được truy cập trong `fashion-net`. Môi trường tích hợp công khai phải định tuyến HTTPS đến webhook path của backend để ZaloPay có thể gửi signed callback.
+## Cấu hình
 
-## Port phát triển trên hai máy
+Backend import .env root hoặc ../.env theo cwd; frontend envDir='..'. VITE_API_URL là tên biến thực trong client.ts, mặc định http://localhost:8080/api. Vite hiện không có proxy /api; thay port backend phải cập nhật biến và CORS_ALLOWED_ORIGINS. FRONTEND_BASE_URL dùng dựng email links.
 
-Container luôn dùng port chuẩn `5432`, `6379`, `5672` và `15672`. Chỉ host port thay đổi bằng `.env`; `.env.example` giữ mặc định cho máy nhà, còn `.env` local trên máy công ty không được commit.
+GOOGLE_OAUTH_CLIENT_ID/VITE_GOOGLE_CLIENT_ID và Google authorized origins phải khớp popup ID-token flow hiện có; không hướng dẫn một callback OAuth authorization-code chưa có. Cloudinary/Brevo/ZaloPay cần credential thực từ môi trường, không đưa vào docs/commit. Brevo SMTP host/port/STARTTLS xem application-dev.yml.
 
-| Dịch vụ | Máy nhà (mặc định) | Máy công ty |
-|---|---:|---:|
-| Vite frontend | `5173` | `45173` |
-| Spring Boot backend | `8080` | `48080` |
-| PostgreSQL | `5432` | `45432` |
-| Redis | `6379` | `46379` |
-| RabbitMQ AMQP | `5672` | `45672` |
-| RabbitMQ Management UI | `15672` | `45673` |
+Scheduler recommendation và freshness mặc định false; backfill false. Expiration job mặc định true; ZaloPay/reconciliation false. [README](../../README.md) và .env.example nêu biến; không suy ra mọi cờ đã bật từ việc code tồn tại.
 
-### Google Login tại Phase 2
+## Khởi động và lỗi
 
-Google Cloud Console phải khai báo cả hai Authorized JavaScript origins: `http://localhost:5173` và `http://localhost:45173`. Nếu Phase 2 dùng redirect flow thay cho popup ID-token flow hiện tại, đăng ký cả hai redirect URI với cùng callback path, ví dụ `http://localhost:5173/auth/google/callback` và `http://localhost:45173/auth/google/callback`.
+Flyway áp dụng migrations khi backend khởi động; không chạy DDL mẫu trong docs. Docker healthchecks kiểm tra infra; không có dependency wait orchestration cho app process ngoài Compose. Actuator health có sẵn, không thay business smoke.
 
-## Lưu trữ bền vững và khởi động
+Redis là projection/cache, có fallback/fail-open tùy code. RabbitMQ publish sau commit có retry/DLQ nhưng không outbox: không hứa không mất side effect trong mọi lỗi process/broker. Không xóa volume/reset DB để xử lý lỗi khởi động thông thường.
 
-- Named volume giữ dữ liệu PostgreSQL và RabbitMQ qua các lần restart container; Redis cache có thể được tái tạo.
-- Backend chờ PostgreSQL sẵn sàng và dùng health check để kiểm tra PostgreSQL, Redis và RabbitMQ.
-- Flyway migration chạy trong quá trình backend khởi động và áp dụng lên PostgreSQL.
-- Secret và credential của dịch vụ ngoài được inject bằng biến môi trường, không nhúng vào image hoặc file được commit.
-- Backend dùng `smtp-relay.brevo.com:587` với STARTTLS; `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` và `FRONTEND_BASE_URL` được inject qua environment. Sender phải được xác minh trên Brevo trước buổi demo.
-- Các lời gọi giữa container sử dụng service name của Compose trong `fashion-net`, không dùng host port.
-
-## Ranh giới khi có lỗi
-
-PostgreSQL là thành phần bắt buộc đối với core transaction. Khi Redis lỗi, hệ thống chuyển sang tính toán từ database; khi RabbitMQ hoặc Brevo lỗi, email nằm lại/retry trong luồng messaging mà không đảo ngược core state đã commit. Riêng account chưa nhận được verification mail vẫn ở trạng thái chưa xác minh và không thể login; người dùng có thể gọi resend khi hạ tầng phục hồi.
-
----
-
-*Phiên bản tài liệu: 1.0 - 2026-08-27*
+[Trusted proxy](../deployment/trusted-proxy.md) chỉ được khai báo khi proxy thực sự overwrite header và chặn direct access; mặc định không tin X-Forwarded-For. Chưa kiểm chứng một topology production hoặc benchmark tải trong lần audit docs.

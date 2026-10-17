@@ -1,6 +1,6 @@
 ---
 version: "1.3"
-updated: "2026-10-08"
+updated: "2026-10-17"
 name: HCL Fashion Commerce
 description: >
   Ngôn ngữ thị giác editorial phẳng, lấy cảm hứng từ phong cách thời trang đương đại Việt Nam.
@@ -119,7 +119,7 @@ components:
 # HCL Fashion — Ngôn ngữ Thị giác
 
 > **Phong cách tham chiếu:** wearsubset.com — editorial phẳng, ảnh chính, breathing room.
-> **Cập nhật lần cuối:** 2026-09-27 (Phase 3 Catalog + Animation system v1.1)
+> **Đồng bộ source:** 2026-10-17; token implementation: frontend/src/index.css và App.css. Quy tắc thiết kế không phải bằng chứng mọi màn đã được kiểm a11y.
 
 ---
 
@@ -141,7 +141,7 @@ components:
 | `--color-primary` | `#3f5a3c` | Navigation, action chính, wordmark |
 | `--color-primary-dark` | `#324a30` | Hover của primary |
 | `--color-primary-soft` | `#e7eee3` | Nền nhạt, badge |
-| `--color-sage` | `#f1f4ec` | Nền hero / catalog header |
+| `--color-sage` | `#8bbd78` | Accent border/icon, không nền section lớn |
 | `--color-accent` | `#b54835` | Eyebrow, promotion, lỗi |
 | `--color-canvas` | `#faf8f4` | Nền trang chính |
 | `--color-panel` | `#f3efe7` | Nền card, skeleton |
@@ -158,10 +158,10 @@ components:
 
 ## Kiểu chữ
 
-- **Display / Heading editorial:** `Cormorant Garamond 500` — h1/h2/h3/h4 lớn. Serif nhẹ tạo cảm giác tạp chí, phân biệt với body text.
-- **Body / UI / Button:** `Inter 400–600` — mọi nơi còn lại. KHÔNG dùng Cormorant cho text nhỏ < 18px.
-- **Eyebrow:** Inter 700 uppercase, `tracking: 0.10em` (không phải 0.18em), màu accent.
-- Không dùng `Be Vietnam Pro` hay `Manrope` (đã xóa khỏi project).
+- **Display và body:** Be Vietnam Pro, self-hosted @fontsource 400/500/600/700; cùng system fallback.
+- **h1/h2:** 700, tracking -0.02em; **h3/h4:** 600.
+- **Eyebrow:** Be Vietnam Pro 700 uppercase, tracking 0.10em, màu accent.
+- Inter/Cormorant/Manrope không còn là font implementation hiện tại.
 
 ---
 
@@ -242,7 +242,7 @@ Không load src ảnh phụ khi render. Gán src lần đầu khi `onMouseEnter`
 
 ## Lỗi thiết kế cần tránh
 
-- ❌ Dùng font `Be Vietnam Pro` hoặc `Manrope` (đã xóa khỏi project — dùng Cormorant cho heading, Inter cho body).
+- ❌ Hướng dẫn dùng lại font Cormorant/Inter/Manrope thay cho Be Vietnam Pro hiện hành.
 - ❌ Màu primary teal `#145C5A` (đã thay bằng xanh rừng `#3f5a3c`).
 - ❌ Bo góc ảnh sản phẩm (editorial flat = `border-radius: 0`).
 - ❌ Đổ bóng card sản phẩm (`box-shadow: none`).
@@ -258,5 +258,4 @@ Không load src ảnh phụ khi render. Gán src lần đầu khi `onMouseEnter`
 
 ---
 
-*Phiên bản thiết kế: 1.2 — 2026-09-28*
-*Kế thừa từ: v1.1 (2026-09-27) — v1.2: đổi font display sang Cormorant Garamond serif, redefined sage sang accent xanh lá, fix giá → ink, cart badge → 2px, announcement weight → 400, eyebrow tracking → 0.10em.*
+*Phiên bản đồng bộ 1.3 — 2026-10-17: prose và front-matter thống nhất với Be Vietnam Pro/sage hiện tại; không đổi UI/token code.*

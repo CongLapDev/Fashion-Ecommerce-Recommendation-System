@@ -1,403 +1,360 @@
 @startuml 04-erd
-' ============================================================
-' ERD - Fashion E-Commerce (29 tables)
-' Using class diagram mode for maximum compatibility
-' PK = Primary Key | FK = Foreign Key | UK = Unique Key
-' ============================================================
-
+' Generated from V1-V18 / read-only metadata 2026-10-17; 31 business tables
 hide circle
 hide empty methods
 skinparam classAttributeIconSize 0
-skinparam linetype ortho
 skinparam shadowing false
-skinparam packageStyle rectangle
-skinparam class {
-    BackgroundColor White
-    BorderColor #777777
-    ArrowColor #555555
+skinparam linetype ortho
+class addresses {
+  id : uuid [PK]
+  user_id : uuid
+  full_name : character varying(150)
+  phone : character varying(20)
+  province : character varying(100)
+  district : character varying(100)
+  ward : character varying(100) [NULL]
+  street : character varying(255)
+  is_default : boolean
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
 }
-
-' ==================== USER & AUTH ====================
-
-package "User & Auth" #DDEEFF {
-
-    class users << (T,#BBDDFF) >> {
-        id : UUID [PK]
-        ..
-        email : VARCHAR [UK]
-        username : VARCHAR [UK]
-        password_hash : VARCHAR
-        full_name : VARCHAR
-        status : VARCHAR
-        email_verified_at : TIMESTAMPTZ [NULL]
-    }
-
-    class roles << (T,#BBDDFF) >> {
-        id : UUID [PK]
-        ..
-        name : VARCHAR [UK]
-    }
-
-    class user_roles << (J,#BBDDFF) >> {
-        user_id : UUID [FK]
-        role_id : UUID [FK]
-    }
-
-    class refresh_tokens << (T,#BBDDFF) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK]
-        token_hash : VARCHAR [UK]
-        expires_at : TIMESTAMPTZ
-        is_revoked : BOOLEAN
-    }
-
-    class email_verification_tokens << (T,#BBDDFF) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK]
-        token_hash : VARCHAR(64) [UK]
-        is_used : BOOLEAN
-        expires_at : TIMESTAMPTZ
-    }
-
-    class password_reset_tokens << (T,#BBDDFF) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK]
-        token_hash : VARCHAR [UK]
-        is_used : BOOLEAN
-        expires_at : TIMESTAMPTZ
-    }
-
-    class addresses << (T,#BBDDFF) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK]
-        full_name : VARCHAR
-        province : VARCHAR
-        district : VARCHAR
-        street : VARCHAR
-        is_default : BOOLEAN
-    }
-
-    class security_audit_logs << (T,#BBDDFF) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK?]
-        event_type : VARCHAR
-        ip_address : VARCHAR
-        metadata : JSONB
-    }
+class brands {
+  id : uuid [PK]
+  name : character varying(100)
+  slug : character varying(120)
+  description : text [NULL]
+  logo_url : text [NULL]
+  is_active : boolean
+  created_at : timestamp with time zone
 }
-
-' ==================== CATALOG ====================
-
-package "Catalog" #FFFACD {
-
-    class categories << (T,#FFE97F) >> {
-        id : UUID [PK]
-        ..
-        parent_id : UUID [FK self-ref]
-        name : VARCHAR
-        slug : VARCHAR [UK]
-        is_active : BOOLEAN
-    }
-
-    class brands << (T,#FFE97F) >> {
-        id : UUID [PK]
-        ..
-        name : VARCHAR [UK]
-        slug : VARCHAR [UK]
-        is_active : BOOLEAN
-    }
-
-    class products << (T,#FFE97F) >> {
-        id : UUID [PK]
-        ..
-        category_id : UUID [FK]
-        brand_id : UUID [FK]
-        name : VARCHAR
-        slug : VARCHAR [UK]
-        status : VARCHAR
-        gender : VARCHAR
-        style : VARCHAR
-        base_price : DECIMAL(12,2)
-        avg_rating : DECIMAL(3,2)
-        review_count : INT
-        total_sold : INT
-    }
-
-    class product_variants << (T,#FFE97F) >> {
-        id : UUID [PK]
-        ..
-        product_id : UUID [FK]
-        sku : VARCHAR [UK]
-        size : VARCHAR
-        color : VARCHAR
-        price : DECIMAL(12,2)
-        is_active : BOOLEAN
-    }
-
-    class product_images << (T,#FFE97F) >> {
-        id : UUID [PK]
-        ..
-        product_id : UUID [FK]
-        image_url : TEXT
-        cloudinary_public_id : VARCHAR [UK, nullable]
-        is_primary : BOOLEAN
-    }
-
-    class tags << (T,#FFE97F) >> {
-        id : UUID [PK]
-        ..
-        name : VARCHAR [UK]
-        slug : VARCHAR [UK]
-    }
-
-    class product_tags << (J,#FFE97F) >> {
-        product_id : UUID [FK]
-        tag_id : UUID [FK]
-    }
+class cart_items {
+  id : uuid [PK]
+  cart_id : uuid
+  variant_id : uuid
+  quantity : integer
+  added_at : timestamp with time zone
+  updated_at : timestamp with time zone
 }
-
-' ==================== INVENTORY ====================
-
-package "Inventory" #FFE4B5 {
-
-    class inventory << (T,#FFCC80) >> {
-        id : UUID [PK]
-        ..
-        variant_id : UUID [FK, UK]
-        quantity : INT
-        reserved_quantity : INT
-        reorder_threshold : INT
-        version : BIGINT
-    }
+class carts {
+  id : uuid [PK]
+  user_id : uuid
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
 }
-
-' ==================== CART & WISHLIST ====================
-
-package "Cart & Wishlist" #E8F5E9 {
-
-    class carts << (T,#A5D6A7) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK, UK]
-        created_at : TIMESTAMPTZ
-    }
-
-    class cart_items << (T,#A5D6A7) >> {
-        id : UUID [PK]
-        ..
-        cart_id : UUID [FK]
-        variant_id : UUID [FK]
-        quantity : INT
-    }
-
-    class wishlist_items << (T,#A5D6A7) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK]
-        product_id : UUID [FK]
-        added_at : TIMESTAMPTZ
-    }
+class categories {
+  id : uuid [PK]
+  parent_id : uuid [NULL]
+  name : character varying(100)
+  slug : character varying(120)
+  description : text [NULL]
+  image_url : text [NULL]
+  sort_order : integer
+  is_active : boolean
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
 }
-
-' ==================== ORDER & PAYMENT ====================
-
-package "Order & Payment" #F3E5F5 {
-
-    class orders << (T,#CE93D8) >> {
-        id : UUID [PK]
-        ..
-        order_number : VARCHAR [UK]
-        user_id : UUID [FK]
-        -- Address Snapshot --
-        shipping_name : VARCHAR
-        shipping_province : VARCHAR
-        shipping_method : VARCHAR
-        -- Financials --
-        subtotal : DECIMAL(12,2)
-        shipping_fee : DECIMAL(12,2)
-        discount_amount : DECIMAL(12,2)
-        total_amount : DECIMAL(12,2)
-        -- Status --
-        payment_method : VARCHAR
-        payment_status : VARCHAR
-        status : VARCHAR
-        coupon_code : VARCHAR
-    }
-
-    class order_items << (T,#CE93D8) >> {
-        id : UUID [PK]
-        ..
-        order_id : UUID [FK]
-        variant_id : UUID [FK?]
-        product_name_snapshot : VARCHAR
-        unit_price_snapshot : DECIMAL(12,2)
-        quantity : INT
-        subtotal : DECIMAL(12,2)
-    }
-
-    class order_status_history << (T,#CE93D8) >> {
-        id : UUID [PK]
-        ..
-        order_id : UUID [FK]
-        status : VARCHAR
-        note : TEXT
-        changed_by : UUID [FK?]
-    }
-
-    class coupons << (T,#CE93D8) >> {
-        id : UUID [PK]
-        ..
-        code : VARCHAR [UK]
-        type : VARCHAR
-        value : DECIMAL(12,2)
-        min_order_amount : DECIMAL(12,2)
-        max_uses : INT
-        used_count : INT
-        expires_at : TIMESTAMPTZ
-    }
-
-    class payment_transactions << (T,#CE93D8) >> {
-        id : UUID [PK]
-        ..
-        order_id : UUID [FK]
-        app_trans_id : VARCHAR [UK]
-        method : VARCHAR
-        amount : DECIMAL(12,2)
-        status : VARCHAR
-        zp_trans_id : VARCHAR
-        raw_response : JSONB
-    }
+class coupon_categories {
+  coupon_id : uuid [PK]
+  category_id : uuid [PK]
 }
-
-' ==================== REVIEW ====================
-
-package "Review" #FFEBEE {
-
-    class reviews << (T,#EF9A9A) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK]
-        product_id : UUID [FK]
-        order_item_id : UUID [FK?]
-        rating : SMALLINT
-        content : TEXT
-        status : VARCHAR
-    }
+class coupons {
+  id : uuid [PK]
+  code : character varying(50)
+  type : character varying(20)
+  value : numeric(12,2)
+  min_order_amount : numeric(12,2)
+  max_discount_amount : numeric(12,2) [NULL]
+  max_uses : integer [NULL]
+  used_count : integer
+  starts_at : timestamp with time zone
+  expires_at : timestamp with time zone
+  is_active : boolean
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
+  version : bigint
 }
-
-' ==================== RECOMMENDATION & BEHAVIOR ====================
-
-package "(*) Recommendation & Behavior" #CCFFCC {
-
-    class user_events << (T,#69F0AE) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK?]
-        session_id : VARCHAR
-        event_type : VARCHAR
-        product_id : UUID [FK?]
-        category_id : UUID [FK?]
-        metadata : JSONB
-    }
-
-    class user_preference_snapshots << (T,#69F0AE) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK, UK]
-        category_scores : JSONB
-        brand_scores : JSONB
-        tag_scores : JSONB
-        avg_price_min : DECIMAL(12,2)
-        avg_price_max : DECIMAL(12,2)
-        style_preferences : JSONB
-        computed_at : TIMESTAMPTZ
-    }
-
-    class recommendation_logs << (T,#69F0AE) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK]
-        type : VARCHAR
-        source : VARCHAR
-        product_ids : JSONB
-        clicked_product_id : UUID [FK?]
-    }
+class email_verification_tokens {
+  id : uuid [PK]
+  user_id : uuid
+  token_hash : character varying(64)
+  is_used : boolean
+  expires_at : timestamp with time zone
+  created_at : timestamp with time zone
 }
-
-' ==================== NOTIFICATION ====================
-
-package "Notification" #FFF3E0 {
-
-    class notifications << (T,#FFCC80) >> {
-        id : UUID [PK]
-        ..
-        user_id : UUID [FK]
-        type : VARCHAR
-        title : VARCHAR
-        content : TEXT
-        is_read : BOOLEAN
-        ref_type : VARCHAR
-        ref_id : UUID
-    }
+class inventory {
+  id : uuid [PK]
+  variant_id : uuid
+  quantity : integer
+  reserved_quantity : integer
+  reorder_threshold : integer
+  updated_at : timestamp with time zone
+  version : bigint
 }
-
-' ==================== RELATIONSHIPS ====================
-
-' --- User & Auth ---
-users        "1" -- "0..*" user_roles           : has >
-roles        "1" -- "0..*" user_roles           : assigned to >
-users        "1" -- "0..*" refresh_tokens       : owns >
-users        "1" -- "0..*" email_verification_tokens : verifies >
-users        "1" -- "0..*" password_reset_tokens: requests >
-users        "1" -- "0..*" addresses            : has >
-users        "1" -- "0..*" security_audit_logs  : generates >
-
-' --- Catalog ---
-categories   "1" -- "0..*" categories           : parent of >
-categories   "1" -- "0..*" products             : contains >
-brands       "1" -- "0..*" products             : makes >
-products     "1" -- "0..*" product_variants     : has >
-products     "1" -- "0..*" product_images       : has >
-products     "1" -- "0..*" product_tags         : tagged >
-tags         "1" -- "0..*" product_tags         : used in >
-
-' --- Inventory ---
-product_variants "1" -- "1" inventory           : tracked by >
-
-' --- Cart & Wishlist ---
-users        "1" -- "0..1" carts                : owns >
-carts        "1" -- "0..*" cart_items           : contains >
-product_variants "1" -- "0..*" cart_items       : in cart >
-users        "1" -- "0..*" wishlist_items       : wishlists >
-products     "1" -- "0..*" wishlist_items       : wishlisted >
-
-' --- Order & Payment ---
-users        "1" -- "0..*" orders               : places >
-orders       "1" -- "1..*" order_items          : contains >
-orders       "1" -- "1..*" order_status_history : has >
-orders       "1" -- "0..*" payment_transactions : paid via >
-product_variants "1" -- "0..*" order_items      : snapshot >
-users        "1" -- "0..*" order_status_history : changed by >
-
-' --- Review ---
-users        "1" -- "0..*" reviews              : writes >
-products     "1" -- "0..*" reviews              : receives >
-order_items  "1" -- "0..1" reviews              : verified by >
-
-' --- Recommendation & Behavior ---
-users        "1" -- "0..*" user_events          : generates >
-products     "1" -- "0..*" user_events          : tracked >
-categories   "1" -- "0..*" user_events          : tracked >
-users        "1" -- "0..1" user_preference_snapshots : has >
-users        "1" -- "0..*" recommendation_logs  : tracked >
-products     "1" -- "0..*" recommendation_logs  : clicked >
-
-' --- Notification ---
-users        "1" -- "0..*" notifications        : receives >
-
+class notifications {
+  id : uuid [PK]
+  user_id : uuid
+  type : character varying(30)
+  title : character varying(255)
+  content : text [NULL]
+  is_read : boolean
+  ref_type : character varying(30) [NULL]
+  ref_id : uuid [NULL]
+  created_at : timestamp with time zone
+  read_at : timestamp with time zone [NULL]
+}
+class order_daily_counters {
+  order_date : date [PK]
+  last_value : integer
+}
+class order_items {
+  id : uuid [PK]
+  order_id : uuid
+  variant_id : uuid [NULL]
+  product_name_snapshot : character varying(300)
+  variant_sku_snapshot : character varying(100)
+  variant_size_snapshot : character varying(20) [NULL]
+  variant_color_snapshot : character varying(50) [NULL]
+  variant_image_snapshot : text [NULL]
+  unit_price_snapshot : numeric(12,2)
+  quantity : integer
+  subtotal : numeric(12,2)
+  product_id : uuid [NULL]
+}
+class order_status_history {
+  id : uuid [PK]
+  order_id : uuid
+  status : character varying(30)
+  note : text [NULL]
+  changed_by : uuid [NULL]
+  created_at : timestamp with time zone
+}
+class orders {
+  id : uuid [PK]
+  order_number : character varying(20)
+  user_id : uuid
+  shipping_name : character varying(150)
+  shipping_phone : character varying(20)
+  shipping_province : character varying(100)
+  shipping_district : character varying(100)
+  shipping_ward : character varying(100) [NULL]
+  shipping_street : character varying(255)
+  shipping_method : character varying(10)
+  subtotal : numeric(12,2)
+  shipping_fee : numeric(12,2)
+  discount_amount : numeric(12,2)
+  total_amount : numeric(12,2)
+  payment_method : character varying(30)
+  payment_status : character varying(20)
+  status : character varying(30)
+  coupon_code : character varying(50) [NULL]
+  notes : text [NULL]
+  ordered_at : timestamp with time zone
+  updated_at : timestamp with time zone
+}
+class password_reset_tokens {
+  id : uuid [PK]
+  user_id : uuid
+  token_hash : character varying(255)
+  is_used : boolean
+  expires_at : timestamp with time zone
+  created_at : timestamp with time zone
+}
+class payment_transactions {
+  id : uuid [PK]
+  order_id : uuid
+  app_trans_id : character varying(100)
+  method : character varying(30)
+  amount : numeric(12,2)
+  status : character varying(20)
+  zp_trans_id : character varying(100) [NULL]
+  raw_response : jsonb [NULL]
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
+}
+class product_images {
+  id : uuid [PK]
+  product_id : uuid
+  image_url : text
+  sort_order : integer
+  is_primary : boolean
+  created_at : timestamp with time zone
+  cloudinary_public_id : character varying(255) [NULL]
+}
+class product_tags {
+  product_id : uuid [PK]
+  tag_id : uuid [PK]
+}
+class product_variants {
+  id : uuid [PK]
+  product_id : uuid
+  sku : character varying(100)
+  size : character varying(20) [NULL]
+  color : character varying(50) [NULL]
+  color_hex : character varying(7) [NULL]
+  price : numeric(12,2)
+  original_price : numeric(12,2) [NULL]
+  image_url : text [NULL]
+  is_active : boolean
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
+}
+class products {
+  id : uuid [PK]
+  category_id : uuid
+  brand_id : uuid
+  name : character varying(300)
+  slug : character varying(350)
+  description : text [NULL]
+  status : character varying(20)
+  gender : character varying(20) [NULL]
+  style : character varying(50) [NULL]
+  material : character varying(100) [NULL]
+  base_price : numeric(12,2)
+  avg_rating : numeric(3,2)
+  review_count : integer
+  total_sold : integer
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
+}
+class recommendation_logs {
+  id : uuid [PK]
+  user_id : uuid
+  type : character varying(20)
+  source : character varying(30) [NULL]
+  product_ids : jsonb [NULL]
+  clicked_product_id : uuid [NULL]
+  created_at : timestamp with time zone
+}
+class refresh_tokens {
+  id : uuid [PK]
+  user_id : uuid
+  token_hash : character varying(255)
+  device_info : character varying(255) [NULL]
+  expires_at : timestamp with time zone
+  is_revoked : boolean
+  created_at : timestamp with time zone
+}
+class reviews {
+  id : uuid [PK]
+  user_id : uuid
+  product_id : uuid
+  order_item_id : uuid [NULL]
+  rating : smallint
+  content : text [NULL]
+  status : character varying(20)
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
+}
+class roles {
+  id : uuid [PK]
+  name : character varying(50)
+}
+class security_audit_logs {
+  id : uuid [PK]
+  user_id : uuid [NULL]
+  event_type : character varying(50)
+  ip_address : character varying(45) [NULL]
+  user_agent : text [NULL]
+  metadata : jsonb [NULL]
+  created_at : timestamp with time zone
+}
+class tags {
+  id : uuid [PK]
+  name : character varying(50)
+  slug : character varying(60)
+}
+class user_events {
+  id : uuid [PK]
+  user_id : uuid [NULL]
+  session_id : character varying(64) [NULL]
+  event_type : character varying(30)
+  product_id : uuid [NULL]
+  category_id : uuid [NULL]
+  metadata : jsonb [NULL]
+  created_at : timestamp with time zone
+}
+class user_preference_snapshots {
+  id : uuid [PK]
+  user_id : uuid
+  category_scores : jsonb
+  brand_scores : jsonb
+  tag_scores : jsonb
+  avg_price_min : numeric(12,2) [NULL]
+  avg_price_max : numeric(12,2) [NULL]
+  preferred_price_center : numeric(12,2) [NULL]
+  style_preferences : jsonb [NULL]
+  computed_at : timestamp with time zone
+  price_preference : jsonb
+  interaction_count : bigint
+  last_computed_at : timestamp with time zone
+}
+class user_roles {
+  user_id : uuid [PK]
+  role_id : uuid [PK]
+}
+class users {
+  id : uuid [PK]
+  email : character varying(255)
+  username : character varying(50)
+  password_hash : character varying(255)
+  full_name : character varying(150)
+  phone : character varying(20) [NULL]
+  avatar_url : text [NULL]
+  status : character varying(20)
+  email_verified_at : timestamp with time zone [NULL]
+  created_at : timestamp with time zone
+  updated_at : timestamp with time zone
+  avatar_public_id : character varying(255) [NULL]
+}
+class wishlist_items {
+  id : uuid [PK]
+  user_id : uuid
+  product_id : uuid
+  added_at : timestamp with time zone
+}
+users "1" -- "0..*" addresses : user_id
+carts "1" -- "0..*" cart_items : cart_id
+product_variants "1" -- "0..*" cart_items : variant_id
+users "1" -- "0..1" carts : user_id
+categories "0..1" -- "0..*" categories : parent_id
+categories "1" -- "0..*" coupon_categories : category_id
+coupons "1" -- "0..*" coupon_categories : coupon_id
+users "1" -- "0..*" email_verification_tokens : user_id
+product_variants "1" -- "0..1" inventory : variant_id
+users "1" -- "0..*" notifications : user_id
+orders "1" -- "0..*" order_items : order_id
+products "0..1" -- "0..*" order_items : product_id
+product_variants "0..1" -- "0..*" order_items : variant_id
+users "0..1" -- "0..*" order_status_history : changed_by
+orders "1" -- "0..*" order_status_history : order_id
+users "1" -- "0..*" orders : user_id
+users "1" -- "0..*" password_reset_tokens : user_id
+orders "1" -- "0..1" payment_transactions : order_id
+products "1" -- "0..*" product_images : product_id
+products "1" -- "0..*" product_tags : product_id
+tags "1" -- "0..*" product_tags : tag_id
+products "1" -- "0..*" product_variants : product_id
+brands "1" -- "0..*" products : brand_id
+categories "1" -- "0..*" products : category_id
+products "0..1" -- "0..*" recommendation_logs : clicked_product_id
+users "1" -- "0..*" recommendation_logs : user_id
+users "1" -- "0..*" refresh_tokens : user_id
+order_items "0..1" -- "0..1" reviews : order_item_id
+products "1" -- "0..*" reviews : product_id
+users "1" -- "0..*" reviews : user_id
+users "0..1" -- "0..*" security_audit_logs : user_id
+categories "0..1" -- "0..*" user_events : category_id
+products "0..1" -- "0..*" user_events : product_id
+users "0..1" -- "0..*" user_events : user_id
+users "1" -- "0..1" user_preference_snapshots : user_id
+roles "1" -- "0..*" user_roles : role_id
+users "1" -- "0..*" user_roles : user_id
+products "1" -- "0..*" wishlist_items : product_id
+users "1" -- "0..*" wishlist_items : user_id
+note bottom
+  FK multiplicities describe constraints, not mandatory aggregate creation.
+  Composite PKs and DATE order_daily_counters are explicit.
+  All CHECK/unique expressions/defaults/indexes: docs/detailed_design.md.
+  recommendation_logs schema exists; no impression/click writer yet.
+end note
 @enduml

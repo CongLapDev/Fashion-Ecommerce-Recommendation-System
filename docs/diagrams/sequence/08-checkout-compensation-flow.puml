@@ -1,0 +1,125 @@
+@startuml 08-checkout-compensation-flow
+' As-built 2026-10-17, baseline 62a0c5a; documentation only.
+' Sources: order/service/OrderCheckoutService.java, OrderCompensationService.java;
+' payment/service/PaymentService.java, PaymentCreationService.java, PaymentReconciler.java;
+' inventory/service/InventoryService.java; promotion/service/PromotionService.java;
+' cart/service/CartService.java; shared/messaging/RabbitMQProducer.java.
+title Checkout — compensation sau lỗi/timeout khởi tạo provider (theo code)
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Customer as USER
+participant "OrderCheckoutService" as CHECKOUT
+participant "OrderCheckoutTransaction" as CORE
+participant "PaymentService /\nPaymentCreationService" as PAYMENT
+participant "HttpZaloPayGateway /\nZaloPay sandbox" as PROVIDER
+participant "OrderCompensationService" as COMP
+participant "InventoryService" as STOCK
+participant "PromotionService" as COUPON
+participant "CartService" as CART
+database PostgreSQL as DB
+participant "RabbitMQProducer" as PUB
+queue RabbitMQ as MQ
+participant "PaymentReconciler" as JOB
+
+USER -> CHECKOUT : POST /api/v1/orders/checkout (ZALOPAY)
+CHECKOUT -> CORE : create(userId, request)
+CORE -> DB : Core transaction: reserve stock, consume coupon,\nOrder/items/history, clear cart
+CORE -> DB : COMMIT Order=PENDING / payment_status=PENDING
+CORE -> PUB : afterCommit: publish order.created
+PUB -> MQ : order.created (retry trên thread gọi)
+CORE --> CHECKOUT : PlacedOrder + originalCart snapshot
+
+CHECKOUT -> PAYMENT : create(command)
+PAYMENT -> DB : ensureAttempt transaction: lock Order,\nINSERT PaymentTransaction=PENDING; COMMIT
+PAYMENT -> DB : requestProvider transaction: lock Order, read attempt
+PAYMENT -> PROVIDER : createOrder / HTTP create v2
+PROVIDER --> PAYMENT : RuntimeException: provider từ chối / network timeout
+PAYMENT -> DB : ROLLBACK requestProvider; nhả Order lock
+note over PAYMENT,DB
+  Attempt PENDING đã commit ở ensureAttempt nên vẫn tồn tại.
+  Không có order_url được lưu từ transaction vừa rollback.
+  Timeout không chứng minh provider chưa tạo/thu tiền ở phía ngoài.
+end note
+PAYMENT --> CHECKOUT : Ném exception
+
+CHECKOUT -> COMP : compensatePaymentFailure(placed)
+COMP -> DB : BEGIN REQUIRES_NEW; findByIdForUpdate(orderId)
+alt Order không tồn tại hoặc status != PENDING
+  COMP -> DB : Kết thúc transaction, không mutation
+  COMP --> CHECKOUT : no-op (ví dụ callback đã xác nhận Order)
+else Order vẫn PENDING
+  COMP -> COMP : changeStatus(CANCELLED), addHistory\n"Payment provider initialization failed"
+  COMP -> STOCK : releaseAll(originalCart -> StockRequest[])
+  STOCK -> DB : Cùng transaction; gộp/sort variantId,\nSET LOCAL lock_timeout, SELECT FOR UPDATE
+  STOCK -> STOCK : Validate mọi amount <= reserved_quantity;\nreserved_quantity -= amount (quantity giữ nguyên)
+  opt Order có coupon_code
+    COMP -> COUPON : revertUsage(couponCode)
+    COUPON -> DB : Cùng transaction; lock coupon FOR UPDATE
+    COUPON -> COUPON : decrementUsage(): used_count -= 1\nYêu cầu used_count > 0
+    note right of COUPON
+      Hoàn lượt đã dùng, KHÔNG bật is_active.
+      Không gia hạn coupon hoặc khôi phục coupon đã xóa.
+      Coupon thiếu/counter không hợp lệ có thể làm compensation lỗi.
+    end note
+  end
+  COMP -> CART : restoreAfterFailedCheckout(userId, originalCart)
+  CART -> DB : Cùng transaction; lock/find-or-create cart
+  CART -> CART : Item trùng: max(currentQty, originalQty);\nitem thiếu: thêm lại, giữ original addedAt
+  COMP -> COMP : Resolve recipient qua UserReadPort
+  COMP -> PUB : publish(order.status.changed, PENDING -> CANCELLED)
+  PUB -> PUB : Đăng ký callback afterCommit trong cùng transaction
+  alt Các bước compensation/flush thành công
+    COMP -> DB : COMMIT Order/history + stock + coupon + cart
+    PUB -> MQ : afterCommit: order.status.changed
+    COMP --> CHECKOUT : Hoàn tất compensation
+  else DB/lock/coupon/cart lỗi trước commit
+    COMP -> DB : ROLLBACK toàn bộ transaction compensation
+    COMP --> CHECKOUT : Ném lỗi compensation (có thể che lỗi provider gốc)
+    note over COMP,DB
+      Không tự retry compensation trong OrderCheckoutService.
+      Order/hold/coupon/cart trở về trạng thái trước lần compensation.
+      Event callback không được publish khi transaction rollback.
+    end note
+  end
+end
+CHECKOUT --> USER : Lỗi; nếu compensation trả bình thường thì rethrow lỗi provider gốc
+
+note over COMP,PAYMENT #FFF0D0
+  Khoảng hở hiện tại: compensation KHÔNG gọi markPaymentFailed()
+  và KHÔNG cập nhật PaymentTransaction ngay.
+  Nhánh bình thường sau compensation: Order=CANCELLED,
+  orders.payment_status vẫn PENDING; PaymentTransaction vẫn PENDING.
+end note
+
+== Đóng payment attempt sau đó — không phải một bước atomic của compensation ==
+opt Job được chạy và attempt vẫn PENDING / Order đã CANCELLED
+  JOB -> DB : findPendingForCancelledOrders(), page tối đa 100
+  DB --> JOB : Pending attempts của cancelled orders
+  JOB -> PAYMENT : failCancelled(appTransId), transaction riêng
+  PAYMENT -> DB : Lock PaymentTransaction; fail(reason=ORDER_CANCELLED)
+  PAYMENT -> DB : PENDING -> FAILED; COMMIT
+  note over JOB,PAYMENT
+    reconcile-delay mặc định PT5M; nhánh cleanup chạy trước
+    kiểm tra reconciliation-enabled / query credentials.
+    Không query provider, không gọi Order.paymentFailed(),
+    nên orders.payment_status chưa được sửa bởi cleanup này.
+  end note
+end
+
+note over PAYMENT,DB
+  Phân biệt: query trả FAILED thật -> PaymentService.reconcile()
+  gọi OrderService.paymentFailed(): orders.payment_status=FAILED;
+  nếu Order còn PENDING thì release/revert và CANCELLED trong transaction.
+  Đây là đường xử lý khác, không được gán cho create timeout ở trên.
+  Callback SUCCESS đến muộn vẫn có thể đổi attempt FAILED -> SUCCESS;
+  Order đã CANCELLED được đánh REFUNDED để hoàn tiền thủ công, không giao hàng lại.
+end note
+
+legend bottom
+  Các lời gọi Inventory/Promotion/Cart tham gia transaction compensation.
+  Core checkout đã commit, không thể rollback xuyên transaction/provider.
+  After-commit publish chưa có outbox; broker lỗi vẫn có thể mất side effect.
+endlegend
+@enduml

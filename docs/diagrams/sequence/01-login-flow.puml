@@ -1,93 +1,40 @@
 @startuml 01-login-flow
-' ============================================================
-' Sequence: Login Flow (Email + Google)
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam sequenceMessageAlign center
-
-actor "Guest/Customer" as USER
-participant "React SPA" as FE
-participant "Security Layer\n(JwtAuthFilter)" as SEC
-participant "Auth Module\n(AuthController)" as AUTH
-participant "User Events\n(EventService)" as EVT
-participant "Cart Module\n(CartController)" as CART
-participant "Google Identity\n(Token Verification)" as GOOGLE
-database "PostgreSQL" as DB
-
-== Đăng nhập Email/Password ==
-
-USER -> FE : Nhập email + password
-FE -> SEC : POST /api/v1/auth/login\n{email, password}
-SEC -> AUTH : Xác thực request\n(chưa có JWT)
-
-AUTH -> DB : SELECT user WHERE email = ?
-DB --> AUTH : UserDTO
-
-AUTH -> AUTH : So sánh password\n(BCrypt)
-
-alt [Credentials hợp lệ và email_verified_at có giá trị]
-    AUTH -> DB : INSERT refresh_token
-    DB --> AUTH : OK
-    AUTH -> DB : INSERT security_audit_log\n(LOGIN_SUCCESS)
-    AUTH -> AUTH : Tạo JWT Access Token\n+ Refresh Token
-
-    opt [Phase 10: Guest có session_id]
-        AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC — trong cùng request]
-        EVT -> DB : UPDATE user_events\nSET user_id = :userId\nWHERE session_id = :sessionId
-    end
-
-    AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
-    opt [Guest Cart local có item]
-        FE -> CART : POST /api/v1/cart/merge\n{version, items[]} + JWT
-        CART --> FE : 200 OK\n{cart, skippedItems}
-        FE -> FE : Xóa Guest Cart localStorage
-    end
-    FE --> USER : Hiển thị trang đã đăng nhập
-else [Credentials hợp lệ nhưng chưa xác minh email]
-    AUTH --> FE : 403 EMAIL_NOT_VERIFIED
-    FE --> USER : Yêu cầu kiểm tra email\nhoặc resend verification
-else [Sai email hoặc password]
-    AUTH -> DB : INSERT security_audit_log\n(LOGIN_FAILED)
-    AUTH --> FE : 401 INVALID_CREDENTIALS
-    FE --> USER : Hiển thị lỗi
+autonumber
+actor User
+participant "React AuthContext" as FE
+participant AuthController as API
+participant AuthService as AUTH
+participant "GoogleIdentityVerifier" as GOOGLE
+participant GuestEventMergePort as MERGE
+database PostgreSQL as DB
+participant "Cart API" as CART
+User -> FE : Password or Google popup credential
+FE -> API : POST /api/v1/auth/login or /google\nX-Session-Id optional
+alt Google
+  API -> AUTH : google login
+  AUTH -> GOOGLE : Verify ID token/JWKS + claims
+else Password
+  API -> AUTH : login
+  AUTH -> DB : User + BCrypt/active/verified guard
 end
-
-== Đăng nhập Google ==
-
-USER -> FE : Nhấn "Login with Google"
-FE -> FE : Google Sign-In SDK\nlấy id_token
-FE -> SEC : POST /api/v1/auth/login/google\n{idToken}
-SEC -> AUTH : Xác thực request
-
-    AUTH -> GOOGLE : Verify id_token server-side\n(signature + issuer + audience + expiry)
-    GOOGLE --> AUTH : Google identity claims
-
-alt [Google token hợp lệ và email_verified=true]
-    AUTH -> DB : SELECT user WHERE email = google_email
-    alt [User đã tồn tại]
-        AUTH -> AUTH : Tạo JWT + Refresh Token
-    else [User chưa có — tự đăng ký]
-        AUTH -> DB : INSERT user\n(email, fullName, avatar,\nemail_verified_at=NOW())
-        AUTH -> DB : INSERT user_role (ROLE_CUSTOMER)
-        AUTH -> AUTH : Tạo JWT + Refresh Token
-    end
-
-    AUTH -> DB : UPDATE user SET\nemail_verified_at=COALESCE(email_verified_at, NOW())
-
-    opt [Phase 10: Guest có session_id]
-        AUTH -> EVT : mergeSessionEvents(sessionId, userId)\n[SYNC]
-        EVT -> DB : UPDATE user_events
-    end
-
-    AUTH --> FE : 200 OK\n{accessToken, refreshToken, expiresIn, user}
-    opt [Guest Cart local có item]
-        FE -> CART : POST /api/v1/cart/merge\n{version, items[]} + JWT
-        CART --> FE : 200 OK\n{cart, skippedItems}
-        FE -> FE : Xóa Guest Cart localStorage
-    end
-else [Google token không hợp lệ hoặc email_verified=false]
-    AUTH --> FE : 401 INVALID_GOOGLE_TOKEN
+AUTH -> DB : Auth transaction: hashed refresh + audit
+AUTH --> API : Tokens after auth transaction returns
+opt Valid optional session
+  API -> MERGE : merge(userId, sessionId)
+  MERGE -> DB : Isolated transaction\nUPDATE user_events SET user_id\nWHERE session_id=? AND user_id IS NULL
+  MERGE --> API : Result or caught error
 end
-
+API --> FE : Token response even if merge failed
+FE -> FE : Persist identity/tokens; invalidate rec identity key
+opt Guest cart exists
+  FE -> CART : POST /api/v1/cart/merge (JWT)
+  CART --> FE : Result/skipped items
+end
+FE --> User : Authenticated UI
+note over API,MERGE
+  Invalid credentials/token return errors, not token response.
+  Event merge is independent from cart merge.
+end note
 @enduml

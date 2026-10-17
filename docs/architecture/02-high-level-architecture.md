@@ -1,96 +1,55 @@
-# 02 — Sơ đồ kiến trúc tổng thể
+# 02 — Kiến trúc tổng thể hiện hành
 
-> **Sơ đồ:** [`02-high-level-architecture.puml`](../diagrams/architecture/02-high-level-architecture.puml)
-> **Tham chiếu:** [mo-ta-do-an.md §9](../mo-ta-do-an.md) · [detailed_design.md §5](../detailed_design.md)
+Đối chiếu 17/10/2026, baseline62a0c5a. [Sơ đồ](../diagrams/architecture/02-high-level-architecture.puml), [module](03-modular-monolith.md), [hiện trạng](../current-system.md).
 
----
+## Thành phần
 
-## Mô tả
+- React18 SPA/Vite6, React Router, Tailwind4; browser gọi REST /api/v1, JWT + X-Session-Id. Không SSR, không server-side session của frontend.
+- Spring Boot3.5.16/Java21: một process,12 package nghiệp vụ và shared/support. Package ownership khác với9 nhóm dữ liệu trình bày trong database docs.
+- PostgreSQL16:31 bảng nghiệp vụ qua18 migration; source of truth duy nhất cho durable commerce/behavior/snapshot.
+- Redis7: cache/projection/counter/lock, không phải DB thứ hai hoặc nơi giữ cart Customer.
+- RabbitMQ3.13: topic exchange fashionshop.events, direct DLX fashionshop.dlx; email/notification/recommendation workers, dead queue và2 retry queues.
+- Cloudinary, Google Identity Services, ZaloPay sandbox, Brevo SMTP bên ngoài.
+- Compose hiện chạy3 infrastructure services; app chạy bằng Java/Vite ngoài Compose. Năm container frontend/backend/infra chỉ từng là mục tiêu thiết kế.
 
-Sơ đồ thể hiện kiến trúc tổng thể của hệ thống theo mô hình **3-tier**: Frontend SPA → REST API Backend → tầng dữ liệu. Hệ thống dùng kiến trúc **Modular Monolith**, chạy trong một ứng dụng Java Spring Boot duy nhất và phân tách rõ từng domain module theo vertical slice.
+## Redis registry có writer trong code
 
----
+| Key | TTL mặc định | Owner / hành vi |
+|---|---|---|
+| rec:{userId} |7 giờ| Recommendation top150 cache schemaVersion2; compute ghi đè |
+| rec:trending |15 phút| Trending score, in-process last projection có hạn; Catalog fallback khi miss |
+| sess:{sessionId}:recent |2 giờ| ZSET, max20 unique product/event pairs, Lua upsert/trim |
+| rec:compute:{userId} |60 giây| SET NX token, compare-and-delete unlock |
+| ratelimit:event:identity:{fingerprint} |60 giây| Event API60/phút, INCR/EXPIRE Lua atomic |
+| ratelimit:event:ip:{fingerprint} |60 giây| Event API300/phút, trusted proxy mặc định rỗng |
+| auth:rate:{ip} |1 phút| AuthProtectionService, max5 request theo usage trong Auth |
+| auth:fail:{email}:{ip} |15 phút| Fail-login counter, khóa tạm khi >=5, xóa khi thành công |
+| auth:password-reset:cooldown:{fingerprint} |5 phút, cấu hình| Cooldown reset email |
+| auth:password-reset:daily:{fingerprint} |1 ngày| Reset quota mặc định5 |
+| notif:unread:{userId} |5 phút| Cache unread count, đọc DB khi miss; invalidate ở NotificationService |
 
-## Các lớp chính
+product:{slug}, coupon:active, ratelimit:auth:{ip} là tên trong thiết kế cũ, **không có writer tương ứng trong implementation**. Không trình bày chúng như cache đã chạy. Candidate/session projection mất không làm mất DB; không phải mọi request Redis lỗi đều tính lại toàn catalog. Trending single-flight hiện chỉ trong JVM.
 
-### 1. Frontend — React SPA
-- **React + TypeScript + Vite** — SPA render phía client, không dùng SSR.
-- **Axios HTTP Client** với JWT interceptor: tự động gắn `Authorization: Bearer <token>` vào mọi request.
-- Frontend và Backend được triển khai **riêng biệt** (Frontend trên Nginx, Backend trên JVM) và giao tiếp qua REST API.
+## RabbitMQ catalog và consumers thực
 
-### 2. Backend — Spring Boot Modular Monolith
-- **Security Layer:** Spring Security + JWT Filter xác thực request trước khi chuyển đến Controller.
-- **REST API Layer:** Controller nhận request, validate DTO và gọi service trong domain module tương ứng.
-- **Domain Modules (11 module):**
+| Routing key | Producer | Queues tiêu thụ |
+|---|---|---|
+| auth.email.verification.requested |Auth| email |
+| auth.password.reset.requested |Auth| email |
+| auth.password.changed |Auth| email |
+| order.created |Order| email, notification |
+| order.status.changed |Order| email, notification, recommendation (chỉ COD DELIVERED ghi PURCHASE) |
+| payment.completed |Order sau callback đã verify| email, notification, recommendation (ZaloPay PURCHASE) |
+| review.created |Review| notification, recommendation (REVIEW event) |
 
-| Module | Trách nhiệm chính |
-|--------|-------------------|
-| **Auth** | Đăng ký, gửi/xác nhận link email, chặn login khi chưa xác minh, đăng nhập Google OAuth, JWT, Refresh Token, quên/đặt lại mật khẩu và cleanup tài khoản chưa xác minh sau 7 ngày |
-| **User** | CRUD Profile và Address, merge session event |
-| **Catalog** | CRUD và tìm kiếm Product, Category, Brand, Tag, ProductVariant, ProductImage |
-| **Cart** | CRUD Cart, Wishlist, chuyển Wishlist sang Cart |
-| **Inventory** | Quản lý tồn kho, Pessimistic Locking (`SELECT FOR UPDATE`), số lượng giữ trước |
-| **Order** | Luồng checkout, state machine của Order, hủy đơn, lịch sử trạng thái |
-| **Payment** | ZaloPay sandbox: tạo payment, verify webhook, query reconciliation dự phòng |
-| **Promotion** | Validate coupon và áp dụng discount |
-| **Review** | Tạo review ở `PENDING`, Admin duyệt/từ chối, tổng hợp rating |
-| **Recommendation** | Tính preference từ `user_events` qua read port, hard filter và scoring, fallback một tầng `rec:trending`, Redis cache; CTR logging Customer thuộc Should Have |
-| **Notification** | Email thật qua Brevo SMTP và thông báo in-app; chỉ verification mail được gửi tới địa chỉ chưa xác minh |
+Queue names có prefix fashionshop và suffix .queue. Có6 durable queues gồm3 worker,1 dead,2 retry; đây là cấu hình broker, không phải6 business events. Public POST /api/v1/events ghi PostgreSQL trực tiếp; không đi RabbitMQ. Recommendation không còn binding order.created; migration runner gỡ binding cũ là chuyển tiếp.
 
-**Cross-cutting concerns:** Shared module chứa `GlobalExceptionHandler`, `ApiResponse`, `PageResponse`, `Constants`.
+PaymentCallbackHandler đồng bộ cập nhật Order; RabbitMQProducer đăng ký publish sau transaction commit. Publish/retry hiện chạy trên thread afterCommit (có backoff sleep), nên broker lỗi vẫn có thể kéo dài response dù email consumer bất đồng bộ. Retry/DLQ không thay transactional outbox; không được tuyên bố exactly-once hoặc không bao giờ block request.
 
-### 3. Tầng dữ liệu và hạ tầng
+## Ranh giới và trạng thái
 
-| Thành phần | Vai trò |
-|------------|---------|
-| **PostgreSQL 16** | Database chính: 29 bảng, ACID transaction, Pessimistic Locking, full-text search (`tsvector`) |
-| **Redis 7** | Tầng cache TTL cho personalized recommendation, trending fallback, product detail, coupon, unread notification count và auth rate limiting |
-| **RabbitMQ 3.13** | Messaging bất đồng bộ cho email, in-app notification và domain event sau khi transaction chính hoàn tất |
-| **Brevo SMTP** | Dịch vụ ngoài gửi email thật qua STARTTLS; credential và sender lấy từ environment secret |
+Password login active/verified, Google ID token phải verified email. Session UUID không phải JWT; merge guest events best effort không chặn login. Mọi admin route cần ROLE_ADMIN. Xem [security](06-security-flow.md).
 
----
+Batch6h/trending10m và event freshness đều mặc định tắt theo config; Admin/PURCHASE/REVIEW/cache-miss vẫn là các trigger đã implement. PDP bổ sung40 ứng viên, trộn1:2 như [spec09](09-two-tier-recommendation-engine.md). recommendation_logs có schema nhưng chưa có writer CTR.
 
-## Redis Cache — Được dùng ở đâu
-
-| Cache key pattern | TTL | Module | Lý do |
-|-------------------|-----|--------|-------|
-| `rec:{userId}` | 30 min | Recommendation | Kết quả personalized scoring có chi phí tính lại cao; endpoint Admin recompute xóa key của User sau commit |
-| `rec:trending` | 15 min | Recommendation | Sản phẩm trending thay đổi chậm |
-| `product:{slug}` | 10 min | Catalog | Product detail được đọc thường xuyên nhưng ít cập nhật |
-| `coupon:active` | 10 min | Promotion | Danh sách coupon đang active |
-| `notif:unread:{userId}` | 5 min | Notification | Số thông báo chưa đọc — thay đổi thường xuyên |
-| `ratelimit:auth:{ip}` | 1 min | Auth | Giới hạn số lần thử đăng nhập |
-
-Hai recommendation key bình thường chỉ hết hạn theo TTL và không bị xóa khi có behavior event mới. `POST /api/v1/admin/recommendations/users/{userId}/recompute` là ngoại lệ thủ công duy nhất: xóa đúng `rec:{userId}` sau khi snapshot commit thành công.
-
----
-
-## RabbitMQ — Các event chính
-
-| Event | Producer | Consumer | Mô tả |
-|-------|----------|-------------|--------|
-| `auth.email.verification.requested` | Auth Module | EmailConsumer | Gửi link xác minh 24 giờ; đây là email duy nhất được phép gửi khi `email_verified_at IS NULL` |
-| `auth.password.reset.requested` | Auth Module | EmailConsumer | Gửi link reset password cho tài khoản đã xác minh; response luôn chung để chống dò email |
-| `order.created` | Order Module | EmailConsumer, NotificationConsumer | Gửi email xác nhận + tạo thông báo in-app |
-| `order.status.changed` | Order Module | EmailConsumer, NotificationConsumer | Gửi email thay đổi trạng thái + tạo thông báo |
-| `payment.completed` | Order Module | NotificationConsumer, RecommendationConsumer | Phát sau khi `PaymentCallbackHandler` đã cập nhật Order đồng bộ; dùng cho side effect, không dùng để cập nhật lại Order |
-| `auth.password.changed` | Auth Module | EmailConsumer | Gửi email thông báo thay đổi mật khẩu |
-| `review.created` | Review Module | NotificationConsumer | Tạo thông báo sau khi review được ghi nhận; không thay thế transaction lưu review |
-
-> **RabbitMQ KHÔNG** dùng cho behavior event ingestion (tức `POST /api/v1/events`) — event được INSERT trực tiếp vào PostgreSQL (hot path).
-
-> **Email invariant:** Email/password login chỉ cấp JWT khi `users.email_verified_at IS NOT NULL`. Google account chỉ được tạo/đăng nhập khi claim `email_verified=true`. Tất cả email nghiệp vụ ngoài verification phải có người nhận đã xác minh.
-
-> **Ranh giới thanh toán:** Payment nhận và verify webhook, sau đó gọi `PaymentCallbackHandler` **đồng bộ trong process** để Order cập nhật ngay. Chỉ sau khi update thành công, Order mới publish `payment.completed` **bất đồng bộ** cho Notification/Recommendation logging.
-
----
-
-## Lưu ý khi viết báo cáo
-
-- Tất cả 11 domain module chạy trong **cùng một JVM process**; giữa các module chỉ có lời gọi method, không có network call.
-- Ranh giới module rõ ràng cho phép tách thành microservice nếu sau này cần scale độc lập; đây là lợi thế của Modular Monolith.
-- Các infrastructure service (PostgreSQL, Redis, RabbitMQ) được quản lý bằng **Docker Compose** và triển khai trên cùng một host khi demo.
-
----
-
-*Phiên bản tài liệu: 1.1 — 2026-08-27*
+Không khẳng định compile-time DAG toàn hệ thống: Auth↔User còn import vòng. Xem [đồ thị và nợ kiến trúc](03-modular-monolith.md).

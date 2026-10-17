@@ -1,6 +1,6 @@
 # Tóm tắt Quyết định Kiến trúc
 
-Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline trước triển khai. Mỗi bản ghi được viết ngắn gọn theo cấu trúc Context, Decision và Rationale mà không mở rộng phạm vi dự án.
+Đồng bộ as-built ngày 17/10/2026 (62a0c5a). Các ADR giữ ý định đã duyệt, nhưng phần triển khai/giới hạn phải đọc cùng [hiện trạng](../current-system.md). Không phát sinh công nghệ hoặc thay đổi code từ lượt đồng bộ này.
 
 ## ADR-001 - Chọn Modular Monolith
 
@@ -38,7 +38,7 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Context:** Kết quả ZaloPay cần được nhận theo thời gian thực, nhưng callback có thể đến trễ hoặc thất lạc.
 
-**Decision:** Signed webhook là cơ chế nhận kết quả chính thuộc Must Have; scheduled Query Order polling là reconciliation fallback thuộc Should Have cho các transaction `PENDING` quá hạn.
+**Decision:** Signed webhook là cơ chế nhận kết quả chính thuộc Must Have; scheduled Query Order polling là reconciliation fallback đã có code, opt-in/mặc định tắt, cho transaction PENDING theo cấu hình. Browser return verify/query cũng đã có.
 
 **Rationale:** Webhook tránh polling liên tục, còn reconciliation bù đắp khoảng trống độ tin cậy. Đây là hai lớp bổ trợ, không phải hai phương án cạnh tranh.
 
@@ -46,9 +46,9 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Context:** Recommendation và một số read path có chi phí cao hoặc tần suất lớn, trong khi durable state đã thuộc về PostgreSQL.
 
-**Decision:** Giới hạn Redis trong sáu key pattern có tên và TTL rõ ràng, gồm `rec:{userId}` với 30 phút và `rec:trending` với 15 phút.
+**Decision:** Redis chỉ giữ cache/projection có thể tái tạo. Recommendation dùng `rec:{userId}` 7 giờ, `rec:trending` 15 phút, `sess:{sessionId}:recent` 2 giờ và computation lock 60 giây. Lua qua Spring Data Redis bảo đảm nguyên tử cho session upsert/trim và owner-safe unlock. Event API tái sử dụng counter+TTL pattern của Auth nhưng bắt buộc đồng thời identity bucket mặc định 60/phút và IP bucket 300/phút; chỉ tin forwarded IP từ trusted proxy.
 
-**Rationale:** Cache-aside dựa trên TTL dễ khôi phục và ngăn Redis trở thành source of truth thứ hai; cart và authentication session không lưu trong Redis.
+**Rationale:** Cache-aside dựa trên TTL dễ khôi phục và ngăn Redis trở thành source of truth thứ hai; cart server và refresh token không lưu trong Redis; Auth vẫn dùng Redis cho rate-limit, failed-login và reset-password protection. Các key thực tế xem 02-high-level-architecture.md.
 
 ## ADR-007 - RabbitMQ sau khi Hoàn tất Core State
 
@@ -56,13 +56,15 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Decision:** Event catalog gồm `auth.email.verification.requested`, `auth.password.reset.requested`, `auth.password.changed`, `order.created`, `order.status.changed`, `payment.completed` và `review.created`; behavior ingestion ghi trực tiếp vào PostgreSQL.
 
+Recommendation queue chỉ nhận `payment.completed`, `order.status.changed` và `review.created`. Runner chuyển tiếp idempotent gỡ binding `order.created` cũ, no-op khi queue chưa tồn tại, và được xóa ở bản phát hành kế tiếp sau khi xác nhận toàn bộ môi trường đã qua một lần triển khai Phase 10B và broker không còn binding cũ.
+
 **Rationale:** Event catalog đóng cho phép thể hiện xử lý bất đồng bộ bền vững mà không đặt core state transition sau eventual consistency.
 
 ## ADR-008 - Recommendation có thể Giải thích
 
 **Context:** Báo cáo cần chứng minh khả năng cá nhân hóa với dữ liệu giới hạn và không có ML platform.
 
-**Decision:** Snapshot chỉ được tính từ `user_events`: tự động mỗi 6 giờ hoặc đồng bộ cho một User qua endpoint `ROLE_ADMIN`, cả hai dùng chung `PreferenceComputationService`. Manual recompute xóa `rec:{userId}` sau commit; behavior event bình thường không invalidate cache. Candidate bị hard filter theo trạng thái và tồn kho trước khi áp dụng `score = 0.30 × categoryMatch + 0.20 × brandMatch + 0.20 × interaction + 0.15 × popularity + 0.15 × rating`, sau đó tính `final_score = score × priceMatchMultiplier × recentContextBoost`; năm thành phần weighted được chuẩn hóa về `0..1`. Guest và Customer cold-start chỉ dùng `rec:trending`; `recommendation_logs` là nhánh đo CTR Customer thuộc Should Have, độc lập với pipeline.
+**Decision:** Dùng engine hai tầng theo [đặc tả chuẩn](09-two-tier-recommendation-engine.md). Tầng precompute tạo snapshot/candidate cache; online hard-filter, session boost và diversity. PDP bổ sung tối đa 40 ứng viên rồi interleave 1 context : 2 nguồn gốc; Home giữ greedy. Khởi tạo lần đầu từ history và freshness opt-in dùng coordinator/single-flight. Xem spec §16/decision log. Backfill idempotent có runner mặc định tắt; synthetic data có `synthetic`, `seedRunId` và `SEED:` key để benchmark không trộn dữ liệu. Guest/cold-start dùng trending pool và optional `X-Session-Id`; login merge best effort, không làm login thất bại.
 
 **Rationale:** Cách tiếp cận này có thể giải thích, kiểm thử và phù hợp quy mô catalog; embedding, vector database và model training vẫn nằm ngoài phạm vi.
 
@@ -78,7 +80,7 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 **Context:** Mục tiêu là môi trường local/demo có thể tái lập, không phải production cluster.
 
-**Decision:** Chạy frontend, backend, PostgreSQL, Redis và RabbitMQ dưới dạng container trong một private Compose network; dùng external service được quản lý cho identity, payment, image và email.
+**Decision ban đầu:** mục tiêu đóng gói frontend/backend/infra trên một host. **Hiện trạng:** docker-compose.yml chỉ có PostgreSQL, Redis, RabbitMQ trong fashion_ecommerce_network, publish port lên host. Backend chạy Java, frontend Vite ngoài Compose. Checkout hiện không có Dockerfile app/Nginx; các thư mục infrastructure chỉ thể hiện ý định chuẩn bị.
 
 **Rationale:** Cách này tạo môi trường cài đặt lặp lại được và ranh giới network rõ ràng mà không cần Kubernetes, service mesh hoặc chi phí của distributed deployment.
 
@@ -92,4 +94,4 @@ Tất cả bản ghi dưới đây có trạng thái **Accepted** trong baseline
 
 ---
 
-*Phiên bản tài liệu: 1.0 - 2026-08-27*
+*Đồng bộ hiện trạng: 2026-10-17. Debt: Auth ↔ User còn vòng import; Order đọc AddressRepository trực tiếp. Publish after-commit chưa có outbox, không bảo đảm delivery đúng một lần.*

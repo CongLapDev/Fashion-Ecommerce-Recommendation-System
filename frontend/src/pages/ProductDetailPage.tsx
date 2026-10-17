@@ -9,6 +9,8 @@ import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
 import { announceCartAdded } from '../utils/cartFeedback';
 import type { Product, ProductImage, Variant } from '../types/catalog';
 import { ProductReviewsSection } from '../components/ProductReviewsSection';
+import { RecommendationSection } from '../components/RecommendationSection';
+import { recordEvent } from '../api/events';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
@@ -302,9 +304,18 @@ export function ProductDetailPage() {
   const wishlistTimerRef = useRef(0);
 
   useEffect(() => {
+    let active = true;
+    setProduct(null);
+    setError('');
+    setSelectedVariant(undefined);
     catalogApi.detail(slug)
-      .then(p => { setProduct(p); })
-      .catch(e => setError(getErrorMessage(e)));
+      .then(p => {
+        if (!active) return;
+        setProduct(p);
+        recordEvent('VIEW_PRODUCT', p.id, { source: 'product-detail' });
+      })
+      .catch(e => { if (active) setError(getErrorMessage(e)); });
+    return () => { active = false; };
   }, [slug]);
 
   useEffect(() => {
@@ -387,6 +398,7 @@ export function ProductDetailPage() {
         thumbnailUrl,
         price: selectedVariant.price,
       }, 1);
+      recordEvent('ADD_TO_CART', product.id, { source: 'product-detail', variantId: selectedVariant.id });
       notifyCartChanged();
       setCartAdded(true);
       announceCartAdded(addButtonRef.current, thumbnailUrl);
@@ -411,6 +423,7 @@ export function ProductDetailPage() {
         setActionMessage('Đã xóa sản phẩm khỏi danh sách yêu thích.');
       } else {
         await wishlistApi.add(product.id);
+        recordEvent('ADD_TO_WISHLIST', product.id, { source: 'product-detail' });
         setWishlisted(true);
         setActionMessage('Đã thêm sản phẩm vào danh sách yêu thích.');
       }
@@ -596,6 +609,7 @@ export function ProductDetailPage() {
             initialOrderItemId={new URLSearchParams(location.search).get('orderItemId')}
           />
         )}
+        <RecommendationSection key={product.id} excludeProductId={product.id} contextProductId={product.id} title="Có thể bạn cũng thích" />
       </main>
     </StoreLayout>
   );

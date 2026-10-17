@@ -1,29 +1,9 @@
-# Infrastructure
+# Infrastructure — hiện trạng 17/10/2026
 
-This directory contains all infrastructure-as-code and deployment configuration.
+Nguồn cấu hình local thực có là [docker-compose.yml](../docker-compose.yml): PostgreSQL16, Redis7, RabbitMQ3.13 management. Không chỉ PostgreSQL, cũng chưa có frontend/backend containers trong Compose.
 
-## Structure (Planned)
+Java/Vite chạy ngoài Compose; host ports cấu hình qua .env. Compose publish5432/6379/5672/15672 mặc định cho local; không coi đây là topology production kín Internet. Named volumes giữ PostgreSQL/RabbitMQ, Redis projection có thể tái tạo.
 
-```
-infrastructure/
-├── docker/
-│   ├── backend/        # Backend Dockerfile(s) and related config
-│   └── frontend/       # Frontend Dockerfile(s) and related config
-└── README.md           # This file
-```
+Các thư mục docker/backend/frontend từng được dự kiến, không phải Dockerfile đã thực thi. Nginx/app images, CI/deploy production, monitoring ngoài local chưa được kiểm chứng trong repository. Không thêm công nghệ hoặc triển khai các phần này trong task đồng bộ docs.
 
-## Status
-
-🚧 **Infrastructure configuration is planned for a later phase.**
-
-The current `docker-compose.yml` at the project root provides a minimal
-PostgreSQL development service for local development.
-
-Full infrastructure configuration (Dockerfiles, orchestration, monitoring)
-will be designed and implemented after System Design is finalized.
-
-## Planned Contents (Post System Design)
-
-- `docker/backend/Dockerfile` — Multi-stage build for Spring Boot API
-- `docker/frontend/Dockerfile` — Multi-stage build for Vite + React (served via Nginx)
-- Additional services as determined by System Design
+Xem [deployment hiện tại](../docs/architecture/05-deployment.md), [proxy](../docs/deployment/trusted-proxy.md), [.env.example](../.env.example). Không reset volume/DB để chạy hướng dẫn khởi động.

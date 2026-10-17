@@ -23,11 +23,13 @@ import { PaymentReturnPage } from './pages/PaymentReturnPage'
 import { AdminOrdersPage } from './pages/AdminOrdersPage'
 import { AdminReviewsPage } from './pages/AdminReviewsPage'
 import { AdminLayout } from './components/AdminLayout'
+import { ScrollToTop } from './components/ScrollToTop'
 import './App.css'
 
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <Routes>
           {/* ── Public routes ─────────────────────────────────── */}

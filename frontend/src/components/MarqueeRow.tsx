@@ -1,4 +1,4 @@
-import { useRef, useEffect, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 interface MarqueeRowProps {
   /** Nội dung 1 lần lặp — component tự duplicate để loop mượt */
@@ -13,6 +13,10 @@ interface MarqueeRowProps {
   gap?: string;
   /** Chiều di chuyển (default ltr = phải sang trái) */
   direction?: 'ltr' | 'rtl';
+  /** Nhãn mô tả vùng nội dung cho trình đọc màn hình */
+  ariaLabel?: string;
+  /** Hiển thị nút tạm dừng/tiếp tục cho dải tự động */
+  showControls?: boolean;
 }
 
 /**
@@ -29,8 +33,12 @@ export function MarqueeRow({
   className = '',
   gap = '3rem',
   direction = 'ltr',
+  ariaLabel = 'Nội dung nổi bật',
+  showControls = false,
 }: MarqueeRowProps) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const trackId = useId();
+  const [paused, setPaused] = useState(false);
 
   // Đảm bảo custom property được set đúng trên element
   useEffect(() => {
@@ -46,14 +54,26 @@ export function MarqueeRow({
 
   return (
     <div
-      className={`marquee-row-outer ${pauseOnHover ? 'marquee-pause-on-hover' : ''} ${className}`}
-      aria-hidden="true"
+      className={`marquee-row-outer ${pauseOnHover ? 'marquee-pause-on-hover' : ''} ${paused ? 'marquee-is-paused' : ''} ${className}`}
+      role="region"
+      aria-label={ariaLabel}
     >
       {/* Track chứa 2 bản copy để loop mượt */}
-      <div ref={trackRef} className="marquee-row-track">
+      <div ref={trackRef} id={trackId} className="marquee-row-track">
         <div className="marquee-row-content">{children}</div>
         <div className="marquee-row-content" aria-hidden="true">{children}</div>
       </div>
+      {showControls && (
+        <button
+          type="button"
+          className="marquee-toggle"
+          aria-controls={trackId}
+          aria-pressed={paused}
+          onClick={() => setPaused(current => !current)}
+        >
+          {paused ? 'Tiếp tục' : 'Tạm dừng'}
+        </button>
+      )}
     </div>
   );
 }

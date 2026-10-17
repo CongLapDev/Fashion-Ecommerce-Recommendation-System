@@ -1,35 +1,29 @@
-# Luồng Dữ liệu Recommendation
+# 07 — Luồng dữ liệu Recommendation hiện hành
 
-Góc nhìn này tách sự di chuyển dữ liệu khỏi sequence diagram theo hướng request. Behavior signal là dữ liệu gốc bền vững trong PostgreSQL; preference snapshot và danh sách recommendation trong cache là dữ liệu dẫn xuất có thể tính lại.
+Baseline62a0c5a,17/10/2026. Công thức/TTL/contract/test vectors tại [spec09](09-two-tier-recommendation-engine.md); [sơ đồ](../diagrams/architecture/07-recommendation-data-flow.puml).
 
-## Sơ đồ
+## Ingestion
 
-Nguồn PlantUML: [`../diagrams/architecture/07-recommendation-data-flow.puml`](../diagrams/architecture/07-recommendation-data-flow.puml)
+UI VIEW sau load PDP; CART/WISHLIST sau thêm thành công. Public Event API identity60/phút và IP300/phút, ghi user_events trực tiếp PostgreSQL rồi Redis session best effort. Không đi RabbitMQ, không cho client synthetic metadata/PURCHASE/REVIEW. Dedup5 phút và daily UTC cap là hai cơ chế khác nhau; dedup concurrent read-before-write chưa được bảo đảm transaction.
 
-## Pipeline xử lý
+PURCHASE đến từ payment.completed ZaloPay hoặc COD DELIVERED, resolve order items/effectiveAt/unitPrice qua Order-owned boundary. REVIEW từ review.created. Business idempotency key/V17 chống redelivery; PURCHASE nhiều product chỉ trigger một recompute sau commit nếu có row mới. Backfill có cờ false mặc định.
 
-1. Behavior event của Guest hoặc Customer được validate rồi ghi trực tiếp vào `user_events`; RabbitMQ không được dùng cho behavior ingestion.
-2. Sau password login đã verify hoặc Google login thành công, các event hợp lệ của Guest được liên kết với User đã xác thực; registration chưa merge. Recommendation đọc `user_events` qua `UserBehaviorReader`; job `@Scheduled` mỗi 6 giờ và endpoint Admin theo từng User cùng gọi `PreferenceComputationService` để tạo cùng cấu trúc row tùy chọn trong `user_preference_snapshots`. `recommendation_logs` không phải input của snapshot.
-3. Guest và Customer không có behavior/snapshot đi thẳng tới `rec:trending`. Customer có snapshot kiểm tra `rec:{userId}`; khi cache miss, Candidate Generation kết hợp preference signal, hành vi gần đây và độ phổ biến để tạo khoảng 100-200 candidate. Snapshot do scheduler hay Admin recompute tạo đều đi qua cùng pipeline và `WeightedScoringEngine`.
-4. Hard filter loại product không `ACTIVE`, hết hàng hoặc không hợp lệ **trước khi scoring**. Inventory không nằm trong công thức và không được dùng để trừ điểm.
-5. Weighted scoring dùng đúng một công thức; năm thành phần cộng đều được chuẩn hóa về `0..1`:
+## Tier 1
 
-   ```text
-   score = 0.30 × categoryMatch
-         + 0.20 × brandMatch
-         + 0.20 × interaction
-         + 0.15 × popularity
-         + 0.15 × rating
+Coordinator → CandidateScoringService → PreferenceComputationService/Store, đọc UserBehaviorReader và Catalog. Snapshot dài hạn, hybrid5 tín hiệu và top150 candidate; rec:user TTL7h. Batch có global context và evaluationTime dùng chung, scheduler6h/trending10m **chỉ khi bật**, mặc địnhfalse.
 
-   final_score = score × priceMatchMultiplier × recentContextBoost
-   ```
+Admin đồng bộ, PURCHASE/REVIEW/khởi tạo đầu bất đồng bộ. Cache miss user có snapshot/lịch sử enqueue single-flight Redis, trả fallback ngay. Freshness VIEW/CART/WISHLIST opt-in, cooldown60s/hồ sơ mỏng10s và threshold3 VIEW; không có timer hứa xử lý đúng60s.
 
-   `recentContextBoost = 1.3` khi category thuộc 5 lượt xem gần nhất trong 1 giờ, ngược lại bằng `1.0`; đây là multiplier áp lên `final_score`, không phải thành phần cộng trong `score`. Diversity re-ranking được áp dụng sau khi sắp xếp theo `final_score`.
-6. Danh sách product ID cuối cùng được cache bằng TTL: `rec:{userId}` trong 30 phút. Guest và Customer cold-start chỉ dùng `rec:trending` với TTL 15 phút; danh sách trending cũng chỉ chứa product `ACTIVE` còn tồn kho khả dụng. Không có onboarding preference, partial personalization, best-seller hoặc new arrivals trong fallback.
-7. Impression/click của Customer được ghi vào `recommendation_logs` ở nhánh Should Have độc lập, không block core response và chỉ phục vụ đo lường/CTR. Guest không ghi log này và `recommendation_logs` không tham gia candidate, scoring hoặc snapshot.
+## Tier 2
 
-Cache chỉ là lớp tăng tốc, không phải source of truth. Trong luồng bình thường cache hết hạn theo TTL và không invalidate theo behavior event. Ngoại lệ có chủ đích là endpoint Admin recompute: sau khi transaction cập nhật snapshot thành công, hệ thống xóa `rec:{userId}` để request kế tiếp dùng dữ liệu mới ngay. Khi Redis gián đoạn, snapshot vẫn được cập nhật và response báo `cacheInvalidated=false`; recommendation tiếp tục đọc PostgreSQL và scoring trong process. Guest/Customer cold-start query trending từ PostgreSQL khi `rec:trending` miss.
+GET /api/v1/recommendations?k=12 (12..20), optional excludeProductId/contextProductId và X-Session-Id. Đọc cache cá nhân hoặc trending; trending miss có Catalog bootstrap + enqueue rebuild, không để UI phải reload chỉ để nhận bất kỳ sản phẩm nào.
 
----
+Resolve context một lần; Catalog query tối đa40 supplements, giữ record cũ, cache150 không đổi/không thêm PDP key, union tối đa190. Bulk ACTIVE, inventory availability, purchased set và exclusion. Virtual VIEW chỉ memory; session score dùng công thức cũ.
 
-*Phiên bản tài liệu: 1.0 - 2026-08-27*
+Home/context missing: diversify trên pool bình thường. PDP có context: chọn1 context :2 pool gốc, chooseNext với prefix chung, xóa ID ở cả hai nguồn, fallback bù đủK khi đủ union. Diversity vẫn phạt mềm, không phải hard quota chống mọi category triple.
+
+## Measurement và giới hạn
+
+recommendation_logs là bảng có sẵn nhưng **chưa có impression/click writer hoặc CTR UI**, không phải bước đang chạy. Không làm input cho snapshot/popularity/scoring.
+
+Nguồn PostgreSQL durable; Redis/session/freshness mất không xóa event. In-process tracker/trending lock khác user Redis lease. Base của supplements là bootstrap, không phải hybrid cá nhân; source personalized vẫn là source pool. Kết quả4/12 trên fixture và latency local không chứng minh chất lượng khách thật.

@@ -56,14 +56,8 @@ export function ProductsPage() {
   }, [query]);
 
   useEffect(() => {
-    if (window.location.hash === '#products' && resultsTopRef.current && !loading) {
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      resultsTopRef.current.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
-  }, [loading]);
+    resultsTopRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }, [query]);
 
   // Contextual Heading calculation
   const title = useMemo(() => {
@@ -94,7 +88,6 @@ export function ProductsPage() {
     else next.delete(name);
     if (name !== 'page') next.delete('page');
     setParams(next);
-    scrollToResultsTop();
   }
 
   function clearSearch() {
@@ -103,22 +96,11 @@ export function ProductsPage() {
     next.delete('page');
     if (next.get('sort') === 'relevance') next.delete('sort');
     setParams(next);
-    scrollToResultsTop();
-  }
-
-  function scrollToResultsTop() {
-    if (resultsTopRef.current) {
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      resultsTopRef.current.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
   }
 
   return (
     <StoreLayout>
-      <div ref={resultsTopRef} id="products" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <div ref={resultsTopRef} id="products" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
         {/* Header bar with contextual title & active search indicator */}
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>

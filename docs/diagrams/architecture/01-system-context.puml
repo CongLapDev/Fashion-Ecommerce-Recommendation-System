@@ -1,43 +1,25 @@
 @startuml 01-system-context
-' ============================================================
-' System Context Diagram — Hộp đen (black box)
-' Fashion E-Commerce System
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam rectangle {
-  RoundCorner 15
-  BackgroundColor<<external>> #FFF8E7
-  BackgroundColor<<system>>  #E8F4FD
-  BorderColor #4A6785
-}
-
-rectangle "Guest" as GUEST <<actor>>
-rectangle "Customer" as CUST <<actor>>
-rectangle "Admin" as ADMIN <<actor>>
-
-rectangle "ZaloPay\n(Cổng thanh toán Sandbox)" as ZP <<external>>
-rectangle "Cloudinary\n(CDN / Lưu trữ ảnh)" as CLOUD <<external>>
-rectangle "Google Identity\n(OAuth 2.0)" as GOOGLE <<external>>
-rectangle "Brevo SMTP\n(STARTTLS :587)" as SMTP <<external>>
-
-rectangle "Fashion E-Commerce\nSystem" as SYS <<system>>
-
-' --- Primary actors ---
-GUEST --> SYS : Duyệt / Tìm kiếm\nĐăng ký / Xác minh / Đăng nhập
-CUST   --> SYS : Mua hàng / Cart / Order\nReview / Profile
-ADMIN  --> SYS : Quản lý catalog\norder / user / analytics
-
-' --- External systems ---
-ZP      --> SYS  : Kết quả payment\nwebhook chính / redirect
-SYS     --> ZP   : Tạo payment\nQuery reconciliation\ndự phòng
-
-CLOUD   --> SYS  : Trả image URL
-SYS     --> CLOUD : Upload / xóa\nimage asset
-
-GOOGLE  --> SYS  : Xác minh ID token\nvà trả user info
-SYS     --> GOOGLE : Gửi id_token\nđể xác minh
-
-SYS     --> SMTP : Gửi email xác minh\nvà email nghiệp vụ\nqua RabbitMQ async
-
+left to right direction
+actor Guest
+actor Customer
+actor Admin
+rectangle "Fashion E-Commerce\nReact SPA + Spring Boot API" as SYS
+cloud "Google Identity\nID token / JWKS" as GOOGLE
+cloud Cloudinary as CLOUD
+cloud "ZaloPay sandbox" as ZP
+cloud "SMTP (Brevo local config)" as SMTP
+Guest --> SYS : Catalog/search/PDP\nLocal cart / auth / session rec
+Customer --> SYS : Profile / wishlist / checkout\nOrder / review / personalized rec
+Admin --> SYS : Catalog / inventory / coupons\nOrders / reviews / recompute API
+SYS --> GOOGLE : Verify token signature/claims
+SYS --> CLOUD : Upload/delete assets
+SYS --> ZP : Create v2 / query
+ZP --> SYS : Signed callback / browser return
+SYS --> SMTP : EmailConsumer after RabbitMQ
+note bottom of SYS
+  No admin user-management/dashboard UI.
+  PostgreSQL/Redis/RabbitMQ are internal infrastructure.
+end note
 @enduml

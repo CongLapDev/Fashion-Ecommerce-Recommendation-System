@@ -1,76 +1,36 @@
 @startuml 06-review-moderation-flow
-' ============================================================
-' Sequence: Write Review + Admin Moderate
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-
-actor "Customer" as CUST
-actor "Admin" as ADMIN
-participant "React SPA\n(Customer)" as FE_C
-participant "React SPA\n(Admin)" as FE_A
-participant "Review Module\n(ReviewController)" as REV
-database "PostgreSQL\n(TRANSACTION)" as DB
-queue "RabbitMQ" as MQ
-participant "Notification Module\n(Consumer)" as NOTIF
-
-== Customer Viết Review ==
-
-CUST -> FE_C : Nhập nội dung + đánh giá\n(1-5 sao) + chọn sản phẩm
-FE_C -> REV : POST /api/v1/reviews\n{productId, orderItemId?, rating, content}
-REV -> REV : Xác thực JWT\n(lấy userId)
-
-' Step 1: Kiểm tra đã mua sản phẩm chưa (optional)
-opt [orderItemId được cung cấp]
-    REV -> DB : SELECT order_items\nWHERE id = ? AND order.user_id = ?
-    REV -> REV : Verify orderItem tồn tại\nvà thuộc về user
+autonumber
+actor Customer
+actor Admin
+participant React
+participant ReviewService as REV
+participant "PurchaseEligibilityReader (Order)" as ELIG
+participant AdminReviewService as MOD
+participant CatalogRatingUpdater as CAT
+database PostgreSQL as DB
+queue RabbitMQ as MQ
+Customer -> React : Write review
+React -> REV : POST /api/v1/reviews
+REV -> ELIG : Verify received purchase\nResolve eligible orderItem if omitted
+ELIG --> REV : Eligible item or deny
+REV -> DB : Unique user/product + item checks\nINSERT PENDING in transaction
+REV -> MQ : review.created after commit
+MQ -> MQ : Notification + Recommendation consumer\nREVIEW interaction at creation, not approval
+REV --> React : Created
+Admin -> MOD : PUT /api/v1/admin/reviews/{id}/status
+MOD -> CAT : Lock Product
+MOD -> DB : Lock Review; PENDING transition only
+alt Changed to APPROVED/REJECTED
+  MOD -> DB : Save/flush; aggregate APPROVED reviews
+  MOD -> CAT : Set avg_rating/review_count in same transaction
+else Same terminal state
+  MOD -> MOD : Idempotent no change
 end
-
-' Step 2: Kiểm tra đã review sản phẩm này chưa
-REV -> DB : SELECT reviews\nWHERE user_id = ? AND product_id = ?
-
-alt [Đã review rồi]
-    REV --> FE_C : 409 ALREADY_REVIEWED
-else [Chưa review]
-    ' Step 3: Tạo review với status PENDING
-    REV -> DB : INSERT reviews\n{userId, productId, orderItemId,\nrating, content, status='PENDING'}
-    REV --> FE_C : 201 CREATED\n{reviewId, status: "PENDING"}
-
-    ' Step 4: Publish event cho Admin notification (ASYNC)
-    REV -> MQ : publish review.created\n{reviewId, productId, userId}\n··· ASYNC ···
-    MQ -> NOTIF : consume review.created
-    NOTIF -> DB : INSERT notifications\n{type=SYSTEM,\ntitle="Review mới chờ duyệt"}
-end
-
-== Admin Duyệt Review ==
-
-ADMIN -> FE_A : Xem danh sách reviews\n(status = PENDING)
-FE_A -> REV : GET /api/v1/admin/reviews\n?status=PENDING
-REV -> DB : SELECT reviews\nWHERE status = 'PENDING'\nJOIN users, products
-REV --> FE_A : List<ReviewDTO>
-
-ADMIN -> FE_A : Chọn review → Duyệt hoặc Từ chối
-FE_A -> REV : PUT /api/v1/admin/reviews/{id}/status\n{status: "APPROVED" hoặc "REJECTED"}
-
-note over DB #FFF3CD
-  BEGIN TRANSACTION
-  SYNC: UPDATE reviews + UPDATE products
-  cùng 1 transaction
+MOD --> Admin : Result after commit
+note over REV,MOD
+  Purchase eligibility is required even without orderItemId.
+  Public lists show APPROVED only; authors batch-loaded.
 end note
-
-' Step 5: Cập nhật review status
-REV -> DB : UPDATE reviews\nSET status = :newStatus,\nupdated_at = NOW()
-
-' Step 6: Nếu APPROVED — cập nhật rating aggregation (SYNC, cùng transaction)
-alt [status = APPROVED]
-    REV -> DB : SELECT AVG(rating), COUNT(*)\nFROM reviews\nWHERE product_id = ?\nAND status = 'APPROVED'
-    REV -> DB : UPDATE products\nSET avg_rating = :newAvg,\nreview_count = :newCount
-end
-
-note over DB #D4EDDA
-  COMMIT TRANSACTION
-end note
-
-REV --> FE_A : 200 OK\n{reviewId, status: newStatus}
-
 @enduml

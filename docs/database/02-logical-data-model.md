@@ -1,81 +1,26 @@
 # 02 — Mô hình dữ liệu logic (ERD)
 
-> **Tham chiếu:** [`detailed_design.md §2-3`](../detailed_design.md) · [`01-domain-model.md`](01-domain-model.md)
-> **File sơ đồ:** [`docs/diagrams/architecture/04-erd.puml`](../diagrams/architecture/04-erd.puml)
-> **Ngày:** 2026-08-26 · **Phiên bản:** 1.3
+Nguồn: [dictionary V1–V18](../detailed_design.md), metadata PostgreSQL READ ONLY ngày 17/10/2026. [Sơ đồ ERD 31 bảng](../diagrams/architecture/04-erd.puml) thể hiện toàn bộ cột và FK; index/CHECK chi tiết ở dictionary.
 
----
+## Cardinality và khóa
 
-## Mô tả tổng quan
+| Quan hệ | Ràng buộc thực tế |
+|---|---|
+| User–Role, Product–Tag, Coupon–Category | n:n qua user_roles, product_tags, coupon_categories; PK kép |
+| User–Cart | 1 : 0..1, unique user_id; giỏ Guest không nằm trong DB |
+| Variant–Inventory | 1 : 0..1 ở mức constraint; trigger/default flow tạo row inventory |
+| User–PreferenceSnapshot | 1 : 0..1, unique user_id |
+| Order–PaymentTransaction | **1 : 0..1**, unique index uk_payment_order; không phải nhiều transaction khi retry |
+| Order–OrderItem/StatusHistory | 1 : 0..n theo FK; service tạo item/history cho đơn hợp lệ |
+| User–Review và Product–Review | 1 : 0..n; unique cặp user_id/product_id |
+| OrderItem–Review | 1 : 0..1; review.order_item_id nullable |
+| Category–Category | parent nullable, tự tham chiếu |
+| User/Product/Category–UserEvent | FK có thể nullable; event phải có User hoặc session identity |
 
-ERD biểu diễn **29 bảng** trong hệ thống fashion e-commerce, được nhóm theo 8 domain nghiệp vụ. Toàn bộ entity và thuộc tính được đối chiếu trực tiếp với SQL schema trong `detailed_design.md §3`, không bổ sung entity mới. Các bảng thuộc **Recommendation & Behavior** được tách thành nhóm riêng và đánh dấu `(*)` vì đây là điểm nhấn kỹ thuật của đồ án.
+Không phải mọi PK đều UUID: ba bảng liên kết dùng PK kép; order_daily_counters dùng order_date kiểu DATE. Thời gian nghiệp vụ chủ yếu TIMESTAMPTZ, nhưng order_date là DATE; xem chính xác từng cột ở dictionary.
 
-Hệ thống dùng UUID làm PK cho tất cả bảng và `TIMESTAMPTZ` cho mọi trường thời gian. Mỗi quan hệ n:n có một bảng liên kết riêng (`user_roles`, `product_tags`). Address snapshot trong `orders` bảo đảm tính bất biến của lịch sử đơn hàng.
+## Tính bất biến và dữ liệu dẫn xuất
 
----
+Order lưu snapshot tên/ảnh/giá/địa chỉ/coupon để bảo toàn lịch sử. order_items.product_id (V15) và variant_id có thể NULL khi record nguồn bị xóa; không đoán product bằng tên. Coupon snapshot không tạo FK từ orders sang coupons.
 
-## Sơ đồ ERD
-
-> **Render file này:** Mở `04-erd.puml` bằng PlantUML plugin (VS Code/IntelliJ) hoặc dán nội dung vào https://www.plantuml.com/plantuml/uml/
->
-> File dùng **class diagram mode** với nhãn cardinality để tương thích với các phiên bản PlantUML.
-
-**Xem file sơ đồ:** [`04-erd.puml`](../diagrams/architecture/04-erd.puml)
-
----
-
-## Bảng tổng hợp entity theo domain
-
-| Domain | Bảng | FK đến domain khác |
-|--------|------|--------------------|
-| **User & Auth** | users, roles, user_roles, refresh_tokens, email_verification_tokens, password_reset_tokens, addresses, security_audit_logs | — |
-| **Catalog** | categories, brands, products, product_variants, product_images, tags, product_tags | — |
-| **Inventory** | inventory | Catalog (variant_id) |
-| **Cart & Wishlist** | carts, cart_items, wishlist_items | User, Catalog |
-| **Order & Payment** | orders, order_items, order_status_history, coupons, payment_transactions | User, Catalog |
-| **Review** | reviews | User, Catalog, Order |
-| **(*) Rec & Behavior** | user_events, user_preference_snapshots, recommendation_logs | User, Catalog |
-| **Notification** | notifications | User |
-| **Tổng** | **29 bảng** | |
-
----
-
-## Tổng hợp cardinality
-
-| Cặp quan hệ | Cardinality | Ghi chú |
-|-------------|-------------|---------|
-| User -- Role | n:n | Bảng liên kết `user_roles` |
-| Product -- Tag | n:n | Bảng liên kết `product_tags` |
-| User -- Cart | 1:0..1 | UNIQUE constraint `carts.user_id`; user mới có thể chưa tạo cart |
-| ProductVariant -- Inventory | 1:1 | UNIQUE constraint `inventory.variant_id` |
-| User -- UserPreferenceSnapshot | 1:0..1 | UNIQUE constraint `user_preference_snapshots.user_id`; snapshot chỉ có sau lần tính đầu tiên |
-| User -> RefreshToken | 1:n | Nhiều thiết bị |
-| User -> EmailVerificationToken | 1:n | Token hash one-time, 24 giờ; resend vô hiệu token cũ |
-| User -> Address | 1:n | — |
-| User -> Order | 1:n | — |
-| Order -> OrderItem | 1:n | — |
-| Order -> PaymentTransaction | 1:n | Retry có thể tạo nhiều transaction |
-| Order -> OrderStatusHistory | 1:n | Lịch sử state machine |
-| Product -> ProductVariant | 1:n | — |
-| Cart -> CartItem | 1:n | — |
-| User -> Review | 1:n | UNIQUE (`user_id`, `product_id`) — một review trên mỗi product |
-| User -> UserEvent | 1:n | `user_id` nullable; Guest dùng `session_id` |
-| User -> RecommendationLog | 1:n | — |
-
----
-
-## Ghi chú thiết kế quan trọng
-
-| # | Vấn đề | Đánh giá |
-|---|--------|---------|
-| 1 | `order_items.variant_id` là nullable FK | `ON DELETE SET NULL` để giữ lịch sử đơn khi variant bị xóa |
-| 2 | `security_audit_logs.user_id` là nullable | Guest cũng có thể sinh audit log khi đăng nhập thất bại |
-| 3 | `user_events` có constraint `user_id IS NOT NULL OR session_id IS NOT NULL` | Bảo đảm mỗi event thuộc một user hoặc guest session |
-| 4 | `orders.coupon_code` không có FK đến `coupons` | Lưu text snapshot vì coupon có thể bị vô hiệu hóa sau khi dùng |
-| 5 | `recommendation_logs.clicked_product_id` là nullable | Chỉ có giá trị khi `type = CLICK`; bảng thuộc nhánh CTR Should Have cho Customer và không làm input tính recommendation |
-| 6 | Guest Cart chưa được thiết kế | `carts.user_id NOT NULL`; Guest không có cart trong DB. Redis/localStorage chỉ được xem xét nếu phạm vi này được bổ sung sau. |
-| 7 | Email verification tách khỏi account status | `users.email_verified_at` nullable; login yêu cầu trường này khác NULL. Account chưa xác minh bị xóa sau 7 ngày. |
-
----
-
-*Phiên bản tài liệu: 1.4 — 2026-08-27*
+user_events là durable input của snapshot. Redis candidate/session là dẫn xuất, không phải bảng nghiệp vụ. recommendation_logs có schema đo impression/click nhưng chưa có producer/API/widget tracking thực thi. Các trường tag/style legacy của snapshot không được hiểu là thuật toán đã sử dụng chúng.

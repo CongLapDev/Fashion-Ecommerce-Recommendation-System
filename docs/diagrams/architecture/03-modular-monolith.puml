@@ -1,102 +1,45 @@
 @startuml 03-modular-monolith
-' ============================================================
-' Module Dependency Diagram
-' SYNC = solid line | ASYNC (RabbitMQ event) = dashed line
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam packageStyle rectangle
-
-skinparam linetype ortho
-
-package "Shared / Cross-cutting" as SHARED <<Rectangle>> {
-  rectangle "Shared Module\nApiResponse\nPageResponse\nGlobalExceptionHandler\nConstants · DTOs" as MOD_SHARED
-}
-
-package "Domain Modules" as DOMAIN <<Rectangle>> {
-  rectangle "Auth Module\nJWT · Đăng ký · Verify Email\nĐăng nhập · Google OAuth\nToken · Cleanup 7 ngày" as MOD_AUTH
-  rectangle "User Module\nProfile · Address\nBehavior Event · Merge Session" as MOD_USER
-  rectangle "Catalog Module\nProduct · Category\nBrand · Tag · Variant\nImage · Search" as MOD_CAT
-  rectangle "Cart Module\nCart CRUD\nWishlist" as MOD_CART
-  rectangle "Inventory Module\nTồn kho · Giữ trước\nPessimistic Lock" as MOD_INV
-  rectangle "Order Module\nCheckout\nState Machine\nHủy" as MOD_ORD
-  rectangle "Payment Module\nZaloPay Sandbox\nTạo · Verify Webhook\nQuery Reconciliation" as MOD_PAY
-  rectangle "Promotion Module\nValidate Coupon\nÁp dụng Discount" as MOD_PROMO
-  rectangle "Review Module\nTạo · Kiểm duyệt\nTổng hợp Rating" as MOD_REV
-  rectangle "Recommendation Module\nPreference Snapshot\nScoring · Trending Fallback" as MOD_REC
-  rectangle "Notification Module\nBrevo Email · In-App\nVerified Recipient Gate" as MOD_NOTIF
-}
-
-' ==================== SYNC DEPENDENCIES (solid lines) ====================
-
-' --- Auth ---
-MOD_AUTH  -down-> MOD_USER     : [SYNC]\ntra cứu user
-
-' --- User ---
-' (User → Notification: ASYNC, see below)
-
-' --- Cart ---
-MOD_CART  -down-> MOD_CAT      : [SYNC]\nthông tin product
-MOD_CART  -down-> MOD_INV      : [SYNC]\nkiểm tra tồn kho
-
-' --- Inventory ---
-MOD_INV   -down-> MOD_CAT      : [SYNC]\ntra cứu variant
-
-' --- Order (6 SYNC) ---
-MOD_ORD   -left-> MOD_USER     : [SYNC]\nuser + địa chỉ
-MOD_ORD   -left-> MOD_CART     : [SYNC]\nđọc cart item
-MOD_ORD   -down-> MOD_INV      : [SYNC]\nSELECT FOR UPDATE
-MOD_ORD   -down-> MOD_CAT      : [SYNC]\nproduct snapshot
-MOD_ORD   -right-> MOD_PROMO   : [SYNC]\nvalidate coupon
-MOD_ORD   -right-> MOD_PAY     : [SYNC]\nkhởi tạo payment
-
-' --- Promotion ---
-MOD_PROMO -up-> MOD_CAT        : [SYNC]\nkiểm tra category
-
-' --- Review (2 SYNC) ---
-MOD_REV   -up-> MOD_USER       : [SYNC]\nthông tin người review
-MOD_REV   -up-> MOD_CAT        : [SYNC]\ntra cứu product
-
-' --- Recommendation (thông qua read port interface) ---
-MOD_REC   -left-> MOD_CAT      : [SYNC]\nđọc product
-MOD_REC   -up-> MOD_USER       : [SYNC]\nUserBehaviorReader
-
-' --- Payment callback through Shared port, implemented by Order ---
-MOD_PAY   -up-> MOD_ORD        : [SYNC in-process]\nPaymentCallbackHandler\n(sau khi xác minh kết quả)
-
-' ==================== ASYNC DEPENDENCIES (dashed lines — RabbitMQ) ====================
-
-MOD_ORD   .down.> MOD_NOTIF    : [ASYNC]\norder.created\norder.status.changed\npayment.completed
-MOD_ORD   .left.> MOD_REC      : [ASYNC]\npayment.completed\nbehavior logging
-MOD_REV   .down.> MOD_NOTIF    : [ASYNC]\nreview.created
-MOD_AUTH  .right.> MOD_NOTIF   : [ASYNC]\nauth.email.verification.requested\nauth.password.reset.requested\nauth.password.changed
-
-' ==================== SHARED MODULE ====================
-
-MOD_SHARED <.. MOD_AUTH
-MOD_SHARED <.. MOD_USER
-MOD_SHARED <.. MOD_CAT
-MOD_SHARED <.. MOD_CART
-MOD_SHARED <.. MOD_INV
-MOD_SHARED <.. MOD_ORD
-MOD_SHARED <.. MOD_PAY
-MOD_SHARED <.. MOD_PROMO
-MOD_SHARED <.. MOD_REV
-MOD_SHARED <.. MOD_REC
-MOD_SHARED <.. MOD_NOTIF
-
-' ==================== LEGEND ====================
-
-legend bottom right
-  |= Kiểu line |= Ý nghĩa |
-  | **Solid (→)** | **SYNC** — method call trực tiếp, cần kết quả ngay |
-  | **Dashed (..>)** | **ASYNC** — publish event qua RabbitMQ, không block |
-endlegend
-
-note bottom of MOD_PAY
-  Contract PaymentCallbackHandler nằm trong Shared.
-  Order implement contract và cập nhật trạng thái đồng bộ.
-  Order chỉ publish payment.completed sau khi cập nhật thành công.
+left to right direction
+component Auth
+component User
+component Catalog
+component Inventory
+component Cart
+component Wishlist
+component Promotion
+component Order
+component Payment
+component Review
+component Recommendation
+component Notification
+component "Shared contracts / infrastructure" as Shared
+Auth --> User
+User --> Auth : RefreshTokenRepository\nSecurityAuditService (debt)
+Inventory --> Catalog
+Cart --> Catalog
+Cart --> Inventory
+Wishlist --> Catalog
+Promotion --> Catalog
+Order --> Cart
+Order --> Catalog
+Order --> Inventory
+Order --> Promotion
+Order --> Payment
+Order --> User : AddressRepository (debt)
+Review --> Catalog
+Recommendation --> Catalog
+Recommendation --> User
+Payment ..> Shared : PaymentCallbackHandler
+Recommendation ..> Shared : InventoryAvailabilityReader\nOrderPurchaseReader
+Review ..> Shared : PurchaseEligibilityReader / UserReadPort
+Notification ..> Shared : UserReadPort
+note bottom
+  Solid arrows = actual business-package Java imports.
+  Shared ports have runtime implementations in owning modules;
+  they are NOT direct imports of those modules.
+  Auth <-> User is an existing cycle; graph is not a DAG.
+  Async event topology is documented separately.
 end note
-
 @enduml

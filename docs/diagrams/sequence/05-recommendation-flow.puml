@@ -1,185 +1,57 @@
 @startuml 05-recommendation-flow
-' ============================================================
-' Sequence: Recommendation Flow (Guest fallback vs Customer personalized)
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam sequenceMessageAlign center
-
-actor "Guest / Customer" as USER
-actor "Admin" as ADMIN
-participant "React SPA" as FE
-participant "Admin UI\n(User Management)" as ADMIN_FE
-participant "AdminRecommendationController\n(ROLE_ADMIN)" as ADMIN_REC
-participant "Recommendation Module\n(RecommendationController)" as REC
-participant "PreferenceComputationService" as PREF_COMP
-participant "CandidateGenerator" as CAND
-participant "EligibilityFilter" as FILTER
-participant "UserBehaviorReader\n(read port, do User Module cung cấp)" as UBR
-participant "WeightedScoringEngine" as SCORE
-participant "DiversityReranker" as RERANK
-participant "Catalog Module\n(ProductService)" as CAT
-participant "PreferenceSnapshotStore\n(Recommendation Module)" as PREF
-database "Redis\n(Cache)" as REDIS
-database "PostgreSQL" as DB
-
-group Admin chạy preference job ngay cho một User
-    ADMIN -> ADMIN_FE : Chọn User + bấm\n"Chạy job ngay lập tức"
-    ADMIN_FE -> ADMIN_REC : POST /api/v1/admin/recommendations/\nusers/{userId}/recompute
-    ADMIN_REC -> ADMIN_REC : Kiểm tra ROLE_ADMIN
-    ADMIN_REC -> PREF_COMP : recomputeUser(userId)\nđồng bộ
-    PREF_COMP -> UBR : getEligibleEvents(userId)\nqua read port
-    UBR -> DB : SELECT user_events\nWHERE user_id = ?
-    UBR --> PREF_COMP : List<UserEvent>
-    alt [Có event hợp lệ]
-        PREF_COMP -> DB : UPSERT user_preference_snapshots\ntrong transaction
-        DB --> PREF_COMP : COMMIT
-        PREF_COMP -> REDIS : DEL rec:{userId}\n[sau commit]
-        REDIS --> PREF_COMP : deleted hoặc unavailable
-        PREF_COMP --> ADMIN_REC : RECOMPUTED, eventCount,\ncomputedAt, cacheInvalidated
-    else [Không có event hợp lệ]
-        PREF_COMP -> DB : DELETE snapshot cũ nếu có\ntrong transaction
-        DB --> PREF_COMP : COMMIT
-        PREF_COMP -> REDIS : DEL rec:{userId}\n[sau commit]
-        REDIS --> PREF_COMP : deleted hoặc unavailable
-        PREF_COMP --> ADMIN_REC : COLD_START_NO_EVENTS,\neventCount=0, cacheInvalidated
-    end
-    ADMIN_REC --> ADMIN_FE : 200 RecomputePreferenceResponse
-    ADMIN_FE --> ADMIN : Hiện kết quả và refresh\nvùng recommendation khi demo
+autonumber
+actor Client
+actor Admin
+participant "Recommendation Controller/Serving" as API
+participant PrecomputeCoordinator as COORD
+participant CandidateScoringService as SCORE
+participant PreferenceComputationService as PREF
+participant "UserBehaviorReader / Catalog" as READ
+participant InventoryAvailabilityReader as INV
+database PostgreSQL as DB
+database Redis
+group Precompute: opt-in 6h scheduler / event / cold init / opt-in freshness
+  Admin -> COORD : POST /api/v1/admin/recommendations/users/{userId}/recompute
+  COORD -> Redis : SET rec:compute:user owner NX EX 60
+  alt Acquired
+    COORD -> SCORE : recompute user at evaluationTime
+    SCORE -> READ : Build Catalog + global popularity/rating context\nOnce per batch; own context for single user
+    SCORE -> PREF : Compute snapshot from behavior
+    PREF -> READ : Durable events
+    PREF -> DB : UPSERT snapshot
+    SCORE -> Redis : Overwrite rec:user top150 TTL7h
+    COORD -> Redis : Owner-safe compare-delete
+    COORD --> Admin : Candidate count + computedAt
+  else Busy
+    COORD --> Admin : 409 RECOMPUTE_IN_PROGRESS
+  end
 end
-
-note over PREF_COMP,SCORE #F3F8FF
-  Scheduler 6 giờ và Admin recompute tạo cùng snapshot chuẩn hóa.
-  Request personalized kế tiếp luôn dùng cùng WeightedScoringEngine
-  và công thức scoring chuẩn duy nhất.
+group Online request (does not wait for full recompute)
+  Client -> API : GET /api/v1/recommendations?k=12\nOptional contextProductId / excludeProductId / session
+  API -> Redis : Read personalized or trending
+  opt Miss + history/snapshot
+    API -> COORD : Async single-flight enqueue
+  end
+  opt Valid PDP context
+    API -> READ : Resolve context + one supplemental query <=40
+    API -> API : Merge pool <=190; virtual VIEW if absent
+  end
+  API -> READ : Bulk active data + purchased set
+  API -> INV : Bulk available IDs
+  API -> Redis : Read session <=20 pairs
+  API -> API : Hard filter + OnlineRanking.score
+  alt Valid PDP context
+    API -> API : Interleave context:original 1:2\nchooseNext across full selected prefix
+  else Home / context missing
+    API -> API : diversify(eligible,k)
+  end
+  API --> Client : Items + source
+end
+note over API,Redis
+  Cold/cache fallback includes bounded Catalog bootstrap.
+  No product-by-product inventory queries.
+  Formulas and vectors: architecture/09.
 end note
-
-group [Must Have] Core serving: Candidate -> Hard Filter -> Score -> Cache -> Return
-USER -> FE : Truy cập Trang chủ hoặc PDP
-FE -> REC : GET /api/v1/recommendations?limit=20\n(kèm JWT nếu đã đăng nhập,\nhoặc X-Session-Id nếu là Guest)
-
-REC -> REC : Xác định danh tính\nuserId (JWT) hoặc sessionId (Guest)
-
-' ==========================================
-' NHÁNH GUEST — Fallback (đơn giản)
-' ==========================================
-
-alt [Guest — không có userId]
-    note over REC #E7F3FE
-      Nhánh Guest: chỉ trả fallback
-      KHÔNG chạy personalized scoring
-    end note
-
-    REC -> REDIS : GET rec:trending
-    alt [Cache HIT]
-        REDIS --> REC : List<ProductDTO>\n(trending 15 phút TTL)
-    else [Cache MISS]
-        REC -> CAT : getTrendingProducts(limit)\n★ SYNC
-        CAT -> DB : SELECT products\nWHERE status='ACTIVE'\nAND EXISTS inventory còn hàng\nORDER BY total_sold DESC\nLIMIT ?
-        CAT --> REC : List<ProductDTO>
-        REC -> REDIS : SET rec:trending\nTTL = 15 phút
-    end
-
-    REC --> FE : 200 OK\n{products[], source: "trending"}
-
-' ==========================================
-' NHÁNH CUSTOMER — Personalized (đầy đủ)
-' ==========================================
-
-else [Customer — có userId]
-    note over REC #FFF9E6
-      Nhánh Customer: chạy toàn bộ pipeline
-      Candidate → Hard Filter → Scoring → Rerank
-    end note
-
-    ' Step 1: Kiểm tra cache
-    REC -> REDIS : GET rec:{userId}
-    alt [Cache HIT]
-        REDIS --> REC : List<ProductDTO>\n(personalized, TTL 30 phút)
-        REC --> FE : 200 OK\n{products[], source: "personalized-cached"}
-    else [Cache MISS — chạy pipeline]
-
-        ' Step 2: Lấy hồ sơ sở thích
-        REC -> PREF : getPreferenceSnapshot(userId)\n★ SYNC, nội bộ module
-        PREF -> DB : SELECT * FROM user_preference_snapshots\nWHERE user_id = ?
-        PREF --> REC : PreferenceDTO\n{categoryScores, brandScores, priceRange;\ntag/style chỉ hỗ trợ candidate}
-
-        alt [Chưa có preference — Customer Cold Start]
-            note over REC : Dùng cùng fallback với Guest:\nchỉ trending, không onboarding\nkhông partial personalization
-            REC -> REDIS : GET rec:trending
-            alt [Trending cache HIT]
-                REDIS --> REC : List<ProductDTO>\n(TTL 15 phút)
-            else [Trending cache MISS]
-                REC -> CAT : getTrendingProducts(limit)\n★ SYNC
-                CAT -> DB : SELECT products\nWHERE status='ACTIVE'\nAND EXISTS inventory còn hàng\nORDER BY total_sold DESC\nLIMIT ?
-                CAT --> REC : List<ProductDTO>
-                REC -> REDIS : SET rec:trending\nTTL = 15 phút
-            end
-            REC --> FE : 200 OK\n{products[], source: "cold-start-trending"}
-        else [Có preference — chạy scoring]
-
-            ' Step 3: Candidate Generation (multi-source funnel)
-            REC -> CAND : generateCandidates(preference)\n★ SYNC
-            CAND -> CAT : query theo category yêu thích\n★ SYNC
-            CAT -> DB : SELECT products\nWHERE category_id IN (...)\nAND status='ACTIVE'
-            CAND -> CAT : query theo brand yêu thích
-            CAND -> CAT : query theo khoảng giá phù hợp
-            ' Đọc user_events qua read port (KHÔNG query trực tiếp bảng của module khác)
-            CAND -> UBR : getUserRecentEvents(userId, limit)\n★ SYNC — qua interface
-            UBR -> DB : SELECT FROM user_events\nWHERE user_id = ?\nORDER BY created_at DESC\nLIMIT ?
-            UBR --> CAND : List<UserEvent>\n(sản phẩm đã xem gần đây)
-            CAND --> REC : Set<ProductCandidate>\n(~100-200 candidates)
-
-            ' Step 4: Hard Filter trước scoring
-            REC -> FILTER : filterEligible(candidates)\n★ SYNC
-            FILTER -> CAT : lấy product ACTIVE\nvà stock khả dụng
-            CAT -> DB : SELECT DISTINCT products\nJOIN variants + inventory\nWHERE product.status='ACTIVE'\nAND quantity-reserved_quantity > 0
-            CAT --> FILTER : Set<ProductCandidate> hợp lệ
-            FILTER --> REC : eligibleCandidates
-
-            ' Step 5: Weighted Scoring chuẩn duy nhất
-            REC -> SCORE : scoreProducts(eligibleCandidates, preference)\n★ SYNC
-            loop [Mỗi candidate hợp lệ]
-                SCORE -> SCORE : Chuẩn hóa categoryMatch, brandMatch,\ninteraction, popularity, rating về 0..1
-                SCORE -> SCORE : score = 0.30×categoryMatch\n+ 0.20×brandMatch\n+ 0.20×interaction\n+ 0.15×popularity\n+ 0.15×rating
-                SCORE -> SCORE : final_score = score × priceMatchMultiplier × recentContextBoost
-                note right of SCORE
-                  recentContextBoost = 1.3 nếu category
-                  thuộc 5 lượt xem gần nhất trong 1 giờ;
-                  ngược lại = 1.0.
-                  Đây là multiplier của final_score,
-                  không phải thành phần cộng trong score.
-                  Inventory không nằm trong công thức.
-                end note
-            end
-            SCORE --> REC : List<ScoredProduct>\n(sorted by final_score DESC)
-
-            ' Step 6: Diversity Re-ranking
-            REC -> RERANK : rerank(scoredProducts, limit)\n★ SYNC
-            RERANK -> RERANK : Giới hạn max N sản phẩm\ncùng category / brand\n(tránh gợi ý đơn điệu)
-            RERANK --> REC : List<ProductDTO>\n(final, đã đa dạng hóa)
-
-            ' Step 7: Cache kết quả
-            REC -> REDIS : SET rec:{userId}\nTTL = 30 phút
-
-            REC --> FE : 200 OK\n{products[], source: "personalized"}
-        end
-    end
-end
-
-FE --> USER : Hiển thị danh sách gợi ý
-end
-
-opt [Should Have — request độc lập, chỉ Customer có userId]
-    note over FE,DB #E8F5E9
-      Nhánh đo lường độc lập sau core response.
-      Không block pipeline và không làm input cho snapshot/scoring.
-    end note
-    FE -> REC : POST /api/v1/recommendations/impression\n{productIds[], source}
-    REC -> DB : INSERT recommendation_logs\n{user_id, type=IMPRESSION}
-    USER -> FE : Click product được gợi ý
-    FE -> REC : POST /api/v1/recommendations/click\n{productId, source}
-    REC -> DB : INSERT recommendation_logs\n{user_id, type=CLICK, clicked_product_id}
-end
-
 @enduml
