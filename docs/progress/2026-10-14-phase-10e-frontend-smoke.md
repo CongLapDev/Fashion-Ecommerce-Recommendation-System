@@ -1,5 +1,8 @@
 # Phase 10E — Widget gợi ý, runtime smoke và hướng dẫn triển khai
 
+> **Lưu trữ lịch sử — rà soát 17/10/2026:** Nội dung bên dưới là kế hoạch/bằng chứng tại thời điểm của tài liệu, không phải mô tả as-built hiện tại. Giữ nguyên test count, hash, quyết định và trạng thái cũ để audit; không được hiểu việc từng đạt gate là đã kiểm lại hôm nay. Các bước/đề xuất demo hoặc contract tương lai chưa chắc còn trong final tree. Đọc [hiện trạng hệ thống](../../docs/current-system.md) và [bảng coverage](../../docs/00-documentation-audit.md) trước khi sử dụng.
+
+
 Ngày thực hiện: **2026-10-14**. Nhánh: `feature/phase-10-recommendation`.
 Mốc đầu vào: `6d9907f` (10D), tiếp nối `bf735be` (10C), `4145145` (10B).
 Nguồn công thức và contract: [Spec 09](../architecture/09-two-tier-recommendation-engine.md), giữ nguyên.

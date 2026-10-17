@@ -1,53 +1,32 @@
 @startuml 02-add-to-cart-flow
-' ============================================================
-' Sequence: Add to Cart
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-
-actor "Customer" as USER
-participant "React SPA" as FE
-participant "Cart Module\n(CartController)" as CART
-participant "Catalog Module\n(ProductService)" as CAT
-participant "Inventory Module\n(InventoryService)" as INV
-database "PostgreSQL" as DB
-
-USER -> FE : Chọn variant + số lượng\n→ Nhấn "Thêm vào giỏ"
-FE -> CART : POST /api/v1/cart/items\n{variantId, quantity}
-CART -> CART : Xác thực JWT\n(lấy userId)
-
-' Step 1: Kiểm tra product/variant tồn tại và active
-CART -> CAT : getActiveVariant(variantId)\n[SYNC]
-CAT -> DB : SELECT variant WHERE id = ? AND is_active = true
-CAT --> CART : VariantDTO\n{price, sku, isActive}
-
-alt [Variant không tồn tại hoặc inactive]
-    CART --> FE : 404 PRODUCT_NOT_FOUND
+autonumber
+actor User
+participant "ProductDetailPage / ProductCard" as FE
+participant "CartController / CartService" as CART
+participant "Catalog / Inventory boundaries" as READ
+database PostgreSQL as DB
+participant "recordEvent / Event API" as EVT
+User -> FE : Resolve active variant; add quantity
+alt Guest
+  FE -> FE : addGuestCartItem in localStorage
+else Authenticated
+  FE -> CART : POST /api/v1/cart/items\n{variantId, quantity}
+  CART -> DB : Transaction / cart locking
+  CART -> READ : Validate active variant and available stock
+  READ --> CART : Current data
+  CART -> DB : Insert/update item; validate resulting quantity
+  CART --> FE : ApiResponse with CartResponse
 end
-
-' Step 2: Kiểm tra tồn kho (optimistic check)
-CART -> INV : getAvailableQuantity(variantId)\n[SYNC]
-INV -> DB : SELECT quantity, reserved_quantity\nFROM inventory WHERE variant_id = ?
-INV --> CART : availableQty = quantity - reservedQty
-
-alt [availableQty < requestedQty]
-    CART --> FE : 409 INSUFFICIENT_STOCK\n{availableQuantity: N}
+alt Add succeeded
+  FE -> FE : Update badge/state + success feedback
+  FE -> EVT : ADD_TO_CART with real product/variant\nBest effort, not awaited by commerce UI
+else Add failed
+  FE --> User : Show commerce error; no event
 end
-
-' Step 3: Thêm vào cart
-CART -> DB : SELECT cart WHERE user_id = ?
-DB --> CART : cartId
-
-alt [Cart item đã tồn tại — cùng variant]
-    CART -> DB : UPDATE cart_items\nSET quantity = quantity + :qty\nWHERE cart_id = ? AND variant_id = ?
-else [Cart item mới]
-    CART -> DB : INSERT cart_items\n(cart_id, variant_id, quantity)
-end
-
-CART -> DB : UPDATE carts SET updated_at = NOW()
-
-CART --> FE : 200 OK\n{cartItemId, quantity, subtotal}
-FE -> FE : Cập nhật cart badge\n(số items)
-FE --> USER : Hiển thị "Đã thêm vào giỏ"
-
+note over CART,DB
+  Add-to-cart does not reserve stock.
+  Checkout revalidates under inventory locks.
+end note
 @enduml

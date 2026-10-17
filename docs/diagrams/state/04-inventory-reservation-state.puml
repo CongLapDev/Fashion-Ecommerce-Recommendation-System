@@ -1,0 +1,71 @@
+@startuml 04-inventory-reservation-state
+' As-built 2026-10-17, baseline 62a0c5a; documentation only.
+' Sources: inventory/entity/Inventory.java, service/InventoryService.java,
+' repository/InventoryRepository.java; order/service/OrderService.java,
+' OrderCompensationService.java, OrderExpirationService.java.
+title Inventory reservation — vòng đời logic của n đơn vị thuộc một checkout
+skinparam shadowing false
+hide empty description
+
+state "AVAILABLE\nLượng hàng khả dụng trước reserve" as AVAILABLE
+state "RESERVED\nĐang giữ n đơn vị cho Order" as RESERVED
+state "COMMITTED\nĐã tiêu thụ n đơn vị khi DELIVERED" as COMMITTED
+state "RELEASED\nĐã nhả n đơn vị về khả dụng" as RELEASED
+
+[*] --> AVAILABLE
+AVAILABLE --> RESERVED : Checkout reserveAll(n), n > 0\n[Q - R >= n; core transaction commit]\nR := R + n; Q không đổi; A := A - n
+AVAILABLE --> AVAILABLE : Stock/validation/transaction lỗi\nROLLBACK; không tạo hold bền vững
+
+RESERVED --> RESERVED : Payment SUCCESS / CONFIRMED / PROCESSING / SHIPPED\nQ và R không đổi; vẫn giữ reservation
+RESERVED --> COMMITTED : Admin SHIPPED -> DELIVERED\nOrderService.updateStatus -> consumeReservedAll(n)\n[R >= n; transaction commit]\nQ := Q - n; R := R - n; A không đổi
+
+RESERVED --> RELEASED : Customer/Admin cancel hợp lệ\nOrder PENDING/CONFIRMED; releaseAll(n)\n[R >= n; transaction commit]\nR := R - n; Q không đổi; A := A + n
+RESERVED --> RELEASED : ZaloPay pending quá hạn\nOrderExpirationService: Order/payment PENDING\nhoặc create provider lỗi/timeout, Order còn PENDING\nhoặc query payment FAILED, Order còn PENDING\nreleaseAll(n), R -= n; Q không đổi; A += n
+
+COMMITTED --> [*]
+RELEASED --> [*]
+
+note left of AVAILABLE
+  Q = inventory.quantity
+  R = inventory.reserved_quantity
+  A = Q - R, luôn 0 <= R <= Q.
+  Đây là mô hình một lượng n, KHÔNG phải enum/row reservation.
+  Một variant có thể đồng thời có hàng khả dụng và nhiều hold;
+  DB hiện chỉ lưu các bộ đếm gộp và version.
+end note
+
+note right of COMMITTED
+  Code thực consumeReservedAll tại DELIVERED cho COD và ZaloPay.
+  COD đồng thời markPaid; ZaloPay có thể đã PAID từ trước.
+  Không vẽ thanh toán thành công là thời điểm trừ quantity.
+  COMMITTED kết thúc hold logic, không phải variant ngừng bán.
+end note
+
+note right of RELEASED
+  Release chỉ giảm reserved_quantity, không cộng quantity
+  vì reserve chưa trừ quantity. Lượng này có thể bán lần sau.
+  Expiration chỉ chọn ZALOPAY + Order PENDING + payment PENDING,
+  không áp TTL reservation cho mọi COD/đơn đã xác nhận.
+  Chưa có return/restock workflow sau DELIVERED.
+end note
+
+note bottom of RESERVED
+  Release/consume/transaction lỗi thì ROLLBACK,
+  vẫn RESERVED ở mức durable state, không công nhận chuyển trạng thái.
+
+  ĐỒNG THỜI / VERSION (áp dụng cho các mutation Inventory):
+  reserveAll/releaseAll/consumeReservedAll dùng PESSIMISTIC_WRITE
+  (SELECT FOR UPDATE), gộp/sort UUID, validate toàn batch trước apply.
+  Chúng tham gia PostgreSQL transaction của Order đang gọi.
+
+  Inventory.version có @Version: Hibernate kiểm version tại UPDATE/flush,
+  tăng version khi entity được ghi; stale write gây optimistic-lock failure.
+  Đây là lớp bảo vệ bổ sung, KHÔNG thay row lock trong checkout.
+
+  Admin update cũng lock row rồi so expectedVersion với version hiện tại;
+  mismatch -> 409 INVENTORY_VERSION_CONFLICT, không đổi Q/R;
+  quantity mới < R -> QUANTITY_BELOW_RESERVED.
+  Reload và gửi lại expectedVersion mới; service không tự retry vô hạn.
+  Không khẳng định mỗi method call tăng version ngay trước flush/commit.
+end note
+@enduml

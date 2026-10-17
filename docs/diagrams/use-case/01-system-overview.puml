@@ -1,136 +1,39 @@
 @startuml 01-system-overview
-' ============================================================
-' Fashion E-Commerce — System Use Case Overview
-' Ref: docs/requirements/01-project-overview.md (v2.1)
-' ============================================================
-
-left to right direction
-skinparam packageStyle rectangle
-skinparam actorStyle awesome
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam usecase {
-  BackgroundColor #FDFDFD
-  BorderColor #4A6785
+left to right direction
+actor Guest
+actor Customer
+actor Admin
+rectangle "Fashion E-Commerce (implemented)" {
+  usecase "Browse / search / PDP" as CAT
+  usecase "Auth / verification / reset" as AUTH
+  usecase "Local guest cart" as GC
+  usecase "Session/context recommendations" as GR
+  usecase "Profile / addresses / password" as PROFILE
+  usecase "Server cart / wishlist" as CART
+  usecase "Checkout COD / ZaloPay" as CHECK
+  usecase "Orders / cancel / review" as ORD
+  usecase "Personalized recommendations" as REC
+  usecase "Catalog / inventory / coupons" as ADM
+  usecase "Order operations / review moderation" as OPS
+  usecase "Recompute one User (API only)" as COMP
 }
-
-' ==================== PRIMARY ACTORS ====================
-actor "Guest"    as GUEST
-actor "Customer" as CUST
-actor "Admin"    as ADMIN
-
-' Guest generalizes into Customer after verified login
-GUEST <|-- CUST
-
-' ==================== EXTERNAL SYSTEM ACTORS ====================
-actor "ZaloPay\n(Payment Gateway)"      as ZALOPAY  <<external system>>
-actor "Cloudinary\n(Image Storage)"     as CLOUD    <<external system>>
-actor "Brevo SMTP\n(STARTTLS :587)"     as MAIL     <<external system>>
-actor "Google Identity\n(OAuth 2.0)"    as GOOGLE   <<external system>>
-
-rectangle "Fashion E-Commerce System" {
-
-  ' ---------- Public / shared ----------
-  usecase "Browse Products"            as UC_BROWSE
-  usecase "Search Products"            as UC_SEARCH
-  usecase "Filter / Sort Products"     as UC_FILTER
-  usecase "View Product Detail"        as UC_PDP
-  usecase "View Similar Products"      as UC_SIMILAR
-  usecase "View Fallback\nRecommendations" as UC_REC_FB
-  usecase "Register Account"           as UC_REGISTER
-  usecase "Verify Email"               as UC_VERIFY
-  usecase "Resend Verification"        as UC_RESEND
-  usecase "Login"                      as UC_LOGIN
-  usecase "Login with Google"          as UC_LOGIN_GG
-  usecase "Merge Session Events\nto User" as UC_MERGE
-
-  ' ---------- Customer ----------
-  usecase "Manage Profile"             as UC_PROFILE
-  usecase "Manage Addresses"           as UC_ADDR
-  usecase "Manage Cart"                as UC_CART
-  usecase "Manage Wishlist"            as UC_WISH
-  usecase "Checkout"                   as UC_CHECKOUT
-  usecase "View Order History"         as UC_ORDERS
-  usecase "Cancel Order"               as UC_CANCEL
-  usecase "Write Review"               as UC_REVIEW
-  usecase "View Notifications"         as UC_NOTIF
-  usecase "View Personalized\nRecommendations" as UC_REC_PERS
-
-  ' ---------- Admin ----------
-  usecase "Manage Catalog"             as UC_CATALOG
-  usecase "Manage Inventory"           as UC_INV
-  usecase "Manage Orders"              as UC_MNG_ORD
-  usecase "Update Order Status"        as UC_UPD_STATUS
-  usecase "Manage Users"               as UC_MNG_USR
-  usecase "Recompute User\nPreference" as UC_RECOMPUTE
-  usecase "Manage Coupons"             as UC_COUPON
-  usecase "Moderate Reviews"           as UC_MOD_REV
-  usecase "View Dashboard"             as UC_DASH
-
-  ' ---------- System-facing ----------
-  usecase "Process Payment"            as UC_PAY
-  usecase "Upload Product Image"       as UC_UPLOAD
-  usecase "Send Transactional Email"   as UC_EMAIL
-}
-
-' ==================== GUEST ====================
-GUEST --> UC_BROWSE
-GUEST --> UC_SEARCH
-GUEST --> UC_PDP
-GUEST --> UC_REC_FB
-GUEST --> UC_REGISTER
-GUEST --> UC_VERIFY
-GUEST --> UC_RESEND
-GUEST --> UC_LOGIN
-GUEST --> UC_LOGIN_GG
-
-' ==================== CUSTOMER ====================
-CUST --> UC_PROFILE
-CUST --> UC_ADDR
-CUST --> UC_CART
-CUST --> UC_WISH
-CUST --> UC_CHECKOUT
-CUST --> UC_ORDERS
-CUST --> UC_REVIEW
-CUST --> UC_NOTIF
-CUST --> UC_REC_PERS
-
-' ==================== ADMIN ====================
-ADMIN --> UC_CATALOG
-ADMIN --> UC_INV
-ADMIN --> UC_MNG_ORD
-ADMIN --> UC_MNG_USR
-ADMIN --> UC_RECOMPUTE
-ADMIN --> UC_COUPON
-ADMIN --> UC_MOD_REV
-ADMIN --> UC_DASH
-
-' ==================== EXTERNAL SYSTEMS ====================
-UC_PAY     --> ZALOPAY : create payment / webhook result\nquery reconciliation fallback
-UC_UPLOAD  --> CLOUD   : upload / delete asset
-UC_EMAIL   --> MAIL    : send via RabbitMQ consumer
-UC_LOGIN_GG --> GOOGLE : verify ID token
-
-' ==================== RELATIONSHIPS ====================
-UC_FILTER    ..> UC_BROWSE    : <<extend>>\n[filter/sort selected]
-UC_PDP       ..> UC_SIMILAR   : <<include>>
-UC_CHECKOUT  ..> UC_PAY       : <<include>>
-UC_UPLOAD    ..> UC_CATALOG   : <<extend>>\n[image supplied]
-UC_UPD_STATUS ..> UC_MNG_ORD  : <<extend>>\n[status action selected]
-UC_RECOMPUTE ..> UC_MNG_USR   : <<extend>>\n[user selected]
-UC_MERGE     ..> UC_LOGIN     : <<extend>>\n[optional X-Session-Id · best effort]
-UC_MERGE     ..> UC_LOGIN_GG  : <<extend>>\n[optional X-Session-Id · best effort]
-UC_REGISTER  ..> UC_EMAIL     : <<include>>\n[verification link]
-UC_RESEND    ..> UC_EMAIL     : <<include>>\n[new verification link]
-
-UC_ORDERS    <.. UC_CANCEL    : <<extend>>\n[status <= CONFIRMED]
-UC_PDP       <.. UC_REC_PERS  : <<extend>>\n[authenticated]
-UC_PDP       <.. UC_REC_FB    : <<extend>>\n[guest]
-UC_CHECKOUT  <.. UC_EMAIL     : <<extend>>\n[order created]
-UC_UPD_STATUS <.. UC_EMAIL    : <<extend>>\n[status changed]
-
-note right of UC_LOGIN
-  Password login requires
-  verified email.
+Guest --> CAT
+Guest --> AUTH
+Guest --> GC
+Guest --> GR
+Customer --> CAT
+Customer --> PROFILE
+Customer --> CART
+Customer --> CHECK
+Customer --> ORD
+Customer --> REC
+Admin --> ADM
+Admin --> OPS
+Admin --> COMP
+note bottom
+  Notification fetch/read API exists; no notification-center UI.
+  No admin users/dashboard/CTR workflow in current source.
 end note
-
 @enduml

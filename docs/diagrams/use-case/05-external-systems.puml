@@ -1,61 +1,27 @@
 @startuml 05-external-systems
-' ============================================================
-' External Systems Interaction
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam packageStyle rectangle
-skinparam componentStyle rectangle
-
-rectangle "Fashion E-Commerce System" as SYS {
-
-  rectangle "Payment Flow" as CK {
-    component "Payment Service" as PAY_SVC
-  }
-
-  rectangle "Image Upload" as IMG {
-    component "Product Service" as PROD_SVC
-  }
-
-  rectangle "Async Events" as ASYNC {
-    component "Event Publisher" as EVT
-    queue "RabbitMQ" as MQ
-    component "EmailConsumer" as EMAIL
-  }
-
-  rectangle "Auth Flow" as AUTH {
-    component "Auth Service" as AUTH_SVC
-  }
+left to right direction
+rectangle "Spring Boot modular monolith" {
+  component "Payment / Order callback port" as PAY
+  component "Catalog + User image handling" as IMG
+  component "Auth GoogleIdentityVerifier" as AUTH
+  component "EmailConsumer" as MAIL
+  queue RabbitMQ as MQ
 }
-
-rectangle "External Systems" as EXT {
-  database "ZaloPay\nSandbox"          as ZP
-  database "Cloudinary"                 as CLOUD
-  database "Google Identity"            as GOOGLE
-  database "Brevo SMTP\nSTARTTLS :587" as SMTP
-}
-
-' --- ZaloPay ---
-PAY_SVC --> ZP : POST /create\nsandbox
-ZP --> PAY_SVC : signed webhook\n(primary)
-PAY_SVC ..> ZP : GET /query\nreconciliation fallback\n(Should Have)
-
-' --- Cloudinary ---
-PROD_SVC --> CLOUD : upload / delete\nimage assets
-
-' --- Google ---
-AUTH_SVC --> GOOGLE : verify ID token +\nemail_verified claim
-
-' --- Email ---
-EVT --> MQ : publish seven event catalog
-MQ --> EMAIL : consume auth / order email events
-EMAIL --> SMTP : verification link\npassword + order email
-
-note bottom of EXT
-  ZaloPay, Cloudinary, Google Identity and Brevo SMTP
-  are external systems at the system boundary.
-  PostgreSQL, Redis and RabbitMQ are infrastructure,
-  not use-case actors.
+cloud "ZaloPay sandbox" as ZP
+cloud Cloudinary as CLOUD
+cloud "Google JWKS / ID token" as G
+cloud "SMTP" as SMTP
+PAY --> ZP : POST create v2 / query v2
+ZP --> PAY : Signed callback
+IMG --> CLOUD : Upload/delete
+AUTH --> G : Verify signature + claims
+MQ --> MAIL : Auth/order messages
+MAIL --> SMTP : STARTTLS
+note bottom
+  Scheduled query exists, default off.
+  Infrastructure is internal, not an external business actor.
+  No automatic refund provider integration.
 end note
-
 @enduml

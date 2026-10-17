@@ -1,73 +1,36 @@
 @startuml 07-email-verification-flow
-' ============================================================
-' Sequence: Email Verification via RabbitMQ + Brevo SMTP
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam sequenceMessageAlign center
-
-actor Guest as USER
-participant "React SPA" as FE
-participant "Auth Module" as AUTH
+autonumber
+actor Guest
+participant React
+participant "AuthController / Auth services" as AUTH
 database PostgreSQL as DB
 queue RabbitMQ as MQ
-participant "EmailConsumer" as EMAIL
-participant "Brevo SMTP" as BREVO
-participant "Cleanup Scheduler" as JOB
-
-== Đăng ký và gửi link ==
-
-USER -> FE : Submit register form
-FE -> AUTH : POST /api/v1/auth/register
-AUTH -> DB : INSERT user\nemail_verified_at = NULL
-AUTH -> AUTH : Generate random 256-bit token\nSHA-256(raw token)
-AUTH -> DB : INSERT email_verification_token\n{tokenHash, expiresAt = now + 24h}
-AUTH -> MQ : publish\nauth.email.verification.requested
-AUTH --> FE : 201 Created\n{verificationRequired: true}
-MQ -> EMAIL : consume verification event
-EMAIL -> BREVO : Send link via STARTTLS :587
-BREVO --> USER : Email /verify-email?token=rawToken
-
-== User xác nhận ==
-
-USER -> FE : Open verification link
-FE --> USER : Render confirmation page\n(no backend POST on page load)
-USER -> FE : Click "Xác nhận email"
-FE -> AUTH : POST /api/v1/auth/verify-email\n{token}
-AUTH -> AUTH : SHA-256(token)
-AUTH -> DB : Find unused, unexpired token hash
-
-alt [Token hợp lệ]
-  AUTH -> DB : UPDATE users\nSET email_verified_at = NOW()
-  AUTH -> DB : Invalidate all verification tokens\nfor this user
-  AUTH --> FE : 200 EMAIL_VERIFIED\n(no access/refresh token)
-  FE --> USER : Chuyển đến trang login
-else [Token invalid, đã dùng hoặc hết hạn]
-  AUTH --> FE : 400 INVALID_OR_EXPIRED_TOKEN
-  FE --> USER : Hiển thị hành động resend
+participant EmailConsumer as EMAIL
+participant "SMTP" as SMTP
+Guest -> React : Register
+React -> AUTH : POST /api/v1/auth/register
+AUTH -> DB : Transaction create unverified User\n256-bit token, SHA-256 stored, TTL24h
+AUTH -> DB : COMMIT
+AUTH -> MQ : auth.email.verification.requested after commit
+AUTH --> React : Verification required, no auto-login
+MQ -> EMAIL : Verification message
+EMAIL -> SMTP : Link to frontend /verify-email?token=...
+Guest -> React : Open link
+React --> Guest : Confirmation page only
+Guest -> React : Confirm
+React -> AUTH : POST /api/v1/auth/verify-email
+AUTH -> DB : Validate unused/unexpired hash\nSet verified; invalidate remaining tokens
+AUTH --> React : Verified; login separately
+Guest -> AUTH : POST /api/v1/auth/resend-verification
+AUTH -> DB : Eligible unverified account?\nInvalidate old + new hash
+opt Eligible
+  AUTH -> MQ : New verification mail after commit
 end
-
-== Resend verification ==
-
-USER -> FE : Request resend
-FE -> AUTH : POST /api/v1/auth/verification/resend\n{email}
-AUTH -> DB : Lookup unverified user
-alt [User tồn tại và chưa verify]
-  AUTH -> DB : Invalidate previous tokens
-  AUTH -> AUTH : Generate new 256-bit token\nTTL 24h; store SHA-256 hash
-  AUTH -> DB : INSERT new token hash
-  AUTH -> MQ : publish\nauth.email.verification.requested
-else [Email không tồn tại hoặc đã verify]
-  note over AUTH
-    Không publish; vẫn trả cùng response
-    để tránh account enumeration.
-  end note
-end
-AUTH --> FE : 200 generic response
-
-== Cleanup hằng ngày ==
-
-JOB -> DB : DELETE users WHERE\nemail_verified_at IS NULL\nAND created_at < now - 7 days
-DB --> JOB : Deleted count\n(tokens cascade)
-
+AUTH --> Guest : Generic response (rate-limited)
+note over AUTH,DB
+  Daily cleanup removes unverified accounts older than 7 days.
+  No POST automatically on page-load (mail scanner protection).
+end note
 @enduml

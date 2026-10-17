@@ -1,92 +1,32 @@
 @startuml 06-security-flow
-title Luồng Bảo mật - Đăng ký, Xác minh Email, Login và Refresh
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam activity {
-  BackgroundColor White
-  BorderColor #4A6785
-}
-
 start
-:Guest chọn đăng ký hoặc đăng nhập;
-
-if (Đăng ký email/password?) then (có)
-  :Validate và tạo User\nemail_verified_at = NULL;
-  :Tạo token random 256-bit;\nlưu SHA-256 hash, TTL 24 giờ;
-  :Publish auth.email.verification.requested;
-  :RabbitMQ consumer gửi link qua Brevo SMTP;
-  :React mở /verify-email?token=...;
-  :User bấm nút Xác nhận;
-  :POST /auth/verify-email {token};
-  if (Token chưa dùng và chưa hết hạn?) then (có)
-    :Set email_verified_at = NOW();
-    :Vô hiệu mọi token verification còn lại;
-    :Yêu cầu user đăng nhập riêng;
-  else (không)
-    :Trả token invalid/expired;\ncho phép resend có rate limit;
-    stop
-  endif
-else (đăng nhập)
+:Browser creates/reuses session UUID;
+if (Register?) then (yes)
+  :Create unverified account + hashed one-time token;
+  :After commit publish verification email;
+  :User opens frontend link and confirms with POST;
+  :Mark verified (no automatic login);
 endif
-
-if (Phương thức login?) then (Email/password)
-  :Áp dụng auth rate limit;
-  :Đọc User cục bộ và so sánh BCrypt hash;
-  if (Credential hợp lệ?) then (có)
-    if (email_verified_at có giá trị?) then (có)
-      :Ghi LOGIN_SUCCESS;
-    else (không)
-      :Trả 403 EMAIL_NOT_VERIFIED;
-      stop
-    endif
-  else (không)
-    :Ghi LOGIN_FAILED;
-    :Trả về 401;
-    stop
-  endif
+if (Password login?) then (yes)
+  :Auth protection + BCrypt 12;
+  :Require active account and verified email;
 else (Google)
-  :Client gửi Google ID token đến backend;
-  :Backend xác minh signature,\nissuer, audience và expiry;
-  if (Token hợp lệ và email_verified=true?) then (có)
-    :Tìm hoặc tạo Customer cục bộ;\nset email_verified_at = NOW();
-  else (không)
-    :Trả về 401 INVALID_GOOGLE_TOKEN;
-    stop
-  endif
+  :Verify Google ID token via JWKS\nsignature / issuer / audience / time / email_verified;
 endif
-
-:Nếu có X-Session-Id, gọi event merge best effort;
-:Lỗi merge → log + metric, vẫn tiếp tục login;
-:Cấp access token ngắn hạn;
-:Lưu hash của rotating refresh token;
-:Trả token và danh tính User cục bộ;
-
-fork
-  :Request gửi tới API được bảo vệ;
-  :Xác minh JWT signature và expiry;
-  :Định danh User và thực thi RBAC;
-  if (Được cấp quyền?) then (có)
-    :Thực thi domain use case;
-  else (không)
-    :Trả về 401 hoặc 403;
-  endif
-fork again
-  :Access token hết hạn;
-  :Gửi refresh token;
-  :Hash và đối chiếu DB record đang active;
-  if (Hợp lệ và chưa bị thu hồi?) then (có)
-    :Thu hồi refresh token trước;
-    :Cấp access + refresh token mới;
-  else (không)
-    :Từ chối refresh và yêu cầu login;
-  endif
-fork again
-  :Scheduler hằng ngày;
-  :Xóa User chưa verify quá 7 ngày;
-fork again
-  :User logout;
-  :Thu hồi refresh token hiện tại;
-end fork
-
+if (Authentication valid?) then (yes)
+  :Auth transaction stores hashed refresh token\nand issues access JWT;
+  :Transaction returns to controller;
+  :Optional GuestEventMergePort in isolated transaction;
+  :Catch merge errors, log/metric; still return tokens;
+  :Frontend access in memory/sessionStorage\nrefresh in localStorage;
+else (no)
+  :Return error; no authenticated session;
+  stop
+endif
+:Protected API verifies JWT then role and ownership;
+:Refresh rotates opaque token using DB;
+:Logout revokes refresh and rotates frontend session UUID;
 stop
 @enduml

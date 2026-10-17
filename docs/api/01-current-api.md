@@ -1,0 +1,118 @@
+# API hiện hành — baseline 62a0c5a, 17/10/2026
+
+Đối chiếu annotations của controller và SecurityConfig. Có **86 method mappings** nghiệp vụ, chưa tính Actuator/OPTIONS. Context path /api xuất hiện đúng một lần trong URL. Đây là inventory implementation, không phải OpenAPI spec đã publish; params/body/status/error chi tiết lấy từ DTO/controller/service được liên kết.
+
+## Quyền và envelope
+
+- /v1/admin/** yêu cầu ROLE_ADMIN; eligibility review authenticated được kiểm trước public GET products.
+- Auth và callback/verify-return là permitAll nhưng vẫn có validation ở service; permitAll không bỏ verify token/MAC. JWT sai/hết hạn vẫn có thể bị security layer từ chối.
+- Public Event API chỉ nhận VIEW_PRODUCT/ADD_TO_CART/ADD_TO_WISHLIST, metadata source/variantId theo whitelist; không nhận synthetic/idempotencyKey/PURCHASE/REVIEW từ client.
+- Các endpoint user/cart/wishlist/order/notification khác cần JWT, service kiểm user ownership.
+- Thành công dùng ApiResponse với success/data/message; pagination theo PageResponse. Lỗi theo GlobalExceptionHandler, frontend map errorCode sang tiếng Việt, không hiển thị raw backend message.
+- X-Session-Id được allow trong CORS, optional trên recommendation/login; Guest Event API cần session nếu không có JWT. Đây không phải cookie hoặc JWT.
+- Security mặc định STATELESS; không HTTP Basic, không server auth session. Xem [security](../architecture/06-security-flow.md).
+
+## Ma trận endpoint
+
+| Method | URL | Quyền/guard | Nguồn |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L26) |
+| POST | `/api/v1/auth/login` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L32) |
+| POST | `/api/v1/auth/verify-email` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L42) |
+| POST | `/api/v1/auth/resend-verification` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L48) |
+| POST | `/api/v1/auth/refresh` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L54) |
+| POST | `/api/v1/auth/logout` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L59) |
+| POST | `/api/v1/auth/forgot-password` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L65) |
+| POST | `/api/v1/auth/reset-password` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L71) |
+| POST | `/api/v1/auth/google` | Public; service kiểm token/credential | [AuthController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/auth/controller/AuthController.java#L77) |
+| GET | `/api/v1/cart` | Authenticated; kiểm ownership tại service | [CartController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/cart/controller/CartController.java#L32) |
+| POST | `/api/v1/cart/items` | Authenticated; kiểm ownership tại service | [CartController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/cart/controller/CartController.java#L37) |
+| PUT | `/api/v1/cart/items/{itemId}` | Authenticated; kiểm ownership tại service | [CartController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/cart/controller/CartController.java#L43) |
+| DELETE | `/api/v1/cart/items/{itemId}` | Authenticated; kiểm ownership tại service | [CartController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/cart/controller/CartController.java#L49) |
+| POST | `/api/v1/cart/merge` | Authenticated; kiểm ownership tại service | [CartController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/cart/controller/CartController.java#L55) |
+| GET | `/api/v1/admin/products` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L6) |
+| POST | `/api/v1/admin/products` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L7) |
+| PUT | `/api/v1/admin/products/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L8) |
+| DELETE | `/api/v1/admin/products/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L9) |
+| POST | `/api/v1/admin/products/{id}/variants` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L10) |
+| PUT | `/api/v1/admin/products/{id}/variants/{variantId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L11) |
+| DELETE | `/api/v1/admin/products/{id}/variants/{variantId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L12) |
+| PATCH | `/api/v1/admin/products/{id}/variants/{variantId}/activate` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L13) |
+| POST | `/api/v1/admin/products/{id}/images` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L14) |
+| PUT | `/api/v1/admin/products/{id}/images/{imageId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L15) |
+| DELETE | `/api/v1/admin/products/{id}/images/{imageId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L16) |
+| GET | `/api/v1/admin/categories` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L17) |
+| POST | `/api/v1/admin/categories` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L18) |
+| PUT | `/api/v1/admin/categories/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L19) |
+| DELETE | `/api/v1/admin/categories/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L20) |
+| GET | `/api/v1/admin/brands` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L21) |
+| POST | `/api/v1/admin/brands` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L22) |
+| PUT | `/api/v1/admin/brands/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L23) |
+| DELETE | `/api/v1/admin/brands/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L24) |
+| GET | `/api/v1/admin/tags` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L25) |
+| POST | `/api/v1/admin/tags` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L26) |
+| PUT | `/api/v1/admin/tags/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L27) |
+| DELETE | `/api/v1/admin/tags/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L28) |
+| GET | `/api/v1/categories` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L21) |
+| GET | `/api/v1/categories/{slug}` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L26) |
+| GET | `/api/v1/brands` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L31) |
+| GET | `/api/v1/tags` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L36) |
+| GET | `/api/v1/products` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L41) |
+| GET | `/api/v1/products/search` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L78) |
+| GET | `/api/v1/products/{slug}` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L90) |
+| GET | `/api/v1/admin/inventory` | ROLE_ADMIN | [AdminInventoryController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/inventory/controller/AdminInventoryController.java#L27) |
+| PUT | `/api/v1/admin/inventory/{variantId}` | ROLE_ADMIN | [AdminInventoryController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/inventory/controller/AdminInventoryController.java#L38) |
+| GET | `/api/v1/notifications` | Authenticated; kiểm ownership tại service | [NotificationController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/notification/controller/NotificationController.java#L31) |
+| GET | `/api/v1/notifications/unread-count` | Authenticated; kiểm ownership tại service | [NotificationController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/notification/controller/NotificationController.java#L41) |
+| PUT | `/api/v1/notifications/{id}/read` | Authenticated; kiểm ownership tại service | [NotificationController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/notification/controller/NotificationController.java#L49) |
+| PUT | `/api/v1/notifications/read-all` | Authenticated; kiểm ownership tại service | [NotificationController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/notification/controller/NotificationController.java#L58) |
+| GET | `/api/v1/admin/orders` | ROLE_ADMIN | [AdminOrderController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/order/controller/AdminOrderController.java#L36) |
+| GET | `/api/v1/admin/orders/{orderId}` | ROLE_ADMIN | [AdminOrderController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/order/controller/AdminOrderController.java#L46) |
+| PATCH | `/api/v1/admin/orders/{orderId}/status` | ROLE_ADMIN | [AdminOrderController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/order/controller/AdminOrderController.java#L51) |
+| POST | `/api/v1/orders/checkout` | Authenticated; kiểm ownership tại service | [OrderController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/order/controller/OrderController.java#L42) |
+| GET | `/api/v1/orders` | Authenticated; kiểm ownership tại service | [OrderController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/order/controller/OrderController.java#L49) |
+| GET | `/api/v1/orders/{orderId}` | Authenticated; kiểm ownership tại service | [OrderController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/order/controller/OrderController.java#L57) |
+| POST | `/api/v1/orders/{orderId}/cancel` | Authenticated; kiểm ownership tại service | [OrderController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/order/controller/OrderController.java#L62) |
+| POST | `/api/v1/payments/zalopay/callback` | Public; verify MAC/provider | [ZaloPayCallbackController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/payment/controller/ZaloPayCallbackController.java#L20) |
+| POST | `/api/v1/payments/zalopay/verify-return` | Public; verify MAC/provider | [ZaloPayReturnController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/payment/controller/ZaloPayReturnController.java#L21) |
+| GET | `/api/v1/admin/coupons` | ROLE_ADMIN | [AdminCouponController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/promotion/controller/AdminCouponController.java#L29) |
+| GET | `/api/v1/admin/coupons/{id}` | ROLE_ADMIN | [AdminCouponController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/promotion/controller/AdminCouponController.java#L38) |
+| POST | `/api/v1/admin/coupons` | ROLE_ADMIN | [AdminCouponController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/promotion/controller/AdminCouponController.java#L43) |
+| PUT | `/api/v1/admin/coupons/{id}` | ROLE_ADMIN | [AdminCouponController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/promotion/controller/AdminCouponController.java#L49) |
+| DELETE | `/api/v1/admin/coupons/{id}` | ROLE_ADMIN | [AdminCouponController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/promotion/controller/AdminCouponController.java#L55) |
+| POST | `/api/v1/coupons/validate` | Authenticated; kiểm ownership tại service | [CouponController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/promotion/controller/CouponController.java#L20) |
+| POST | `/api/v1/events` | Guest session hoặc JWT | [BehaviorEventController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/recommendation/controller/BehaviorEventController.java#L33) |
+| POST | `/api/v1/admin/recommendations/users/{userId}/recompute` | ROLE_ADMIN | [RecommendationAdminController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/recommendation/controller/RecommendationAdminController.java#L17) |
+| GET | `/api/v1/recommendations` | Public (JWT optional) | [RecommendationController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/recommendation/controller/RecommendationController.java#L22) |
+| GET | `/api/v1/admin/reviews` | ROLE_ADMIN | [AdminReviewController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/review/controller/AdminReviewController.java#L34) |
+| PUT | `/api/v1/admin/reviews/{id}/status` | ROLE_ADMIN | [AdminReviewController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/review/controller/AdminReviewController.java#L43) |
+| GET | `/api/v1/products/{productId}/reviews` | Public (JWT optional) | [ReviewController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/review/controller/ReviewController.java#L38) |
+| GET | `/api/v1/products/{productId}/reviews/summary` | Public (JWT optional) | [ReviewController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/review/controller/ReviewController.java#L48) |
+| GET | `/api/v1/products/{productId}/reviews/eligibility` | Authenticated; kiểm ownership tại service | [ReviewController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/review/controller/ReviewController.java#L54) |
+| POST | `/api/v1/reviews` | Authenticated; kiểm ownership tại service | [ReviewController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/review/controller/ReviewController.java#L65) |
+| GET | `/api/v1/users/me` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L24) |
+| PUT | `/api/v1/users/me` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L29) |
+| POST | `/api/v1/users/me/avatar` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L34) |
+| DELETE | `/api/v1/users/me/avatar` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L39) |
+| POST | `/api/v1/users/me/change-password` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L44) |
+| GET | `/api/v1/users/me/addresses` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L50) |
+| POST | `/api/v1/users/me/addresses` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L55) |
+| PUT | `/api/v1/users/me/addresses/{addressId}` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L61) |
+| DELETE | `/api/v1/users/me/addresses/{addressId}` | Authenticated; kiểm ownership tại service | [UserController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/user/controller/UserController.java#L66) |
+| GET | `/api/v1/wishlist` | Authenticated; kiểm ownership tại service | [WishlistController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/wishlist/controller/WishlistController.java#L29) |
+| POST | `/api/v1/wishlist/items` | Authenticated; kiểm ownership tại service | [WishlistController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/wishlist/controller/WishlistController.java#L34) |
+| DELETE | `/api/v1/wishlist/items/{productId}` | Authenticated; kiểm ownership tại service | [WishlistController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/wishlist/controller/WishlistController.java#L41) |
+
+## Recommendation contract
+
+GET /api/v1/recommendations nhận k mặc định12, hợp lệ12..20; excludeProductId và contextProductId độc lập, optional UUID. Không dùng query limit. Response data chứa recommendations (productId/baseScore/finalScore/source), source và k. Source của pool là personalized/trending; catalog-fallback chỉ là log nội bộ, supplemental context không có source enum riêng. Không suy ra mọi item source personalized có base hybrid.
+
+POST /api/v1/admin/recommendations/users/{userId}/recompute chạy đồng bộ, chỉ ADMIN; trả status/userId/candidateCount/computedAt. Lock bận trả409 RECOMPUTE_IN_PROGRESS. Không có endpoint recompute-all công khai hoặc nút Admin tương ứng trong App.tsx.
+
+POST /api/v1/events: eventType/productId/metadata; mới ghi trả201 RECORDED, VIEW dedup trả200 DEDUPLICATED, sessionContextUpdated cho biết best-effort Redis. Identity60/phút và IP300/phút mặc định, 429 RATE_LIMITED. Không tự retry vô hạn ở frontend.
+
+## Không suy diễn endpoint/UI
+
+Không có Admin users/revenue dashboard/CTR/impression-click writer, OAuth authorization-code callback, standalone create-payment hoặc wishlist move-to-cart endpoint trong inventory hiện tại. Wishlist → cart được ghép từ hành động UI/API sẵn có. Notification API không chứng minh notification center UI đã có.
+
+Danh mục này không phải smoke từng86 endpoint trong lần đồng bộ docs. Các gate/runtime trước nằm trong progress; deployment ngoài repo và quyền môi trường runtime cần kiểm riêng.

@@ -1,52 +1,57 @@
 @startuml 05-recommendation-flow
-title Recommendation v2 — Batch và online serving
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+skinparam shadowing false
 autonumber
 actor Client
 actor Admin
-participant "Recommendation API" as API
-participant "Precompute Coordinator" as COORD
-participant "PreferenceComputationService" as PREF
-participant "CandidateScoringService" as SCORE
-participant "UserBehaviorReader" as USER
-participant "Catalog Read Boundary" as CAT
-participant "InventoryAvailabilityReader" as INV
+participant "Recommendation Controller/Serving" as API
+participant PrecomputeCoordinator as COORD
+participant CandidateScoringService as SCORE
+participant PreferenceComputationService as PREF
+participant "UserBehaviorReader / Catalog" as READ
+participant InventoryAvailabilityReader as INV
 database PostgreSQL as DB
 database Redis
-
-group Tier 1 — batch every 6h / Admin / PURCHASE
-  Admin -> COORD : POST .../users/{userId}/recompute
-  COORD -> Redis : SET rec:compute:{userId} NX EX 60
-  alt lock acquired
-    COORD -> PREF : recomputeUser(userId, evaluationTime)
-    PREF -> USER : read durable events
-    USER -> DB : query user_events
+group Precompute: opt-in 6h scheduler / event / cold init / opt-in freshness
+  Admin -> COORD : POST /api/v1/admin/recommendations/users/{userId}/recompute
+  COORD -> Redis : SET rec:compute:user owner NX EX 60
+  alt Acquired
+    COORD -> SCORE : recompute user at evaluationTime
+    SCORE -> READ : Build Catalog + global popularity/rating context\nOnce per batch; own context for single user
+    SCORE -> PREF : Compute snapshot from behavior
+    PREF -> READ : Durable events
     PREF -> DB : UPSERT snapshot
-    COORD -> SCORE : score candidates
-    SCORE -> CAT : batch attributes/rating
-    SCORE -> Redis : overwrite rec:{userId}\ntop 150 CandidateRecord · TTL 7h
-    COORD -> Redis : owner-safe unlock
-  else lock busy
+    SCORE -> Redis : Overwrite rec:user top150 TTL7h
+    COORD -> Redis : Owner-safe compare-delete
+    COORD --> Admin : Candidate count + computedAt
+  else Busy
     COORD --> Admin : 409 RECOMPUTE_IN_PROGRESS
   end
 end
-
-group Tier 2 — every request
-  Client -> API : GET /api/v1/recommendations?limit=12..20\nJWT optional + X-Session-Id optional
-  API -> Redis : GET rec:{userId} or rec:trending
-  alt personalized miss with snapshot
-    API -> Redis : SET rec:compute:{userId} NX EX 60
-    API -> COORD : trigger async precompute if owner
+group Online request (does not wait for full recompute)
+  Client -> API : GET /api/v1/recommendations?k=12\nOptional contextProductId / excludeProductId / session
+  API -> Redis : Read personalized or trending
+  opt Miss + history/snapshot
+    API -> COORD : Async single-flight enqueue
   end
-  API -> CAT : batch current product data
-  API -> INV : findAvailableProductIds(productIds)
-  API -> USER : findPurchasedProductIds(userId)\nfrom PURCHASE events
-  API -> Redis : GET sess:{sessionId}:recent
-  API -> API : hard filter → session boost\n→ diversity → top K
-  API --> Client : recommendation response
+  opt Valid PDP context
+    API -> READ : Resolve context + one supplemental query <=40
+    API -> API : Merge pool <=190; virtual VIEW if absent
+  end
+  API -> READ : Bulk active data + purchased set
+  API -> INV : Bulk available IDs
+  API -> Redis : Read session <=20 pairs
+  API -> API : Hard filter + OnlineRanking.score
+  alt Valid PDP context
+    API -> API : Interleave context:original 1:2\nchooseNext across full selected prefix
+  else Home / context missing
+    API -> API : diversify(eligible,k)
+  end
+  API --> Client : Items + source
 end
-
 note over API,Redis
-  Redis lỗi không làm mất durable event/snapshot.
-  Formula và test vectors: architecture/09-two-tier-recommendation-engine.md
+  Cold/cache fallback includes bounded Catalog bootstrap.
+  No product-by-product inventory queries.
+  Formulas and vectors: architecture/09.
 end note
 @enduml

@@ -1,4 +1,7 @@
 # MASTER IMPLEMENTATION PLAN
+
+> **Lưu trữ lịch sử — rà soát 17/10/2026:** Nội dung bên dưới là kế hoạch/bằng chứng tại thời điểm của tài liệu, không phải mô tả as-built hiện tại. Giữ nguyên test count, hash, quyết định và trạng thái cũ để audit; không được hiểu việc từng đạt gate là đã kiểm lại hôm nay. Các bước/đề xuất demo hoặc contract tương lai chưa chắc còn trong final tree. Đọc [hiện trạng hệ thống](../docs/current-system.md) và [bảng coverage](../docs/00-documentation-audit.md) trước khi sử dụng.
+
 ## Đề Tài: Personalized Fashion E-Commerce Web Platform with Product Recommendation System
 
 > **Baseline update (2026-08-27):** Tài liệu này lưu phân tích và roadmap ban đầu. Khi có khác biệt, các quyết định tập trung trong [docs/README.md](README.md), [01-project-overview.md](requirements/01-project-overview.md), [02-high-level-architecture.md](architecture/02-high-level-architecture.md) và [03-modular-monolith.md](architecture/03-modular-monolith.md) là nguồn chuẩn.
@@ -32,7 +35,7 @@
 18. [Scope Reduction Plan](#18-scope-reduction-plan)
 19. [Final Project Structure Proposal](#19-final-project-structure-proposal)
 20. [Final Recommendation](#20-final-recommendation)
-21. [Decisions Requiring User Confirmation](#21-decisions-requiring-user-confirmation)
+21. [Decisions đã chốt](#21-decisions-đã-chốt)
 
 ---
 

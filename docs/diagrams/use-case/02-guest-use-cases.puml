@@ -1,75 +1,32 @@
 @startuml 02-guest-use-cases
-' ============================================================
-' Guest Use Cases — detailed include/extend
-' ============================================================
-
-left to right direction
-skinparam packageStyle rectangle
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-
-actor "Guest" as GUEST
-actor "Brevo SMTP" as MAIL <<external system>>
-
-rectangle "Fashion E-Commerce System" {
-
-  ' --- Authentication ---
-  usecase "Register Account"            as UC_REG
-  usecase "Verify Email"                as UC_VERIFY
-  usecase "Resend Verification"         as UC_RESEND
-  usecase "Send Verification Link"      as UC_EMAIL
-  usecase "Login"                       as UC_LOGIN
-  usecase "Login with Google"           as UC_LOGIN_GG
-  usecase "Merge Session Events\nto User" as UC_MERGE
-
-  ' --- Product Discovery ---
-  usecase "Browse Products"             as UC_BROWSE
-  usecase "Filter / Sort"               as UC_FILTER
-  usecase "Search Products"             as UC_SEARCH
-  usecase "View Product Detail"         as UC_PDP
-  usecase "View Similar Products"       as UC_SIMILAR
-  usecase "View Fallback\nRecommendations" as UC_REC_FB
-
-  ' --- Tracking ---
-  usecase "Track Page View Event"       as UC_EVENT
-
-  usecase "Generate Guest\nSession ID" as UC_SESSION
+left to right direction
+actor Guest
+rectangle "Public experience" {
+  usecase "G1 Browse/search/filter" as B
+  usecase "G2 View PDP" as D
+  usecase "G3 Register / verify / resend" as R
+  usecase "G4 Password / Google ID-token login" as L
+  usecase "G5 Reset password" as P
+  usecase "G6 Guest local cart" as C
+  usecase "G7 Fallback rec + session/PDP context" as REC
+  usecase "Record VIEW / successful CART" as E
+  usecase "Merge guest events (best effort)" as M
 }
-
-' ==================== ACTOR LINKS ====================
-GUEST --> UC_REG
-GUEST --> UC_VERIFY
-GUEST --> UC_RESEND
-GUEST --> UC_LOGIN
-GUEST --> UC_LOGIN_GG
-GUEST --> UC_BROWSE
-GUEST --> UC_SEARCH
-GUEST --> UC_PDP
-GUEST --> UC_REC_FB
-GUEST --> UC_EVENT
-
-' ==================== INCLUDE ====================
-UC_PDP     ..> UC_SIMILAR   : <<include>>
-
-' ==================== EXTEND ====================
-UC_FILTER   ..> UC_BROWSE   : <<extend>>\n[filter/sort selected]
-UC_MERGE    ..> UC_LOGIN    : <<extend>>\n[optional X-Session-Id · best effort]
-UC_MERGE    ..> UC_LOGIN_GG : <<extend>>\n[optional X-Session-Id · best effort]
-UC_REG      ..> UC_EMAIL    : <<include>>
-UC_RESEND   ..> UC_EMAIL    : <<include>>
-UC_EMAIL --> MAIL : RabbitMQ async\nSTARTTLS :587
-
-UC_BROWSE  <.. UC_REC_FB    : <<extend>>\n[on homepage / first visit]
-UC_PDP     <.. UC_REC_FB    : <<extend>>\n[guest detail page]
-
-UC_EVENT   <.. UC_SESSION   : <<extend>>\n[first visit, no sessionId]
-
-note right of UC_VERIFY
-  Link TTL 24 giờ; GET chỉ mở trang React.
-  User bấm xác nhận mới POST token.
+Guest --> B
+Guest --> D
+Guest --> R
+Guest --> L
+Guest --> P
+Guest --> C
+Guest --> REC
+E ..> D : <<extend>>\nPDP loaded
+E ..> C : <<extend>>\nadd succeeded
+M ..> L : <<extend>>\nvalid session header
+note bottom
+  UUID stored locally, rotated at logout.
+  Guest wishlist requires login; checkout requires login.
+  Event failure never blocks shopping UI.
 end note
-
-note right of UC_LOGIN
-  Chưa verify: 403 EMAIL_NOT_VERIFIED.
-end note
-
 @enduml

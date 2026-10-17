@@ -1,166 +1,41 @@
-# Git Workflow — Solo Developer Cheatsheet
-> Project: `hcl-fashion-ecommerce` | Strategy: **Simplified Git Flow**
+# Git workflow hiện hành — 17/10/2026
 
----
+Theo .agents/memory/project-conventions.md: thay đổi lớn làm trên feature/[task-slug] hoặc fix/[task-slug], Conventional Commits và PR vào dev. Không mặc định push trực tiếp dev, không tự merge/force-push.
 
-## Cấu trúc nhánh
+## Bắt đầu
 
-```
-main   ──●────────────────────────●──────────────●──
-          ↑ (skeleton commit)      ↑ (milestone)  ↑ (milestone)
-          │                        │
-dev    ───●──●──●──●──●──●──●──●──●──●──●──●──●──●──
-             (công việc hàng ngày)
-```
+~~~powershell
+git status -sb
+git fetch origin --prune
+git switch dev
+git merge --ff-only origin/dev
+git switch -c feature/task-slug
+~~~
 
-| Nhánh | Mục đích | Ai push? |
-|-------|----------|----------|
-| `main` | Bản ổn định, demo được | Chỉ merge từ `dev` |
-| `dev` | Làm việc hàng ngày | Bạn push trực tiếp |
+Chỉ switch/fast-forward khi worktree phù hợp; nếu có thay đổi của người dùng thì giữ nguyên và xử lý có chủ đích. Không tự reset/stash.
 
----
+## Kiểm tra và giao việc
 
-## Setup một lần (bạn đã push main rồi, làm bước này)
+Stage từng file/hunk theo scope; git diff --cached --name-status và --check. Không stage dump/log/.env/JWT/backups/node_modules. Chạy gate theo risk; backend từ backend/, frontend từ frontend/. Test/code/runtime evidence và docs không được đánh tráo.
 
-```bash
-# Tạo nhánh dev từ main
-git checkout -b dev
-git push -u origin dev
+Commit type: feat/fix/perf/refactor/test/docs/chore/build/ci. Shared-file changes của nhiều bước có thể stage theo hunk; commit trung gian nên compile được. Không amend/rebase commit đã publish khi chưa được cho phép.
 
-# Từ giờ trở đi, luôn làm việc trên dev
-```
+~~~powershell
+git add -- path/to/reviewed-file
+git diff --cached --check
+git commit -m "docs(architecture): sync current system design"
+# Chỉ khi có lệnh push:
+git push -u origin feature/task-slug
+~~~
 
----
+Xác minh SHA local/remote và divergence sau push. Tạo PR đúng base dev, chờ review; không fallback merge trực tiếp nếu user yêu cầu PR. Checkout hiện có nhánh master lịch sử, không tự tạo/đổi tên main.
 
-## Luồng làm việc hàng ngày
+## Cleanup sau merge
 
-```bash
-# 1. Sáng bắt đầu — chắc chắn đang trên dev
-git checkout dev
-git status
+Fetch/prune, xác nhận tip feature là ancestor của origin/dev, chuyển dev và ff-only, dùng git branch -d để xóa local đã merge. Xóa đúng remote ref còn tồn tại khi được user yêu cầu; không xóa nhánh chưa merge hoặc dùng force deletion để bỏ kiểm tra.
 
-# 2. Code...
+Phase10/rec-improvement đã merge tại62a0c5a (PR#16); tên feature cũ là lịch sử, không phải nhánh còn tồn tại. Không xóa commit/data: nội dung đã merge vẫn trong dev.
 
-# 3. Cuối ngày / xong 1 task — commit
-git add .
-git commit -m "feat(catalog): add product listing API"
+## An toàn
 
-# 4. Push lên GitHub
-git push origin dev
-
-# ✅ Xong! Lặp lại mỗi ngày.
-```
-
----
-
-## Conventional Commits — Các type phổ biến
-
-Format: `<type>(<scope>): <mô tả ngắn>`
-
-| Type | Dùng khi | Ví dụ |
-|------|----------|-------|
-| `feat` | Thêm tính năng mới | `feat(auth): add JWT login endpoint` |
-| `fix` | Sửa bug | `fix(cart): correct total price calculation` |
-| `chore` | Công việc không liên quan feature/bug | `chore: update pom.xml dependencies` |
-| `refactor` | Tái cấu trúc code, không đổi behavior | `refactor(user): extract UserMapper class` |
-| `docs` | Viết/sửa tài liệu | `docs(api): add product endpoint docs` |
-| `test` | Thêm hoặc sửa test | `test(auth): add login service unit test` |
-| `style` | Format code, không đổi logic | `style: fix indentation in UserService` |
-| `perf` | Tối ưu hiệu năng | `perf(query): add index on product name` |
-| `ci` | Thay đổi CI/CD config | `ci: add GitHub Actions workflow` |
-| `build` | Build system, dependencies | `build: add Flyway migration plugin` |
-| `revert` | Hoàn tác commit trước | `revert: revert "feat(auth): ..."` |
-
-### Scope gợi ý cho project này
-
-```
-auth, user, catalog, cart, order, inventory, 
-recommendation, notification, admin, config, db
-```
-
-### Ví dụ thực tế theo từng giai đoạn
-
-```bash
-# System Design phase
-git commit -m "docs(architecture): add system architecture diagram"
-git commit -m "docs(db): add ERD for user and product tables"
-git commit -m "docs(api): add REST API design for auth module"
-
-# Backend implementation
-git commit -m "feat(auth): implement JWT authentication filter"
-git commit -m "feat(catalog): add product search with pagination"
-git commit -m "fix(order): fix status transition validation"
-git commit -m "test(auth): add unit tests for AuthService"
-
-# Frontend implementation  
-git commit -m "feat(ui): add product listing page with filters"
-git commit -m "feat(ui): implement shopping cart component"
-
-# Config/infra
-git commit -m "chore: add Flyway migration V1__create_users_table"
-git commit -m "chore(docker): add backend Dockerfile"
-```
-
----
-
-## Khi nào merge dev → main?
-
-Merge vào `main` khi đạt **milestone rõ ràng**:
-
-```bash
-# Ví dụ: xong System Design, hoặc xong module Auth
-git checkout main
-git merge dev --no-ff -m "chore: merge dev → main (milestone: auth module complete)"
-git push origin main
-
-# Quay lại dev để tiếp tục
-git checkout dev
-```
-
-**Các milestone nên merge:**
-- ✅ Xong Requirement Analysis + System Design
-- ✅ Xong Database Migration (schema ổn định)
-- ✅ Xong 1 module backend hoàn chỉnh
-- ✅ Trước khi demo với giảng viên
-- ✅ Trước ngày bảo vệ
-
----
-
-## Xử lý các tình huống thường gặp
-
-### Commit nhầm message
-```bash
-# Sửa commit gần nhất (chưa push)
-git commit --amend -m "feat(auth): add correct message"
-
-# Đã push rồi → đừng amend, tạo commit mới fix
-git commit -m "fix(auth): correct typo in login response"
-```
-
-### Muốn hoàn tác file vừa sửa
-```bash
-git restore <file>        # Bỏ thay đổi chưa stage
-git restore --staged <file>  # Unstage file đã add
-```
-
-### Xem lịch sử đẹp
-```bash
-git log --oneline --graph --all
-```
-
-### Lỡ commit lên main thay vì dev
-```bash
-git checkout dev
-git cherry-pick <commit-hash>   # Đưa commit đó sang dev
-git checkout main
-git reset --hard HEAD~1         # Xóa commit khỏi main (nếu chưa push)
-git push origin main --force    # (nếu đã push — cẩn thận)
-```
-
----
-
-## Tóm tắt 1 dòng
-
-> **Dev hàng ngày:** `git add . → git commit -m "type(scope): msg" → git push origin dev`
->
-> **Milestone:** `merge dev → main → push main`
+Không hướng dẫn git reset --hard hoặc push --force như xử lý mặc định. Không đưa .env/test credentials lên PR. Tài nguyên DB/Redis/RabbitMQ smoke chỉ dọn đúng namespace có backup và quyền; git worktree clean không đồng nghĩa được xóa dữ liệu runtime.

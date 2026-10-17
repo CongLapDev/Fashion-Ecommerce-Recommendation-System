@@ -1,70 +1,31 @@
 @startuml 04-cancel-order-flow
-' ============================================================
-' Sequence: Cancel Order (State Machine)
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-
-actor "Customer" as USER
-participant "React SPA" as FE
-participant "Order Module\n(OrderController)" as ORD
-participant "Inventory Module\n(InventoryService)" as INV
-database "PostgreSQL\n(TRANSACTION)" as DB
-queue "RabbitMQ" as MQ
-participant "Notification Module\n(Consumer)" as NOTIF
-participant "Brevo SMTP\n(STARTTLS :587)" as SMTP
-
-USER -> FE : Nhấn "Hủy đơn" + lý do (optional)
-FE -> ORD : POST /api/v1/orders/{id}/cancel\n{reason?}
-ORD -> ORD : Xác thực JWT\n(lấy userId)
-
-' Step 1: Lấy thông tin đơn
-ORD -> DB : SELECT orders\nWHERE id = ? AND user_id = ?
-DB --> ORD : OrderDTO\n{status, paymentMethod,\npaymentStatus, items[]}
-
-' Step 2: Kiểm tra state machine
-ORD -> ORD : Kiểm tra\norder.status ∈ {PENDING, CONFIRMED}?
-
-alt [Status > CONFIRMED — không được hủy]
-    ORD --> FE : 400 INVALID_STATUS_TRANSITION\n"Chỉ có thể hủy đơn\nở trạng thái PENDING hoặc CONFIRMED"
-    FE --> USER : Hiển thị lỗi
-else [Status hợp lệ — cho phép hủy]
-    note over DB #FFF3CD
-      BEGIN TRANSACTION
-    end note
-
-    ' Step 3: Cập nhật trạng thái
-    ORD -> DB : UPDATE orders\nSET status = 'CANCELLED',\nupdated_at = NOW()
-
-    ' Step 4: Ghi lịch sử
-    ORD -> DB : INSERT order_status_history\n{status=CANCELLED, note=reason,\nchanged_by=userId}
-
-    ' Step 5: Hoàn lại tồn kho (nếu đã reserve)
-    opt [items có variant_id — sản phẩm vẫn tồn tại]
-        loop [Mỗi order item]
-            ORD -> DB : SELECT quantity, reserved_quantity\nFROM inventory\nWHERE variant_id = ?\nFOR UPDATE
-            ORD -> DB : UPDATE inventory\nSET reserved_quantity =\nreserved_quantity - :itemQty\nWHERE variant_id = ?
-        end
-    end
-
-    ' Step 6: Xử lý thanh toán (nếu đã PAID)
-    alt [paymentStatus = PAID — ZaloPay]
-        ORD -> DB : UPDATE orders\nSET payment_status = 'REFUNDED'
-        note over ORD : Hoàn tiền thủ công\n(out of scope hệ thống)
-    end
-
-    note over DB #D4EDDA
-      COMMIT TRANSACTION
-    end note
-
-    ' Step 7: Publish event (ASYNC)
-    ORD -> MQ : publish order.status.changed\n{orderId, newStatus=CANCELLED, userId}\n··· ASYNC ···
-    MQ -> NOTIF : consume order.status.changed
-    NOTIF -> DB : INSERT notifications\n{type=ORDER_STATUS,\ntitle="Đơn hàng đã bị hủy"}
-    NOTIF -> SMTP : sendCancellationEmail()\n[verified recipient] ··· ASYNC ···
-
-    ORD --> FE : 200 OK\n{orderId, status=CANCELLED}
-    FE --> USER : Hiển thị "Đơn hàng đã hủy"
+autonumber
+actor Customer
+participant "React order detail" as FE
+participant "OrderController / OrderService" as ORD
+participant "Inventory / Promotion / Payment" as PORT
+database PostgreSQL as DB
+queue RabbitMQ as MQ
+Customer -> FE : Cancel own order
+FE -> ORD : POST /api/v1/orders/{id}/cancel
+ORD -> DB : BEGIN; SELECT order FOR UPDATE
+ORD -> ORD : Ownership; PENDING/CONFIRMED only
+alt Allowed
+  ORD -> PORT : Release reserved items; revert coupon usage
+  PORT -> DB : Locked state updates
+  ORD -> DB : CANCELLED + history\nPAID becomes manual REFUNDED
+  ORD -> DB : COMMIT
+  ORD -> MQ : order.status.changed after commit
+  MQ -> MQ : Separate email / notification consumers\nRecommendation ignores non-COD-delivered status
+  ORD --> FE : Success
+else Not allowed
+  ORD -> DB : ROLLBACK
+  ORD --> FE : Domain error
 end
-
+note over ORD,PORT
+  No automatic gateway refund.
+  Pending expiration uses owning Order service lifecycle.
+end note
 @enduml

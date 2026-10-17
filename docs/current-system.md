@@ -1,0 +1,77 @@
+# Hiện trạng hệ thống — 17/10/2026
+
+Đối chiếu dev@62a0c5a, không thay code và không tuyên bố production deployment. API có context path /api; controller dùng /v1/....
+
+## Thành phần đang có
+
+Một SPA React/Vite gọi một ứng dụng Spring Boot Java21. PostgreSQL giữ durable state; Redis giữ projection/cache/counter; RabbitMQ vận chuyển side effects. Compose chỉ khởi động ba infrastructure service, Java/Vite chạy riêng. Cloudinary, Google Identity Services, ZaloPay sandbox và Brevo SMTP là dịch vụ ngoài. Không ML/Python service/vector DB.
+
+## Chức năng và bề mặt truy cập
+
+| Chức năng | Backend/UI có thật | Giới hạn |
+|---|---|---|
+| Auth | Register/verify/resend, password/Google login, refresh/logout, forgot/reset | Google ID-token popup, không có OAuth authorization-code callback backend |
+| User | Profile/avatar/password/address CRUD | Chưa có Admin user-management UI/API trong controller hiện hành |
+| Catalog | Category/brand/tag/product, search/filter, PDP, Admin variants/ảnh | List và search endpoint riêng, Cloudinary cần cấu hình |
+| Cart | Guest localStorage v2, Customer DB, merge request v1 sau login | Guest không có server cart; backend tái kiểm giá/stock |
+| Wishlist | GET/POST/DELETE theo product, trang /wishlist | Cần login, không có endpoint move-to-cart riêng |
+| Inventory | Admin list/PUT theo variant, version conflict, reserve/release/commit | Lock DB, không distributed stock lock |
+| Promotion | Admin coupon CRUD, validate/consume, category restriction | Không GiftCard/Voucher ngoài coupon hiện có |
+| Order | Checkout/list/detail/cancel, Admin list/detail/status | Không có carrier integration hoặc refund/return đầy đủ |
+| Payment | COD; ZaloPay create/callback/verify-return/reconciliation opt-in | Một transaction/order, không public endpoint tạo payment tùy ý |
+| Review | Public list/summary, authenticated eligibility/create, Admin moderate | PENDING → APPROVED/REJECTED, không tự mở lại review đã xử lý |
+| Notification | Email RabbitMQ/Brevo, list/read/read-all/unread API | Không đồng nghĩa có notification center UI/realtime push |
+| Recommendation | Home/PDP widget, Event API, Admin recompute API, batch/cache/online/blending | Chưa có nút recompute Admin/CTR pipeline/benchmark khách thật |
+
+Route chính xác ở [App.tsx](../frontend/src/App.tsx), API ở [ma trận](api/01-current-api.md). Frontend wildcard redirect Home, không phải một màn404 nghiệp vụ.
+
+## Luồng nghiệp vụ
+
+### Đăng nhập và identity
+
+Password account phải active/verified. Google token được verify và yêu cầu email_verified; backend cấp JWT/refresh token hệ thống. Refresh token lưu hash/rotate, logout thu hồi. Password/Google login nhận X-Session-Id; merge guest events sau auth service hoàn tất, lỗi DB merge không rollback login. Frontend lưu UUID trong localStorage, xoay khi logout; recommendation hook key gồm userId/session/exclusion/context, bỏ response identity cũ. Guest cart merge và guest event merge là hai luồng khác nhau.
+
+### Checkout và payment
+
+OrderCheckoutTransaction.create khóa cart, xác minh address ownership, đọc snapshot/giá Catalog, reserve inventory, consume coupon, lưu Order/items/history, xóa cart; transaction commit trước khi gọi provider. OrderCheckoutService gọi PaymentFacade ngoài transaction tạo Order; lỗi provider đi qua compensation. Không mô tả provider HTTP nằm trong cùng transaction ACID tạo Order. Payment ensureAttempt commit trước provider; requestProvider mở transaction riêng và giữ Order lock trong lúc gọi HTTP.
+
+Standard30.000đ, miễn phí từ subtotal500.000đ; Express50.000đ theo code. Số đơn FS-yyyyMMdd-xxxxx dùng counter ngày Việt Nam. Callback đã verify gọi shared PaymentCallbackHandler cập nhật Order đồng bộ; RabbitMQProducer phát sau commit. **Không transactional outbox**: retry/DLQ không bảo đảm phát event nguyên tử với DB nếu process chết giữa hai bước.
+
+Customer cancel/Admin transition qua OrderService; không dùng SQL update trong hướng dẫn thường. Return pending không tự coi là payment failed; paymentUrl expose có điều kiện cho Order/Payment pending. Carrier, tự DELIVERED → COMPLETED và RETURNED/refund đầy đủ không được coi là đã triển khai chỉ vì enum tồn tại.
+
+Nhánh [checkout compensation](diagrams/sequence/08-checkout-compensation-flow.puml): provider create lỗi/timeout sau core commit gọi REQUIRES_NEW, chỉ khi Order còn PENDING mới CANCELLED, release hold, giảm coupon used_count và restore cart theo max quantity. Không tự bật coupon is_active. Khoảng hở: compensation không markPaymentFailed nên orders.payment_status vẫn PENDING. PaymentReconciler chạy cleanup cancelled attempts trước cờ query/reconciliation để đóng PaymentTransaction sang FAILED sau đó; cleanup không sửa orders.payment_status. Callback thành công đến muộn có thể đổi attempt FAILED→SUCCESS, Order đã hủy được đánh REFUNDED để xử lý thủ công.
+
+[Inventory reservation](diagrams/state/04-inventory-reservation-state.puml) là vòng đời logic của lượng hàng giữ chỗ, không có bảng/enum reservation riêng. Thanh toán ZaloPay thành công chưa trừ quantity; consumeReservedAll chạy khi Admin chuyển DELIVERED, cho cả COD/ZaloPay. Row lock là cơ chế chính, @Version và Admin expectedVersion bổ sung bảo vệ stale update. Release chỉ giảm reserved_quantity, không cộng quantity.
+
+### Review và rating
+
+Eligibility qua purchase read port. Tạo PENDING; approve/reject có state machine, lock Product rồi Review. Approve cập nhật aggregate Catalog trong cùng transaction. review.created phát sau tạo review, Recommendation ghi REVIEW idempotent; rating Bayesian đọc aggregate đã cập nhật, không dùng mọi pending review như review công khai.
+
+### Recommendation hai tầng
+
+1. UI ghi VIEW sau PDP load thành công; CART/WISHLIST sau thêm thành công. Best effort, không chặn UI, không gửi PURCHASE/REVIEW qua public API. DB insert trước Redis session update; 429/5xx không toast/retry vô hạn.
+2. Snapshot category/brand có decay. Price observations chỉ CART/WISHLIST/PURCHASE; continuous percentile P25/P75, center là arithmetic mean. PURCHASE dùng snapshot giá order item; REVIEW không quan sát giá.
+3. Base = 0.30 category + 0.20 brand + 0.20 interaction + 0.15 popularity + 0.15 rating, rồi nhân price multiplier/recentContextBoost mặc định1.0. Top150, Bayesian m=5, daily UTC cap popularity VIEW, Imax loại PURCHASE. Batch dùng chung global context/evaluationTime.
+4. Cache user7h, trending15m, session2h/max20 pairs. Admin/PURCHASE/REVIEW/khởi tạo đầu có thể compute; scheduler6h và freshness theo hành vi **mặc định tắt**. Cache miss trả fallback ngay, không đợi batch trong HTTP.
+5. Serving bulk active/stock/purchased filters, PDP exclusion, session boost/diversity. Virtual context VIEW chỉ trong memory nếu chưa có pair VIEW; GET không ghi event.
+6. PDP thêm tối đa40 món qua Catalog, union tối đa190 trước lọc, giữ record cũ. Món mới dùng bootstrap sold, không giả là hybrid cá nhân. Trộn1 context :2 pool gốc, chung prefix diversity và xóa ID khỏi hai nguồn. Home dùng diversify cũ. Penalty mềm không cấm tuyệt đối category triple.
+
+Công thức, TTL, lock, contract và test vectors ở [spec09](architecture/09-two-tier-recommendation-engine.md). Fixture0/12 →4/12 không chứng minh CTR/Precision trên người thật.
+
+## Dữ liệu và ranh giới
+
+31 bảng nghiệp vụ qua V1–V18, cộng Flyway metadata là32. Wishlist là package riêng. User sở hữu user_events, Recommendation dùng boundary. InventoryAvailabilityReader/OrderPurchaseReader nằm shared, owner implement; Recommendation không import repository Catalog/Order/Inventory.
+
+Không khẳng định toàn graph là DAG: UserService import RefreshTokenRepository/SecurityAuditService của Auth, Auth import User. Order còn đọc AddressRepository của User trực tiếp. Đây là nợ kiến trúc, không được vẽ thiếu cạnh để tuyên bố tuân thủ. [Module graph](architecture/03-modular-monolith.md) phân biệt import và runtime call qua port/event.
+
+## Giới hạn và việc chưa làm
+
+- Chưa có production deployment/CI workflow trong .github/workflows của checkout; không suy ra không có pipeline ngoài repo. Compose không có app containers thực thi sẵn.
+- Chưa có impression/click writer cho recommendation_logs; dashboard CTR/analytics và nút Admin recompute chưa có. Widget chưa lọc item đã trong cart; frontend hydrate từng product bằng request detail song song, chưa có bulk hydration API.
+- Batch/freshness opt-in; tracker/trending single-flight in-process. Pending freshness không có timer đúng lúc hết cooldown, state mất khi restart và map chưa eviction. User Redis lease60s chưa có renewal/fencing đầy đủ cho worker vượt TTL.
+- VIEW dedup read-before-write; chưa chứng minh chống race hai request đồng thời. Daily cap popularity không thay đảm bảo dedup transaction; bot xoay identity vẫn là giới hạn.
+- Publisher sau commit không outbox; DB/Redis update không atomic. Publish/retry/backoff chạy trong thread afterCommit có thể tăng latency HTTP khi broker lỗi; async consumer không có nghĩa producer không block. Redis lỗi fallback/fail-open tùy chức năng, không phải luôn tính lại toàn catalog.
+- Full backend suite chạy với Docker/RabbitMQ topology đã khai báo. Test profile tắt dynamic declaration trong khi custom listener có thể start; fresh vhost từng lỗi missing queue. Không quảng cáo suite chỉ cần H2/hoàn toàn hermetic.
+- Chưa đánh giá khách thật; local latency/synthetic replay không đủ suy ra production SLO. Không sửa dữ liệu/tham số để làm đẹp báo cáo.
+
+Lần đồng bộ docs không chạy lại business smoke. Gate384 run/381 passed/3 skipped và63 frontend là bằng chứng lần kiểm chứng trước, không phải kết quả runtime mới.

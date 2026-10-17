@@ -1,126 +1,35 @@
 @startuml 03-customer-use-cases
-' ============================================================
-' Customer Use Cases — detailed include/extend
-' Ref: 01-project-overview.md §5.1 + §5.4 + §5.5
-' ============================================================
-
-left to right direction
-skinparam packageStyle rectangle
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-
-actor "Customer" as CUST
-actor "ZaloPay" as ZP <<external system>>
-actor "Brevo SMTP" as MAIL <<external system>>
-
-rectangle "Fashion E-Commerce System" {
-
-  ' --- Auth & Profile ---
-  usecase "Change Password"             as UC_CHPW
-  usecase "Forgot Password"             as UC_FORGOT
-  usecase "Manage Profile"              as UC_PROFILE
-  usecase "Manage Addresses"            as UC_ADDR
-
-  ' --- Product Discovery ---
-  usecase "Browse Products"             as UC_BROWSE
-  usecase "Filter / Sort"               as UC_FILTER
-  usecase "Search Products"             as UC_SEARCH
-  usecase "View Product Detail"         as UC_PDP
-  usecase "View Similar Products"       as UC_SIMILAR
-  usecase "View Personalized\nRecommendations" as UC_REC
-  usecase "Track Impression / Click\n(Should Have)" as UC_IMPR
-
-  ' --- Shopping ---
-  usecase "Add to Cart"                 as UC_ADD_CART
-  usecase "Update Cart Item"            as UC_UPD_CART
-  usecase "Remove from Cart"            as UC_DEL_CART
-  usecase "Add to Wishlist"             as UC_ADD_WISH
-  usecase "Remove from Wishlist"        as UC_DEL_WISH
-  usecase "Move Wishlist → Cart"        as UC_WISH2CART
-
-  ' --- Checkout Flow ---
-  usecase "Checkout"                    as UC_CHECKOUT
-  usecase "Validate Cart"               as UC_VAL_CART
-  usecase "Validate Inventory"          as UC_VAL_STOCK
-  usecase "Select Shipping Method"      as UC_SHIP
-  usecase "Apply Coupon"                as UC_COUPON
-  usecase "Process Payment"             as UC_PAY
-  usecase "Pay with COD"                as UC_COD
-  usecase "Pay with ZaloPay"            as UC_ZP
-  usecase "Handle ZaloPay Webhook"      as UC_WEBHOOK
-  usecase "Reconcile Payment Status\n(Should Have)" as UC_QUERY
-  usecase "Create Order"                as UC_CREATE_ORD
-  usecase "Cancel Order"                as UC_CANCEL
-
-  ' --- Post-Purchase ---
-  usecase "View Order History"          as UC_ORDERS
-  usecase "View Order Detail"           as UC_ORD_DETAIL
-  usecase "Write Review"                as UC_REVIEW
-  usecase "View Notifications"          as UC_NOTIF
-  usecase "Send Transactional Email"    as UC_EMAIL
+left to right direction
+actor Customer
+actor "ZaloPay sandbox" as ZP
+rectangle "Authenticated experience" {
+  usecase "C1 Profile/avatar/addresses/password" as P
+  usecase "C2 Cart / wishlist" as CART
+  usecase "C3 Checkout" as CK
+  usecase "Server price / stock / coupon / shipping validation" as V
+  usecase "COD or ZaloPay payment" as PAY
+  usecase "C4 Order list/detail/cancel" as O
+  usecase "C5 Write review" as REV
+  usecase "Received purchase eligibility" as EL
+  usecase "C6 Personalized or cold-start recommendation" as REC
+  usecase "C7 Notification fetch/read (API only)" as N
 }
-
-' ==================== AUTH / PROFILE ====================
-CUST --> UC_CHPW
-CUST --> UC_FORGOT
-CUST --> UC_PROFILE
-CUST --> UC_ADDR
-
-' ==================== PRODUCT DISCOVERY ====================
-CUST --> UC_BROWSE
-CUST --> UC_SEARCH
-CUST --> UC_PDP
-CUST --> UC_REC
-CUST --> UC_IMPR
-
-UC_FILTER ..> UC_BROWSE    : <<extend>>\n[filter/sort selected]
-UC_PDP    ..> UC_SIMILAR   : <<include>>
-UC_PDP    <.. UC_REC       : <<extend>>\n[homepage / PDP recommendation section]
-UC_IMPR   ..> UC_REC       : <<extend>>\n[Customer only; request after response]
-
-note right of UC_IMPR
-  Độc lập, không block core response.
-  Chỉ đo CTR; không làm input scoring.
+Customer --> P
+Customer --> CART
+Customer --> CK
+Customer --> O
+Customer --> REV
+Customer --> REC
+Customer --> N
+CK ..> V : <<include>>
+CK ..> PAY : <<include>>
+REV ..> EL : <<include>>
+PAY --> ZP : If ZALOPAY
+note bottom
+  Cancel only PENDING/CONFIRMED.
+  Wishlist/cart are separate mutations, no move endpoint.
+  No impression/click producer or notifications UI.
 end note
-
-' ==================== SHOPPING ====================
-CUST --> UC_ADD_CART
-CUST --> UC_UPD_CART
-CUST --> UC_DEL_CART
-CUST --> UC_ADD_WISH
-CUST --> UC_DEL_WISH
-CUST --> UC_WISH2CART
-
-' ==================== CHECKOUT ====================
-CUST --> UC_CHECKOUT
-
-UC_CHECKOUT ..> UC_VAL_CART  : <<include>>
-UC_CHECKOUT ..> UC_VAL_STOCK : <<include>>
-UC_CHECKOUT ..> UC_SHIP      : <<include>>
-UC_CHECKOUT ..> UC_PAY       : <<include>>
-UC_CHECKOUT ..> UC_CREATE_ORD : <<include>>
-UC_COUPON   ..> UC_CHECKOUT  : <<extend>>\n[coupon provided]
-
-UC_COD ..> UC_PAY  : <<extend>>\n[paymentMethod = COD]
-UC_ZP  ..> UC_PAY  : <<extend>>\n[paymentMethod = ZALOPAY]
-UC_ZP  ..> UC_WEBHOOK : <<include>>\n[primary result mechanism]
-UC_QUERY ..> UC_ZP : <<extend>>\n[webhook missing/delayed]
-
-UC_ZP --> ZP : create order API\nto sandbox
-ZP --> UC_WEBHOOK : signed payment result
-
-' ==================== ORDER MANAGEMENT ====================
-CUST --> UC_ORDERS
-CUST --> UC_CANCEL
-
-UC_ORDERS <.. UC_ORD_DETAIL : <<extend>>
-UC_ORD_DETAIL <.. UC_CANCEL : <<extend>>\n[status ∈ {PENDING, CONFIRMED}]
-
-' ==================== SOCIAL ====================
-CUST --> UC_REVIEW
-CUST --> UC_NOTIF
-
-UC_CREATE_ORD <.. UC_EMAIL  : <<extend>>\n[async — order confirmation]
-UC_CANCEL    <.. UC_EMAIL   : <<extend>>\n[async — cancellation notice]
-UC_EMAIL --> MAIL : send via RabbitMQ consumer\n[verified recipient]
-
 @enduml

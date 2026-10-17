@@ -1,137 +1,49 @@
 @startuml 03-checkout-flow
-' ============================================================
-' Sequence: Checkout Flow (QUAN TRỌNG NHẤT)
-' ★ = sync call | ··· = async (RabbitMQ)
-' ============================================================
-
+' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
 skinparam shadowing false
-skinparam sequenceMessageAlign center
-
-actor "Customer" as USER
-participant "React SPA" as FE
-participant "Order Module\n(CheckoutController)" as ORD
-participant "Cart Module\n(CartService)" as CART
-participant "Inventory Module\n(InventoryService)" as INV
-participant "Promotion Module\n(CouponService)" as PROMO
-participant "Catalog Module\n(ProductService)" as CAT
-participant "Payment Module\n(ZaloPayService)" as PAY
-database "PostgreSQL\n(TRANSACTION)" as DB
-queue "RabbitMQ" as MQ
-participant "Notification Module\n(Consumer)" as NOTIF
-participant "Brevo SMTP\n(STARTTLS :587)" as SMTP
-
-USER -> FE : Xác nhận đặt hàng\n{addressId, paymentMethod,\nshippingMethod, couponCode?}
+autonumber
+actor Customer
+participant React as FE
+participant OrderCheckoutService as ORD
+participant OrderCheckoutTransaction as TX
+participant OrderCompensationService as COMP
+participant "Cart/Catalog/Inventory/Promotion" as PORT
+database PostgreSQL as DB
+participant "PaymentFacade / PaymentCreationService" as PAY
+participant "ZaloPay sandbox" as ZP
+queue RabbitMQ as MQ
+Customer -> FE : Address / method / shipping / coupon
 FE -> ORD : POST /api/v1/orders/checkout
-
-' ==========================================
-' PHASE 1: VALIDATION (trước transaction)
-' ==========================================
-
-' Step 1: Validate Cart
-ORD -> CART : getCartWithItems(userId)\n★ SYNC
-CART -> DB : SELECT cart_items\nJOIN product_variants
-CART --> ORD : List<CartItemDTO>
-
-ORD -> ORD : Kiểm tra cart không rỗng
-
-' Step 2: Validate Product/Price
-loop [Mỗi cart item]
-    ORD -> CAT : getActiveVariant(variantId)\n★ SYNC
-    CAT -> DB : SELECT variant WHERE is_active = true
-    CAT --> ORD : VariantDTO\n{price, stock}
-    ORD -> ORD : Verify price = cart item price\n(tránh giá thay đổi)
+ORD -> TX : create(userId, request)
+TX -> DB : BEGIN; lock cart; read owned address
+TX -> PORT : Current catalog + reserve stock + consume coupon
+PORT -> DB : Lock/revalidate inventory/coupon
+TX -> DB : Counter + order/item/address/price snapshots\nHistory + clear cart
+TX -> DB : COMMIT core checkout
+TX -> MQ : order.created after core commit\nBefore provider request; retry may block this thread
+TX --> ORD : Order + payment command
+alt ZALOPAY
+  ORD -> PAY : create(command)
+  PAY -> DB : ensureAttempt transaction\nINSERT PENDING then COMMIT
+  PAY -> DB : requestProvider transaction; lock order
+  PAY -> ZP : POST create v2 signed form
+  ZP --> PAY : order_url
+  PAY -> DB : Save response; COMMIT
+  PAY --> ORD : Payment session
+else COD
+  ORD -> ORD : No gateway create; payment pending
 end
-
-' Step 3: Validate Inventory
-loop [Mỗi cart item]
-    ORD -> INV : getAvailableQuantity(variantId)\n★ SYNC
-    INV -> DB : SELECT quantity - reserved_quantity
-    INV --> ORD : availableQty
-    ORD -> ORD : Kiểm tra availableQty >= requestedQty
+alt Creation succeeded
+  ORD --> FE : 201 + order/payment URL
+else Provider failed
+  ORD -> COMP : compensatePaymentFailure(placed)
+  COMP -> DB : REQUIRES_NEW: cancel/release/revert usage/restore cart\nSee 08-checkout-compensation-flow for exact guards/status gaps
+  ORD --> FE : Error
 end
-
-' Step 4: Validate Coupon (optional)
-opt [couponCode được cung cấp]
-    ORD -> PROMO : validateCoupon(couponCode, subtotal)\n★ SYNC
-    PROMO -> DB : SELECT coupons\nWHERE code = ? AND is_active = true
-    PROMO --> ORD : CouponDTO\n{type, value, maxDiscount}
-    ORD -> ORD : Tính discount_amount
-end
-
-' Step 5: Select Shipping
-ORD -> ORD : resolveShippingFee(shippingMethod, subtotal)\n★ SYNC — rule cố định\nSTANDARD=30k / EXPRESS=50k\nFreeship nếu subtotal >= 500k
-
-' ==========================================
-' PHASE 2: TRANSACTION — TẠO ORDER
-' (BẮT ĐẦU TRANSACTION)
-' ==========================================
-
-note over DB #FFF3CD
-  BEGIN TRANSACTION
-  isolation level: READ COMMITTED
-  Lock: SELECT FOR UPDATE trên inventory
+note over ORD,ZP
+  No ACID transaction spans core checkout and provider.
+  Payment requestProvider itself is transactional;
+  network delay may hold its DB lock.
+  Email and notification are separate MQ consumers; no outbox.
 end note
-
-' Step 6: Pessimistic Lock — Reserve Stock
-loop [Mỗi cart item]
-    ORD -> INV : reserveStock(variantId, quantity)\n★ SYNC — SELECT FOR UPDATE
-    INV -> DB : SELECT quantity, reserved_quantity\nFROM inventory\nWHERE variant_id = ?\nFOR UPDATE
-    INV -> DB : UPDATE inventory\nSET reserved_quantity = reserved_quantity + :qty
-    INV --> ORD : reserved OK
-end
-
-' Step 7: Create Order
-ORD -> ORD : Tạo order_number\nFS-YYYYMMDD-NNNNN
-ORD -> ORD : Tạo shipping address snapshot\ntừ AddressService
-
-ORD -> DB : INSERT orders\n{orderNumber, userId, addressSnapshot,\nshippingMethod, subtotal, shippingFee,\ndiscountAmount, totalAmount,\npaymentMethod, status=PENDING}
-
-ORD -> DB : INSERT order_items\n[product snapshot data]
-
-ORD -> DB : INSERT order_status_history\n{status=PENDING}
-
-' Step 8: Clear Cart
-ORD -> DB : DELETE cart_items\nWHERE cart_id = ?
-ORD -> DB : UPDATE carts SET updated_at = NOW()
-
-' Step 9: Update Coupon Usage
-opt [couponCode đã dùng]
-    ORD -> DB : UPDATE coupons\nSET used_count = used_count + 1\nWHERE code = ?
-end
-
-note over DB #D4EDDA
-  COMMIT TRANSACTION
-end note
-
-' ==========================================
-' PHASE 3: POST-COMMIT — PAYMENT + ASYNC
-' ==========================================
-
-' Step 10: Process Payment
-alt [paymentMethod = COD]
-    ORD -> ORD : payment_status = PENDING\n(trả response ngay)
-    ORD -> DB : UPDATE orders\nSET payment_status = 'PENDING'
-else [paymentMethod = ZALOPAY]
-    ORD -> PAY : createZaloPayOrder(orderId, totalAmount)\n★ SYNC — cần redirect URL
-    PAY -> PAY : Gọi ZaloPay Sandbox API\nPOST /v1/create
-    PAY --> ORD : {paymentUrl, appTransId}
-    PAY -> DB : INSERT payment_transactions\n{appTransId, status=PENDING}
-end
-
-' Step 11: Publish Event (ASYNC)
-ORD -> MQ : publish order.created event\n{orderId, userId, email}\n··· ASYNC ···
-MQ -> NOTIF : consume order.created
-NOTIF -> DB : INSERT notifications\n{type=ORDER_STATUS,\ntitle="Đơn hàng đã được tạo"}
-NOTIF -> SMTP : sendOrderConfirmationEmail()\n[verified recipient] ··· ASYNC ···
-
-' Step 12: Response
-alt [COD]
-    ORD --> FE : 201 Created\n{orderId, orderNumber, totalAmount}
-else [ZaloPay]
-    ORD --> FE : 201 Created\n{orderId, orderNumber, paymentUrl}
-    FE -> FE : Redirect sang ZaloPay\nsandbox payment page
-end
-
-FE --> USER : Hiển thị kết quả đặt hàng
-
 @enduml
