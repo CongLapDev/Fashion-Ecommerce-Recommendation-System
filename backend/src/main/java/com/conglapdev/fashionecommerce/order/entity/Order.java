@@ -87,6 +87,7 @@ public class Order {
         history.add(new OrderStatusHistory(this, status, note, changedBy, at));
     }
     public void changeStatus(OrderStatus next) { status = next; }
+    void markReturnedByApprovedReturn() { status = OrderStatus.RETURNED; }
     public void markPaid() { paymentStatus = PaymentStatus.PAID; }
     public void markPaymentFailed() { paymentStatus = PaymentStatus.FAILED; }
     public void markRefunded() { paymentStatus = PaymentStatus.REFUNDED; }

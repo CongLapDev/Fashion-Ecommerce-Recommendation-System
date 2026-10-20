@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.scheduling.annotation.Scheduled;
 
 @Component
 public class UserFreshnessTracker {
@@ -47,16 +48,39 @@ public class UserFreshnessTracker {
             else state.pendingHighValueCount++;
             state.lastDirtyAt = clock.instant();
             if (state.computing || !eligible(state)) return;
-            int views = state.pendingViewCount, highValue = state.pendingHighValueCount;
-            state.computing = true;
-            boolean accepted;
-            try { accepted = coordinator.enqueue(userId); }
-            catch (RuntimeException failure) { state.computing = false; throw failure; }
-            if (!accepted) { state.computing = false; return; }
-            state.pendingViewCount -= views; state.pendingHighValueCount -= highValue;
-            state.inflightViews = views; state.inflightHighValue = highValue;
-            state.lastRequestedAt = clock.instant();
+            enqueue(state);
         }
+    }
+
+    @Scheduled(fixedDelay = 60000)
+    public void sweepPending() {
+        if (!enabled) return;
+        for (DirtyState state : states.values()) {
+            synchronized (state) {
+                if (state.computing || (state.pendingViewCount < viewThreshold && state.pendingHighValueCount == 0)) continue;
+                long seconds = state.newUser ? newUserCooldownSeconds : cooldownSeconds;
+                if (state.lastDirtyAt != null && clock.instant().isBefore(state.lastDirtyAt.plusSeconds(seconds))) continue;
+                if (!eligible(state)) continue;
+                try { enqueue(state); }
+                catch (RuntimeException failure) {
+                    org.slf4j.LoggerFactory.getLogger(UserFreshnessTracker.class)
+                            .warn("Pending recommendation refresh failed userId={}", state.userId, failure);
+                }
+            }
+        }
+    }
+
+    // Called only while holding the corresponding state monitor (event path and sweeper).
+    private void enqueue(DirtyState state) {
+        int views = state.pendingViewCount, highValue = state.pendingHighValueCount;
+        state.computing = true;
+        boolean accepted;
+        try { accepted = coordinator.enqueue(state.userId); }
+        catch (RuntimeException failure) { state.computing = false; throw failure; }
+        if (!accepted) { state.computing = false; return; }
+        state.pendingViewCount -= views; state.pendingHighValueCount -= highValue;
+        state.inflightViews = views; state.inflightHighValue = highValue;
+        state.lastRequestedAt = clock.instant();
     }
 
     private boolean eligible(DirtyState state) {
@@ -70,7 +94,7 @@ public class UserFreshnessTracker {
     }
 
     private DirtyState initialState(UUID userId) {
-        DirtyState state = new DirtyState();
+        DirtyState state = new DirtyState(userId);
         snapshots.findByUserId(userId).ifPresent(snapshot -> {
             state.lastComputedAt = snapshot.lastComputedAt();
             state.newUser = snapshot.interactionCount() < viewThreshold;
@@ -105,6 +129,8 @@ public class UserFreshnessTracker {
     }
 
     private static final class DirtyState {
+        private final UUID userId;
+        private DirtyState(UUID userId) { this.userId = userId; }
         private int pendingViewCount, pendingHighValueCount, inflightViews, inflightHighValue;
         private Instant lastComputedAt, lastRequestedAt, lastDirtyAt;
         private boolean newUser = true, computing;

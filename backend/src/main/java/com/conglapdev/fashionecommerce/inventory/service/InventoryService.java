@@ -31,16 +31,25 @@ public class InventoryService implements InventoryFacade {
     private final CatalogInventoryReader catalog;
     private final JdbcTemplate jdbc;
     private final String lockTimeoutSql;
+    private final InventoryReturnService returns;
 
     public InventoryService(
             InventoryRepository inventories,
             CatalogInventoryReader catalog,
             JdbcTemplate jdbc,
-            @Value("${app.inventory.lock-timeout-sql:SET LOCAL lock_timeout = '3s'}") String lockTimeoutSql) {
+            @Value("${app.inventory.lock-timeout-sql:SET LOCAL lock_timeout = '3s'}") String lockTimeoutSql,
+            InventoryReturnService returns) {
         this.inventories = inventories;
         this.catalog = catalog;
         this.jdbc = jdbc;
         this.lockTimeoutSql = lockTimeoutSql;
+        this.returns = returns;
+    }
+
+    @Override
+    @Transactional
+    public void restockReturn(UUID returnId, List<ReturnItemCommand> items) {
+        returns.restockReturn(returnId, items);
     }
 
     @Override

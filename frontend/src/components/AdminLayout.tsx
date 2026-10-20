@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
+import { usePendingReturnsCount } from '../hooks/usePendingReturnsCount'
 
 /**
  * Layout riêng cho khu vực /admin/*.
@@ -10,6 +11,10 @@ import { useAuth } from '../auth/auth-context'
 export function AdminLayout({ children }: { children: ReactNode }) {
   const auth = useAuth()
   const navigate = useNavigate()
+  const pending = usePendingReturnsCount()
+  const badge = <span className="ml-2 inline-flex min-w-6 justify-center rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary"
+    aria-label={pending.count === null ? 'Chưa tải được số yêu cầu chờ xử lý' : `${pending.count} yêu cầu chờ xử lý`}>
+    {pending.count ?? '…'}{pending.error && ' !'}</span>
 
   return (
     <div className="admin-layout">
@@ -19,6 +24,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           HCL Fashion <span>· Quản trị</span>
         </Link>
         <div className="admin-topbar-actions">
+          <Link to="/admin/returns" className="admin-topbar-link">Hoàn hàng{badge}</Link>
+          {pending.error && <button type="button" className="admin-topbar-link" onClick={pending.refresh}
+            title="Chưa cập nhật được số yêu cầu. Số đang hiển thị có thể đã cũ.">Thử lại số đếm</button>}
           <Link to="/" className="admin-topbar-link">Xem cửa hàng</Link>
           <button
             className="admin-topbar-link"
@@ -33,6 +41,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         {/* ── Sidebar ───────────────────────────────────────────── */}
         <aside className="admin-sidebar">
           <nav aria-label="Quản trị">
+            <NavLink to="/admin/users" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Người dùng</NavLink>
             <p className="admin-nav-label">Danh mục</p>
             <NavLink to="/admin/inventory" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
               Tồn kho
@@ -46,6 +55,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             </NavLink>
             <NavLink to="/admin/orders" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
               Đơn hàng
+            </NavLink>
+            <NavLink to="/admin/returns" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+              Yêu cầu hoàn hàng{badge}
             </NavLink>
             <NavLink to="/admin/reviews" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
               Đánh giá

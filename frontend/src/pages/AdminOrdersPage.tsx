@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { adminOrderApi } from '../api/order'
 import type { OrderDetail, OrderPage, OrderStatus, PaymentStatus } from '../types/order'
 import { getErrorMessage } from '../utils/errors.js'
@@ -27,11 +28,12 @@ const paymentLabels: Record<PaymentStatus, string> = {
 }
 
 export function AdminOrdersPage() {
+  const [params] = useSearchParams()
   const [result, setResult] = useState<OrderPage | null>(null)
   const [status, setStatus] = useState<OrderStatus | ''>('')
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | ''>('')
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
+  const [searchInput, setSearchInput] = useState(() => (params.get('search') ?? '').slice(0, 100))
+  const [search, setSearch] = useState(() => (params.get('search') ?? '').slice(0, 100))
   const [page, setPage] = useState(0)
   const [detail, setDetail] = useState<OrderDetail | null>(null)
   const [note, setNote] = useState('')

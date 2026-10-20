@@ -65,7 +65,7 @@ public class AuthService {
     @Transactional
     public TokenResponse login(LoginRequest request, String device, String ip) {
         protection.checkLogin(request.email(),ip);
-        User user = users.findByEmailIgnoreCase(request.email().trim()).orElse(null);
+        User user = users.findByEmailForUpdate(request.email().trim()).orElse(null);
         if (user==null||!passwords.matches(request.password(), user.getPasswordHash())) { protection.failedLogin(request.email(),ip); throw invalidCredentials(); }
         if (!user.isEmailVerified()) throw new AppException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", "Email address has not been verified");
         if (user.getStatus() != User.Status.ACTIVE) throw new AppException(HttpStatus.FORBIDDEN, "ACCOUNT_UNAVAILABLE", "Account is unavailable");
@@ -85,7 +85,10 @@ public class AuthService {
 
     @Transactional
     public TokenResponse refresh(String raw,String device) {
-        RefreshToken token=refreshTokens.findByTokenHash(secureTokens.hash(raw)).orElseThrow(this::invalidRefresh);
+        String hash = secureTokens.hash(raw);
+        var userId = refreshTokens.findUserIdByTokenHash(hash).orElseThrow(this::invalidRefresh);
+        users.findByIdForUpdate(userId).orElseThrow(this::invalidRefresh);
+        RefreshToken token=refreshTokens.findByTokenHash(hash).orElseThrow(this::invalidRefresh);
         if(!token.isUsable()||token.getUser().getStatus()!=User.Status.ACTIVE)throw invalidRefresh(); token.revoke(); return issueTokens(token.getUser(),device);
     }
 
@@ -113,7 +116,7 @@ public class AuthService {
     @Transactional
     public TokenResponse googleLogin(String credential,String device) {
         GoogleIdentityVerifier.GoogleIdentity identity=google.verify(credential);
-        User user=users.findByEmailIgnoreCase(identity.email()).orElseGet(()->createGoogleUser(identity));
+        User user=users.findByEmailForUpdate(identity.email()).orElseGet(()->createGoogleUser(identity));
         user.useAvatarIfMissing(identity.picture());
         if(!user.isEmailVerified())user.verifyEmail();
         if(user.getStatus()!=User.Status.ACTIVE)throw new AppException(HttpStatus.FORBIDDEN,"ACCOUNT_UNAVAILABLE","Account is unavailable");

@@ -110,4 +110,42 @@ class UserFreshnessTrackerTest {
         tracker.markDirty(user, UserEventType.ADD_TO_WISHLIST);
         verify(coordinator).enqueue(user);
     }
+
+    @Test void sweeperReleasesPendingHighValueWithoutAnotherEventAndDoesNotReadSnapshots() {
+        tracker.markDirty(user, UserEventType.ADD_TO_CART);
+        tracker.onComputed(new RecommendationPrecomputeCoordinator.RecomputeResult("RECOMPUTED", user, 150, now));
+        now = now.plusSeconds(30);
+        tracker.markDirty(user, UserEventType.ADD_TO_WISHLIST);
+        clearInvocations(snapshots);
+        now = now.plusSeconds(59); tracker.sweepPending();
+        verify(coordinator).enqueue(user);
+        now = now.plusSeconds(1); tracker.sweepPending(); tracker.sweepPending();
+        verify(coordinator, times(2)).enqueue(user);
+        verifyNoInteractions(snapshots);
+    }
+
+    @Test void sweeperRespectsThresholdDisabledAndFailedEnqueueRetry() {
+        when(coordinator.enqueue(user)).thenReturn(false);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        now = now.plusSeconds(61); tracker.sweepPending();
+        verifyNoInteractions(coordinator);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        verify(coordinator).enqueue(user);
+        when(coordinator.enqueue(user)).thenReturn(true);
+        now = now.plusSeconds(61); tracker.sweepPending();
+        verify(coordinator, times(2)).enqueue(user);
+        var disabled = new UserFreshnessTracker(coordinator, snapshots, false, 3, 60, 10, clock);
+        clearInvocations(coordinator, snapshots);
+        disabled.sweepPending();
+        verifyNoInteractions(coordinator, snapshots);
+    }
+
+    @Test void workerFailureSignalsAreEventuallyRetriedBySweeper() {
+        tracker.markDirty(user, UserEventType.ADD_TO_CART);
+        tracker.onFailed(new RecommendationPrecomputeCoordinator.ComputationFailed(user));
+        now = now.plusSeconds(60);
+        tracker.sweepPending();
+        verify(coordinator, times(2)).enqueue(user);
+    }
 }
