@@ -46,7 +46,9 @@ note right of RELEASED
   vì reserve chưa trừ quantity. Lượng này có thể bán lần sau.
   Expiration chỉ chọn ZALOPAY + Order PENDING + payment PENDING,
   không áp TTL reservation cho mọi COD/đơn đã xác nhận.
-  Chưa có return/restock workflow sau DELIVERED.
+  Phase 11B-1: approve Return sau DELIVERED/COMPLETED
+  cộng quantity qua restockReturn một lần theo receipt;
+  reserved_quantity không đổi. Đây không phải release hold.
 end note
 
 note bottom of RESERVED

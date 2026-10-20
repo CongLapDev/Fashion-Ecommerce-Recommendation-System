@@ -22,8 +22,18 @@ Baseline source: dev@62a0c5a (Phase 10 + rec-improvement đã merge). Đây là 
 | 10E — Widget | Home/PDP, identity/header/tracking infrastructure | [progress](progress/2026-10-14-phase-10e-frontend-smoke.md) |
 | 10F + A–D | UI VIEW/CART/WISHLIST, tie-break, first-init, cold UX, opt-in freshness, context augmentation + PDP interleave | [rec improvement](progress/2026-10-16-rec-improvement.md), [spec §16](architecture/09-two-tier-recommendation-engine.md); không tái đưa persona/demo harness đã loại khỏi final tree |
 | 11 — Dashboard/CTR | Schema recommendation_logs tồn tại | **Chưa triển khai** writer impression/click/dashboard/user-management. Không tự coi là xong vì Phase 10 đã merge |
+| 11B-1 — Return backend (21/10) | V19, 8 Customer/Admin mappings, Order → Return → Inventory → Coupon, receipts và version, không đổi payment status | [Báo cáo](progress/2026-10-21-phase-11b-1-order-returns.md); chưa UI/inbox/hoàn tiền, không phải toàn bộ Phase 11 DONE |
+| 11B-2 — Return UI (21/10) | Customer form/status; Admin list/detail/approve/reject, badge 30s/visibility, conflict reload, list DTO thêm tên/tiền theo lô | [Báo cáo](progress/2026-10-21-phase-11b-2-return-ui.md); Chrome fixture smoke, chưa live full-stack/refund; không phải dashboard/CTR DONE |
+| 11B-3 — HOÀN THÀNH VÀ NGHIỆM THU (21/10) | 10/10 scenario groups API/Chrome live, DB/receipts/rollback; backend 420 passed + 3 opt-in skipped, frontend 81/81 + lint/build | [Acceptance và bàn giao 11C](progress/2026-10-21-phase-11b-3-acceptance.md); thay thế giới hạn chưa live ở hai mốc trước, không triển khai dev/production hoặc chuyển tiền |
+| 11C — HOÀN THÀNH (21/10) | V20, Admin Users APIs/UI, ban/restore/audit, JWT securityVersion + refresh deletion, concurrency guards, recompute UI và sweeper RAM 60s | [Báo cáo](progress/2026-10-21-phase-11c-users-security-recompute.md); 434 passed + 3 opt-in skipped, frontend 88/88 + lint/build, live API/Chrome/sweeper PASS; base flags vẫn false |
 
 Tên C/D/E từng điều chỉnh trong quá trình thực hiện; source và spec hiện hành quyết định ownership công việc, không suy chỉ từ nhãn phase cũ.
+
+## Hướng Phase 11 cập nhật 20/10/2026 — chưa triển khai
+
+[Kế hoạch chi tiết](../phase-11-admin-dashboard.md) và [đặc tả hoàn hàng đơn giản](requirements/02-simple-order-return.md) ghi hướng mới đã chốt: khách có đơn đã giao/PAID yêu cầu trong 7 ngày; Admin nhận thông tin khách/đơn, liên hệ và kiểm tra bên ngoài, chấp nhận/từ chối một lần. Chấp nhận thì Order RETURNED, hoàn kho và một lượt coupon đúng một lần. Không có quy trình duyệt sơ bộ/nhận hàng/kiểm định nhiều bước trên website; không coi chấp nhận return là bằng chứng tiền đã hoàn.
+
+Thứ tự dự kiến: nền dữ liệu → return/inbox/hoàn kho-coupon → Admin user/recompute → dashboard → impression/click/CTR → nghiệm thu. Khối cảnh báo đơn chỉ COD PENDING, không ZaloPay pending; recompute tại user detail. Backend return 11B-1 và UI/badge 11B-2 đã có source; user/dashboard/CTR còn lại chưa triển khai. Số tiền hoàn và ghi nhận chuyển tiền thủ công còn là chính sách đề xuất riêng.
 
 ## Gate gần nhất và cách hiểu
 

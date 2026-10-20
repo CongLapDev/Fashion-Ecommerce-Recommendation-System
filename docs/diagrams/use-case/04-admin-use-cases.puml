@@ -12,6 +12,7 @@ rectangle "Admin implemented scope" {
   usecase "A5 Order list/detail/state transition" as ORD
   usecase "A6 Review list/approve/reject" as REV
   usecase "A7 Recompute one user (API only)" as REC
+  usecase "A8 Return list/detail/count/approve/reject (API + UI)" as RET
 }
 Admin --> CAT
 Admin --> IMG
@@ -20,6 +21,7 @@ Admin --> COUP
 Admin --> ORD
 Admin --> REV
 Admin --> REC
+Admin --> RET
 IMG --> Cloudinary
 note right of REC
   POST /api/v1/admin/recommendations/users/{userId}/recompute
@@ -27,7 +29,8 @@ note right of REC
   No admin button or user list page.
 end note
 note bottom
-  No dashboard/revenue API, ban-user workflow, return workflow.
-  COMPLETED manual transition exists; RETURNED does not.
+  No dashboard/revenue API or ban-user workflow.
+  Phase 11B-1 backend; 11B-2 Customer/Admin UI + pending badge.
+  RETURNED through Return domain; no gateway refund.
 end note
 @enduml

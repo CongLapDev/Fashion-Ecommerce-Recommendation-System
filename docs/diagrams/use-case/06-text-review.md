@@ -18,7 +18,7 @@ Review bắt buộc mua/nhận hàng hợp lệ dù client không truyền order
 
 VIEW sau PDP load thành công; CART/WISHLIST chỉ sau add thành công, không log remove/lỗi. Guest không thêm wishlist khi chưa login. Session merge là mở rộng login nếu có header, lỗi không làm login thất bại; đăng ký không tự login/merge.
 
-Recommendation không bảo đảm mỗi lần đổi PDP đổi toàn bộ danh sách. PDP trộn nguồn theo context, không có endpoint “similar” riêng bắt buộc được gọi. Home giữ ranking cũ. Impression/click, dashboard, quản trị user, return workflow, notification UI chưa triển khai, không được vẽ như use case đã chạy.
+Recommendation không bảo đảm mỗi lần đổi PDP đổi toàn bộ danh sách. PDP trộn nguồn theo context, không có endpoint “similar” riêng bắt buộc được gọi. Home giữ ranking cũ. Impression/click, dashboard, quản trị user và notification center tổng quát chưa triển khai. Bổ sung 21/10/2026: return backend core 11B-1 và Customer/Admin UI/badge 11B-2 đã có; returned order item không được tạo review mới, review cũ giữ nguyên. Return approved không phải xác nhận tiền đã chuyển.
 
 ## Cách diễn giải UML
 

@@ -13,11 +13,15 @@ Khi code trái mục tiêu kiến trúc, ghi **nợ kỹ thuật**, không tự 
 
 ## Mục lục
 
+**Bổ sung 11C ngày 21/10/2026:** source V1–V20, 97 API mappings và 27 routes; có Admin Users/JWT invalidation/recompute UI/sweeper. Các số baseline 17/10 bên dưới là lịch sử. [Contract](requirements/03-admin-users-and-recompute.md), [báo cáo kiểm chứng và file list](progress/2026-10-21-phase-11c-users-security-recompute.md).
+
 | Chủ đề | Nguồn |
 |---|---|
+| Thẻ sandbox dùng lại khi test tự động | [Hướng dẫn fixture local](testing/payment-sandbox-fixtures.md); dữ liệu thẻ được Git ignore |
 | Chức năng và giới hạn | [Hiện trạng](current-system.md) |
 | Phạm vi/actor | [Requirement](requirements/01-project-overview.md) |
 | API đã có | [Ma trận API](api/01-current-api.md) |
+| Hoàn hàng/Phase 11 | [Đặc tả](requirements/02-simple-order-return.md), [backend 11B-1](progress/2026-10-21-phase-11b-1-order-returns.md), [UI 11B-2](progress/2026-10-21-phase-11b-2-return-ui.md), **[11B đã nghiệm thu và bàn giao 11C](progress/2026-10-21-phase-11b-3-acceptance.md)**, [kế hoạch phần còn lại](../phase-11-admin-dashboard.md) |
 | Context/thành phần/module | [01](architecture/01-system-context.md), [02](architecture/02-high-level-architecture.md), [03](architecture/03-modular-monolith.md) |
 | Hạ tầng và bảo mật | [05](architecture/05-deployment.md), [06](architecture/06-security-flow.md), [proxy](deployment/trusted-proxy.md) |
 | Recommendation | [Tóm tắt luồng](architecture/07-recommendation-data-flow.md), [spec 09](architecture/09-two-tier-recommendation-engine.md) |

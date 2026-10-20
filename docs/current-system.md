@@ -2,7 +2,15 @@
 
 Đối chiếu dev@62a0c5a, không thay code và không tuyên bố production deployment. API có context path /api; controller dùng /v1/....
 
+**Bổ sung source 21/10/2026:** nhánh feature/phase-11b-1-order-returns có backend return đơn giản (8 mappings) và V19 tạo order_returns/inventory_return_receipts/coupon_return_receipts. Chấp nhận qua Return domain, giữ paymentStatus PAID, hoàn quantity và coupon usage một lần; không có UI/hoàn tiền tự động. [Báo cáo và kiểm chứng](progress/2026-10-21-phase-11b-1-order-returns.md). Các số schema/database và baseline bên dưới là snapshot 17/10, không phải bằng chứng V19 đã áp dụng lên DB dev.
+
+**Bổ sung tiếp 11B-2 cùng ngày:** đã có Customer form/status và Admin list/detail/pending badge 30s; thay thế giới hạn “không có UI” của mốc 11B-1 phía trên. Chưa có chuyển tiền refund. [Báo cáo frontend](progress/2026-10-21-phase-11b-2-return-ui.md) phân biệt tests và browser fixture với smoke backend thật.
+
+**11B-3 — ĐÃ HOÀN THÀNH VÀ NGHIỆM THU (21/10/2026):** 10/10 nhóm kịch bản API/Chrome live PASS trên PostgreSQL/Redis và RabbitMQ vhost cô lập; kiểm chứng receipts, rollback và hai Admin stale version trả RETURN_VERSION_CONFLICT/UI reload. Backend clean verify: 423 tests, 420 passed/3 opt-in skipped/0 lỗi; frontend 81/81, lint/build thành công. [Acceptance checklist và bàn giao 11C](progress/2026-10-21-phase-11b-3-acceptance.md). V19 chạy ở DB nghiệm thu, không xác nhận đã migrate dev/production; chuyển tiền vẫn ngoài phạm vi.
+
 ## Thành phần đang có
+
+**11C — bổ sung 21/10/2026:** V20 và 3 Admin User mappings (tổng 97); Admin users list/detail/status UI và recompute từng user. JWT kiểm tra status/securityVersion qua read port, ban xóa refresh token cùng transaction, restore giữ version; khóa chung chặn cross-admin race. Sweeper 60s quét state RAM khi freshness enabled; base flags vẫn false. Backend 434 passed/3 opt-in skipped, frontend 88/88 và live API/Chrome/scheduled sweep PASS. [Báo cáo](progress/2026-10-21-phase-11c-users-security-recompute.md).
 
 Một SPA React/Vite gọi một ứng dụng Spring Boot Java21. PostgreSQL giữ durable state; Redis giữ projection/cache/counter; RabbitMQ vận chuyển side effects. Compose chỉ khởi động ba infrastructure service, Java/Vite chạy riêng. Cloudinary, Google Identity Services, ZaloPay sandbox và Brevo SMTP là dịch vụ ngoài. Không ML/Python service/vector DB.
 
@@ -11,17 +19,17 @@ Một SPA React/Vite gọi một ứng dụng Spring Boot Java21. PostgreSQL gi�
 | Chức năng | Backend/UI có thật | Giới hạn |
 |---|---|---|
 | Auth | Register/verify/resend, password/Google login, refresh/logout, forgot/reset | Google ID-token popup, không có OAuth authorization-code callback backend |
-| User | Profile/avatar/password/address CRUD | Chưa có Admin user-management UI/API trong controller hiện hành |
+| User | Profile/avatar/password/address CRUD; 11C Admin list/detail/ban/restore, history, token invalidation | Không cấp role/xác minh email từ Admin; legacy ban thiếu trạng thái trước đó phục hồi INACTIVE |
 | Catalog | Category/brand/tag/product, search/filter, PDP, Admin variants/ảnh | List và search endpoint riêng, Cloudinary cần cấu hình |
 | Cart | Guest localStorage v2, Customer DB, merge request v1 sau login | Guest không có server cart; backend tái kiểm giá/stock |
 | Wishlist | GET/POST/DELETE theo product, trang /wishlist | Cần login, không có endpoint move-to-cart riêng |
 | Inventory | Admin list/PUT theo variant, version conflict, reserve/release/commit | Lock DB, không distributed stock lock |
 | Promotion | Admin coupon CRUD, validate/consume, category restriction | Không GiftCard/Voucher ngoài coupon hiện có |
-| Order | Checkout/list/detail/cancel, Admin list/detail/status | Không có carrier integration hoặc refund/return đầy đủ |
+| Order | Checkout/list/detail/cancel, Admin list/detail/status; return backend 11B-1 và Customer/Admin UI/badge 11B-2 | Không carrier hoặc chuyển tiền refund; chưa live full-stack smoke return |
 | Payment | COD; ZaloPay create/callback/verify-return/reconciliation opt-in | Một transaction/order, không public endpoint tạo payment tùy ý |
 | Review | Public list/summary, authenticated eligibility/create, Admin moderate | PENDING → APPROVED/REJECTED, không tự mở lại review đã xử lý |
 | Notification | Email RabbitMQ/Brevo, list/read/read-all/unread API | Không đồng nghĩa có notification center UI/realtime push |
-| Recommendation | Home/PDP widget, Event API, Admin recompute API, batch/cache/online/blending | Chưa có nút recompute Admin/CTR pipeline/benchmark khách thật |
+| Recommendation | Home/PDP widget, Event API, Admin recompute API/UI ở user detail, batch/cache/online/blending; freshness RAM sweeper | Chưa có CTR pipeline/benchmark khách thật; automation base config vẫn false |
 
 Route chính xác ở [App.tsx](../frontend/src/App.tsx), API ở [ma trận](api/01-current-api.md). Frontend wildcard redirect Home, không phải một màn404 nghiệp vụ.
 
@@ -65,6 +73,8 @@ Công thức, TTL, lock, contract và test vectors ở [spec09](architecture/09-
 Không khẳng định toàn graph là DAG: UserService import RefreshTokenRepository/SecurityAuditService của Auth, Auth import User. Order còn đọc AddressRepository của User trực tiếp. Đây là nợ kiến trúc, không được vẽ thiếu cạnh để tuyên bố tuân thủ. [Module graph](architecture/03-modular-monolith.md) phân biệt import và runtime call qua port/event.
 
 ## Giới hạn và việc chưa làm
+
+Luồng [hoàn hàng đơn giản](requirements/02-simple-order-return.md) hiện có backend core 11B-1 và UI/badge 11B-2. Badge là số REQUESTED chung, không phải notification unread cá nhân, không WebSocket/email/push. Chưa chuyển tiền refund; phân biệt chấp nhận hàng trả với đã chuyển tiền.
 
 - Chưa có production deployment/CI workflow trong .github/workflows của checkout; không suy ra không có pipeline ngoài repo. Compose không có app containers thực thi sẵn.
 - Chưa có impression/click writer cho recommendation_logs; dashboard CTR/analytics và nút Admin recompute chưa có. Widget chưa lọc item đã trong cart; frontend hydrate từng product bằng request detail song song, chưa có bulk hydration API.

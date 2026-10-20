@@ -2,6 +2,45 @@
 
 Đối chiếu annotations của controller và SecurityConfig. Có **86 method mappings** nghiệp vụ, chưa tính Actuator/OPTIONS. Context path /api xuất hiện đúng một lần trong URL. Đây là inventory implementation, không phải OpenAPI spec đã publish; params/body/status/error chi tiết lấy từ DTO/controller/service được liên kết.
 
+**Bổ sung source 21/10/2026 — 11B-1:** thêm 8 mappings Return bên dưới, tổng source là **94**; con số 86 và baseline phía trên là snapshot 17/10. Chưa có UI hoặc chứng nhận DB dev đã migrate V19.
+
+## API quản lý người dùng (11C)
+
+Thêm 3 mappings, tổng source **97**; recompute dùng lại endpoint đã có. Tất cả yêu cầu ROLE_ADMIN, ID UUID.
+
+| Method | URL | Contract |
+|---|---|---|
+| GET | /api/v1/admin/users | search tên/email, role, status, verified, from/to ngày ISO inclusive UTC, page/size; PageResponse<AdminUserSummary> |
+| GET | /api/v1/admin/users/{id} | user, phone, orders (stats + 10 recent), recommendation (lastComputedAt/candidateCount/cacheAvailable), 20 statusHistory |
+| PATCH | /api/v1/admin/users/{id}/status | `{ "status": "BANNED" hoặc "RESTORE", "reason": "...", "expectedSecurityVersion": 0 }`; trả AdminUserSummary |
+
+Ban tăng securityVersion, xóa refresh token và ghi history trong một transaction. RESTORE giữ version và phục hồi trạng thái trước ban, không tự kích hoạt INACTIVE. Guard errors: 400 ADMIN_SELF_BAN/LAST_ACTIVE_ADMIN, 409 USER_STATUS_CONFLICT, 404 USER_NOT_FOUND. JWT trước ban bị 401 cả sau restore; token thiếu claim chỉ hợp lệ ở version DB=0. [Contract chi tiết](../requirements/03-admin-users-and-recompute.md), [tests/live evidence](../progress/2026-10-21-phase-11c-users-security-recompute.md).
+
+## API hoàn hàng đơn giản (11B-1)
+
+ID path là UUID. Context /api có đúng một lần. Authenticated Customer chỉ được xem/tạo return của đơn mình; /v1/admin/** cần ROLE_ADMIN.
+
+| Method | URL đầy đủ | Request / Response data |
+|---|---|---|
+| GET | /api/v1/orders/{orderId}/return-eligibility | eligible, reason code, deliveredAt, deadline |
+| POST | /api/v1/orders/{orderId}/return-request | body `{ "reason": "Không vừa" }`; ReturnSummaryResponse; 200 cả tạo và retry |
+| GET | /api/v1/orders/{orderId}/return-request | ReturnSummaryResponse; 404 nếu không có request/không sở hữu order |
+| GET | /api/v1/admin/returns | status/search/page/size; PageResponse; size 1..100, page >= 0; search UUID orderId hoặc một phần orderNumber |
+| GET | /api/v1/admin/returns/pending-count | `{ "count": 1 }` là số REQUESTED, không phải unread cá nhân |
+| GET | /api/v1/admin/returns/{id} | request + order snapshot/items/history + customerName/customerEmail/contactPhone + deadline |
+| POST | /api/v1/admin/returns/{id}/approve | `{ "expectedVersion": 0, "adminNote": "Đã nhận và kiểm tra" }`; note tùy chọn |
+| POST | /api/v1/admin/returns/{id}/reject | `{ "expectedVersion": 0, "reason": "Không đạt điều kiện" }`; reason bắt buộc |
+
+Reason/adminNote tối đa 1000 ký tự. expectedVersion bắt buộc, không âm. Summary gồm id/orderId/orderNumber/userId/status/reason/adminNote/requestedAt/decidedAt/decidedBy/version.
+
+11B-2 bổ sung `totalAmount` (giá trị đơn, không phải số tiền hoàn) và `customerName` nullable. Admin list lấy tên tài khoản theo batch UserReadPort.findByIds và fetch Order bằng EntityGraph, không gọi detail từng dòng. Các response summary khác có thể có customerName=null; Admin detail vẫn có customerName/customerEmail riêng và shipping snapshot. Đây là thay đổi DTO bổ sung, không có migration/endpoint mới.
+
+Gửi request khóa Order và trả bản cũ nếu đã có, không sửa lý do cũ. Admin retry cùng action/note trả kết quả cũ. Khác action/note với expectedVersion cũ trả **409 RETURN_VERSION_CONFLICT**; nếu version hiện tại nhưng cố đổi quyết định thì trả RETURN_ALREADY_DECIDED. Bản REQUESTED có expectedVersion khác cũng trả RETURN_VERSION_CONFLICT. Action approve giữ nguyên paymentStatus PAID, không đổi PaymentTransaction hoặc gọi refund provider. Admin kiểm tra/nhận đủ hàng bên ngoài trước khi chấp nhận. Đã [nghiệm thu API/Chrome/PostgreSQL live 11B-3](../progress/2026-10-21-phase-11b-3-acceptance.md), gồm 409 tự reload UI và receipts/rollback.
+
+Eligibility dùng DELIVERED/COMPLETED + PAID, first DELIVERED history và cửa sổ đóng [0, 7 ngày]. Request đúng hạn được xử lý sau hạn; không tái áp hạn ở approve. Gửi không đủ điều kiện trả 409 RETURN_NOT_ELIGIBLE / RETURN_WINDOW_EXPIRED / RETURN_DELIVERY_HISTORY_MISSING; eligibility GET trả eligible=false và reason tương ứng. Khi có hồ sơ, eligibility.reason=RETURN_ALREADY_EXISTS.
+
+Thiếu stock reference/coupon hoặc usage không thể hoàn trả 409 RETURN_STOCK_REFERENCE_MISSING / RETURN_COUPON_REFERENCE_MISSING / RETURN_COUPON_USAGE_CONFLICT; toàn transaction rollback. Không cho PATCH generic order status thành RETURNED. [Báo cáo](../progress/2026-10-21-phase-11b-1-order-returns.md).
+
 ## Quyền và envelope
 
 - /v1/admin/** yêu cầu ROLE_ADMIN; eligibility review authenticated được kiểm trước public GET products.

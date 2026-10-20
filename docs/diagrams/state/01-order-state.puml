@@ -1,5 +1,5 @@
 @startuml 01-order-state
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+' Baseline 2026-10-17; backend return extension 2026-10-21, Phase 11B-1.
 skinparam shadowing false
 hide empty description
 [*] --> PENDING : Checkout core commit
@@ -10,14 +10,19 @@ CONFIRMED --> CANCELLED : Customer/Admin (guards)
 PROCESSING --> SHIPPED : Admin
 SHIPPED --> DELIVERED : Admin / consume reserved stock
 DELIVERED --> COMPLETED : Admin manual
+DELIVERED --> RETURNED : OrderReturn.approve / PAID, timely request
+COMPLETED --> RETURNED : OrderReturn.approve / PAID, timely request
 CANCELLED --> [*]
 COMPLETED --> [*]
+RETURNED --> [*]
 note right of DELIVERED
   COD becomes PAID; first DELIVERED produces PURCHASE.
   Auto-completion scheduler is not implemented.
 end note
 note bottom
-  RETURNED exists in enum only; no allowed transition.
+  RETURNED only through Return domain, not generic status PATCH.
+  Customer request within 7 days; Admin may decide later.
+  Approval restores stock/coupon once; payment stays PAID.
   Cancellation from PROCESSING onward is forbidden.
   Paid cancellation records manual REFUNDED, not gateway refund.
 end note
