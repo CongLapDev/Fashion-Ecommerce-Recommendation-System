@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { adminOrderApi } from '../api/order'
-import type { OrderDetail, OrderPage, OrderStatus, PaymentStatus } from '../types/order'
+import type { OrderDetail, OrderPage, OrderStatus, PaymentStatus, PaymentMethod } from '../types/order'
 import { getErrorMessage } from '../utils/errors.js'
 import { statusLabel } from '../utils/orderLabels'
 
@@ -13,8 +13,10 @@ const statusTabs: Array<{ label: string; value: OrderStatus | '' }> = [
   { label: 'Đã xác nhận', value: 'CONFIRMED' },
   { label: 'Đang chuẩn bị', value: 'PROCESSING' },
   { label: 'Đang giao', value: 'SHIPPED' },
+  { label: 'Đã giao', value: 'DELIVERED' },
   { label: 'Hoàn tất', value: 'COMPLETED' },
   { label: 'Đã hủy', value: 'CANCELLED' },
+  { label: 'Đã hoàn hàng', value: 'RETURNED' },
 ]
 const nextStatuses: Partial<Record<OrderStatus, OrderStatus[]>> = {
   PENDING: ['CONFIRMED', 'CANCELLED'],
@@ -29,9 +31,14 @@ const paymentLabels: Record<PaymentStatus, string> = {
 
 export function AdminOrdersPage() {
   const [params] = useSearchParams()
+  return <AdminOrders key={params.toString()} params={params} />
+}
+
+function AdminOrders({ params }: { params: URLSearchParams }) {
   const [result, setResult] = useState<OrderPage | null>(null)
-  const [status, setStatus] = useState<OrderStatus | ''>('')
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | ''>('')
+  const [status, setStatus] = useState<OrderStatus | ''>(() => statusTabs.some(tab => tab.value === params.get('status')) ? params.get('status') as OrderStatus : '')
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | ''>(() => ['PENDING','PAID','FAILED','REFUNDED'].includes(params.get('paymentStatus') ?? '') ? params.get('paymentStatus') as PaymentStatus : '')
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>(() => ['COD','ZALOPAY'].includes(params.get('paymentMethod') ?? '') ? params.get('paymentMethod') as PaymentMethod : '')
   const [searchInput, setSearchInput] = useState(() => (params.get('search') ?? '').slice(0, 100))
   const [search, setSearch] = useState(() => (params.get('search') ?? '').slice(0, 100))
   const [page, setPage] = useState(0)
@@ -46,15 +53,21 @@ export function AdminOrdersPage() {
     setLoading(true)
     setError('')
     try {
-      setResult(await adminOrderApi.list({ status, paymentStatus, search, page, size: pageSize }))
+      setResult(await adminOrderApi.list({ status, paymentStatus, paymentMethod, search, page, size: pageSize }))
     } catch (cause) {
       setError(getErrorMessage(cause))
     } finally {
       setLoading(false)
     }
-  }, [page, paymentStatus, search, status])
+  }, [page, paymentStatus, paymentMethod, search, status])
 
   useEffect(() => { void load() }, [load])
+  const linkedOrder = params.get('orderId')
+  useEffect(() => {
+    let active = true
+    if (linkedOrder) void adminOrderApi.get(linkedOrder).then(value => { if (active) setDetail(value) }).catch(cause => { if (active) setError(getErrorMessage(cause)) })
+    return () => { active = false }
+  }, [linkedOrder])
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -112,13 +125,17 @@ export function AdminOrdersPage() {
         ))}
       </div>
 
-      <form className="mb-6 grid gap-3 sm:grid-cols-[minmax(220px,1fr)_220px_auto]" onSubmit={submitSearch}>
+      <form className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_220px_180px_auto]" onSubmit={submitSearch}>
         <label className="field"><span className="sr-only">Tìm mã đơn hàng</span><input value={searchInput}
           onChange={event => setSearchInput(event.target.value)} placeholder="Tìm theo mã đơn hàng" /></label>
         <label className="field"><span className="sr-only">Trạng thái thanh toán</span><select value={paymentStatus}
           onChange={event => { setPaymentStatus(event.target.value as PaymentStatus | ''); setPage(0) }}>
           <option value="">Mọi trạng thái thanh toán</option>
           {(Object.keys(paymentLabels) as PaymentStatus[]).map(value => <option key={value} value={value}>{paymentLabels[value]}</option>)}
+        </select></label>
+        <label className="field"><span className="sr-only">Phương thức thanh toán</span><select value={paymentMethod}
+          onChange={event => { setPaymentMethod(event.target.value as PaymentMethod | ''); setPage(0) }}>
+          <option value="">Mọi phương thức</option><option value="COD">COD</option><option value="ZALOPAY">ZaloPay</option>
         </select></label>
         <button className="rounded-md bg-primary px-5 py-3 font-bold text-white" type="submit">Tìm kiếm</button>
       </form>

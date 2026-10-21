@@ -1,6 +1,10 @@
 # Kế hoạch Phase 11 — Hoàn hàng, hoàn tiền và quản trị Admin
 
-Ngày cập nhật: 21/10/2026. Trạng thái: **11B VÀ 11C ĐÃ HOÀN THÀNH VÀ KIỂM CHỨNG; 11D–11F tiếp tục là kế hoạch**.
+Ngày cập nhật: 21/10/2026. Trạng thái: **11F đã đạt gate kỹ thuật; đang nghiệm thu và tối ưu giao diện theo phản hồi người dùng, chưa đóng task**.
+
+**Lượt tối ưu dashboard:** chuyển biểu đồ SVG thủ công sang Recharts (tham khảo D:/WebServices), bổ sung trục/tooltip/chú giải cột và đường, payment donut, tăng trưởng đăng ký theo ngày/lũy kế. Sửa link SKU với `stockStatus=LOW|OUT_OF_STOCK` và `activeOnly=true` xuyên UI/API. [Thay đổi và bằng chứng nghiệm thu mới](docs/progress/2026-10-21-dashboard-ux-refinement.md). Báo cáo11F bên dưới giữ kết quả lịch sử trước lần tối ưu; không coi gate kỹ thuật là người dùng đã duyệt giao diện.
+
+**11F nghiệm thu tích hợp:** backend clean verify 458 tests (455 passed, 3 opt-in skipped, 0 failures/errors); frontend111/111 + lint/build sạch lỗi/cảnh báo; Chrome thật/PostgreSQL16/Redis7, 7/7 nhóm kịch bản liên hoàn PASS trên cùng customer/order. V1–V22 liên tục, V1–V18 không đổi. [Báo cáo, 15 ảnh từng bước, JSON/DB evidence và hướng dẫn merge/migrate](docs/progress/2026-10-21-phase-11f-acceptance.md). Đây là readiness kỹ thuật của worktree feature/phase-11-admin-dashboard; chưa commit/merge/deploy hay migrate dev/production. Phần ghi nhận tiền hoàn thủ công, refund gateway và các mở rộng ghi “đề xuất” bên dưới không nằm trong phạm vi đã nghiệm thu.
 
 **11B-1 và 11B-2:** backend core, V19, Return APIs, hoàn kho/coupon atomic/idempotent và Customer/Admin UI/inbox đã triển khai trên feature/phase-11b-1-order-returns. [Báo cáo backend](docs/progress/2026-10-21-phase-11b-1-order-returns.md), [báo cáo frontend](docs/progress/2026-10-21-phase-11b-2-return-ui.md) giữ nguyên bằng chứng tại từng mốc; các giới hạn chưa UI/chưa live trong đó là lịch sử.
 
@@ -10,7 +14,11 @@ Các phần chưa triển khai trong tài liệu này tiếp tục là kế ho�
 
 **11C hoàn thành 21/10/2026:** V20, Admin users list/detail/ban/restore và audit; securityVersion JWT + xóa refresh token atomic; khóa chung bảo vệ admin set và login/refresh race; UserFreshnessTracker sweeper 60s trong RAM; UI quản lý người dùng/recompute theo DESIGN.md. Backend **437 tests (434 passed, 3 opt-in skipped)**, frontend **88/88 + lint/build**, **6/6 nhóm smoke API/Chrome thật PASS**, bao gồm sweeper scheduled không cần event mới và link đơn gần đây áp đúng bộ lọc Admin Orders. [Contract 11C](docs/requirements/03-admin-users-and-recompute.md), [báo cáo và diff chính](docs/progress/2026-10-21-phase-11c-users-security-recompute.md). Cấu hình mặc định scheduler/freshness=false giữ nguyên; chỉ bật freshness/cooldown rút ngắn trong môi trường smoke cô lập.
 
+**11D hoàn thành 21/10/2026:** `/admin` Dashboard, 8 read APIs, SQL aggregates qua module-owned read ports, V21 paid/category/net snapshots, COD-only operations/poll 30s, biểu đồ/KPI/top/customers/recent và CSV BOM/chống công thức. Backend **448 tests (445 passed, 3 opt-in skipped)**, frontend **97/97 + lint/build**, Chrome/API thật **6/6 nhóm PASS**, có đối chiếu database và CSV tải thật. [Contract tài chính/asOf/legacy](docs/requirements/04-admin-business-dashboard.md), [báo cáo, file list, diff và evidence](docs/progress/2026-10-21-phase-11d-business-dashboard.md). Chỉ migrate database nghiệm thu cô lập, chưa migrate dev/production hoặc commit/push trong task 11D.
+
 ## 1. Mục tiêu và thứ tự thực hiện
+
+**11E hoàn thành 21/10/2026:** V22 telemetry riêng, Customer-only JWT + server-signed response/render/item metadata TTL15phút, viewport50%/1s/loaded-image, implicit fast-click và idempotency; metrics cohort/weighted CTR/coverage trên `/admin/recommendations`. Giữ legacy source/five-factor/interleaving, không ghi impression/click vào user_events. Backend **458 tests (455 passed, 3 opt-in skipped)**, frontend **111/111 + lint/build**, Chrome/API/SQL thật **7/7 nhóm PASS**. [Contract](docs/requirements/05-recommendation-telemetry.md), [báo cáo/file list/diff/evidence](docs/progress/2026-10-21-phase-11e-recommendation-telemetry.md). V22 chỉ kiểm chứng DB cô lập; chưa commit/push/deploy.
 
 Hoàn thiện nghiệp vụ còn thiếu làm nền dữ liệu, sau đó xây Admin Dashboard và đo lường gợi ý. Giữ Spring Boot modular monolith, React/TypeScript/Vite, PostgreSQL, Redis, RabbitMQ; tái sử dụng DESIGN.md.
 
@@ -19,9 +27,9 @@ Hoàn thiện nghiệp vụ còn thiếu làm nền dữ liệu, sau đó xây A
 | 11A | Chốt baseline, contract, chính sách và schema | Có state machine, DTO/error codes, quy tắc tiền/kho, test matrix và wireframe được duyệt |
 | 11B — HOÀN THÀNH VÀ NGHIỆM THU | Yêu cầu hoàn hàng, inbox Admin, approve/reject một bước, hoàn kho/coupon | Đã PASS Customer/Admin live, 7 ngày, duplicate, conflict, receipts và rollback; không gồm chuyển tiền |
 | 11C — HOÀN THÀNH | Quản lý người dùng, bảo vệ token, recompute và sweeper | Đã kiểm chứng ban/unban, JWT/refresh, cross-admin/refresh race, UI và scheduled sweeper |
-| 11D | Dashboard kinh doanh, COD chờ xác nhận, CSV | Số liệu đối chiếu đúng với đơn/return/refund, các liên kết lọc hoạt động |
-| 11E | Tracking và trang hiệu quả recommendation | Impression/click/CTR có nguồn, vị trí, chống trùng và mẫu số nhất quán |
-| 11F | Gate tổng, browser smoke, tài liệu và bàn giao | Có bằng chứng thực thi, giới hạn rõ ràng, không dùng báo cáo cũ làm kết quả mới |
+| 11D — HOÀN THÀNH | Dashboard kinh doanh, COD chờ xác nhận, CSV | Đã đối chiếu sale/return/ship/AOV/cent/asOf, links/filter, CSV và polling/visibility/network; không đồng nhất return với chuyển tiền refund |
+| 11E — HOÀN THÀNH | Tracking và trang hiệu quả recommendation | Đã kiểm chứng signature/role, viewport/fast-click, concurrent dedup/rollback, cohort CTR, versioned coverage, rate limit và Admin UI |
+| 11F — HOÀN THÀNH VÀ NGHIỆM THU | Gate tổng, browser smoke, tài liệu và bàn giao | Full regression, 7 nhóm browser/DB PASS, CSV tải thật, migration/secrets audit và ảnh từng bước |
 
 Mỗi mốc có kiểm thử riêng trước khi chuyển bước; 11F là kiểm tra tích hợp cuối cùng. Không gọi toàn bộ Phase 11 hoàn thành khi chỉ xong dashboard UI.
 
@@ -37,7 +45,9 @@ Mỗi mốc có kiểm thử riêng trước khi chuyển bước; 11F là kiể
 - Không thêm ML/Python, không sửa công thức five-factor, PDP interleaving hoặc thay chính sách ranking trong task dashboard.
 - Không chỉnh sửa file triển khai production đang có trong worktree chỉ để hoàn thành kế hoạch này; không commit/push/deploy trong bước xin duyệt.
 
-## 3. Baseline đã kiểm tra và tồn đọng cần xử lý
+## 3. Baseline lịch sử trước triển khai Phase 11
+
+Bảng này lưu đầu vào lập kế hoạch; trạng thái sau triển khai xem mục1 và báo cáo11F. Các đề xuất refund chưa được triển khai tiếp tục là backlog, không suy enum REFUNDED thành chứng nhận chuyển tiền.
 
 | Hạng mục | Source hiện tại | Hướng xử lý |
 |---|---|---|
@@ -83,6 +93,8 @@ Nguồn chi tiết: [Đặc tả hoàn hàng đơn giản](docs/requirements/02-
 
 ## 6. Dashboard kinh doanh
 
+**Phạm vi yêu cầu 11D đã triển khai và kiểm chứng**, xem contract/báo cáo phía trên. Các mở rộng trong kế hoạch tổng như dòng tiền refund thực tế, tỷ lệ hoàn cohort và activity feed tổng hợp chưa thuộc lần triển khai 11D này; không suy từ số APPROVED thành đã chuyển tiền. Trường approvedAt trong định nghĩa dưới đây ánh xạ tới `order_returns.decided_at` hiện có.
+
 ### 6.1 Bố cục và trường
 
 | Khu vực | Nội dung |
@@ -119,6 +131,8 @@ Ngày báo cáo có Hôm nay/7 ngày/30 ngày/Tùy chọn, mặc định 30 ngà
 - Biểu đồ responsive, màu/design tokens theo DESIGN.md, có bảng số liệu thay thế và labels truy cập được. Chọn thư viện sau audit; ưu tiên React/SVG cho biểu đồ đơn giản để không bắt buộc thêm dependency.
 
 ## 7. Đo lường recommendation
+
+**11E đã triển khai và kiểm chứng**, contract chi tiết tại [05-recommendation-telemetry](docs/requirements/05-recommendation-telemetry.md). Server ký renderId cùng metadata, không cho client đổi render để replay; metadata TTL15phút. V22 đánh dấu profile schema_version (legacy1, upsert2) để coverage có cơ sở, không backfill log legacy. Metrics chỉ provenance LIVE; automation dùng DB/server riêng hoặc server provenance TEST. Dữ liệu quan sát không chứng minh causal uplift.
 
 ### 7.1 Contract và quy ước
 
@@ -168,13 +182,13 @@ Error contract tối thiểu: RETURN_NOT_ELIGIBLE, RETURN_WINDOW_EXPIRED, RETURN
 | 11A | Read-only preflight DB, nhánh/worktree/migrations, nguồn money/history; DTO/state/lock/error/test matrix; audit DESIGN và wireframe; khóa chính sách mục 4 | Không sửa dữ liệu; có danh sách dữ liệu legacy thiếu và chính sách xử lý; chỉ code sau người dùng duyệt |
 | 11B — ĐÃ NGHIỆM THU | V19, Return/Inventory/Promotion facade, Admin inbox, approve/reject một bước, Customer timeline và phân biệt tiền hoàn | Backend/frontend suite và API/Chrome live PASS; receipts/rollback/409 đã đối soát, xem báo cáo 11B-3 |
 | 11C — ĐÃ KIỂM CHỨNG | Admin User APIs/UI, JWT status/version + refresh revoke, last-admin guard, recompute feedback/sweeper | Token trước ban bị từ chối cả sau unban; login mới hợp lệ; cross-admin chỉ một thắng; cold-start/conflict và scheduled sweeper live PASS |
-| 11D | Owner aggregation, financial/category allocation, dashboard, links/filters, CSV, operations polling | Fixture đơn giao kỳ trước/trả kỳ này/refund kỳ sau, số liệu không trừ hai lần; COD count đúng và không chứa ZaloPay; lỗi không về 0; CSV khớp |
-| 11E | Compatible response metadata, schema logs, signed telemetry, viewport observer/click hook, metrics API/UI | Không log Guest/Admin/offscreen/hidden tab; implicit impression, retry/duplicate/concurrent, auth switching, CTR 0 vs no data; ranking output trước/sau giữ nguyên |
-| 11F | Backend/frontend suite, browser smoke, docs, đối soát dữ liệu và bàn giao | Có log/exit code, test counts/skips đúng, browser evidence và limitation; audit diff chỉ scope được duyệt |
+| 11D — ĐÃ NGHIỆM THU | Owner aggregation, snapshots, dashboard/links/CSV/polling | Sale/return tách kỳ, COD-only, CSV khớp; ghi nhận tiền refund thực tế chưa thuộc phạm vi |
+| 11E — ĐÃ NGHIỆM THU | Signed metadata/telemetry, viewport/click, metrics API/UI | Role/signature, implicit/dedup, cohort CTR/coverage và UI có bằng chứng11E/11F |
+| 11F — ĐÃ NGHIỆM THU | Full regression, browser liên hoàn, docs/audit và bàn giao | 455 passed/3 skipped backend, frontend111/111 và lint/build, 7/7 live; screenshots/DB evidence; thay đổi hạ tầng có trước được giữ riêng khi đóng gói commit |
 
 Tests có ý nghĩa tập trung vào tiền, state, auth, concurrency và telemetry. Dùng PostgreSQL/Redis thật qua môi trường test cô lập cho race/idempotency; không kết luận đúng chỉ bằng source hoặc mocked test.
 
-Backend từ backend: mvn.cmd clean verify (hoặc wrapper tương ứng), cấu hình RabbitMQ test vhost/queues cô lập theo preflight, không purge vhost dev. Frontend từ frontend: npm run test, npm run lint, npm run build. Trong lượt lập kế hoạch ban đầu chưa chạy suite; **11B-3 đã chạy các cổng này và live acceptance**, commands/kết quả ở báo cáo nghiệm thu. Các cổng liên quan 11C–11F sẽ chạy khi triển khai từng mốc.
+Backend từ backend: mvn.cmd clean verify, RabbitMQ test vhost/queues cô lập, không purge dev. Frontend từ frontend: npm run test, npm run lint, npm run build. **11F đã chạy lại toàn bộ các cổng**; command, test counts/skips, cảnh báo backend còn lại và hạn chế nằm trong báo cáo nghiệm thu.
 
 Browser smoke: Customer COD/ZaloPay đơn fixture → return request → Admin inbox → kiểm tra ngoài hệ thống theo fixture → approve/reject → Customer timeline → kho/coupon đúng → dashboard đúng; smoke ghi tiền hoàn riêng nếu làm; admin ban/unban + recompute; Customer Home/PDP impression/fast-click → metrics đúng. Thanh toán thật sandbox và việc chuyển tiền ngoài hệ thống là bằng chứng tách biệt, không gọi thao tác nhập evidence là provider refund smoke.
 

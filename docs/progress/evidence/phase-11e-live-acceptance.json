@@ -1,0 +1,220 @@
+{
+  "startedAt": "2026-10-21T14:54:05.188Z",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "name": "Signed source metadata, Customer-only tokens, cold trending and cached catalog fallback provenance",
+      "result": "PASS"
+    },
+    {
+      "name": "Real parallel fast-click retry, FK reconciliation, signature/render/user guards and five-factor isolation",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome actual loaded images and viewport dwell emit HOME impressions without creating user_events",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome fast click survives navigation, PDP context origins remain distinct and PDP viewport is tracked",
+      "result": "PASS"
+    },
+    {
+      "name": "Admin/Guest exclusions and real recompute produce versioned coverage in the same eligible audience",
+      "result": "PASS"
+    },
+    {
+      "name": "Metrics reconcile weighted cohorts, TEST/legacy exclusion, min20/top1 and Admin UI desktop/mobile",
+      "result": "PASS"
+    },
+    {
+      "name": "Live rate limit is enforced without duplicating exposures or contaminating five-factor events",
+      "result": "PASS"
+    }
+  ],
+  "http": [
+    {
+      "endpoint": "/v1/recommendations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/recommendations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/recommendations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/recommendations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/recommendations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/recommendations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/overview",
+      "status": 403
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/coverage",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/overview?range=today",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/overview?range=custom&from=2026-10-21&to=2026-10-21&asOf=2026-10-21T14%3A55%3A12.732184700Z",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/overview?range=today",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/products?range=custom&from=2026-10-21&to=2026-10-21&asOf=2026-10-21T14%3A55%3A12.732184700Z",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/products?range=custom&from=2026-10-21&to=2026-10-21&asOf=2026-10-21T14%3A55%3A12.732184700Z&minImpressions=1",
+      "status": 200
+    }
+  ],
+  "browserErrors": [],
+  "configuration": {
+    "scheduler": false,
+    "freshness": false,
+    "isolated": true,
+    "mockedApi": false,
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "flyway": {
+    "version": "22",
+    "success": true
+  },
+  "sources": {
+    "customer": "PERSONALIZED",
+    "cold": "TRENDING",
+    "bootstrap": "CATALOG_FALLBACK",
+    "cachedBootstrap": "CATALOG_FALLBACK",
+    "legacySourcePreserved": true
+  },
+  "atomic": {
+    "rows": [
+      {
+        "event_type": "CLICK",
+        "n": 1
+      },
+      {
+        "event_type": "IMPRESSION",
+        "n": 1
+      }
+    ],
+    "eventsInFiveFactorTable": 0,
+    "guardStatuses": [
+      400,
+      400,
+      400,
+      401
+    ]
+  },
+  "viewport": {
+    "homeImpressions": 5,
+    "loadedImages": true,
+    "pdpImpressions": 8,
+    "implicitNavigationClick": true,
+    "contextSeparated": true
+  },
+  "coverage": {
+    "asOf": "2026-10-21T14:55:12.700413300Z",
+    "eligibleCustomers": 2,
+    "coveredCustomers": 1,
+    "coverage": 50,
+    "freshWithin24h": 1,
+    "oldestComputedAt": "2026-10-21T14:55:12.639788Z",
+    "newestComputedAt": "2026-10-21T14:55:12.639788Z",
+    "schemaVersion": 2
+  },
+  "overview": {
+    "window": {
+      "from": "2026-10-21",
+      "to": "2026-10-21",
+      "fromInclusive": "2026-10-20T17:00:00Z",
+      "toExclusive": "2026-10-21T17:00:00Z",
+      "asOf": "2026-10-21T14:55:12.732184700Z"
+    },
+    "timezone": "Asia/Ho_Chi_Minh",
+    "metricVersion": "exposure-cohort-v1",
+    "counts": {
+      "impressions": 25,
+      "clickedImpressions": 2,
+      "ctr": 8,
+      "visibleRenders": 4,
+      "personalizedRenders": 4,
+      "personalizedRate": 100
+    },
+    "measurementStartedAt": "2026-10-21T14:54:59.816394Z",
+    "placement": null,
+    "poolSource": null
+  },
+  "database": {
+    "impressions": 25,
+    "clicks": 2
+  },
+  "provenance": {
+    "testAndLegacyExcluded": true,
+    "defaultMinimum": 20,
+    "topMinimumOne": true
+  },
+  "rateLimit": {
+    "allowed": 60,
+    "rejectedStatus": 429
+  },
+  "eventTypes": [
+    {
+      "event_type": "VIEW_PRODUCT",
+      "n": 1
+    }
+  ],
+  "invalidClickParents": 0,
+  "finishedAt": "2026-10-21T14:55:16.427Z",
+  "cleanup": [
+    "/phase11e-1792594445188",
+    "phase11e-redis-1792594445188",
+    "phase11e-pg-1792594445188"
+  ],
+  "verification": {
+    "backend": {
+      "tests": 458,
+      "passed": 455,
+      "skipped": 3,
+      "failures": 0,
+      "errors": 0,
+      "result": "BUILD SUCCESS",
+      "command": "mvn clean verify",
+      "duration": "06:13 min",
+      "finishedAt": "2026-10-21T21:46:51+07:00",
+      "testJvmShutdownWarning": true
+    },
+    "frontend": {
+      "tests": 111,
+      "files": 18,
+      "build": "PASS",
+      "lint": "PASS"
+    },
+    "live": {
+      "scenarios": 7,
+      "result": "PASS"
+    },
+    "migrationsV1ToV21MatchPriorDashboardJar": 21,
+    "rankingCoreAndInterleaveUnchanged": true,
+    "defaultSchedulerAndFreshness": "unchanged: disabled",
+    "migration": "V22 in isolated test/acceptance only",
+    "delivery": "uncommitted feature/phase-11e-recommendation-telemetry"
+  }
+}

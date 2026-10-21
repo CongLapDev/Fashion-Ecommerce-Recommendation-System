@@ -85,6 +85,7 @@ export const ERROR_MESSAGES = Object.freeze({
   ZALOPAY_NOT_CONFIGURED: 'ZaloPay chưa được cấu hình, giỏ hàng của bạn đã được khôi phục',
   ZALOPAY_UNAVAILABLE: 'ZaloPay đang tạm gián đoạn, giỏ hàng của bạn đã được khôi phục',
   VALIDATION_ERROR: 'Thông tin nhập vào chưa hợp lệ, vui lòng kiểm tra lại',
+  DASHBOARD_INVALID_RANGE: 'Kỳ báo cáo không hợp lệ: chọn tối đa 366 ngày và không vượt quá hôm nay.',
   ADMIN_SELF_BAN: 'Bạn không thể tự khóa tài khoản đang sử dụng.',
   LAST_ACTIVE_ADMIN: 'Không thể khóa Admin hoạt động cuối cùng.',
   USER_NOT_FOUND: 'Không tìm thấy người dùng.',

@@ -1,10 +1,10 @@
-# Tài liệu phân tích và thiết kế — 17/10/2026
+# Tài liệu phân tích và thiết kế — 21/10/2026
 
-Baseline code: **dev@62a0c5a** (PR #16). Phân biệt **đã implement**, **đã kiểm chứng ở lần chạy cụ thể**, **kế hoạch** và **lịch sử**; không gọi local implementation là production deployment.
+Source hiện hành: worktree **feature/phase-11-admin-dashboard**. [11F acceptance/handoff](progress/2026-10-21-phase-11f-acceptance.md) có regression, browser liên hoàn, 15 ảnh và migration/secrets audit. Các số liệu dev@62a0c5a/17-10 bên dưới là lịch sử. Không gọi local implementation là production deployment.
 
 ## Thứ tự nguồn sự thật
 
-1. Code/config hiện hành, DTO/controller và Flyway V1–V18; không sửa migration đã áp dụng để khớp docs.
+1. Code/config hiện hành, DTO/controller và Flyway V1–V22 sau 11E; không sửa migration đã áp dụng để khớp docs.
 2. [Hiện trạng](current-system.md), [API](api/01-current-api.md), [database](database/01-domain-model.md), [spec recommendation 09](architecture/09-two-tier-recommendation-engine.md) đã đối chiếu baseline trên.
 3. Kiến trúc, requirement và UML trong mục lục.
 4. Progress, superpowers và plan/đề cương cũ: bối cảnh/kết quả tại thời điểm viết, không phải contract vận hành hiện tại.
@@ -12,6 +12,10 @@ Baseline code: **dev@62a0c5a** (PR #16). Phân biệt **đã implement**, **đã
 Khi code trái mục tiêu kiến trúc, ghi **nợ kỹ thuật**, không tự khẳng định đã tuân thủ. Ví dụ import Auth ↔ User hiện có dù thiết kế muốn một chiều; Recommendation vẫn không inject repository Catalog/Order/Inventory.
 
 ## Mục lục
+
+**Bổ sung 11E ngày 21/10/2026:** source V1–V22, 110 API mappings và 29 routes; có telemetry Customer-only/server-signed metadata, viewport 50%/1s và `/admin/recommendations`. [Contract](requirements/05-recommendation-telemetry.md), [báo cáo kiểm chứng/file list/diff](progress/2026-10-21-phase-11e-recommendation-telemetry.md). Số liệu baseline cũ bên dưới giữ như lịch sử.
+
+**Bổ sung 11D ngày 21/10/2026:** source V1–V21, 105 API mappings và 28 routes; `/admin` có dashboard tài chính, COD operations và CSV. [Contract](requirements/04-admin-business-dashboard.md), [báo cáo và evidence](progress/2026-10-21-phase-11d-business-dashboard.md). Các con số baseline phía dưới là lịch sử.
 
 **Bổ sung 11C ngày 21/10/2026:** source V1–V20, 97 API mappings và 27 routes; có Admin Users/JWT invalidation/recompute UI/sweeper. Các số baseline 17/10 bên dưới là lịch sử. [Contract](requirements/03-admin-users-and-recompute.md), [báo cáo kiểm chứng và file list](progress/2026-10-21-phase-11c-users-security-recompute.md).
 

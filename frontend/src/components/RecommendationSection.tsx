@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { catalogApi } from '../api/catalog'
 import { useAuth } from '../auth/auth-context'
 import { useRecommendations } from '../hooks/useRecommendations'
 import type { Product } from '../types/catalog'
 import { ProductCard } from './ProductCard'
+import { useRecommendationTelemetry } from '../hooks/useRecommendationTelemetry'
 
 const grid = 'grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6'
 
@@ -11,7 +12,8 @@ export function RecommendationSection({ excludeProductId, contextProductId, titl
   excludeProductId?: string; contextProductId?: string; title?: string
 }) {
   const { ready, userId } = useAuth()
-  const { productIds, source, loading, empty, error } = useRecommendations(excludeProductId, ready, userId, contextProductId)
+  const { productIds, source, telemetryResponse, loading, empty, error } = useRecommendations(excludeProductId, ready, userId, contextProductId)
+  const tracking = useRecommendationTelemetry(telemetryResponse)
   const key = JSON.stringify(productIds)
   const request = useRef<{ key: string; promise: Promise<Product[]> } | null>(null)
   const [hydrated, setHydrated] = useState<{ key: string; products: Product[] } | null>(null)
@@ -54,8 +56,14 @@ export function RecommendationSection({ excludeProductId, contextProductId, titl
           ))}
         </div>
       ) : (
-        <div className={grid}>{products.map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}</div>
+        <div className={grid}>{products.map((product, index) => <TrackedCard key={`${telemetryResponse?.renderId ?? ''}:${product.id}`} product={product} index={index} observe={tracking.observe} click={tracking.click} />)}</div>
       )}
     </section>
   )
+}
+
+function TrackedCard({ product, index, observe, click }: { product: Product; index: number; observe: (id: string, element: HTMLElement | null) => void; click: (id: string) => void }) {
+  const ref = useCallback((element: HTMLDivElement | null) => observe(product.id, element), [observe, product.id])
+  const track = (target: EventTarget) => { if (target instanceof Element && target.closest('a[href^="/products/"]')) click(product.id) }
+  return <div ref={ref} onClickCapture={event => track(event.target)} onAuxClickCapture={event => { if (event.button === 1) track(event.target) }}><ProductCard product={product} index={index} /></div>
 }

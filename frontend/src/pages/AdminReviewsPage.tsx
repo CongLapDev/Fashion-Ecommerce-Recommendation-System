@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { reviewApi } from '../api/review'
 import type { AdminReview, AdminReviewPage, ReviewStatus } from '../types/review'
 import { getErrorMessage } from '../utils/errors.js'
@@ -13,8 +14,12 @@ const statusTabs: Array<{ label: string; value: ReviewStatus | '' }> = [
 ]
 
 export function AdminReviewsPage() {
+  const [params] = useSearchParams()
+  return <AdminReviews key={params.toString()} initialStatus={params.get('status')} />
+}
+function AdminReviews({ initialStatus }: { initialStatus: string | null }) {
   const [result, setResult] = useState<AdminReviewPage | null>(null)
-  const [status, setStatus] = useState<ReviewStatus | ''>('PENDING')
+  const [status, setStatus] = useState<ReviewStatus | ''>(() => initialStatus && ['PENDING','APPROVED','REJECTED'].includes(initialStatus) ? initialStatus as ReviewStatus : 'PENDING')
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

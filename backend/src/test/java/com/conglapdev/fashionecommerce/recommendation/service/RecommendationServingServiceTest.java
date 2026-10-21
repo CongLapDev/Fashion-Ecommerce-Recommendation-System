@@ -179,6 +179,7 @@ class RecommendationServingServiceTest {
         assertThat(result.source()).isEqualTo("trending");
         assertThat(result.recommendations()).extracting(RecommendationServingService.RecommendationItem::productId)
                 .containsExactly(id);
+        assertThat(result.recommendations()).allMatch(item->item.poolSource().equals("CATALOG_FALLBACK"));
         verify(coordinator).enqueueTrending();
         verify(cache, never()).replaceTrending(any());
     }

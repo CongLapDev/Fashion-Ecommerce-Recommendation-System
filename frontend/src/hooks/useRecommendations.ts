@@ -27,6 +27,6 @@ export function useRecommendations(excludeProductId?: string, enabled = true, id
   const productIds = [...new Set(data?.recommendations.map(item => item.productId) ?? [])]
     .filter(id => id !== excludeProductId)
   const error = !loading && settled?.data === null && settled?.key === key
-  return { productIds, source: data?.source ?? null, loading, error,
+  return { productIds, source: data?.source ?? null, telemetryResponse: data ?? null, loading, error,
     empty: !loading && !error && productIds.length === 0 }
 }

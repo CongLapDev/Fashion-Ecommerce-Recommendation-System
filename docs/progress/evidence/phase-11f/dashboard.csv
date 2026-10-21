@@ -1,0 +1,23 @@
+﻿"HCL Fashion — Báo cáo kinh doanh"
+"Từ ngày","2026-10-21","Đến ngày","2026-10-21"
+"Múi giờ","Asia/Ho_Chi_Minh","Chốt số liệu","2026-10-21T15:30:36.119946700Z"
+"Định nghĩa","Doanh thu hàng hóa = subtotal - discount, không ship; giao và PAID. Hàng trả ghi tại thời điểm duyệt; không phải tiền đã refund."
+"Chỉ số","Giá trị"
+"Doanh thu giao hàng",270000.00
+"Điều chỉnh hàng trả",270000.00
+"Doanh thu sau điều chỉnh",0.00
+"Đơn đặt trong kỳ",2
+"Đơn ghi nhận doanh thu",1
+"AOV chưa trừ return",270000.00
+"Tỷ lệ hủy (%)",0.00
+"Ngày","Doanh thu giao","Hàng trả","Sau điều chỉnh","Đơn ghi nhận doanh thu"
+"2026-10-21",270000.00,270000.00,0.00,1
+"Danh mục","Doanh thu giao","Hàng trả","Sau điều chỉnh","Dữ liệu lịch sử xấp xỉ"
+"Áo nghiệm thu",270000.00,270000.00,0.00,"false"
+"Sản phẩm top theo lượng giao","Số lượng giao","Giá trị giao","Số lượng trả trong kỳ","Khoản trả trong kỳ"
+"Áo QA 1",2,180000.00,2,180000.00
+"Áo QA 2",1,90000.00,1,90000.00
+"Khách top theo giá trị giao","Email","Đơn ghi nhận doanh thu","Giá trị giao","Khoản trả trong kỳ"
+"qa-phase11-customer","qa-phase11-customer@acceptance.example",1,270000.00,270000.00
+"Tài khoản hiện có",2,"Đăng ký trong kỳ",2
+"Đơn thiếu bằng chứng giao/thanh toán (toàn hệ thống)",0

@@ -1,12 +1,49 @@
-# API hiện hành — baseline 62a0c5a, 17/10/2026
+# API hiện hành — 21/10/2026, Phase 11
 
-Đối chiếu annotations của controller và SecurityConfig. Có **86 method mappings** nghiệp vụ, chưa tính Actuator/OPTIONS. Context path /api xuất hiện đúng một lần trong URL. Đây là inventory implementation, không phải OpenAPI spec đã publish; params/body/status/error chi tiết lấy từ DTO/controller/service được liên kết.
+Đối chiếu annotations của controller và SecurityConfig trên worktree `feature/phase-11-admin-dashboard`: **110 method mappings** nghiệp vụ, chưa tính Actuator/OPTIONS (baseline17/10:86). Context path /api xuất hiện đúng một lần trong URL. [Gate tích hợp 11F](../progress/2026-10-21-phase-11f-acceptance.md) kiểm chứng các chu trình Return/User/Dashboard/Telemetry; không thay thế kiểm thử mọi mapping. Params/body/status/error chi tiết lấy từ DTO/controller/service được liên kết.
 
 **Bổ sung source 21/10/2026 — 11B-1:** thêm 8 mappings Return bên dưới, tổng source là **94**; con số 86 và baseline phía trên là snapshot 17/10. Chưa có UI hoặc chứng nhận DB dev đã migrate V19.
 
+## Bộ lọc kho từ dashboard trong nghiệm thu
+
+**Bổ sung nghiệm thu dashboard21/10:** `GET /api/v1/admin/inventory` nhận optional `stockStatus=LOW|OUT_OF_STOCK|HEALTHY`, `activeOnly=true|false` (mặc địnhfalse). LOW: `0 < quantity-reservedQuantity <= reorderThreshold`; OUT_OF_STOCK: khả dụng<=0; HEALTHY: khả dụng>ngưỡng. activeOnly yêu cầu variant đang hoạt động và product ACTIVE, khớp dashboard counters. Khi có stockStatus, bộ lọc này ưu tiên hơn lowStock legacy; lowStock=true cũ vẫn gồm cả sắp hết/hết hàng. Giữ phân trang và q/productId/variantId; enum sai trả400. Không thêm mapping/migration. [Bằng chứng UI/API](../progress/2026-10-21-dashboard-ux-refinement.md).
+
+## Bổ sung telemetry và metrics (11E)
+
+Thêm 5 mappings, tổng source **110**. [Contract đầy đủ](../requirements/05-recommendation-telemetry.md), [bằng chứng kiểm chứng](../progress/2026-10-21-phase-11e-recommendation-telemetry.md).
+
+| Method | URL | Contract |
+|---|---|---|
+| POST | /api/v1/recommendations/telemetry | JWT Customer, không ADMIN; events1–40 gồm renderId/productId/token/eventType/implicit; accepted count. Unique retry; rate60 batch/phút/user, Redis lỗi503 |
+| GET | /api/v1/admin/recommendation-metrics/overview | ROLE_ADMIN; window/timezone/asOf, counts/CTR, visible/personalized render ratio, measurementStartedAt |
+| GET | /api/v1/admin/recommendation-metrics/series | Daily impression-cohort CTR, placement/pool/fallback/origin breakdown |
+| GET | /api/v1/admin/recommendation-metrics/products | Top20, minImpressions mặc định20 (1..1.000.000), số mẫu cạnh CTR, Catalog name/slug qua batch read port |
+| GET | /api/v1/admin/recommendation-metrics/coverage | Customer ACTIVE verified không ADMIN; covered/schema2, eligible, coverage%, freshWithin24h, oldest/newestComputedAt; hiện tại, độc lập date exposure |
+
+Overview/series/products dùng range today/7days/30days/custom, from/to inclusive giờ VN max366 ngày, optional asOf/placement/poolSource/minImpressions. 400 METRICS_INVALID_RANGE. Ingestion: anonymous401, noncustomer/Admin403 TELEMETRY_CUSTOMER_ONLY, token sai/hết hạn/đổi user-product-render400 TELEMETRY_TOKEN_INVALID, explicit click thiếu impression409 TELEMETRY_IMPRESSION_REQUIRED,429 TELEMETRY_RATE_LIMITED,503 TELEMETRY_UNAVAILABLE.
+
+GET serving hiện có bổ sung responseId/renderId/placement/poolSource; mỗi item thêm poolSource/fallbackReason/itemOrigin/position/placement/telemetryToken. Giữ legacy source và scores; Guest/Admin token=null. Token HMAC TTL15phút ký cả renderId; client không tự gán user/nguồn/provenance. Không ghi user_events hoặc thay thuật toán ranking. Metrics chỉ provenance LIVE, không backfill recommendation_logs.
+
+## Bổ sung dashboard kinh doanh (11D)
+
+Thêm **8 mappings**, tổng source **105** sau 11D. Chỉ ROLE_ADMIN; context `/api` đúng một lần. [Contract tài chính/range/asOf/CSV](../requirements/04-admin-business-dashboard.md).
+
+| Method | URL | Dữ liệu |
+|---|---|---|
+| GET | /api/v1/admin/dashboard/operations | COD PENDING count + 5 oldest, pendingReviews, low/out SKU, catalog counts, updatedAt; độc lập kỳ |
+| GET | /api/v1/admin/dashboard/overview | window, timezone, current/previous KPI, growthPercent, excludedDeliveryEvidence |
+| GET | /api/v1/admin/dashboard/series | daily, statuses, payments, categories + historicalApproximation |
+| GET | /api/v1/admin/dashboard/top-products | Top 5 theo lượng giao, giá trị và khoản trả trong kỳ |
+| GET | /api/v1/admin/dashboard/top-customers | Top 5 theo giá trị giao, thông tin khách/đơn/khoản trả |
+| GET | /api/v1/admin/dashboard/customers-overview | Tổng user, mới trong kỳ, 5 hôm nay, registrations theo ngày |
+| GET | /api/v1/admin/dashboard/recent-orders | 10 đơn gần nhất toàn hệ thống |
+| GET | /api/v1/admin/dashboard/export | Binary text/csv;charset=UTF-8, BOM, attachment, no-store |
+
+Các endpoint theo kỳ nhận `range=today|7days|30days|custom`, from/to ISO inclusive VN, max 366 ngày; optional asOf ISO instant. Frontend dùng cùng asOf/ngày từ overview. Invalid range: 400 DASHBOARD_INVALID_RANGE; mẫu số 0 trả null. Admin Orders GET có thêm filter `paymentMethod=COD|ZALOPAY`, kết hợp status/paymentStatus/search/page/size như cũ.
+
 ## API quản lý người dùng (11C)
 
-Thêm 3 mappings, tổng source **97**; recompute dùng lại endpoint đã có. Tất cả yêu cầu ROLE_ADMIN, ID UUID.
+Tại mốc 11C thêm 3 mappings, tổng source **97**; recompute dùng lại endpoint đã có. Sau 11D tổng là 105 như mục phía trên. Tất cả yêu cầu ROLE_ADMIN, ID UUID.
 
 | Method | URL | Contract |
 |---|---|---|

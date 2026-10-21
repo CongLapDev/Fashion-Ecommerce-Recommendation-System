@@ -20,7 +20,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     <div className="admin-layout">
       {/* ── Topbar ────────────────────────────────────────────── */}
       <header className="admin-topbar">
-        <Link className="admin-wordmark" to="/admin/catalog">
+        <Link className="admin-wordmark" to="/admin">
           HCL Fashion <span>· Quản trị</span>
         </Link>
         <div className="admin-topbar-actions">
@@ -41,6 +41,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         {/* ── Sidebar ───────────────────────────────────────────── */}
         <aside className="admin-sidebar">
           <nav aria-label="Quản trị">
+            <NavLink to="/admin" end className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Tổng quan</NavLink>
+            <NavLink to="/admin/recommendations" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Hiệu quả gợi ý</NavLink>
             <NavLink to="/admin/users" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Người dùng</NavLink>
             <p className="admin-nav-label">Danh mục</p>
             <NavLink to="/admin/inventory" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>

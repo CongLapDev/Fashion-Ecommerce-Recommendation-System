@@ -1,6 +1,8 @@
-# Hiện trạng hệ thống — 17/10/2026
+# Hiện trạng hệ thống — 21/10/2026
 
-Đối chiếu dev@62a0c5a, không thay code và không tuyên bố production deployment. API có context path /api; controller dùng /v1/....
+Source hiện hành: worktree `feature/phase-11-admin-dashboard`, 110 mappings nghiệp vụ, 29 routes và migrations V1–V22. API có context path /api; controller dùng /v1/.... [Gate 11F, browser/DB evidence và bàn giao](progress/2026-10-21-phase-11f-acceptance.md). Chưa merge/deploy hoặc migrate database dev/production. Các đoạn mốc 17/10 và 11B–11E bên dưới lưu bằng chứng lịch sử.
+
+**Đang nghiệm thu giao diện:** dashboard đã chuyển sang Recharts, payment donut và daily/cumulative registration growth; alert SKU dẫn tới bộ lọc kho thật qua URL/API. [Bản tối ưu và bằng chứng mới](progress/2026-10-21-dashboard-ux-refinement.md). Chưa đóng task theo yêu cầu người dùng; gate11F trước đó là kết quả kỹ thuật lịch sử.
 
 **Bổ sung source 21/10/2026:** nhánh feature/phase-11b-1-order-returns có backend return đơn giản (8 mappings) và V19 tạo order_returns/inventory_return_receipts/coupon_return_receipts. Chấp nhận qua Return domain, giữ paymentStatus PAID, hoàn quantity và coupon usage một lần; không có UI/hoàn tiền tự động. [Báo cáo và kiểm chứng](progress/2026-10-21-phase-11b-1-order-returns.md). Các số schema/database và baseline bên dưới là snapshot 17/10, không phải bằng chứng V19 đã áp dụng lên DB dev.
 
@@ -9,6 +11,10 @@
 **11B-3 — ĐÃ HOÀN THÀNH VÀ NGHIỆM THU (21/10/2026):** 10/10 nhóm kịch bản API/Chrome live PASS trên PostgreSQL/Redis và RabbitMQ vhost cô lập; kiểm chứng receipts, rollback và hai Admin stale version trả RETURN_VERSION_CONFLICT/UI reload. Backend clean verify: 423 tests, 420 passed/3 opt-in skipped/0 lỗi; frontend 81/81, lint/build thành công. [Acceptance checklist và bàn giao 11C](progress/2026-10-21-phase-11b-3-acceptance.md). V19 chạy ở DB nghiệm thu, không xác nhận đã migrate dev/production; chuyển tiền vẫn ngoài phạm vi.
 
 ## Thành phần đang có
+
+**11E — bổ sung 21/10/2026:** V22 và 5 mappings mới (tổng110), route `/admin/recommendations` (tổng29). Server-signed metadata + Customer-only JWT telemetry, viewport50%/1s/loaded-image và implicit fast-click; SQL weighted CTR/cohort/asOf, min20 top, profile coverage/schema2 cùng eligible audience. Legacy source và five-factor/interleaving giữ nguyên, không ghi user_events từ impression/click. [Contract và giới hạn](requirements/05-recommendation-telemetry.md), [tests/Chrome/DB evidence](progress/2026-10-21-phase-11e-recommendation-telemetry.md). Các ghi chú “chưa có writer/CTR” trong baseline17/10 bên dưới là lịch sử, được thay thế trong phạm vi 11E.
+
+**11D — source 21/10/2026:** `/admin` có dashboard kinh doanh với 8 read APIs (tổng 105 mappings, 28 routes); V21 paid/category/net snapshots và reporting views. Doanh thu không ship, hàng trả ở kỳ duyệt, giữ sale lịch sử; operations chỉ COD PENDING và độc lập kỳ. Có CSV BOM/chống công thức, polling 30s khi tab hiển thị và stale feedback. [Contract và giới hạn asOf/legacy](requirements/04-admin-business-dashboard.md), [báo cáo kiểm chứng](progress/2026-10-21-phase-11d-business-dashboard.md). Không tự suy source thành migration dev/production hoặc kết quả triển khai online.
 
 **11C — bổ sung 21/10/2026:** V20 và 3 Admin User mappings (tổng 97); Admin users list/detail/status UI và recompute từng user. JWT kiểm tra status/securityVersion qua read port, ban xóa refresh token cùng transaction, restore giữ version; khóa chung chặn cross-admin race. Sweeper 60s quét state RAM khi freshness enabled; base flags vẫn false. Backend 434 passed/3 opt-in skipped, frontend 88/88 và live API/Chrome/scheduled sweep PASS. [Báo cáo](progress/2026-10-21-phase-11c-users-security-recompute.md).
 
@@ -25,11 +31,11 @@ Một SPA React/Vite gọi một ứng dụng Spring Boot Java21. PostgreSQL gi�
 | Wishlist | GET/POST/DELETE theo product, trang /wishlist | Cần login, không có endpoint move-to-cart riêng |
 | Inventory | Admin list/PUT theo variant, version conflict, reserve/release/commit | Lock DB, không distributed stock lock |
 | Promotion | Admin coupon CRUD, validate/consume, category restriction | Không GiftCard/Voucher ngoài coupon hiện có |
-| Order | Checkout/list/detail/cancel, Admin list/detail/status; return backend 11B-1 và Customer/Admin UI/badge 11B-2 | Không carrier hoặc chuyển tiền refund; chưa live full-stack smoke return |
+| Order | Checkout/list/detail/cancel; Admin status; return backend/UI/badge, kho/coupon receipts | Return live full-stack đã kiểm chứng; không carrier hoặc chuyển tiền refund |
 | Payment | COD; ZaloPay create/callback/verify-return/reconciliation opt-in | Một transaction/order, không public endpoint tạo payment tùy ý |
 | Review | Public list/summary, authenticated eligibility/create, Admin moderate | PENDING → APPROVED/REJECTED, không tự mở lại review đã xử lý |
 | Notification | Email RabbitMQ/Brevo, list/read/read-all/unread API | Không đồng nghĩa có notification center UI/realtime push |
-| Recommendation | Home/PDP widget, Event API, Admin recompute API/UI ở user detail, batch/cache/online/blending; freshness RAM sweeper | Chưa có CTR pipeline/benchmark khách thật; automation base config vẫn false |
+| Recommendation | Home/PDP widget, events, recompute, batch/cache/blending, sweeper RAM, signed telemetry và CTR/coverage | Pipeline được kiểm chứng trên fixture; chưa có benchmark relevance/causal uplift khách thật; automation mặc định false |
 
 Route chính xác ở [App.tsx](../frontend/src/App.tsx), API ở [ma trận](api/01-current-api.md). Frontend wildcard redirect Home, không phải một màn404 nghiệp vụ.
 
@@ -68,7 +74,7 @@ Công thức, TTL, lock, contract và test vectors ở [spec09](architecture/09-
 
 ## Dữ liệu và ranh giới
 
-31 bảng nghiệp vụ qua V1–V18, cộng Flyway metadata là32. Wishlist là package riêng. User sở hữu user_events, Recommendation dùng boundary. InventoryAvailabilityReader/OrderPurchaseReader nằm shared, owner implement; Recommendation không import repository Catalog/Order/Inventory.
+Baseline 17/10 có31 bảng nghiệp vụ qua V1–V18. V19 thêm returns/2 receipts, V20 thêm user status history/security version, V21 thêm snapshots/reporting views, V22 thêm telemetry/eligible-customer view. Wishlist là package riêng. User sở hữu user_events, Recommendation dùng boundary. InventoryAvailabilityReader/OrderPurchaseReader nằm shared, owner implement; Recommendation không import repository Catalog/Order/Inventory.
 
 Không khẳng định toàn graph là DAG: UserService import RefreshTokenRepository/SecurityAuditService của Auth, Auth import User. Order còn đọc AddressRepository của User trực tiếp. Đây là nợ kiến trúc, không được vẽ thiếu cạnh để tuyên bố tuân thủ. [Module graph](architecture/03-modular-monolith.md) phân biệt import và runtime call qua port/event.
 
@@ -77,11 +83,11 @@ Không khẳng định toàn graph là DAG: UserService import RefreshTokenRepos
 Luồng [hoàn hàng đơn giản](requirements/02-simple-order-return.md) hiện có backend core 11B-1 và UI/badge 11B-2. Badge là số REQUESTED chung, không phải notification unread cá nhân, không WebSocket/email/push. Chưa chuyển tiền refund; phân biệt chấp nhận hàng trả với đã chuyển tiền.
 
 - Chưa có production deployment/CI workflow trong .github/workflows của checkout; không suy ra không có pipeline ngoài repo. Compose không có app containers thực thi sẵn.
-- Chưa có impression/click writer cho recommendation_logs; dashboard CTR/analytics và nút Admin recompute chưa có. Widget chưa lọc item đã trong cart; frontend hydrate từng product bằng request detail song song, chưa có bulk hydration API.
-- Batch/freshness opt-in; tracker/trending single-flight in-process. Pending freshness không có timer đúng lúc hết cooldown, state mất khi restart và map chưa eviction. User Redis lease60s chưa có renewal/fencing đầy đủ cho worker vượt TTL.
+- Đã có signed telemetry vào recommendation_telemetry, dashboard CTR và Admin recompute; không backfill recommendation_logs legacy. Chưa có causal uplift/benchmark khách thật. Widget chưa lọc item đã trong cart; hydrate từng product bằng request detail song song, chưa có bulk hydration API.
+- Batch/freshness opt-in; tracker/trending single-flight in-process. Pending freshness được sweeper RAM kiểm tra mỗi60s khi bật, không bảo đảm cập nhật đúng giây hết cooldown; state mất khi restart và map chưa eviction. User Redis lease60s chưa có renewal/fencing đầy đủ cho worker vượt TTL.
 - VIEW dedup read-before-write; chưa chứng minh chống race hai request đồng thời. Daily cap popularity không thay đảm bảo dedup transaction; bot xoay identity vẫn là giới hạn.
 - Publisher sau commit không outbox; DB/Redis update không atomic. Publish/retry/backoff chạy trong thread afterCommit có thể tăng latency HTTP khi broker lỗi; async consumer không có nghĩa producer không block. Redis lỗi fallback/fail-open tùy chức năng, không phải luôn tính lại toàn catalog.
 - Full backend suite chạy với Docker/RabbitMQ topology đã khai báo. Test profile tắt dynamic declaration trong khi custom listener có thể start; fresh vhost từng lỗi missing queue. Không quảng cáo suite chỉ cần H2/hoàn toàn hermetic.
 - Chưa đánh giá khách thật; local latency/synthetic replay không đủ suy ra production SLO. Không sửa dữ liệu/tham số để làm đẹp báo cáo.
 
-Lần đồng bộ docs không chạy lại business smoke. Gate384 run/381 passed/3 skipped và63 frontend là bằng chứng lần kiểm chứng trước, không phải kết quả runtime mới.
+Gate384 run/381 passed/3 skipped và frontend63 là lịch sử17/10. [Gate11F](progress/2026-10-21-phase-11f-acceptance.md) ghi kết quả clean verify/frontend và chu trình browser/DB mới ngày21/10.

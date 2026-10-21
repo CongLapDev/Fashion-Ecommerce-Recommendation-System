@@ -54,10 +54,12 @@ class RedisCandidateCacheIntegrationTest {
         cache.replaceTrending(List.of(first, replacement));
 
         assertThat(cache.readUser(userId)).containsExactly(replacement);
-        assertThat(cache.readTrending()).containsExactly(first, replacement);
+        assertThat(cache.readTrending()).containsExactly(first.withPoolOrigin("TRENDING"), replacement.withPoolOrigin("TRENDING"));
         assertThat(redis.getExpire("rec:" + userId)).isBetween(25_100L, 25_200L);
         assertThat(redis.getExpire("rec:trending")).isBetween(800L, 900L);
         assertThat(redis.opsForValue().get("rec:" + userId)).contains("\"schemaVersion\":1");
+        cache.replaceTrending(List.of(first.withPoolOrigin("CATALOG_FALLBACK")));
+        assertThat(cache.readTrending()).containsExactly(first.withPoolOrigin("CATALOG_FALLBACK"));
     }
 
     private static CandidateRecord candidate(String score) {

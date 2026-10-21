@@ -1,0 +1,604 @@
+{
+  "startedAt": "2026-10-21T16:24:06.883Z",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "name": "11B customer requests whole-order return, Admin badge/list/detail show same order",
+      "result": "PASS"
+    },
+    {
+      "name": "11B UI approval atomically restocks consumed items, restores coupon once and preserves PAID",
+      "result": "PASS"
+    },
+    {
+      "name": "11C users UI search/recent orders, ban/unban reject the same old JWT; new UI login succeeds",
+      "result": "PASS"
+    },
+    {
+      "name": "11C real recompute button updates persisted timestamp and candidate count from real purchase behavior",
+      "result": "PASS"
+    },
+    {
+      "name": "11D same approved order keeps SALE, adds RETURN at decision time; real CSV matches displayed asOf",
+      "result": "PASS"
+    },
+    {
+      "name": "11E real Home/PDP loaded-card dwell and fast navigation persist server-validated signed telemetry",
+      "result": "PASS"
+    },
+    {
+      "name": "11E Admin UI totals, placement chart and top products reconcile with same customer exposure cohort",
+      "result": "PASS"
+    },
+    {
+      "name": "Dashboard Recharts: real 30-day bars/line, negative values, payment donut, growth and hover tooltip",
+      "result": "PASS"
+    },
+    {
+      "name": "Real dashboard stock links apply LOW/OUT_OF_STOCK and ACTIVE filters; rows reconcile with counters",
+      "result": "PASS"
+    },
+    {
+      "name": "Charts remain usable on mobile and a single-day zero-net period",
+      "result": "PASS"
+    }
+  ],
+  "http": [
+    {
+      "endpoint": "/v1/admin/dashboard/overview?range=today",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/returns/pending-count",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/orders/ce2a2ed2-12ac-49c4-8fb7-7abf69221454/return-request",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/orders/ce2a2ed2-12ac-49c4-8fb7-7abf69221454/return-request",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/returns/pending-count",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/users/me",
+      "status": 401
+    },
+    {
+      "endpoint": "/v1/users/me",
+      "status": 401
+    },
+    {
+      "endpoint": "/v1/users/me",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/2c6e52d2-dd29-4ff3-87b7-60373fc662de",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/2c6e52d2-dd29-4ff3-87b7-60373fc662de",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/2c6e52d2-dd29-4ff3-87b7-60373fc662de",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/2c6e52d2-dd29-4ff3-87b7-60373fc662de",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/overview?range=today",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/operations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/series?range=custom&from=2026-09-22&to=2026-10-21&asOf=2026-10-21T16%3A25%3A04.632135600Z",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/recommendation-metrics/products?range=custom&from=2026-09-22&to=2026-10-21&asOf=2026-10-21T16%3A25%3A04.632135600Z&minImpressions=1",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/overview?range=30days",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/operations",
+      "status": 200
+    }
+  ],
+  "browserErrors": [],
+  "configuration": {
+    "scheduler": false,
+    "freshness": false,
+    "isolated": true,
+    "mockedApi": false,
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "flyway": [
+    {
+      "version": "1",
+      "success": true
+    },
+    {
+      "version": "2",
+      "success": true
+    },
+    {
+      "version": "3",
+      "success": true
+    },
+    {
+      "version": "4",
+      "success": true
+    },
+    {
+      "version": "5",
+      "success": true
+    },
+    {
+      "version": "6",
+      "success": true
+    },
+    {
+      "version": "7",
+      "success": true
+    },
+    {
+      "version": "8",
+      "success": true
+    },
+    {
+      "version": "9",
+      "success": true
+    },
+    {
+      "version": "10",
+      "success": true
+    },
+    {
+      "version": "11",
+      "success": true
+    },
+    {
+      "version": "12",
+      "success": true
+    },
+    {
+      "version": "13",
+      "success": true
+    },
+    {
+      "version": "14",
+      "success": true
+    },
+    {
+      "version": "15",
+      "success": true
+    },
+    {
+      "version": "16",
+      "success": true
+    },
+    {
+      "version": "17",
+      "success": true
+    },
+    {
+      "version": "18",
+      "success": true
+    },
+    {
+      "version": "19",
+      "success": true
+    },
+    {
+      "version": "20",
+      "success": true
+    },
+    {
+      "version": "21",
+      "success": true
+    },
+    {
+      "version": "22",
+      "success": true
+    }
+  ],
+  "services": {
+    "postgres": "16.15",
+    "redis": "redis_version:7.4.11"
+  },
+  "chromeVersion": "Chrome/155.0.8059.85",
+  "returnBefore": {
+    "inventory": [
+      {
+        "variant_id": "03460df7-2d71-44ec-b9f0-310132a56d2a",
+        "quantity": 99,
+        "reserved_quantity": 0
+      },
+      {
+        "variant_id": "2e993456-1e2c-452c-8503-c8241773d978",
+        "quantity": 98,
+        "reserved_quantity": 0
+      }
+    ],
+    "coupon": {
+      "used_count": 1,
+      "expires_at": "2026-11-20T16:24:34.640Z"
+    },
+    "finance": {
+      "deliveredRevenue": 270000,
+      "returnDeduction": 0,
+      "adjustedRevenue": 270000,
+      "placedOrders": 2,
+      "deliveredOrders": 1,
+      "approvedReturns": 0,
+      "aov": 270000,
+      "cancellationRate": 0
+    }
+  },
+  "screenshots": [
+    "01-customer-delivered-paid.png",
+    "02-customer-return-requested.png",
+    "03-admin-return-inbox.png",
+    "04-admin-return-detail.png",
+    "05-admin-approved.png",
+    "06-customer-approved-paid.png",
+    "07-admin-users-search.png",
+    "08-admin-user-banned.png",
+    "09-admin-user-restored.png",
+    "10-admin-recomputed.png",
+    "11-dashboard-csv-reconciled.png",
+    "12-home-viewport.png",
+    "13-pdp-viewport.png",
+    "14-admin-recommendation-metrics.png",
+    "15-admin-metrics-mobile.png",
+    "16-dashboard-charts-desktop.png",
+    "22-revenue-chart-detail.png",
+    "23-payment-donut-detail.png",
+    "17-customer-growth-cumulative.png",
+    "18-stock-low-filter.png",
+    "19-stock-out-filter.png",
+    "20-dashboard-single-day.png",
+    "21-dashboard-mobile.png"
+  ],
+  "badge": {
+    "before": 0,
+    "requested": 1
+  },
+  "returnAfter": {
+    "order": {
+      "status": "RETURNED",
+      "payment_status": "PAID"
+    },
+    "request": {
+      "id": "0286701e-e7eb-46ce-b12b-e5eb0c34a474",
+      "status": "APPROVED",
+      "version": "1"
+    },
+    "inventory": [
+      {
+        "variant_id": "03460df7-2d71-44ec-b9f0-310132a56d2a",
+        "quantity": 100,
+        "reserved_quantity": 0
+      },
+      {
+        "variant_id": "2e993456-1e2c-452c-8503-c8241773d978",
+        "quantity": 100,
+        "reserved_quantity": 0
+      }
+    ],
+    "coupon": {
+      "used_count": 0,
+      "expires_at": "2026-11-20T16:24:34.640Z"
+    },
+    "inventoryReceipts": [
+      {
+        "return_id": "0286701e-e7eb-46ce-b12b-e5eb0c34a474",
+        "items_fingerprint": "e440afb83cd3673882a211a2a2ad7ad215e32369a4cd38db7616a4ecce5d0e17"
+      }
+    ],
+    "couponReceipts": [
+      {
+        "return_id": "0286701e-e7eb-46ce-b12b-e5eb0c34a474",
+        "order_id": "ce2a2ed2-12ac-49c4-8fb7-7abf69221454",
+        "coupon_id": "bda39f34-785f-47b9-8bc4-997ab995c9e0"
+      }
+    ]
+  },
+  "security": {
+    "oldTokenAfterBan": 401,
+    "oldTokenAfterUnban": 401,
+    "newUiLogin": 200,
+    "status": "ACTIVE",
+    "security_version": "1"
+  },
+  "recompute": {
+    "lastComputedAt": "2026-10-21T16:24:52.939772Z",
+    "candidateCount": 14,
+    "cacheAvailable": true
+  },
+  "behaviorEvents": [
+    {
+      "event_type": "PURCHASE",
+      "n": 2
+    }
+  ],
+  "finance": {
+    "before": {
+      "deliveredRevenue": 270000,
+      "returnDeduction": 0,
+      "adjustedRevenue": 270000,
+      "placedOrders": 2,
+      "deliveredOrders": 1,
+      "approvedReturns": 0,
+      "aov": 270000,
+      "cancellationRate": 0
+    },
+    "after": {
+      "deliveredRevenue": 270000,
+      "returnDeduction": 270000,
+      "adjustedRevenue": 0,
+      "placedOrders": 2,
+      "deliveredOrders": 1,
+      "approvedReturns": 1,
+      "aov": 270000,
+      "cancellationRate": 0
+    }
+  },
+  "financialEvents": [
+    {
+      "kind": "RETURN",
+      "amount": "270000.00",
+      "event_at": "2026-10-21T16:24:47.247Z"
+    },
+    {
+      "kind": "SALE",
+      "amount": "270000.00",
+      "event_at": "2026-10-21T16:24:43.205Z"
+    }
+  ],
+  "operations": {
+    "updatedAt": "2026-10-21T16:24:53.447523100Z",
+    "codPending": {
+      "count": 2,
+      "oldest": [
+        {
+          "id": "553063d8-2500-4bfe-b752-840a49b9aed1",
+          "orderNumber": "QA-COD-OLDEST",
+          "userId": "2c6e52d2-dd29-4ff3-87b7-60373fc662de",
+          "status": "PENDING",
+          "paymentStatus": "PENDING",
+          "paymentMethod": "COD",
+          "totalAmount": 100000,
+          "orderedAt": "2026-10-11T16:24:43.225385Z"
+        },
+        {
+          "id": "f8d02f8b-2aa3-4c0c-9f6d-e74df2dbac68",
+          "orderNumber": "QA-COD-NEWEST",
+          "userId": "2c6e52d2-dd29-4ff3-87b7-60373fc662de",
+          "status": "PENDING",
+          "paymentStatus": "PENDING",
+          "paymentMethod": "COD",
+          "totalAmount": 100000,
+          "orderedAt": "2026-10-21T16:24:43.232331Z"
+        }
+      ]
+    },
+    "pendingReviews": 0,
+    "stock": {
+      "lowStockSkus": 0,
+      "outOfStockSkus": 0
+    },
+    "catalog": {
+      "totalProducts": 14,
+      "active": 14,
+      "draft": 0,
+      "inactive": 0
+    }
+  },
+  "csv": {
+    "bom": "efbbbf",
+    "downloaded": true,
+    "utf8Vietnamese": true,
+    "displayedWindow": {
+      "from": "2026-10-21",
+      "to": "2026-10-21",
+      "fromInclusive": "2026-10-20T17:00:00Z",
+      "toExclusive": "2026-10-21T17:00:00Z",
+      "asOf": "2026-10-21T16:24:55.217843Z"
+    },
+    "uiKpis": {
+      "Doanh thu sau điều chỉnh": "0 ₫",
+      "Doanh thu bán hàng": "270.000 ₫",
+      "Điều chỉnh hàng trả": "270.000 ₫",
+      "Đơn đặt trong kỳ": "2",
+      "Đơn ghi nhận doanh thu": "1",
+      "AOV trước điều chỉnh trả": "270.000 ₫",
+      "Tỷ lệ hủy": "0%"
+    },
+    "allThreeFinancialKpisMatch": true
+  },
+  "telemetry": {
+    "signedResponse": true,
+    "homeRender": "ad421643-d8b0-4b9c-9336-0a2e520ec2b3",
+    "fastRender": "f88726f7-c522-4837-a923-703deca5ad0f",
+    "pdpRender": "7a8840da-217b-4324-9a89-ab6d90f670ca",
+    "implicitClick": true,
+    "byPlacement": [
+      {
+        "placement": "HOME",
+        "event_type": "CLICK",
+        "n": 1
+      },
+      {
+        "placement": "HOME",
+        "event_type": "IMPRESSION",
+        "n": 5
+      },
+      {
+        "placement": "PDP",
+        "event_type": "IMPRESSION",
+        "n": 4
+      }
+    ]
+  },
+  "metrics": {
+    "overview": {
+      "window": {
+        "from": "2026-09-22",
+        "to": "2026-10-21",
+        "fromInclusive": "2026-09-21T17:00:00Z",
+        "toExclusive": "2026-10-21T17:00:00Z",
+        "asOf": "2026-10-21T16:25:04.632135600Z"
+      },
+      "timezone": "Asia/Ho_Chi_Minh",
+      "metricVersion": "exposure-cohort-v1",
+      "counts": {
+        "impressions": 10,
+        "clickedImpressions": 1,
+        "ctr": 10,
+        "visibleRenders": 3,
+        "personalizedRenders": 3,
+        "personalizedRate": 100
+      },
+      "measurementStartedAt": "2026-10-21T16:24:59.558740Z",
+      "placement": null,
+      "poolSource": null
+    },
+    "dbCounts": {
+      "impressions": 10,
+      "clicks": 1
+    },
+    "cards": {
+      "Tổng Impression": "10",
+      "Clicked Impression": "1",
+      "CTR tổng": "10%",
+      "Profile Coverage hiện tại": "100%",
+      "Widget nhìn thấy có Personalized": "100%"
+    },
+    "placements": [
+      {
+        "label": "HOME",
+        "impressions": 5,
+        "clickedImpressions": 1,
+        "ctr": 20
+      },
+      {
+        "label": "PDP",
+        "impressions": 5,
+        "clickedImpressions": 0,
+        "ctr": 0
+      }
+    ],
+    "top": [
+      {
+        "productId": "1ea2ae1f-330a-4194-b218-93d49b30b4c9",
+        "name": "Áo QA 4",
+        "slug": "phase11-shirt-4",
+        "impressions": 2,
+        "clickedImpressions": 1,
+        "ctr": 50
+      },
+      {
+        "productId": "22be94fe-1c4c-4a2b-82c0-577b2660f41c",
+        "name": "Áo QA 7",
+        "slug": "phase11-shirt-7",
+        "impressions": 2,
+        "clickedImpressions": 0,
+        "ctr": 0
+      },
+      {
+        "productId": "25ff35fc-ccfb-4e89-87c9-2c77e37f3410",
+        "name": "Áo QA 9",
+        "slug": "phase11-shirt-9",
+        "impressions": 2,
+        "clickedImpressions": 0,
+        "ctr": 0
+      },
+      {
+        "productId": "3940307b-adf9-47c8-8d8e-3ffe7fb5e37f",
+        "name": "Áo QA 14",
+        "slug": "phase11-shirt-14",
+        "impressions": 2,
+        "clickedImpressions": 0,
+        "ctr": 0
+      },
+      {
+        "productId": "42cd5824-458d-4709-9d14-7b40fd33d27a",
+        "name": "Áo QA 11",
+        "slug": "phase11-shirt-11",
+        "impressions": 1,
+        "clickedImpressions": 0,
+        "ctr": 0
+      },
+      {
+        "productId": "6935a5b7-e56e-448b-995b-7488d585bdd0",
+        "name": "Áo QA 3",
+        "slug": "phase11-shirt-3",
+        "impressions": 1,
+        "clickedImpressions": 0,
+        "ctr": 0
+      }
+    ],
+    "invalidClickParents": 0
+  },
+  "hoverDiagnostics": {
+    "hidden": false,
+    "point": {
+      "x": 937.4,
+      "y": 508
+    },
+    "target": "path",
+    "chartBounds": {
+      "x": 257,
+      "y": 355,
+      "width": 1134,
+      "height": 340,
+      "top": 355,
+      "right": 1391,
+      "bottom": 695,
+      "left": 257
+    }
+  },
+  "chartRefinement": {
+    "library": "Recharts",
+    "negativeRevenueColored": true,
+    "hoverTooltip": true,
+    "paymentDonut": true,
+    "zeroFilledGrowth": true,
+    "cumulativeToggle": true,
+    "window": {
+      "from": "2026-09-22",
+      "to": "2026-10-21",
+      "fromInclusive": "2026-09-21T17:00:00Z",
+      "toExclusive": "2026-10-21T17:00:00Z",
+      "asOf": "2026-10-21T16:25:06.062196300Z"
+    },
+    "mobileNoOverflow": true,
+    "singleDayVisible": true
+  },
+  "stockLinks": {
+    "low": 1,
+    "out": 1,
+    "inactiveExcluded": true,
+    "rowsMatchCounters": true
+  },
+  "finishedAt": "2026-10-21T16:25:13.350Z",
+  "cleanup": [
+    "/phase11f-1792599846882",
+    "phase11f-redis-1792599846882",
+    "phase11f-pg-1792599846882"
+  ]
+}

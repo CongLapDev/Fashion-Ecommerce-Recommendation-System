@@ -154,6 +154,19 @@ async function request(path: string, init: RequestInit) {
   return fetch(`${API_URL}${path}`, { ...init, headers })
 }
 
+export async function apiBlob(path: string, isRetry = false): Promise<Blob> {
+  const response = await request(path, {})
+  if (response.status === 401 && !isRetry) {
+    const refreshed = await executeSingleFlightRefresh()
+    if (refreshed) return apiBlob(path, true)
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as ApiErrorEnvelope | null
+    throw new ApiError(response.status, body?.errorCode ?? body?.error?.code ?? 'REQUEST_FAILED')
+  }
+  return response.blob()
+}
+
 /**
  * Kiểm tra role từ mảng roles (lấy từ AuthState.roles).
  * Dùng trong component: const { roles } = useAuth(); hasRole('ROLE_ADMIN', roles)

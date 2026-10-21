@@ -9,6 +9,11 @@
 .env
 .env.local
 .env.*.local
+.vercel/
+*.pem
+*.key
+infrastructure/production/*.tar
+infrastructure/production/*.dump
 
 # Local database backups
 backups/

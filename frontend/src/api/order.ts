@@ -31,16 +31,18 @@ export const orderApi = {
 type AdminOrderFilters = {
   status?: OrderStatus | ''
   paymentStatus?: PaymentStatus | ''
+  paymentMethod?: import('../types/order').PaymentMethod | ''
   search?: string
   page?: number
   size?: number
 }
 
 export const adminOrderApi = {
-  list: ({ status = '', paymentStatus = '', search = '', page = 0, size = 20 }: AdminOrderFilters = {}) => {
+  list: ({ status = '', paymentStatus = '', paymentMethod = '', search = '', page = 0, size = 20 }: AdminOrderFilters = {}) => {
     const query = new URLSearchParams({ page: String(page), size: String(size) })
     if (status) query.set('status', status)
     if (paymentStatus) query.set('paymentStatus', paymentStatus)
+    if (paymentMethod) query.set('paymentMethod', paymentMethod)
     if (search) query.set('search', search)
     return api<OrderPage>(`/v1/admin/orders?${query}`)
   },

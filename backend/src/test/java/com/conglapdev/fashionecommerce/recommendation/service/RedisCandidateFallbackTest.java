@@ -37,7 +37,7 @@ class RedisCandidateFallbackTest {
                 UUID.randomUUID(), UUID.randomUUID(), BigDecimal.TEN, Instant.now(), 1);
         cache.replaceTrending(List.of(candidate));
         when(values.get("rec:trending")).thenThrow(new RedisConnectionFailureException("offline"));
-        assertThat(cache.readTrending()).containsExactly(candidate);
+        assertThat(cache.readTrending()).containsExactly(candidate.withPoolOrigin("TRENDING"));
     }
 
     @Test void expiredProjectionIsNotKeptAliveByRedisFailure() throws Exception {

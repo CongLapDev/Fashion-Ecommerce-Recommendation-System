@@ -1,0 +1,46 @@
+{
+  "result": "PASS",
+  "head": "5ec02e8f01f1bbaca587d52b0fd987bbdd6effe4",
+  "worktreeUncommitted": true,
+  "backend": {
+    "tests": 458,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3,
+    "passed": 455,
+    "build": "BUILD SUCCESS",
+    "exitCode": 0,
+    "skippedTests": [
+      "com.conglapdev.fashionecommerce.payment.service.ZaloPaySandboxSmokeTest.queriesRealCompletedSandboxPayment",
+      "com.conglapdev.fashionecommerce.payment.service.ZaloPaySandboxSmokeTest.createsRealSandboxPaymentForManualCompletion",
+      "com.conglapdev.fashionecommerce.recommendation.RecommendationComputeBenchmarkTest.measureWarmComputeTrendingAndActualBatchCompletion"
+    ],
+    "shutdownTimeout": false,
+    "closedPoolWarnings": false,
+    "duration": "03:42",
+    "finishedAt": "2026-10-21T22:27:12+07:00"
+  },
+  "frontend": {
+    "tests": 111,
+    "files": 18,
+    "testExitCode": 0,
+    "lintExitCode": 0,
+    "buildExitCode": 0,
+    "warnings": 0
+  },
+  "browser": {
+    "result": "PASS",
+    "groups": 7,
+    "screenshots": 15,
+    "startedAt": "2026-10-21T15:29:53.041Z",
+    "finishedAt": "2026-10-21T15:30:45.771Z",
+    "jarSha256": "a84bc54739a4cf83e67cd88204864b850708ec327e15a6b5764f8692afafa1b4"
+  },
+  "rawLogsIgnored": {
+    "backend-verify-final.log": "7848ca4cb26ae69ccb8c35698d4e066813e83f49a6f8330b91f34c100b28d979",
+    "frontend-test.log": "c249e18464069aa957a3daa46240d8df84d58e7ab423083d1e0ccf5be7c2b7d1",
+    "frontend-lint.log": "7483b9466dcd46ce5fef494e3ef9a06ac2fe303eb61d5518a6fc8309e08e99e0",
+    "frontend-build.log": "8b91400abbc8d1e6e63ed6a2c4c4e409940b1822171edcfd44f4c502f62dd84d",
+    "browser-run.log": "5faf447296bcfc6c9a750f27abece4ba5dee1a53d1cd8be30a21d837dd38902a"
+  }
+}
