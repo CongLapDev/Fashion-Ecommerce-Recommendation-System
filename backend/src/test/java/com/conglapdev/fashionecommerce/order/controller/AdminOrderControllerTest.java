@@ -46,12 +46,13 @@ class AdminOrderControllerTest {
         var summary = new OrderSummaryResponse(UUID.randomUUID(), "FS-20261005-00002",
                 OrderStatus.CONFIRMED, PaymentStatus.PAID, PaymentMethod.ZALOPAY,
                 new BigDecimal("326100"), Instant.parse("2026-10-05T01:00:00Z"));
-        when(orders.listAll(OrderStatus.CONFIRMED, PaymentStatus.PAID, "00002", 0, 20))
+        when(orders.listAll(OrderStatus.CONFIRMED, PaymentStatus.PAID, PaymentMethod.ZALOPAY, "00002", 0, 20))
                 .thenReturn(new PageResponse<>(List.of(summary), 0, 20, 1, 1, true));
 
         mvc.perform(get("/v1/admin/orders")
                         .param("status", "CONFIRMED")
                         .param("paymentStatus", "PAID")
+                        .param("paymentMethod", "ZALOPAY")
                         .param("search", "00002")
                         .with(adminJwt(UUID.randomUUID())))
                 .andExpect(status().isOk())

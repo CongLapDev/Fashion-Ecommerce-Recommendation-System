@@ -94,11 +94,18 @@ public class OrderService implements PaymentCallbackHandler {
     @Transactional(readOnly = true)
     public PageResponse<OrderSummaryResponse> listAll(OrderStatus status, PaymentStatus paymentStatus,
             String search, int page, int size) {
+        return listAll(status, paymentStatus, null, search, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrderSummaryResponse> listAll(OrderStatus status, PaymentStatus paymentStatus,
+            PaymentMethod paymentMethod, String search, int page, int size) {
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "orderedAt"));
         String normalizedSearch = search == null || search.isBlank() ? null : search.trim();
         Specification<Order> filter = (root, query, criteriaBuilder) -> {
             var predicates = new ArrayList<jakarta.persistence.criteria.Predicate>();
             if (status != null) predicates.add(criteriaBuilder.equal(root.get("status"), status));
+            if (paymentMethod != null) predicates.add(criteriaBuilder.equal(root.get("paymentMethod"), paymentMethod));
             if (paymentStatus != null) {
                 predicates.add(criteriaBuilder.equal(root.get("paymentStatus"), paymentStatus));
             }
@@ -141,7 +148,7 @@ public class OrderService implements PaymentCallbackHandler {
         } else if (next == OrderStatus.DELIVERED) {
             inventory.consumeReservedAll(orderItems.stream()
                     .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
-            if (order.getPaymentMethod() == PaymentMethod.COD) order.markPaid();
+            if (order.getPaymentMethod() == PaymentMethod.COD) order.markPaid(clock.instant());
         }
 
         order.changeStatus(next);
@@ -191,7 +198,7 @@ public class OrderService implements PaymentCallbackHandler {
             order.markRefunded();
             warnManualRefundRequired(order, result.appTransId(), result.amount());
         } else {
-            order.markPaid();
+            order.markPaid(result.completedAt());
             order.changeStatus(next);
             order.addHistory(next, "ZaloPay payment confirmed", null, result.completedAt());
             if (next != previous) publishStatus(order, previous, result.completedAt());

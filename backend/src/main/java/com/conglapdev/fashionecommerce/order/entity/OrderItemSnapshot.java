@@ -12,7 +12,14 @@ public record OrderItemSnapshot(
         String color,
         String imageUrl,
         BigDecimal unitPrice,
-        int quantity) {
+        int quantity,
+        UUID categoryId,
+        String categoryName) {
+
+    public OrderItemSnapshot(UUID variantId, UUID productId, String productName, String sku, String size,
+            String color, String imageUrl, BigDecimal unitPrice, int quantity) {
+        this(variantId, productId, productName, sku, size, color, imageUrl, unitPrice, quantity, null, null);
+    }
 
     public OrderItemSnapshot(
             UUID variantId,

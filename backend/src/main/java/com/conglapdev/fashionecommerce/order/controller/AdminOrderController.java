@@ -37,10 +37,11 @@ public class AdminOrderController {
     public ApiResponse<PageResponse<OrderSummaryResponse>> list(
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) PaymentStatus paymentStatus,
+            @RequestParam(required = false) com.conglapdev.fashionecommerce.order.domain.PaymentMethod paymentMethod,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ApiResponse.success(orders.listAll(status, paymentStatus, search, page, size));
+        return ApiResponse.success(orders.listAll(status, paymentStatus, paymentMethod, search, page, size));
     }
 
     @GetMapping("/{orderId}")
