@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.conglapdev.fashionecommerce.TestMessagingConfig;
 import com.conglapdev.fashionecommerce.inventory.dto.InventoryResponse;
 import com.conglapdev.fashionecommerce.inventory.service.InventoryService;
+import com.conglapdev.fashionecommerce.inventory.domain.StockStatus;
 import com.conglapdev.fashionecommerce.shared.api.PageResponse;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import java.time.Instant;
@@ -78,6 +79,16 @@ class AdminInventoryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].size").value(nullValue()))
                 .andExpect(jsonPath("$.data.content[0].color").value(nullValue()));
+    }
+
+    @Test
+    void dashboardFiltersReachServerAndInvalidStockStateIsRejected() throws Exception {
+        when(inventory.list(eq(0), eq(20), any(), any(), any(), any(), eq(StockStatus.OUT_OF_STOCK), eq(true)))
+                .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0, true));
+        mvc.perform(get("/v1/admin/inventory").param("stockStatus", "OUT_OF_STOCK").param("activeOnly", "true").with(adminJwt()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(0));
+        mvc.perform(get("/v1/admin/inventory").param("stockStatus", "UNKNOWN").with(adminJwt()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
