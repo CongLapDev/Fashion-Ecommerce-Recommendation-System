@@ -41,6 +41,9 @@ public class UserPreferenceSnapshot {
     @Column(name = "last_computed_at", nullable = false)
     private Instant lastComputedAt;
 
+    @Column(name = "schema_version", nullable = false, columnDefinition = "integer default 1")
+    private int schemaVersion = 2;
+
     protected UserPreferenceSnapshot() {}
 
     public UUID getId() { return id; }

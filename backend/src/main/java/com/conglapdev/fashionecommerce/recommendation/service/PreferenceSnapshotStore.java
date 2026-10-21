@@ -30,8 +30,8 @@ public class PreferenceSnapshotStore {
                 INSERT INTO user_preference_snapshots(
                     user_id, category_scores, brand_scores, price_preference,
                     interaction_count, last_computed_at,
-                    avg_price_min, avg_price_max, preferred_price_center, computed_at)
-                VALUES (?, CAST(? AS jsonb), CAST(? AS jsonb), CAST(? AS jsonb), ?, ?, ?, ?, ?, ?)
+                    avg_price_min, avg_price_max, preferred_price_center, computed_at, schema_version)
+                VALUES (?, CAST(? AS jsonb), CAST(? AS jsonb), CAST(? AS jsonb), ?, ?, ?, ?, ?, ?, 2)
                 ON CONFLICT (user_id) DO UPDATE SET
                     category_scores=EXCLUDED.category_scores,
                     brand_scores=EXCLUDED.brand_scores,
@@ -41,7 +41,7 @@ public class PreferenceSnapshotStore {
                     avg_price_min=EXCLUDED.avg_price_min,
                     avg_price_max=EXCLUDED.avg_price_max,
                     preferred_price_center=EXCLUDED.preferred_price_center,
-                    computed_at=EXCLUDED.computed_at
+                    computed_at=EXCLUDED.computed_at, schema_version=2
                 """, snapshot.userId(), json(snapshot.categoryScores()), json(snapshot.brandScores()),
                 json(snapshot.pricePreference()), snapshot.interactionCount(), Timestamp.from(snapshot.lastComputedAt()),
                 snapshot.pricePreference().p25(), snapshot.pricePreference().p75(), snapshot.pricePreference().center(),

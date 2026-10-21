@@ -41,6 +41,7 @@ public class RedisCandidateCache implements CandidateCache {
 
     @Override
     public void replaceTrending(List<CandidateRecord> candidates) {
+        candidates=candidates.stream().map(c->c.withPoolOrigin(c.poolOrigin()==null?"TRENDING":c.poolOrigin())).toList();
         lastTrending = new TrendingProjection(List.copyOf(candidates), clock.instant().plus(TRENDING_TTL));
         write("rec:trending", candidates, TRENDING_TTL);
     }

@@ -72,8 +72,16 @@ public class RecommendationServingService {
         final String resultSource = source;
         var selected = context == null ? OnlineRanking.diversify(eligible, k)
                 : interleave(eligible, originalIds, context, k);
-        var recommendations = selected.stream().map(candidate -> new RecommendationItem(
-                candidate.record().productId(), candidate.record().baseScore(), candidate.finalScore(), resultSource)).toList();
+        var recommendations = selected.stream().map(candidate -> {
+            boolean augmented=context!=null&&!originalIds.contains(candidate.record().productId());
+            String pool=augmented?"CATALOG_FALLBACK":resultSource.equals("personalized")?"PERSONALIZED":
+                    "TRENDING".equals(candidate.record().poolOrigin())?"TRENDING":"CATALOG_FALLBACK";
+            String fallback=augmented?"CONTEXT_AUGMENTATION":pool.equals("CATALOG_FALLBACK")?
+                    candidate.record().poolOrigin()==null?"LEGACY_POOL_ORIGIN_UNKNOWN":"NO_TRENDING_POOL":
+                    pool.equals("TRENDING")?(userId==null?"GUEST":"NO_PERSONALIZED_POOL"):null;
+            return new RecommendationItem(candidate.record().productId(),candidate.record().baseScore(),candidate.finalScore(),resultSource,
+                    pool,fallback,augmented?"CONTEXT_AUGMENTATION":"POOL");
+        }).toList();
         return new RecommendationResult(recommendations, source, k);
     }
 
@@ -169,6 +177,7 @@ public class RecommendationServingService {
         result = result.stream().map(record -> new CandidateRecord(record.productId(),
                 BigDecimal.valueOf(HybridScoring.normalized(record.baseScore().doubleValue(), maxSold)),
                 record.categoryId(), record.brandId(), record.price(), record.computedAt(), record.schemaVersion(), record.ratingScore()))
+                .map(record->record.withPoolOrigin("CATALOG_FALLBACK"))
                 .sorted(java.util.Comparator.comparing(CandidateRecord::baseScore).reversed()
                         .thenComparing(CandidateRecord::ratingScore, java.util.Comparator.reverseOrder())
                         .thenComparing(record -> record.productId().toString())).toList();
@@ -183,6 +192,11 @@ public class RecommendationServingService {
         return records.stream().filter(record -> record.schemaVersion() == 2 && record.ratingScore() != null).limit(150).toList();
     }
 
-    public record RecommendationItem(UUID productId, BigDecimal baseScore, BigDecimal finalScore, String source) {}
+    public record RecommendationItem(UUID productId,BigDecimal baseScore,BigDecimal finalScore,String source,
+            String poolSource,String fallbackReason,String itemOrigin) {
+        public RecommendationItem(UUID productId,BigDecimal baseScore,BigDecimal finalScore,String source){
+            this(productId,baseScore,finalScore,source,source.equals("personalized")?"PERSONALIZED":"CATALOG_FALLBACK","LEGACY_POOL_ORIGIN_UNKNOWN","POOL");
+        }
+    }
     public record RecommendationResult(List<RecommendationItem> recommendations, String source, int k) {}
 }
