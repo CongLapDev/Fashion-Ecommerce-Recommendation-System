@@ -13,7 +13,8 @@ import com.conglapdev.fashionecommerce.TestMessagingConfig;
 import com.conglapdev.fashionecommerce.order.domain.OrderStatus;
 import com.conglapdev.fashionecommerce.order.domain.PaymentMethod;
 import com.conglapdev.fashionecommerce.order.domain.PaymentStatus;
-import com.conglapdev.fashionecommerce.order.dto.OrderSummaryResponse;
+import com.conglapdev.fashionecommerce.order.dto.AdminOrderSummaryResponse;
+import com.conglapdev.fashionecommerce.order.dto.OrderWorkQueueResponse;
 import com.conglapdev.fashionecommerce.order.service.OrderService;
 import com.conglapdev.fashionecommerce.shared.api.PageResponse;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
@@ -43,10 +44,10 @@ class AdminOrderControllerTest {
 
     @Test
     void adminCanListAndFilterAllOrders() throws Exception {
-        var summary = new OrderSummaryResponse(UUID.randomUUID(), "FS-20261005-00002",
+        var summary = new AdminOrderSummaryResponse(UUID.randomUUID(), "FS-20261005-00002",
                 OrderStatus.CONFIRMED, PaymentStatus.PAID, PaymentMethod.ZALOPAY,
-                new BigDecimal("326100"), Instant.parse("2026-10-05T01:00:00Z"));
-        when(orders.listAll(OrderStatus.CONFIRMED, PaymentStatus.PAID, PaymentMethod.ZALOPAY, "00002", 0, 20))
+                new BigDecimal("326100"), Instant.parse("2026-10-05T01:00:00Z"), "Test Recipient", "0900000000", 3);
+        when(orders.listForWorkbench(OrderStatus.CONFIRMED, PaymentStatus.PAID, PaymentMethod.ZALOPAY, "00002", 0, 20, false))
                 .thenReturn(new PageResponse<>(List.of(summary), 0, 20, 1, 1, true));
 
         mvc.perform(get("/v1/admin/orders")
@@ -57,7 +58,18 @@ class AdminOrderControllerTest {
                         .with(adminJwt(UUID.randomUUID())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].orderNumber").value("FS-20261005-00002"))
-                .andExpect(jsonPath("$.data.totalElements").value(1));
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].recipientName").value("Test Recipient"))
+                .andExpect(jsonPath("$.data.content[0].itemQuantity").value(3));
+    }
+
+    @Test
+    void workQueueIsAdminOnlyAndNotAnOrderIdRoute() throws Exception {
+        when(orders.workQueue()).thenReturn(new OrderWorkQueueResponse(2, 3, 4, 5, 20, UUID.randomUUID()));
+        mvc.perform(get("/v1/admin/orders/work-queue").with(adminJwt(UUID.randomUUID())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.codPending").value(2));
+        mvc.perform(get("/v1/admin/orders/work-queue").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
+                .andExpect(status().isForbidden());
     }
 
     @Test

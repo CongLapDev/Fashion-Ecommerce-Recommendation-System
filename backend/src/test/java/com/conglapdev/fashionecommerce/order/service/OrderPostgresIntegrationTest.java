@@ -229,6 +229,46 @@ class OrderPostgresIntegrationTest {
     }
 
     @Test
+    void workbenchQueueExcludesPendingZaloPayAndListsOldestCodWithRecipientAndQuantity() {
+        UUID userId = user();
+        UUID cod = order(userId, UUID.randomUUID(), null);
+        UUID online = order(userId, UUID.randomUUID(), null);
+        jdbc.update("UPDATE orders SET payment_method='COD', ordered_at=now()-interval '1 hour' WHERE id=?", cod);
+        var queue = orders.workQueue();
+        assertThat(queue.codPending()).isEqualTo(1);
+        assertThat(queue.total()).isEqualTo(2);
+        assertThat(queue.latestOrderId()).isEqualTo(online);
+        var page = orders.listForWorkbench(OrderStatus.PENDING, null, PaymentMethod.COD, null, 0, 20, true);
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.content().getFirst().id()).isEqualTo(cod);
+        assertThat(page.content().getFirst().recipientName()).isEqualTo("Order Test");
+        assertThat(page.content().getFirst().itemQuantity()).isEqualTo(2);
+    }
+
+    @Test
+    void staleExpectedStatusCannotPerformAnotherTransitionOrInventoryMutation() {
+        UUID userId = user(); UUID id = order(userId, UUID.randomUUID(), null);
+        jdbc.update("UPDATE orders SET payment_method='COD' WHERE id=?", id);
+        orders.updateStatus(userId, id, new UpdateOrderStatusRequest(OrderStatus.CONFIRMED, null, OrderStatus.PENDING));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> orders.updateStatus(userId, id,
+                new UpdateOrderStatusRequest(OrderStatus.CANCELLED, "stale cancellation", OrderStatus.PENDING)))
+                .isInstanceOf(com.conglapdev.fashionecommerce.shared.exception.AppException.class)
+                .hasMessage("Order changed; refresh before updating");
+        assertThat(orders.getAdmin(id).status()).isEqualTo(OrderStatus.CONFIRMED);
+        org.mockito.Mockito.verify(inventory, org.mockito.Mockito.never()).releaseAll(any());
+    }
+
+    @Test
+    void unpaidOnlineOrderCannotBeManuallyConfirmed() {
+        UUID userId = user(); UUID id = order(userId, UUID.randomUUID(), null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> orders.updateStatus(userId, id,
+                new UpdateOrderStatusRequest(OrderStatus.CONFIRMED, null, OrderStatus.PENDING)))
+                .isInstanceOf(com.conglapdev.fashionecommerce.shared.exception.AppException.class)
+                .hasMessage("Wait for verified payment before fulfillment");
+        assertThat(orders.getAdmin(id).status()).isEqualTo(OrderStatus.PENDING);
+    }
+
+    @Test
     void adminCanListOrdersWithoutOptionalFilters() {
         UUID userId = user();
         UUID orderId = order(userId, UUID.randomUUID(), null);

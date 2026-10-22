@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
+    @Query("select i.order.id, sum(i.quantity) from OrderItem i where i.order.id in :ids group by i.order.id")
+    List<Object[]> sumQuantitiesByOrderIds(@Param("ids") List<UUID> ids);
     List<OrderItem> findByOrderIdOrderById(UUID orderId);
 
     @Query("""

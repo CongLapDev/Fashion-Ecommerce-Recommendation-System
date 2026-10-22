@@ -1,4 +1,5 @@
 import { api } from './client'
+import type { AdminOrderPage, OrderWorkQueue } from '../types/order'
 import type { CheckoutInput, CheckoutResult, CreateAddressInput, OrderDetail, OrderPage, OrderStatus, PaymentReturnResponse, PaymentStatus, SavedAddress, ZaloPayReturnPayload } from '../types/order'
 
 export const orderApi = {
@@ -35,21 +36,24 @@ type AdminOrderFilters = {
   search?: string
   page?: number
   size?: number
+  oldestFirst?: boolean
 }
 
 export const adminOrderApi = {
-  list: ({ status = '', paymentStatus = '', paymentMethod = '', search = '', page = 0, size = 20 }: AdminOrderFilters = {}) => {
+  list: ({ status = '', paymentStatus = '', paymentMethod = '', search = '', page = 0, size = 20, oldestFirst = false }: AdminOrderFilters = {}) => {
     const query = new URLSearchParams({ page: String(page), size: String(size) })
     if (status) query.set('status', status)
     if (paymentStatus) query.set('paymentStatus', paymentStatus)
     if (paymentMethod) query.set('paymentMethod', paymentMethod)
     if (search) query.set('search', search)
-    return api<OrderPage>(`/v1/admin/orders?${query}`)
+    if (oldestFirst) query.set('oldestFirst', 'true')
+    return api<AdminOrderPage>(`/v1/admin/orders?${query}`)
   },
+  workQueue: () => api<OrderWorkQueue>('/v1/admin/orders/work-queue'),
   get: (id: string) => api<OrderDetail>(`/v1/admin/orders/${id}`),
-  updateStatus: (id: string, status: OrderStatus, note?: string) =>
+  updateStatus: (id: string, status: OrderStatus, note?: string, expectedStatus?: OrderStatus) =>
     api<OrderDetail>(`/v1/admin/orders/${id}/status`, {
       method: 'PATCH',
-      body: JSON.stringify({ status, note: note?.trim() || undefined }),
+      body: JSON.stringify({ status, note: note?.trim() || undefined, expectedStatus }),
     }),
 }

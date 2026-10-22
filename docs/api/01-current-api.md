@@ -1,5 +1,7 @@
 # API hiện hành — 21/10/2026, Phase 11
 
+**Bổ sung 23/10/2026 — Admin order workbench:** tổng **111 mappings nghiệp vụ**. `GET /api/v1/admin/orders/work-queue` (ROLE_ADMIN) trả codPending/confirmed/processing/shipped/total/latestOrderId; số đếm toàn hệ thống, COD pending không gồm ZaloPay pending. List `/api/v1/admin/orders` thêm `oldestFirst=false` mặc định, trả thêm recipientName/recipientPhone/itemQuantity, sort ổn định theo orderedAt/id; Customer list giữ contract cũ. PATCH status thêm optional `expectedStatus`: so dưới row lock, lệch trả409 ORDER_STATUS_CONFLICT trước side effects; UI luôn gửi. ZaloPay chưa PAID không được advance fulfillment (409 ORDER_PAYMENT_NOT_PAID), vẫn được hủy theo state machine. Không thêm migration. [Contract UX/API](../requirements/06-admin-order-workbench.md), [kiểm chứng](../progress/2026-10-23-admin-order-workbench.md).
+
 Đối chiếu annotations của controller và SecurityConfig trên worktree `feature/phase-11-admin-dashboard`: **110 method mappings** nghiệp vụ, chưa tính Actuator/OPTIONS (baseline17/10:86). Context path /api xuất hiện đúng một lần trong URL. [Gate tích hợp 11F](../progress/2026-10-21-phase-11f-acceptance.md) kiểm chứng các chu trình Return/User/Dashboard/Telemetry; không thay thế kiểm thử mọi mapping. Params/body/status/error chi tiết lấy từ DTO/controller/service được liên kết.
 
 **Bổ sung source 21/10/2026 — 11B-1:** thêm 8 mappings Return bên dưới, tổng source là **94**; con số 86 và baseline phía trên là snapshot 17/10. Chưa có UI hoặc chứng nhận DB dev đã migrate V19.

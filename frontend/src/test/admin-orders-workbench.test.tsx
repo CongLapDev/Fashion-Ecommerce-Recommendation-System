@@ -1,0 +1,141 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { AdminOrdersPage } from '../pages/AdminOrdersPage'
+import { adminOrderApi } from '../api/order'
+import { ApiError } from '../api/client'
+import type { AdminOrderSummary, OrderDetail } from '../types/order'
+
+vi.mock('../api/order', () => ({ adminOrderApi: { list: vi.fn(), get: vi.fn(), workQueue: vi.fn(), updateStatus: vi.fn() } }))
+const row: AdminOrderSummary = { id: 'order-1', orderNumber: 'HCL-001', status: 'PENDING', paymentStatus: 'PENDING', paymentMethod: 'COD', totalAmount: 230000, orderedAt: '2026-10-22T01:00:00Z', recipientName: 'Khách nghiệm thu', recipientPhone: '0900000000', itemQuantity: 2 }
+const detail: OrderDetail = { ...row, shippingMethod: 'STANDARD', shippingAddress: { name: row.recipientName, phone: row.recipientPhone, province: 'HCM', district: 'Q1', street: 'Địa chỉ kiểm thử' }, subtotal: 200000, shippingFee: 30000, discountAmount: 0, notes: 'Giao buổi sáng', items: [{ id: 'item-1', variantId: 'variant-1', productName: 'Áo nghiệm thu', sku: 'TEST-M', size: 'M', quantity: 2, unitPrice: 100000, subtotal: 200000 }], history: [{ id: 'h1', status: 'PENDING', note: 'Order placed', createdAt: row.orderedAt }] }
+const queue = { codPending: 1, confirmed: 0, processing: 0, shipped: 0, total: 2, latestOrderId: row.id }
+const page = (rows = [row]) => ({ content: rows, page: 0, size: 20, totalElements: rows.length, totalPages: 1, last: true })
+function mount(url = '/admin/orders') { return render(<MemoryRouter initialEntries={[url]}><AdminOrdersPage /></MemoryRouter>) }
+beforeEach(() => {
+  vi.resetAllMocks()
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+  vi.mocked(adminOrderApi.list).mockResolvedValue(page())
+  vi.mocked(adminOrderApi.get).mockResolvedValue(detail)
+  vi.mocked(adminOrderApi.workQueue).mockResolvedValue(queue)
+  vi.mocked(adminOrderApi.updateStatus).mockResolvedValue({ ...detail, status: 'CONFIRMED' })
+})
+afterEach(() => { cleanup(); vi.useRealTimers() })
+
+it('opens the oldest COD queue by default and shows recipient, units and quick action', async () => {
+  mount()
+  expect(await screen.findByText(row.recipientName)).toBeInTheDocument()
+  expect(adminOrderApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING', paymentMethod: 'COD', oldestFirst: true }))
+  expect(screen.getByRole('button', { name: 'Xác nhận đơn' })).toBeInTheDocument()
+  expect(screen.getByText('2 sản phẩm')).toBeInTheDocument()
+})
+it('confirms from the table without opening detail and blocks double submission', async () => {
+  let resolve!: (value: OrderDetail) => void
+  vi.mocked(adminOrderApi.updateStatus).mockReturnValue(new Promise(r => { resolve = r }))
+  mount()
+  const button = await screen.findByRole('button', { name: 'Xác nhận đơn' })
+  fireEvent.click(button); fireEvent.click(button)
+  expect(adminOrderApi.updateStatus).toHaveBeenCalledTimes(1)
+  expect(adminOrderApi.updateStatus).toHaveBeenCalledWith(row.id, 'CONFIRMED', '', 'PENDING')
+  expect(adminOrderApi.get).not.toHaveBeenCalled()
+  await act(async () => resolve({ ...detail, status: 'CONFIRMED' }))
+  expect(await screen.findByText(/Đã chuyển HCL-001/)).toBeInTheDocument()
+})
+it('offers no manual confirmation for unpaid ZaloPay', async () => {
+  vi.mocked(adminOrderApi.list).mockResolvedValue(page([{ ...row, paymentMethod: 'ZALOPAY' }]))
+  mount('/admin/orders?queue=all')
+  await screen.findByText('ZaloPay')
+  expect(screen.queryByRole('button', { name: 'Xác nhận đơn' })).not.toBeInTheDocument()
+})
+it('unlocks successful actions without waiting for an unrelated queue refresh', async () => {
+  mount()
+  const button = await screen.findByRole('button', { name: 'Xác nhận đơn' })
+  vi.mocked(adminOrderApi.workQueue).mockReturnValue(new Promise(() => {}))
+  fireEvent.click(button)
+  await screen.findByText(/Đã chuyển HCL-001/)
+  expect(screen.getByRole('button', { name: 'Làm mới' })).toBeEnabled()
+})
+it('opens a drawer with products, contact, totals, history and keyboard close', async () => {
+  mount()
+  fireEvent.click(await screen.findByRole('button', { name: 'Xem đơn' }))
+  const drawer = await screen.findByRole('dialog', { name: 'HCL-001' })
+  expect(within(drawer).getByText('Áo nghiệm thu')).toBeInTheDocument()
+  expect(within(drawer).getByRole('link', { name: row.recipientPhone })).toHaveAttribute('href', 'tel:0900000000')
+  expect(within(drawer).getByText('Đơn hàng đã được đặt thành công.')).toBeInTheDocument()
+  fireEvent.change(within(drawer).getByRole('textbox'), { target: { value: 'Gọi xác nhận rồi' } })
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Xác nhận đơn' }))
+  await waitFor(() => expect(adminOrderApi.updateStatus).toHaveBeenCalledWith(row.id, 'CONFIRMED', 'Gọi xác nhận rồi', 'PENDING'))
+  await screen.findByText(/Đã chuyển HCL-001/)
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+it('requires delivery and COD payment acknowledgement before consuming stock', async () => {
+  vi.mocked(adminOrderApi.list).mockResolvedValue(page([{ ...row, status: 'SHIPPED' }]))
+  mount('/admin/orders?status=SHIPPED')
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận đã giao' }))
+  const dialog = screen.getByRole('dialog')
+  const submit = within(dialog).getByRole('button', { name: 'Xác nhận đã giao' })
+  expect(submit).toBeDisabled(); expect(adminOrderApi.updateStatus).not.toHaveBeenCalled()
+  fireEvent.click(within(dialog).getByRole('checkbox'))
+  fireEvent.click(submit)
+  await waitFor(() => expect(adminOrderApi.updateStatus).toHaveBeenCalledWith(row.id, 'DELIVERED', '', 'SHIPPED'))
+})
+it('requires a cancellation reason and trims it', async () => {
+  mount()
+  fireEvent.click(await screen.findByRole('button', { name: 'Hủy đơn' }))
+  const dialog = screen.getByRole('dialog'), button = within(dialog).getByRole('button', { name: 'Hủy đơn' })
+  expect(button).toBeDisabled()
+  fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: ' Khách yêu cầu hủy ' } })
+  fireEvent.click(button)
+  await waitFor(() => expect(adminOrderApi.updateStatus).toHaveBeenCalledWith(row.id, 'CANCELLED', 'Khách yêu cầu hủy', 'PENDING'))
+})
+it('reloads stale state rather than retrying the status mutation', async () => {
+  vi.mocked(adminOrderApi.updateStatus).mockRejectedValue(new ApiError(409, 'ORDER_STATUS_CONFLICT'))
+  mount()
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận đơn' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Dữ liệu đã được tải lại')
+  expect(adminOrderApi.list).toHaveBeenCalledTimes(2)
+  expect(adminOrderApi.updateStatus).toHaveBeenCalledTimes(1)
+})
+it('switches work queue filters and keeps deep links to returned orders', async () => {
+  mount('/admin/orders?status=RETURNED&paymentStatus=PAID')
+  await screen.findByText(row.recipientName)
+  expect(adminOrderApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'RETURNED', paymentStatus: 'PAID' }))
+  fireEvent.click(screen.getByRole('button', { name: /Chờ chuẩn bị/ }))
+  await waitFor(() => expect(adminOrderApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'CONFIRMED', paymentStatus: '', paymentMethod: '', oldestFirst: true })))
+})
+it('reports failed conflict recovery honestly without retrying the mutation', async () => {
+  vi.mocked(adminOrderApi.updateStatus).mockRejectedValue(new ApiError(409, 'ORDER_STATUS_CONFLICT'))
+  mount()
+  const button = await screen.findByRole('button', { name: 'Xác nhận đơn' })
+  vi.mocked(adminOrderApi.list).mockRejectedValue(new Error('Offline'))
+  fireEvent.click(button)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Chưa tải được dữ liệu mới')
+  expect(adminOrderApi.updateStatus).toHaveBeenCalledTimes(1)
+})
+it('polls without replacing rows or losing search input, and pauses when hidden', async () => {
+  vi.useFakeTimers()
+  mount()
+  await act(async () => {})
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm mã đơn' }), { target: { value: 'đang nhập' } })
+  vi.mocked(adminOrderApi.workQueue).mockResolvedValue({ ...queue, latestOrderId: 'new-order', codPending: 2 })
+  await act(async () => { await vi.advanceTimersByTimeAsync(30000) })
+  expect(screen.getByRole('button', { name: 'Cập nhật danh sách' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Tìm mã đơn' })).toHaveValue('đang nhập')
+  expect(adminOrderApi.list).toHaveBeenCalledTimes(1)
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+  await act(async () => { await vi.advanceTimersByTimeAsync(60000) })
+  expect(adminOrderApi.workQueue).toHaveBeenCalledTimes(2)
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+  await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+  expect(adminOrderApi.workQueue).toHaveBeenCalledTimes(3)
+})
+it('preserves the new-order notice when refresh fails, and keeps the table', async () => {
+  vi.useFakeTimers(); mount(); await act(async () => {})
+  vi.mocked(adminOrderApi.workQueue).mockResolvedValue({ ...queue, latestOrderId: 'new' })
+  await act(async () => { await vi.advanceTimersByTimeAsync(30000) })
+  vi.mocked(adminOrderApi.list).mockRejectedValue(new Error('Network offline'))
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cập nhật danh sách' })) })
+  expect(screen.getByText(row.recipientName)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Cập nhật danh sách' })).toBeInTheDocument()
+})
