@@ -1,0 +1,137 @@
+name: hcl-fashion-demo
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:16-alpine
+    mem_limit: 1536m
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fashion_user}
+      POSTGRES_DB: ${POSTGRES_DB:-fashion_ecommerce_db}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [private]
+
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    mem_limit: 512m
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command:
+      - /bin/sh
+      - -ec
+      - exec redis-server --requirepass "$$REDIS_PASSWORD" --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [private]
+
+  rabbitmq:
+    <<: *service
+    image: rabbitmq:4.2-alpine
+    hostname: rabbitmq
+    mem_limit: 1g
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-fashion_app}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [private]
+
+  backend:
+    <<: *service
+    image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE to a tested release tag}
+    mem_limit: 2560m
+    stop_grace_period: 45s
+    env_file: ${APP_ENV_FILE:-.env}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fashion_ecommerce_db}
+      DATABASE_USERNAME: ${POSTGRES_USER:-fashion_user}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-fashion_app}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+      SERVER_PORT: "8080"
+      SERVER_FORWARD_HEADERS_STRATEGY: NONE
+      # Probe local dependencies, not an SMTP login to Brevo every 15 seconds.
+      # Verify real email delivery as a separate deployment gate.
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+      TRUSTED_PROXIES: ${CADDY_IP:-172.30.80.2}
+      JAVA_TOOL_OPTIONS: -Xms256m -Xmx1536m -XX:+ExitOnOutOfMemoryError
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://localhost:8080/api/actuator/health"]
+      interval: 15s
+      timeout: 6s
+      retries: 12
+      start_period: 90s
+    networks: [private]
+
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    mem_limit: 256m
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api.hcll.me}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend: {condition: service_healthy}
+    networks:
+      private:
+        ipv4_address: ${CADDY_IP:-172.30.80.2}
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  caddy_data:
+  caddy_config:
+
+# Not internal:true: backend needs outbound Google/Brevo/Cloudinary/ZaloPay access.
+# Only Caddy publishes host ports. Reserve this subnet on the deployment host.
+networks:
+  private:
+    ipam:
+      config:
+        - subnet: ${DEPLOY_SUBNET:-172.30.80.0/24}
+          # Dynamic containers must never receive Caddy's fixed .2 address.
+          ip_range: ${DEPLOY_IP_RANGE:-172.30.80.128/25}

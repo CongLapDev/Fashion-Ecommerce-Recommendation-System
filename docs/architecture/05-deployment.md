@@ -1,6 +1,15 @@
 # 05 — Hạ tầng hiện có và phần triển khai chưa làm
 
-Baseline62a0c5a,17/10/2026. [Sơ đồ](../diagrams/architecture/05-deployment.puml), [root Compose](../../docker-compose.yml).
+Local baseline 62a0c5a, 17/10/2026. Cập nhật deployment preparation 18/10/2026.
+[Sơ đồ local](../diagrams/architecture/05-deployment.puml), [root Compose](../../docker-compose.yml).
+
+## Gói Azure/Vercel chuẩn bị ngày 18/10
+
+FE: Vercel (`hcll.me`). BE: Azure VM East Asia, Caddy (`api.hcll.me`) và
+PostgreSQL/Redis/RabbitMQ. Đã thêm backend Dockerfile, production Compose độc lập,
+env template, script cài Docker và Vercel SPA fallback. Xem
+[runbook và các bước chuyển dữ liệu](../deployment/azure-vercel-demo.md).
+Azure runtime/TLS/provider/browser smoke và chuyển dữ liệu thật vẫn là các gate riêng.
 
 ## Local thực tế
 
@@ -14,7 +23,9 @@ Baseline62a0c5a,17/10/2026. [Sơ đồ](../diagrams/architecture/05-deployment.p
 
 Compose có đúng3 services infrastructure, network fashion_ecommerce_network; PostgreSQL/RabbitMQ có named volumes. Host ports của cả DB/Redis/AMQP hiện được publish theo biến .env, **không phải mặc định chỉ nội bộ network**. Đây là cấu hình local, không bảo đảm an toàn Internet.
 
-Không có frontend/backend Dockerfile triển khai sẵn trong infrastructure. Năm-container/Nginx topology là mục tiêu cũ, chưa phải trạng thái đã triển khai. Không bổ sung Azure/production/CI trong lần đồng bộ này.
+Local Compose chưa chứa app containers; production dùng backend Dockerfile và
+Caddy riêng, FE nằm ở Vercel. Năm-container/Nginx topology trong tài liệu cũ không
+phải topology triển khai mới. Chưa bổ sung CI tự động.
 
 ## Cấu hình
 
