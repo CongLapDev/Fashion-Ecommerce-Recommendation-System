@@ -1,0 +1,38 @@
+@startuml 11-dashboard-reporting-flow
+title Dashboard / CSV — nguồn tiền, reporting asOf và operations
+autonumber
+skinparam shadowing false
+actor Admin
+participant "React Dashboard / Recharts" as UI
+participant DashboardService as SVC
+participant "Module-owned read adapters" as OWN
+database "PostgreSQL / reporting views" as DB
+participant DashboardCsv as CSV
+Admin -> UI : Chọn today/7/30 ngày hoặc custom
+UI -> SVC : GET dashboard/overview (range)
+SVC -> SVC : Validate <=366 ngày; ngày VN; chốt asOf
+SVC -> OWN : Financial current + previous window
+OWN -> DB : SALE tại max(firstDelivered, paid evidence)\nRETURN tại APPROVED.decided_at; tiền hàng không ship
+DB --> SVC : Delivered / returns / orders / excluded evidence
+SVC --> UI : Window + asOf + decimal KPIs (net=SALE-RETURN)
+UI -> SVC : Series / top / customers-overview dùng cùng window/asOf
+SVC -> OWN : SQL aggregates qua read ports; batch tên user
+OWN -> DB : Time/cutoff + allocations/category snapshots
+SVC --> UI : Series/tops/users; UI zero-fill growth và hiển thị chart
+par Operations độc lập kỳ
+ UI -> SVC : Operations + recent-orders; poll30s khi visible
+ SVC -> OWN : COD PENDING oldest / pending review / active SKU stock
+ SVC --> UI : Live counts/lists; hidden pause; lỗi giữ dữ liệu stale
+else Export
+ Admin -> UI : Xuất CSV khi dữ liệu không stale/loading
+ UI -> SVC : GET export đúng window/asOf đang hiển thị
+ SVC -> OWN : Cùng nguồn/định nghĩa; transaction read-only REPEATABLE_READ
+ SVC -> CSV : KPIs/series/tops/users
+ CSV --> UI : UTF-8 BOM, quote + formula escaping, <=5MB
+end
+note over SVC,DB
+ asOf là cutoff sự kiện, không time-travel mọi row mutable.
+ Historical category thiếu evidence -> unknown/approx, không suy hiện tại thành lịch sử.
+ Return APPROVED không phải tiền đã refund; không trừ ship hoặc xóa SALE.
+end note
+@enduml

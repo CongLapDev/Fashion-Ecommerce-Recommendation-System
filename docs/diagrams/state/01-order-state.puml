@@ -13,7 +13,6 @@ DELIVERED --> COMPLETED : Admin manual
 DELIVERED --> RETURNED : OrderReturn.approve / PAID, timely request
 COMPLETED --> RETURNED : OrderReturn.approve / PAID, timely request
 CANCELLED --> [*]
-COMPLETED --> [*]
 RETURNED --> [*]
 note right of DELIVERED
   COD becomes PAID; first DELIVERED produces PURCHASE.

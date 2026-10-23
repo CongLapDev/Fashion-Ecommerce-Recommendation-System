@@ -11,6 +11,8 @@ APPROVED --> [*]
 REJECTED --> [*]
 note right of PENDING
   No APPROVED <-> REJECTED transition.
+  Eligible: DELIVERED/COMPLETED + PAID; RETURNED loại khỏi tạo review mới.
+  Review đã có không bị xóa bởi return.
   Product lock before Review lock.
   Aggregate APPROVED reviews updated in same transaction.
   review.created emitted at creation (PENDING).

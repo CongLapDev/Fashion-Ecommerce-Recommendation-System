@@ -1,0 +1,37 @@
+@startuml 10-admin-user-status-flow
+title Ban / restore — guard concurrency và phiên đăng nhập
+autonumber
+skinparam shadowing false
+actor Admin
+actor Customer
+participant "AdminUserDetailPage" as UI
+participant AdminUserService as SVC
+participant "UserSessionRevoker (Auth)" as AUTH
+participant "JWT decoder / UserSecurityTokenValidator" as JWT
+database PostgreSQL as DB
+Admin -> UI : Ban hoặc restore + lý do
+UI -> SVC : PATCH admin/users/{id}/status\nstatus BANNED|RESTORE + expectedSecurityVersion
+SVC -> DB : BEGIN; role ROLE_ADMIN FOR UPDATE (serialize toàn tập)
+SVC -> DB : Target User FOR UPDATE; đếm ACTIVE admin
+SVC -> SVC : Self-ban / last ACTIVE admin / actor ACTIVE + ADMIN / version
+alt Guard thất bại
+ SVC -> DB : ROLLBACK
+ SVC --> UI : 400 guard / 409 conflict / 401 actor
+else Ban
+ SVC -> DB : BANNED; lưu status_before_ban; security_version++
+ SVC -> AUTH : revokeSessions(userId)
+ AUTH -> DB : DELETE refresh tokens cùng transaction
+ SVC -> DB : Flush User + status history + COMMIT
+ SVC --> UI : BANNED + version mới
+else Restore
+ SVC -> DB : Khôi phục ACTIVE/INACTIVE; không giảm version
+ SVC -> DB : Status history + COMMIT
+ SVC --> UI : Phải đăng nhập lại
+end
+Customer -> JWT : Protected request với JWT cũ
+JWT -> DB : UserReadPort: current status + securityVersion
+JWT --> Customer : 401 cả sau restore nếu token version cũ
+Customer -> AUTH : Login mới (ACTIVE + verified) / refresh
+AUTH -> DB : Lock User trước issue/rotate token; kiểm trạng thái
+AUTH --> Customer : Chỉ phiên mới đủ điều kiện mới hợp lệ
+@enduml

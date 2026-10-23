@@ -1,6 +1,6 @@
-# Hiện trạng hệ thống — 21/10/2026
+# Hiện trạng hệ thống — 23/10/2026
 
-Source hiện hành: worktree `feature/phase-11-admin-dashboard`, 110 mappings nghiệp vụ, 29 routes và migrations V1–V22. API có context path /api; controller dùng /v1/.... [Gate 11F, browser/DB evidence và bàn giao](progress/2026-10-21-phase-11f-acceptance.md). Chưa merge/deploy hoặc migrate database dev/production. Các đoạn mốc 17/10 và 11B–11E bên dưới lưu bằng chứng lịch sử.
+Source hiện hành hợp nhất trên `dev` ngày23/10/2026:111 mappings nghiệp vụ,29 routes và migrations V1–V22, gồm [order workbench](progress/2026-10-23-admin-order-workbench.md). API có context path /api; controller dùng /v1/.... [Gate11F](progress/2026-10-21-phase-11f-acceptance.md) và các mốc17/10,11B–11E bên dưới là bằng chứng lịch sử. Hợp nhất Git không phải deploy hoặc xác nhận migration staging/production; metadata localV22 đã được đối chiếu READ ONLY trong audit sơ đồ22–23/10.
 
 **Đang nghiệm thu giao diện:** dashboard đã chuyển sang Recharts, payment donut và daily/cumulative registration growth; alert SKU dẫn tới bộ lọc kho thật qua URL/API. [Bản tối ưu và bằng chứng mới](progress/2026-10-21-dashboard-ux-refinement.md). Chưa đóng task theo yêu cầu người dùng; gate11F trước đó là kết quả kỹ thuật lịch sử.
 
@@ -51,7 +51,7 @@ OrderCheckoutTransaction.create khóa cart, xác minh address ownership, đọc 
 
 Standard30.000đ, miễn phí từ subtotal500.000đ; Express50.000đ theo code. Số đơn FS-yyyyMMdd-xxxxx dùng counter ngày Việt Nam. Callback đã verify gọi shared PaymentCallbackHandler cập nhật Order đồng bộ; RabbitMQProducer phát sau commit. **Không transactional outbox**: retry/DLQ không bảo đảm phát event nguyên tử với DB nếu process chết giữa hai bước.
 
-Customer cancel/Admin transition qua OrderService; không dùng SQL update trong hướng dẫn thường. Return pending không tự coi là payment failed; paymentUrl expose có điều kiện cho Order/Payment pending. Carrier, tự DELIVERED → COMPLETED và RETURNED/refund đầy đủ không được coi là đã triển khai chỉ vì enum tồn tại.
+Customer cancel/Admin transition qua OrderService; không dùng SQL update trong hướng dẫn thường. Return pending không tự coi là payment failed; paymentUrl expose có điều kiện cho Order/Payment pending. Return đơn giản đã có: DELIVERED/COMPLETED+PAID → hồ sơ REQUESTED → APPROVED/RETURNED hoặc REJECTED; chỉ Return domain được đổi RETURNED. Carrier, tự DELIVERED→COMPLETED và chuyển tiền refund vẫn chưa có. [Sơ đồ hiện hành22/10](diagrams/README.md).
 
 Nhánh [checkout compensation](diagrams/sequence/08-checkout-compensation-flow.puml): provider create lỗi/timeout sau core commit gọi REQUIRES_NEW, chỉ khi Order còn PENDING mới CANCELLED, release hold, giảm coupon used_count và restore cart theo max quantity. Không tự bật coupon is_active. Khoảng hở: compensation không markPaymentFailed nên orders.payment_status vẫn PENDING. PaymentReconciler chạy cleanup cancelled attempts trước cờ query/reconciliation để đóng PaymentTransaction sang FAILED sau đó; cleanup không sửa orders.payment_status. Callback thành công đến muộn có thể đổi attempt FAILED→SUCCESS, Order đã hủy được đánh REFUNDED để xử lý thủ công.
 

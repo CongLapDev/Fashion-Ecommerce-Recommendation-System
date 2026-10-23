@@ -1,7 +1,8 @@
 @startuml 03-modular-monolith
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+' Import scan 2026-10-22; baseline 614616f
 skinparam shadowing false
 left to right direction
+component "Admin aggregation" as Admin
 component Auth
 component User
 component Catalog
@@ -15,6 +16,7 @@ component Review
 component Recommendation
 component Notification
 component "Shared contracts / infrastructure" as Shared
+Admin --> Shared : Dashboard read ports only
 Auth --> User
 User --> Auth : RefreshTokenRepository\nSecurityAuditService (debt)
 Inventory --> Catalog
@@ -40,6 +42,8 @@ note bottom
   Shared ports have runtime implementations in owning modules;
   they are NOT direct imports of those modules.
   Auth <-> User is an existing cycle; graph is not a DAG.
+  Admin is an aggregation package, not owner of Order/User data.
+  Promotion ReturnCouponReader is implemented by Order via shared port.
   Async event topology is documented separately.
 end note
 @enduml

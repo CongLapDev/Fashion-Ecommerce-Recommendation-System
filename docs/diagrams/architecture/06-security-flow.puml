@@ -1,32 +1,33 @@
 @startuml 06-security-flow
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+title Authentication, phiên và ban — source 22/10/2026
 skinparam shadowing false
 start
-:Browser creates/reuses session UUID;
-if (Register?) then (yes)
-  :Create unverified account + hashed one-time token;
-  :After commit publish verification email;
-  :User opens frontend link and confirms with POST;
-  :Mark verified (no automatic login);
-endif
-if (Password login?) then (yes)
-  :Auth protection + BCrypt 12;
-  :Require active account and verified email;
-else (Google)
-  :Verify Google ID token via JWKS\nsignature / issuer / audience / time / email_verified;
-endif
-if (Authentication valid?) then (yes)
-  :Auth transaction stores hashed refresh token\nand issues access JWT;
-  :Transaction returns to controller;
-  :Optional GuestEventMergePort in isolated transaction;
-  :Catch merge errors, log/metric; still return tokens;
-  :Frontend access in memory/sessionStorage\nrefresh in localStorage;
-else (no)
-  :Return error; no authenticated session;
+:Register + verify email hoặc Google ID-token login;
+:Password/Google: lock User, kiểm tra trạng thái hợp lệ;\nPassword yêu cầu verified; Google xác minh JWKS/claims;
+if (Đủ điều kiện?) then (không)
+  :Từ chối; không cấp phiên;
   stop
 endif
-:Protected API verifies JWT then role and ownership;
-:Refresh rotates opaque token using DB;
-:Logout revokes refresh and rotates frontend session UUID;
+:Auth transaction cấp access JWT có securityVersion\nvà opaque refresh token (DB chỉ lưu hash);
+:Auth commit trước optional guest-event merge;\nmerge lỗi không thu hồi kết quả login;
+:Frontend access memory/sessionStorage, refresh localStorage;\nmerge giỏ Guest riêng; lỗi có retry;
+fork
+  :Mỗi protected request: JWT signature/issuer/time;
+  :UserReadPort đọc trạng thái/version hiện tại (fail closed);
+  if (ACTIVE và token version = DB version?) then (có)
+    :ROLE_ADMIN / ownership theo endpoint;
+  else (không)
+    :HTTP 401; phiên bị từ chối ngay;
+  endif
+fork again
+  :Refresh: tìm userId từ hash; lock User trước token;
+  :ACTIVE + refresh còn usable -> rotate/cấp phiên mới;
+fork again
+  :Admin ban: lock ROLE_ADMIN row -> target/actor User;
+  :Guard self-ban / last ACTIVE admin / stale version;
+  :BANNED + securityVersion++ + xóa refresh + audit\ntrong cùng transaction;
+  :Restore về status_before_ban (ACTIVE hoặc INACTIVE);\nkhông giảm version / không phục hồi token cũ;
+end fork
+:Logout revoke refresh; xoay session UUID frontend;
 stop
 @enduml

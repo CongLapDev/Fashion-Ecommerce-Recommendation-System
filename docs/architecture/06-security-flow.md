@@ -1,6 +1,6 @@
 # 06 — Luồng bảo mật hiện hành
 
-Baseline62a0c5a,17/10/2026; [sơ đồ](../diagrams/architecture/06-security-flow.puml), [API](../api/01-current-api.md).
+Đối chiếu source22/10/2026, HEAD614616f; [sơ đồ](../diagrams/architecture/06-security-flow.puml), [API](../api/01-current-api.md).
 
 ## Auth và token
 
@@ -28,7 +28,13 @@ Trusted proxy allow-list mặc định rỗng; [proxy doc](../deployment/trusted
 
 Admin API chỉ ROLE_ADMIN; review eligibility authenticated trước public GET products. Auth/callback/verify-return permitAll nhưng service vẫn validate token/MAC. Các API customer kiểm ownership, không dùng userId do client cung cấp làm chủ dữ liệu.
 
-Email/password account chưa verified không login; cleanup scheduled xóa account chưa verify quá7 ngày. Sender/recipient gate nằm code Notification/Auth; JWT signature hợp lệ không phải một hệ thống revoke access token tức thời cho mọi thay đổi status/role.
+Email/password account chưa verified không login; cleanup scheduled xóa account chưa verify quá7 ngày. Sender/recipient gate nằm code Notification/Auth; Ban có revoke tức thời qua securityVersion: JWT decoder gọi UserSecurityTokenValidator, đọc UserReadPort authoritative mỗi request; chỉ ACTIVE và version bằng DB mới hợp lệ. Missing legacy claim=0, lỗi đọc fail-closed401. Không có custom JwtAuthFilter trong implementation.
+
+## Ban/restore và concurrency
+
+AdminUserService khóa chung row ROLE_ADMIN rồi target User; kiểm self-ban, ACTIVE admin cuối cùng, actor còn quyền và expectedSecurityVersion/status. Ban tăng version, lưu status trước ban và xóa refresh token cùng transaction. Restore giữ version, phục hồi ACTIVE/INACTIVE; legacy không có status trước ban trở về INACTIVE. Login/Google/refresh lock User trước issue/rotate để serialize với ban. Unban không phục hồi phiên cũ.
+
+[Sơ đồ sequence](../diagrams/sequence/10-admin-user-status-flow.puml), [state](../diagrams/state/06-user-account-state.puml), [class](../diagrams/class/02-user-session-security.puml). Signed telemetry có domain-separated HMAC/TTL/audience và rate limit fail-closed; khác public behavior ingestion best effort.
 
 ## Giới hạn
 

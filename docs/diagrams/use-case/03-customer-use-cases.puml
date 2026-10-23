@@ -1,35 +1,42 @@
 @startuml 03-customer-use-cases
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+title Customer — mua hàng, hoàn hàng và gợi ý
 skinparam shadowing false
 left to right direction
 actor Customer
 actor "ZaloPay sandbox" as ZP
-rectangle "Authenticated experience" {
-  usecase "C1 Profile/avatar/addresses/password" as P
-  usecase "C2 Cart / wishlist" as CART
-  usecase "C3 Checkout" as CK
-  usecase "Server price / stock / coupon / shipping validation" as V
-  usecase "COD or ZaloPay payment" as PAY
-  usecase "C4 Order list/detail/cancel" as O
-  usecase "C5 Write review" as REV
-  usecase "Received purchase eligibility" as EL
-  usecase "C6 Personalized or cold-start recommendation" as REC
-  usecase "C7 Notification fetch/read (API only)" as N
+rectangle "Customer đăng nhập" {
+ usecase "C1 Hồ sơ / avatar / địa chỉ / mật khẩu" as PROFILE
+ usecase "C2 Giỏ hàng / wishlist" as CART
+ usecase "C3 Checkout" as CHECK
+ usecase "Xác minh giá / stock / coupon / shipping" as VALID
+ usecase "Chọn COD hoặc ZaloPay" as PAY
+ usecase "C4 Danh sách / chi tiết / hủy đơn" as ORD
+ usecase "C5 Viết review" as REVIEW
+ usecase "Kiểm tra giao dịch đủ điều kiện" as ELIG
+ usecase "C6 Xem gợi ý Home / PDP" as REC
+ usecase "C7 Gửi yêu cầu hoàn toàn đơn" as RET
+ usecase "Kiểm tra ownership / giao-PAID / cửa sổ7 ngày" as WINDOW
+ usecase "C8 Xem trạng thái / lý do quyết định hoàn" as RESULT
+ usecase "C9 Notification fetch/read (API)" as NOTIF
 }
-Customer --> P
+Customer --> PROFILE
 Customer --> CART
-Customer --> CK
-Customer --> O
-Customer --> REV
+Customer --> CHECK
+Customer --> ORD
+Customer --> REVIEW
 Customer --> REC
-Customer --> N
-CK ..> V : <<include>>
-CK ..> PAY : <<include>>
-REV ..> EL : <<include>>
-PAY --> ZP : If ZALOPAY
+Customer --> RET
+Customer --> RESULT
+Customer --> NOTIF
+CHECK ..> VALID : <<include>>
+CHECK ..> PAY : <<include>>
+PAY --> ZP : Khi chọn ZALOPAY
+REVIEW ..> ELIG : <<include>>
+RET ..> WINDOW : <<include>>
 note bottom
-  Cancel only PENDING/CONFIRMED.
-  Wishlist/cart are separate mutations, no move endpoint.
-  No impression/click producer or notifications UI.
+ Return chỉ1 hồ sơ/order, không gửi lại sau REJECTED.
+ RETURNED không tạo review mới; review cũ giữ nguyên.
+ APPROVED != đã chuyển tiền; kiểm tra/liên hệ ngoài hệ thống.
+ Gợi ý: telemetry signed tự ghi sau viewport/fast-click hợp lệ.
 end note
 @enduml

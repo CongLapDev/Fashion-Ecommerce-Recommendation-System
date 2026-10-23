@@ -1,34 +1,37 @@
 @startuml 02-payment-webhook-reconciliation
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+title Payment result — late success và idempotency theo code
 skinparam shadowing false
 start
-if (Signed callback?) then (yes)
-  :Verify MAC/payload with key2;
+if (Signed callback?) then (có)
+ :Verify MAC/payload bằng key2;
 else (query / verified browser return)
-  :Sign query request with configured key;
-  :POST query; parse provider status/amount;
+ :Sign request và gọi query provider;
+ :Parse status/amount; -49 không phải thất bại;
 endif
-if (Invalid MAC/payload or amount mismatch?) then (yes)
-  :Reject/retry according to endpoint contract;
-  stop
+if (Payload/MAC/amount không hợp lệ?) then (có)
+ :Reject theo endpoint contract;
+ stop
 endif
-:Lock payment transaction;
-if (Already terminal?) then (yes)
+:Lock payment attempt;
+if (Result SUCCESS?) then (có)
+ if (Attempt đã SUCCESS?) then (có)
   :Idempotent no-op;
-  stop
-endif
-if (Success?) then (yes)
-  :Payment SUCCESS + Order handler paymentCompleted;
-  :Order synchronous update; commit;
-  :payment.completed after commit;
-else (no)
-  if (Definitive failure?) then (yes)
-    :Payment FAILED + Order handler paymentFailed;
-    :Compensation/cancellation as owning Order service;
-    :No payment.completed for failure;
-  else (pending)
-    :Keep PENDING; no false failure on -49;
+ else (PENDING hoặc FAILED)
+  :PaymentTransaction.succeed -> SUCCESS;
+  :Order handler paymentCompleted đồng bộ;\nCANCELLED giữ CANCELLED, payment_status REFUNDED thủ công;
+  :Commit; phát payment.completed sau commit;
+ endif
+else (không)
+ if (Result FAILED?) then (có)
+  if (Attempt PENDING?) then (có)
+   :FAILED + handler paymentFailed;\nOrder compensation theo guard; commit;
+  else (terminal)
+   :No-op, không downgrade SUCCESS;
   endif
+ else (pending)
+  :Giữ trạng thái, không giả failure;
+ endif
+ :Không phát payment.completed từ nhánh failure/pending;
 endif
 stop
 @enduml

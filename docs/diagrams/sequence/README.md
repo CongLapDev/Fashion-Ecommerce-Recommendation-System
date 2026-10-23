@@ -1,18 +1,21 @@
-# Sequence diagrams hiện hành
+# Sequence — hiện hành23/10/2026
 
-Đồng bộ source 62a0c5a ngày 17/10/2026. Các diagram là mô hình tóm tắt, không phải stack trace hoặc bằng chứng runtime. [API thực tế](../../api/01-current-api.md) · [giới hạn](../../current-system.md).
+[Danh mục toàn bộ](../README.md) · [Báo cáo đối chiếu](../../progress/2026-10-22-system-diagram-audit.md)
 
-| Sơ đồ | Phạm vi và điểm cần giữ đúng |
-|---|---|
-| [01 login](01-login-flow.puml) | Password/Google ID token; auth transaction hoàn tất trước merge best effort; guest event và cart merge riêng |
-| [02 cart](02-add-to-cart-flow.puml) | Guest local/Customer server, kiểm stock nhưng không reserve; tracking chỉ sau thành công |
-| [03 checkout](03-checkout-flow.puml) | Validation/reservation/snapshot trong core transaction; commit trước provider; Payment ensureAttempt và requestProvider có transaction riêng; lỗi có compensation |
-| [04 cancel](04-cancel-order-flow.puml) | Lock Order, ownership/state guard, release reserved/revert coupon, manual refund state; event sau commit |
-| [05 recommendation](05-recommendation-flow.puml) | Coordinator/snapshot/cache, async miss/first-init, opt-in freshness, bulk filter, PDP context + interleave, Home greedy |
-| [06 review](06-review-moderation-flow.puml) | Eligibility bắt buộc, lock Product trước Review, aggregate cùng transaction; review.created lúc tạo PENDING |
-| [07 verification](07-email-verification-flow.puml) | One-time hashed token, POST chủ động, resend đúng endpoint, cleanup 7 ngày |
-| [08 checkout compensation](08-checkout-compensation-flow.puml) | Provider create lỗi/timeout sau core commit; REQUIRES_NEW hủy Order/nhả hold/hoàn coupon usage/restore cart; phân biệt cleanup FAILED bất đồng bộ và payment_status còn PENDING |
+| Nguồn | Ảnh SVG | Phạm vi |
+|---|---|---|
+| [01-login-flow](01-login-flow.puml) | [SVG](../rendered/sequence/01-login-flow.svg) | 01-login-flow |
+| [02-add-to-cart-flow](02-add-to-cart-flow.puml) | [SVG](../rendered/sequence/02-add-to-cart-flow.svg) | 02-add-to-cart-flow |
+| [03-checkout-flow](03-checkout-flow.puml) | [SVG](../rendered/sequence/03-checkout-flow.svg) | 03-checkout-flow |
+| [04-cancel-order-flow](04-cancel-order-flow.puml) | [SVG](../rendered/sequence/04-cancel-order-flow.svg) | 04-cancel-order-flow |
+| [05-recommendation-flow](05-recommendation-flow.puml) | [SVG](../rendered/sequence/05-recommendation-flow.svg) | 05-recommendation-flow |
+| [06-review-moderation-flow](06-review-moderation-flow.puml) | [SVG](../rendered/sequence/06-review-moderation-flow.svg) | 06-review-moderation-flow |
+| [07-email-verification-flow](07-email-verification-flow.puml) | [SVG](../rendered/sequence/07-email-verification-flow.svg) | 07-email-verification-flow |
+| [08-checkout-compensation-flow](08-checkout-compensation-flow.puml) | [SVG](../rendered/sequence/08-checkout-compensation-flow.svg) | Checkout — compensation sau lỗi/timeout khởi tạo provider (theo code) |
+| [09-order-return-flow](09-order-return-flow.puml) | [SVG](../rendered/sequence/09-order-return-flow.svg) | Customer request -> Admin decision -> hoàn kho/coupon atomic |
+| [10-admin-user-status-flow](10-admin-user-status-flow.puml) | [SVG](../rendered/sequence/10-admin-user-status-flow.svg) | Ban / restore — guard concurrency và phiên đăng nhập |
+| [11-dashboard-reporting-flow](11-dashboard-reporting-flow.puml) | [SVG](../rendered/sequence/11-dashboard-reporting-flow.svg) | Dashboard / CSV — nguồn tiền, reporting asOf và operations |
+| [12-telemetry-metrics-flow](12-telemetry-metrics-flow.puml) | [SVG](../rendered/sequence/12-telemetry-metrics-flow.svg) | Signed telemetry -> impression cohort -> Admin metrics |
+| [13-freshness-recompute-flow](13-freshness-recompute-flow.puml) | [SVG](../rendered/sequence/13-freshness-recompute-flow.svg) | Tier1 recompute — event, sweeper60s, scheduler6h và Admin |
 
-Nguồn chi tiết cho 08: [OrderCompensationService](../../../backend/src/main/java/com/conglapdev/fashionecommerce/order/service/OrderCompensationService.java), [PaymentCreationService](../../../backend/src/main/java/com/conglapdev/fashionecommerce/payment/service/PaymentCreationService.java), [PaymentReconciler](../../../backend/src/main/java/com/conglapdev/fashionecommerce/payment/service/PaymentReconciler.java). Compensation hiện không đặt orders.payment_status=FAILED; coupon chỉ hoàn lượt, không reactivate is_active. Sơ đồ ghi đúng khoảng hở, không bổ sung code ngầm.
-
-Không vẽ impression/click writer chưa có. Publish after-commit không đồng nghĩa transactional outbox hoặc exactly-once. HTTP provider vẫn có thể giữ lock trong Payment requestProvider; không tuyên bố mọi network call đều ngoài mọi transaction.
+Mô hình tóm tắt theo source, không phải runtime test mới. Không suy APPROVED thành đã chuyển tiền hoàn, hoặc sweeper60s thành SLA tính toán. Xem giới hạn và nguồn code trong báo cáo.

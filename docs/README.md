@@ -1,6 +1,8 @@
-# Tài liệu phân tích và thiết kế — 21/10/2026
+# Tài liệu phân tích và thiết kế — 23/10/2026
 
-Source hiện hành: worktree **feature/phase-11-admin-dashboard**. [11F acceptance/handoff](progress/2026-10-21-phase-11f-acceptance.md) có regression, browser liên hoàn, 15 ảnh và migration/secrets audit. Các số liệu dev@62a0c5a/17-10 bên dưới là lịch sử. Không gọi local implementation là production deployment.
+Source hiện hành được hợp nhất trên **dev** ngày23/10/2026, gồm [order workbench](progress/2026-10-23-admin-order-workbench.md), bộ sơ đồ và gói chuẩn bị deployment. API hiện có111 mappings,29 routes,V22; các số liệu17/10 và11B–11F bên dưới là lịch sử theo mốc viết. [11F acceptance/handoff](progress/2026-10-21-phase-11f-acceptance.md) không thay kết quả workbench mới; hợp nhất Git không xác nhận production deployment hoặc đóng nghiệm thu.
+
+**Đồng bộ sơ đồ22/10:** [Danh mục nguồn + SVG](diagrams/README.md), [báo cáo đối chiếu/kiểm chứng](progress/2026-10-22-system-diagram-audit.md). Schema metadata local READ ONLY:36 bảng/295 cột/6 view/V22. Phase11 vẫn đang nghiệm thu giao diện, không tự đóng task.
 
 ## Thứ tự nguồn sự thật
 
@@ -38,12 +40,12 @@ Khi code trái mục tiêu kiến trúc, ghi **nợ kỹ thuật**, không tự 
 
 ## Invariant hiện tại
 
-- **31 bảng nghiệp vụ**, trình bày theo 9 nhóm dữ liệu (Promotion tách riêng); cộng Flyway metadata là32. Không đồng nhất nhóm dữ liệu với số package backend.
-- **12 package nghiệp vụ**: auth, user, catalog, cart, wishlist, inventory, promotion, order, payment, review, recommendation, notification; shared/support là tổ chức mã bổ trợ.
+- **36 bảng nghiệp vụ,295 cột,6 view**, V1–V22 ở metadata local22/10; trình bày theo9 nhóm dữ liệu; cộng Flyway history là37 bảng. Không đồng nhất nhóm dữ liệu với số package backend.
+- **12 package nghiệp vụ**: auth, user, catalog, cart, wishlist, inventory, promotion, order, payment, review, recommendation, notification; có thêm admin aggregation và shared; không coi package tổng hợp là service triển khai riêng.
 - User có 0..1 Cart và 0..1 snapshot; Order có **0..1 PaymentTransaction** theo V13. Bảng liên kết/counter có ngoại lệ PK composite/date; không phải mọi bảng đều có UUID id.
 - Payment callback đồng bộ qua shared port, side effects sau commit. Public behavior ingestion ghi DB trực tiếp, Redis best effort; không đi RabbitMQ.
 - Cache cá nhân 7 giờ, trending15 phút; scheduler mặc định tắt. PDP bổ sung tối đa40 món và trộn1:2, không đổi năm trọng số hybrid.
-- recommendation_logs là schema dự phòng; **chưa có pipeline impression/click**.
+- recommendation_logs là legacy không có writer; recommendation_telemetry là pipeline signed impression/click hiện hành, tách scoring và user_events.
 
 ## Lịch sử và sơ đồ
 

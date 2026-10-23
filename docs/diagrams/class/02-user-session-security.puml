@@ -1,0 +1,68 @@
+@startuml 02-user-session-security
+title Lớp tài khoản / phiên đăng nhập — kiểm tra JWT authoritative
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package User {
+ class User {
+   status : Status
+   statusBeforeBan : Status
+   securityVersion : long
+   +ban()
+   +restoreAfterBan()
+ }
+ class Role
+ class UserStatusHistory
+ class AdminUserService {
+   +changeStatus(actorId, id, request)
+ }
+}
+package Auth {
+ class AuthService
+ class JwtService
+ class RefreshToken {
+   tokenHash : String
+ }
+ class AuthSessionRevoker
+}
+package Shared {
+ interface UserSessionRevoker {
+   +revokeSessions(userId)
+ }
+ interface UserReadPort {
+   +findSecurityById(userId)
+ }
+ class UserSecurityTokenValidator {
+   +validate(jwt)
+ }
+}
+class JwtDecoder <<Spring Security>>
+class UserReadAdapter <<Notification adapter>>
+User "*" -- "*" Role : user_roles
+User "1" -- "0..*" RefreshToken : DB FK
+UserStatusHistory --> User : target / actor
+AdminUserService --> User
+AdminUserService --> UserStatusHistory
+AdminUserService --> UserSessionRevoker
+UserSessionRevoker <|.. AuthSessionRevoker
+AuthSessionRevoker --> RefreshToken : delete by user
+AuthService --> User : lock before issuing / rotating
+AuthService --> JwtService
+AuthService --> RefreshToken
+JwtService --> User : securityVersion claim
+JwtDecoder --> UserSecurityTokenValidator
+UserSecurityTokenValidator --> UserReadPort
+UserReadPort <|.. UserReadAdapter
+UserReadAdapter --> User
+note bottom of AdminUserService
+ Lock ROLE_ADMIN row -> target User -> validate active admins/actor/version.
+ Không self-ban hoặc ban ACTIVE admin cuối cùng.
+ Ban tăng version và thu hồi refresh cùng transaction.
+ Restore giữ version; trạng thái trước ban hoặc INACTIVE nếu legacy NULL.
+end note
+note bottom of UserSecurityTokenValidator
+ Mỗi protected request đọc DB qua port: ACTIVE và tokenVersion == DB version.
+ Missing legacy claim = 0; lỗi đọc -> 401 fail closed.
+ Unban không phục hồi access/refresh token cũ.
+end note
+@enduml

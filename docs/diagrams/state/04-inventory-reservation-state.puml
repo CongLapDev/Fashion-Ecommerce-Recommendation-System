@@ -22,6 +22,9 @@ RESERVED --> COMMITTED : Admin SHIPPED -> DELIVERED\nOrderService.updateStatus -
 RESERVED --> RELEASED : Customer/Admin cancel hợp lệ\nOrder PENDING/CONFIRMED; releaseAll(n)\n[R >= n; transaction commit]\nR := R - n; Q không đổi; A := A + n
 RESERVED --> RELEASED : ZaloPay pending quá hạn\nOrderExpirationService: Order/payment PENDING\nhoặc create provider lỗi/timeout, Order còn PENDING\nhoặc query payment FAILED, Order còn PENDING\nreleaseAll(n), R -= n; Q không đổi; A += n
 
+state "RESTOCKED (return)\nNhập lại lượng hàng đã tiêu thụ" as RESTOCKED
+COMMITTED --> RESTOCKED : Optional approved Return / restockReturn(returnId,n)\nQ += n; R giữ nguyên; receipt idempotency\nĐây không phải release reservation
+RESTOCKED --> [*]
 COMMITTED --> [*]
 RELEASED --> [*]
 

@@ -1,8 +1,8 @@
 # 03 — Thiết kế dữ liệu vật lý hiện hành
 
-PostgreSQL 16, Flyway V1–V18; 31 bảng nghiệp vụ, 245 cột (đối chiếu READ ONLY ngày 17/10/2026). [Dictionary đầy đủ](../detailed_design.md) ghi kiểu, nullable/default, constraint và index thực tế; không có bản DDL sao chép để chạy độc lập.
+PostgreSQL16, Flyway V1–V22;36 bảng nghiệp vụ,295 cột,6 view (đối chiếu metadata READ ONLY ngày22/10/2026). [Dictionary đầy đủ](../detailed_design.md) ghi kiểu, nullable/default, constraint và index thực tế; không có bản DDL sao chép để chạy độc lập.
 
-**Bổ sung source 21/10/2026:** V19 Return/receipts, V20 User security/audit và V21 Dashboard. V21 thêm orders.paid_at, order_items.category_id_snapshot/category_name_snapshot/net_amount_snapshot (NUMERIC 12,2, CHECK >=0), 3 reporting indexes và 5 views: order_reporting_facts/lines/events/line_events, catalog_active_skus. Không đổi migration V1–V20; chưa suy từ source rằng database dev/production đã migrate. [Quy tắc snapshot/legacy/cent](../requirements/04-admin-business-dashboard.md).
+**Bổ sung source 21/10/2026:** V19 Return/receipts, V20 User security/audit và V21 Dashboard. V21 thêm orders.paid_at, order_items.category_id_snapshot/category_name_snapshot/net_amount_snapshot (NUMERIC 12,2, CHECK >=0), 3 reporting indexes và 5 views: order_reporting_facts/lines/events/line_events, catalog_active_skus. Không đổi migration V1–V20. Metadata local22/10 xác nhận V1–V22 đã apply ở DB được đọc; không suy ra staging/production đã migrate. [Quy tắc snapshot/legacy/cent](../requirements/04-admin-business-dashboard.md).
 
 ## Lưu trữ và constraint
 

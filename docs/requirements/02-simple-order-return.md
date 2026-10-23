@@ -8,16 +8,16 @@
 
 ```mermaid
 flowchart TD
-    A[Đơn DELIVERED hoặc COMPLETED, đã thanh toán] --> B{Trong 7 ngày từ DELIVERED đầu tiên?}
+    A[Đơn thuộc khách, DELIVERED hoặc COMPLETED và PAID] --> B{Chưa có hồ sơ và 0..7 ngày từ DELIVERED đầu tiên?}
     B -->|Không| C[Không cho gửi, hiện lý do]
     B -->|Có| D[Khách nhấn Yêu cầu hoàn hàng và xác nhận]
-    D --> E[Lưu REQUESTED và hiện thông báo cho Admin]
+    D --> E[Lưu REQUESTED; inbox và badge Admin đọc qua polling]
     E --> F[Admin xem khách, đơn; liên hệ và kiểm tra bên ngoài]
     F --> G{Kết quả kiểm tra}
-    G -->|Không đạt| H[REJECTED, lưu lý do, thông báo khách]
+    G -->|Không đạt| H[REJECTED và lý do; khách xem tại chi tiết đơn]
     G -->|Đạt, đã nhận đủ hàng có thể nhập lại kho| I[Admin nhấn Chấp nhận hoàn]
-    I --> J[APPROVED và Order RETURNED]
-    J --> K[Hoàn kho và lượt dùng coupon đúng một lần; ghi lịch sử]
+    I --> J[Một transaction: APPROVED, Order RETURNED, kho và coupon receipts; lỗi rollback tất cả]
+    J --> K[Payment giữ PAID; không xác nhận chuyển tiền hoàn]
     K --> L[Khách xem kết quả tại chi tiết đơn]
 ```
 

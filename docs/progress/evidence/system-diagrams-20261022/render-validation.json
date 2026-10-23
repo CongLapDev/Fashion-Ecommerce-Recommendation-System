@@ -1,0 +1,344 @@
+{
+  "tool": "PlantUML 1.2025.2 / Java21 / bundled Graphviz2.44.1",
+  "durationSeconds": 54.21,
+  "total": 42,
+  "passed": 42,
+  "results": [
+    {
+      "source": "docs/diagrams/activity/01-order-fulfillment.puml",
+      "svg": "docs/diagrams/rendered/activity/01-order-fulfillment.svg",
+      "sha256": "ea585ff61927a8b7e413bbf9efedbdafbfe4f1ed90b582946c459383cf103950",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/activity/02-payment-webhook-reconciliation.puml",
+      "svg": "docs/diagrams/rendered/activity/02-payment-webhook-reconciliation.svg",
+      "sha256": "eceed5cf94aa877b070c86ddc2956b8e14dfa58cdc5fadd9fd445c4738b3f70e",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/activity/03-simple-order-return.puml",
+      "svg": "docs/diagrams/rendered/activity/03-simple-order-return.svg",
+      "sha256": "e158dc7f1325cad86fed17059f28b8e028dd8f706b8206cbc764c01e9028ad54",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/activity/04-recommendation-exposure.puml",
+      "svg": "docs/diagrams/rendered/activity/04-recommendation-exposure.svg",
+      "sha256": "b56dfc07fcb0a758de67cb6d6e3673f13d83163bff7242257586019b4a4e0cbb",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/01-system-context.puml",
+      "svg": "docs/diagrams/rendered/architecture/01-system-context.svg",
+      "sha256": "f89a5105c72fdf60b095e2b8c587da48742b8a6b16d37f82f5d241dd371012cc",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/02-high-level-architecture.puml",
+      "svg": "docs/diagrams/rendered/architecture/02-high-level-architecture.svg",
+      "sha256": "ccea376e0bdc0bb40c7b2546da824a0be8a73d5e3a22848c931476140e234064",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/03-modular-monolith.puml",
+      "svg": "docs/diagrams/rendered/architecture/03-modular-monolith.svg",
+      "sha256": "ac5606787c49b44e8e9844c1eba17b94470edc7db5cf461bff15d0917f765ce6",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/04-erd.puml",
+      "svg": "docs/diagrams/rendered/architecture/04-erd.svg",
+      "sha256": "3a8f2bb7f520fec24066308eae9cc925e49ec1f1ec5a515327860f80e15f1c3a",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/05-deployment.puml",
+      "svg": "docs/diagrams/rendered/architecture/05-deployment.svg",
+      "sha256": "c3198a14b52cc6432ac681fd4fb86e6d767fe9ec862cbb50f273f7ee1912c510",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/06-security-flow.puml",
+      "svg": "docs/diagrams/rendered/architecture/06-security-flow.svg",
+      "sha256": "dac0d1b12f593fad4321b4a48d54c74ea60d0ab6ed0810308e445857fec59e01",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/07-recommendation-data-flow.puml",
+      "svg": "docs/diagrams/rendered/architecture/07-recommendation-data-flow.svg",
+      "sha256": "a7acdb0f096ab22c179b44f5a599e1dd99f43c206a7ba0aaa06c9cac715ffa3f",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/08-admin-reporting-data-flow.puml",
+      "svg": "docs/diagrams/rendered/architecture/08-admin-reporting-data-flow.svg",
+      "sha256": "bf2b9f4d61c94d0e05bda617a2166ec28d7b80803c864bc5c77fbbc4925d8a4c",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/architecture/09-phase11-erd.puml",
+      "svg": "docs/diagrams/rendered/architecture/09-phase11-erd.svg",
+      "sha256": "95c725c7e00bfe4fc4bb5a25dc782c2c79f1c8b82852635b0d4738eaa20f2bdd",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/class/01-commerce-return-domain.puml",
+      "svg": "docs/diagrams/rendered/class/01-commerce-return-domain.svg",
+      "sha256": "409d42ca1af3425efbf96ac30763181adb07474c9ce7b4be072d87b29ff1dd8c",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/class/02-user-session-security.puml",
+      "svg": "docs/diagrams/rendered/class/02-user-session-security.svg",
+      "sha256": "4b99748661d60e225ad6a8d247c16b17c3d6cf543b93dd897c456fc87160cd4a",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/class/03-recommendation-pipeline.puml",
+      "svg": "docs/diagrams/rendered/class/03-recommendation-pipeline.svg",
+      "sha256": "0704f3b1b84e519b0ce5d2916a9c16bc264b7c94b88e6e382c053b3869ae494a",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/data-flow/01-system-context-dfd.puml",
+      "svg": "docs/diagrams/rendered/data-flow/01-system-context-dfd.svg",
+      "sha256": "f184bc9e91eb40d2a1bd3c86a32f6f63026b28705b8949780884f4f8325f97f2",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/data-flow/02-system-level1-dfd.puml",
+      "svg": "docs/diagrams/rendered/data-flow/02-system-level1-dfd.svg",
+      "sha256": "8a8bccb7b3aa46c49f3f04ba71589c8112aac9824d80e9eaab9a26e990db695a",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/01-login-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/01-login-flow.svg",
+      "sha256": "62c13804543b20ca28c10dfbdab3d5ca099054e7497c95d64dfa74d4da9ec2a0",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/02-add-to-cart-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/02-add-to-cart-flow.svg",
+      "sha256": "89ce71d59a3c4655a35c7b1e1b6abbb7f1dd1c2203d1ef2ea409544b7bfc1cdb",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/03-checkout-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/03-checkout-flow.svg",
+      "sha256": "26486c3a1f20cfb9d843077ea4f5ffe8d461f76bc5f8d3c89a3e76432a7ec021",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/04-cancel-order-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/04-cancel-order-flow.svg",
+      "sha256": "8ef84bd2728f2a0749a8f7b5af157a5dd61807b676a42fef394edca18af04060",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/05-recommendation-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/05-recommendation-flow.svg",
+      "sha256": "4178a5b978170a264f6f95404c90ba82cb92c3e56078d2f86b384c6022eeeb2c",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/06-review-moderation-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/06-review-moderation-flow.svg",
+      "sha256": "f343373974183d33d90cd2eb7d76e4fd5018723eea5a217f32948878a066b4fe",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/07-email-verification-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/07-email-verification-flow.svg",
+      "sha256": "1c60193d8dedfcf61cd5872c6f8634a8554336b8443982b9cb4a37f507e8df6d",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/08-checkout-compensation-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/08-checkout-compensation-flow.svg",
+      "sha256": "2aade45912f2082f76beafb6b5aaae6029578ce74eda71a03a7fccae6c4a3490",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/09-order-return-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/09-order-return-flow.svg",
+      "sha256": "c971ff71c5e0284dfb9175aad464fc65c36d0993d408b76b808ac742bf0cde3b",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/10-admin-user-status-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/10-admin-user-status-flow.svg",
+      "sha256": "dcb46f0917efb94f75bb672bef57594d7aabb9bad0f6c34e7772cdff722f6dc3",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/11-dashboard-reporting-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/11-dashboard-reporting-flow.svg",
+      "sha256": "30b846ead0f96863f2b21a41cee2b3ceb51c352060a5b37171fd6b81dd47dc3a",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/12-telemetry-metrics-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/12-telemetry-metrics-flow.svg",
+      "sha256": "c8f342c3ea367640ed796c91d2a3068cde5e6685253c96282cd1d902749c76f4",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/sequence/13-freshness-recompute-flow.puml",
+      "svg": "docs/diagrams/rendered/sequence/13-freshness-recompute-flow.svg",
+      "sha256": "1ce3b0339d9dda205de677ee47699f8c23edf5ed7b07ca13e5917bbaa4112feb",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/state/01-order-state.puml",
+      "svg": "docs/diagrams/rendered/state/01-order-state.svg",
+      "sha256": "e98904427f588df1b96868df684b039d860adc01016afb94857235a413547875",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/state/02-payment-state.puml",
+      "svg": "docs/diagrams/rendered/state/02-payment-state.svg",
+      "sha256": "7e822c6e4c5f2806759c90a6c6eb8fef9918c232f128c7a591111c42c96b467e",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/state/03-review-state.puml",
+      "svg": "docs/diagrams/rendered/state/03-review-state.svg",
+      "sha256": "e2a6f1e0cf0fac39545900878dacb68f74e3f8d677f1b9d9d2535798f61a0c90",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/state/04-inventory-reservation-state.puml",
+      "svg": "docs/diagrams/rendered/state/04-inventory-reservation-state.svg",
+      "sha256": "3307253b8c112d74bc4204d570510add03aad910edeee0309316991c5f95bf21",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/state/05-order-return-state.puml",
+      "svg": "docs/diagrams/rendered/state/05-order-return-state.svg",
+      "sha256": "6de3ae0135d4907ce240142b11a61dddabd96f269a35d17370841d0645fdd980",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/state/06-user-account-state.puml",
+      "svg": "docs/diagrams/rendered/state/06-user-account-state.svg",
+      "sha256": "753de3cf6be21d9c2b5d553ecc6341282dbe7966573bcc9197bd981fee20f0d9",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/use-case/01-system-overview.puml",
+      "svg": "docs/diagrams/rendered/use-case/01-system-overview.svg",
+      "sha256": "7ea142177aee331bd0cc4046631cef1904603912f35dbb2ac358bd219548ebe4",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/use-case/02-guest-use-cases.puml",
+      "svg": "docs/diagrams/rendered/use-case/02-guest-use-cases.svg",
+      "sha256": "48be0d59282d9691ab2709cec649335df524706f79d33e686ccb4c387ec97915",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/use-case/03-customer-use-cases.puml",
+      "svg": "docs/diagrams/rendered/use-case/03-customer-use-cases.svg",
+      "sha256": "fe383837c5db8d69fb813348d7336ec589f1c15d081f67d88b5b931da10086bc",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/use-case/04-admin-use-cases.puml",
+      "svg": "docs/diagrams/rendered/use-case/04-admin-use-cases.svg",
+      "sha256": "20a515a8186c5ec84ef6d3c8ba3ddce87401a634b89a87b50507a2321c15d7db",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    },
+    {
+      "source": "docs/diagrams/use-case/05-external-systems.puml",
+      "svg": "docs/diagrams/rendered/use-case/05-external-systems.svg",
+      "sha256": "a6a78578fa7899f8b0b9d4c341a1568756e02abb12fc34823accfa82b775a29f",
+      "exitCode": 0,
+      "passed": true,
+      "output": ""
+    }
+  ]
+}

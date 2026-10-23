@@ -2,7 +2,7 @@
 
 Website thương mại điện tử thời trang và gợi ý sản phẩm bằng thuật toán có thể giải thích, không ML/AI.
 
-> Hiện trạng source **21/10/2026**, worktree `feature/phase-11-admin-dashboard`: Phase 1–11 đã triển khai. Gate tổng 11F và hướng dẫn bàn giao nằm trong [báo cáo nghiệm thu](docs/progress/2026-10-21-phase-11f-acceptance.md). Thay đổi Phase 11D–11F chưa commit/merge; production deployment và chất lượng trên khách thật chưa được nghiệm thu.
+> Hiện trạng source **23/10/2026**, hợp nhất trên `dev`: Phase 1–11 và cải tiến xử lý đơn hàng đã triển khai. [Order workbench](docs/progress/2026-10-23-admin-order-workbench.md) đạt backend461 passed/3 skipped, frontend128 tests và7/7 nhóm smoke Chrome thật. [Gate11F](docs/progress/2026-10-21-phase-11f-acceptance.md) lưu bằng chứng trước đó. Hợp nhất Git không đồng nghĩa deploy hoặc đóng nghiệm thu giao diện; production và chất lượng trên khách thật chưa được nghiệm thu.
 
 ## Chức năng đã có
 
@@ -15,6 +15,8 @@ Website thương mại điện tử thời trang và gợi ý sản phẩm bằn
 - Hoàn toàn bộ đơn trong 7 ngày sau giao/PAID; Admin duyệt/từ chối, hoàn kho/coupon có receipt, giữ PAID; chuyển tiền xử lý bên ngoài.
 - Admin quản lý người dùng, khóa/mở khóa có lý do và thu hồi phiên cũ; recompute Tầng 1 tại chi tiết tài khoản.
 - Dashboard tài chính/vận hành COD PENDING, CSV UTF-8 BOM; telemetry có chữ ký, impression/click và báo cáo CTR/coverage.
+
+Bộ sơ đồ phân tích/thiết kế đã đối chiếu source/V22 ngày22/10: [nguồn PlantUML và bản SVG](docs/diagrams/README.md), [báo cáo rà soát](docs/progress/2026-10-22-system-diagram-audit.md).
 
 Xem [hiện trạng](docs/current-system.md), [API đã implement](docs/api/01-current-api.md) và [mục lục](docs/README.md).
 
