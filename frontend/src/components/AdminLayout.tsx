@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import { usePendingReturnsCount } from '../hooks/usePendingReturnsCount'
@@ -12,14 +12,24 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const auth = useAuth()
   const navigate = useNavigate()
   const pending = usePendingReturnsCount()
+  const layout = useRef<HTMLDivElement>(null), topbar = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const header = topbar.current
+    if (!header) return
+    const measure = () => layout.current?.style.setProperty('--admin-topbar-height', `${header.getBoundingClientRect().height}px`)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure); observer.observe(header)
+    return () => observer.disconnect()
+  }, [])
   const badge = <span className="ml-2 inline-flex min-w-6 justify-center rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary"
     aria-label={pending.count === null ? 'Chưa tải được số yêu cầu chờ xử lý' : `${pending.count} yêu cầu chờ xử lý`}>
     {pending.count ?? '…'}{pending.error && ' !'}</span>
 
   return (
-    <div className="admin-layout">
+    <div ref={layout} className="admin-layout">
       {/* ── Topbar ────────────────────────────────────────────── */}
-      <header className="admin-topbar">
+      <header ref={topbar} className="admin-topbar">
         <Link className="admin-wordmark" to="/admin">
           HCL Fashion <span>· Quản trị</span>
         </Link>

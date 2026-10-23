@@ -26,7 +26,7 @@ Một SPA React/Vite gọi một ứng dụng Spring Boot Java21. PostgreSQL gi�
 |---|---|---|
 | Auth | Register/verify/resend, password/Google login, refresh/logout, forgot/reset | Google ID-token popup, không có OAuth authorization-code callback backend |
 | User | Profile/avatar/password/address CRUD; 11C Admin list/detail/ban/restore, history, token invalidation | Không cấp role/xác minh email từ Admin; legacy ban thiếu trạng thái trước đó phục hồi INACTIVE |
-| Catalog | Category/brand/tag/product, search/filter, PDP, Admin variants/ảnh | List và search endpoint riêng, Cloudinary cần cấu hình |
+| Catalog | Category/brand/tag/product, search/filter, PDP, Admin danh sách/tạo DRAFT/chỉnh sửa/tham chiếu | Admin GET chi tiết theo ID gồm variant inactive; ảnh/SKU trước xuất bản; Cloudinary cần cấu hình |
 | Cart | Guest localStorage v2, Customer DB, merge request v1 sau login | Guest không có server cart; backend tái kiểm giá/stock |
 | Wishlist | GET/POST/DELETE theo product, trang /wishlist | Cần login, không có endpoint move-to-cart riêng |
 | Inventory | Admin list/PUT theo variant, version conflict, reserve/release/commit | Lock DB, không distributed stock lock |

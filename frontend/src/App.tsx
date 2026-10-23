@@ -12,6 +12,9 @@ import { HomePage } from './pages/HomePage'
 import { ProductsPage } from './pages/ProductsPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
+import { AdminProductCreatePage } from './pages/AdminProductCreatePage'
+import { AdminProductEditPage } from './pages/AdminProductEditPage'
+import { AdminCatalogReferencesPage } from './pages/AdminCatalogReferencesPage'
 import { AdminInventoryPage } from './pages/AdminInventoryPage'
 import { AdminCouponsPage } from './pages/AdminCouponsPage'
 import { CartPage } from './pages/CartPage'
@@ -73,6 +76,9 @@ export default function App() {
                 path="/admin/catalog"
                 element={<AdminLayout><AdminCatalogPage /></AdminLayout>}
               />
+              <Route path="/admin/catalog/products/new" element={<AdminLayout><AdminProductCreatePage /></AdminLayout>} />
+              <Route path="/admin/catalog/products/:id/edit" element={<AdminLayout><AdminProductEditPage /></AdminLayout>} />
+              <Route path="/admin/catalog/references" element={<AdminLayout><AdminCatalogReferencesPage /></AdminLayout>} />
               <Route
                 path="/admin/inventory"
                 element={<AdminLayout><AdminInventoryPage /></AdminLayout>}

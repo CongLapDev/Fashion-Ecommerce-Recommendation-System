@@ -1044,6 +1044,9 @@ section.reveal-item {
   .admin-nav-link { @apply block border-l-2 border-transparent px-3 py-2 text-sm font-medium text-ink/80 no-underline transition-colors hover:bg-black/5 hover:text-ink; }
   .admin-nav-link.active { @apply border-primary bg-primary-soft font-bold text-primary; }
   .admin-main { @apply min-w-0 flex-1; }
+  .catalog-drawer { animation: catalog-drawer-enter 180ms ease-out; }
+  @keyframes catalog-drawer-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @media (prefers-reduced-motion: reduce) { .catalog-drawer { animation: none; } }
 
   @media (max-width: 767px) {
     .admin-topbar { @apply flex-wrap gap-3 px-4; }

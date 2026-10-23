@@ -11,6 +11,7 @@ export const catalogApi = {
 }
 
 export const adminCatalogApi = {
+  product: (id: string) => api<Product>(`/v1/admin/products/${id}`),
   products: (page = 0, size = 20) => api<Page<Product>>(`/v1/admin/products?page=${page}&size=${size}`),
   categories: () => api<Category[]>('/v1/admin/categories'),
   brands: () => api<Brand[]>('/v1/admin/brands'),

@@ -43,6 +43,11 @@ public class CatalogAdminService {
     }
 
     @Transactional(readOnly = true)
+    public ProductResponse product(UUID id) {
+        return ProductResponse.forAdmin(requireProduct(id));
+    }
+
+    @Transactional(readOnly = true)
     public List<CategoryResponse> categories() {
         return categories.findAll(Sort.by("sortOrder", "name")).stream().map(CategoryResponse::from).toList();
     }
@@ -121,7 +126,7 @@ public class CatalogAdminService {
     }
 
     public ProductResponse updateProduct(UUID id, ProductRequest request) {
-        var product = product(id);
+        var product = requireProduct(id);
         unique(!products.existsBySlugIgnoreCaseAndIdNot(request.slug(), id), "PRODUCT_SLUG_EXISTS",
                 "Product slug already exists");
         apply(product, request);
@@ -129,13 +134,13 @@ public class CatalogAdminService {
     }
 
     public void deleteProduct(UUID id) {
-        product(id).changeStatus(Product.Status.DISCONTINUED);
+        requireProduct(id).changeStatus(Product.Status.DISCONTINUED);
     }
 
     public VariantResponse createVariant(UUID productId, VariantRequest request) {
         unique(!variants.existsBySkuIgnoreCase(request.sku()), "VARIANT_SKU_EXISTS",
                 "Variant SKU already exists");
-        var variant = new ProductVariant(product(productId), request.sku(), request.price());
+        var variant = new ProductVariant(requireProduct(productId), request.sku(), request.price());
         apply(variant, request);
         return VariantResponse.from(variants.save(variant));
     }
@@ -218,7 +223,7 @@ public class CatalogAdminService {
         return tags.findById(id).orElseThrow(() -> missing("CATALOG_TAG_NOT_FOUND"));
     }
 
-    private Product product(UUID id) {
+    private Product requireProduct(UUID id) {
         return products.findById(id).orElseThrow(() -> missing("CATALOG_PRODUCT_NOT_FOUND"));
     }
 
