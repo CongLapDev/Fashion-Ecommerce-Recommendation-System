@@ -11,6 +11,8 @@ import type { Product, ProductImage, Variant } from '../types/catalog';
 import { ProductReviewsSection } from '../components/ProductReviewsSection';
 import { RecommendationSection } from '../components/RecommendationSection';
 import { recordEvent } from '../api/events';
+import { sortProductSizes } from '../utils/productSizes';
+import { ProductDescription } from '../components/ProductDescription';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
@@ -173,7 +175,7 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
 
   // Unique sizes from DB variants only
   const allUniqueSizes = hasSizes
-    ? [...new Set(variants.filter(v => v.size).map(v => v.size!))]
+    ? sortProductSizes(variants.filter(v => v.size).map(v => v.size!))
     : [];
 
   const [selectedColor, setSelectedColor] = useState<string | null>(
@@ -183,11 +185,11 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
 
   // Sizes available for the currently selected color
   const availableSizes = selectedColor
-    ? [...new Set(
+    ? sortProductSizes(
       variants
         .filter(v => v.color === selectedColor && v.size)
         .map(v => v.size!)
-    )]
+    )
     : allUniqueSizes;
 
   // Resolve the matching variant whenever color or size changes
@@ -564,9 +566,7 @@ export function ProductDetailPage() {
               <h2 className="font-bold text-base">Thông tin sản phẩm</h2>
 
               {product.description && (
-                <p className="leading-relaxed text-muted whitespace-pre-line">
-                  {product.description}
-                </p>
+                <ProductDescription key={product.id} description={product.description} />
               )}
 
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

@@ -204,8 +204,6 @@ export function HomePage() {
           duration={85}
           gap="3.5rem"
           ariaLabel="Các thương hiệu và cam kết của HCL Fashion"
-          showControls
-          className="pr-24"
         >
           {brands.length > 0
             ? brands.map((b) => (
