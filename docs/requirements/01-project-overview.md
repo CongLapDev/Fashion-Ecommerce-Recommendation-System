@@ -1,6 +1,8 @@
-# 01 — Phạm vi chức năng hiện hành — 22/10/2026
+# 01 — Phạm vi chức năng hiện hành — 23/10/2026
 
 Đối chiếu source nhánh `feature/phase-11-admin-dashboard`, HEAD `614616f`. [Hiện trạng](../current-system.md), [API](../api/01-current-api.md), [sitemap](../design/sitemap.md), [bộ sơ đồ](../diagrams/README.md). Phase11 vẫn đang được người dùng nghiệm thu/tối ưu giao diện; báo cáo11F là bằng chứng lịch sử, không tự đóng task hoặc xác nhận production.
+
+Bổ sung hiện hành trên `feature/admin-catalog-refactor` (implementation9f9725f, chưa merge dev): Admin Catalog có bốn màn hình list/create DRAFT/edit/references; detail admin theo ID gồm variant inactive. Checklist ảnh chính/SKU active chỉ được enforce ở UI khi chuyển sang ACTIVE từ trạng thái khác; vẫn sửa được ACTIVE cũ thiếu tài nguyên. Tham chiếu giữ đầy đủ payload; quản lý tồn tại Inventory riêng. Không thêm schema, module dependency hay guard backend. [Thiết kế chi tiết](../detailed_design.md#admin-catalog--refactor-23102026), [nghiệm thu](../progress/2026-10-23-admin-catalog-refactor.md).
 
 | Nhóm | Đã triển khai | Giới hạn |
 |---|---|---|

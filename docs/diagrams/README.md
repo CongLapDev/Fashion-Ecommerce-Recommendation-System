@@ -1,6 +1,8 @@
 # Sơ đồ phân tích và thiết kế hiện hành
 
-Đối chiếu source bắt đầu22/10, hoàn tất23/10/2026 trên `feature/phase-11-admin-dashboard`, HEAD `614616f`. **42 sơ đồ PlantUML**, có SVG xem trực tiếp; mô tả implementation hiện tại, không phải đề xuất production. [Báo cáo thay đổi và kiểm chứng](../progress/2026-10-22-system-diagram-audit.md), [dictionary36 bảng/V22](../detailed_design.md).
+Baseline22–23/10/2026 trên `feature/phase-11-admin-dashboard`, HEAD `614616f`, có42 sơ đồ/SVG. Bổ sung theo implementation `9f9725f` của `feature/admin-catalog-refactor`: **47 source PlantUML**, gồm5 sơ đồ Catalog mới và use case Admin sửa lại. Refactor chưa merge dev. [Audit baseline](../progress/2026-10-22-system-diagram-audit.md), [audit Catalog](../progress/2026-10-23-admin-catalog-docs-sync.md), [dictionary36 bảng/V22](../detailed_design.md).
+
+**Lượt Catalog chỉ cập nhật mã nguồn, không sinh ảnh:** 5 sơ đồ mới chưa có SVG; SVG use case Admin là snapshot trước refactor và không phản ánh source mới. Các SVG khác giữ baseline cũ. Đọc `.puml` để xem thiết kế Catalog hiện hành.
 
 Đọc nhanh: context → DFD → use case → module/lớp → sequence/state/activity. ERD đầy đủ36 bảng dùng tra cứu; ERD Phase11 tập trung các bảng mới. Nhấn SVG để zoom; PlantUML là nguồn chỉnh sửa.
 
@@ -28,7 +30,7 @@ Phase11 còn đang được người dùng nghiệm thu/tối ưu, đợt đồn
 | [01-system-overview](use-case/01-system-overview.puml) | [SVG](rendered/use-case/01-system-overview.svg) | Cập nhật |
 | [02-guest-use-cases](use-case/02-guest-use-cases.puml) | [SVG](rendered/use-case/02-guest-use-cases.svg) | Giữ: đã đối chiếu |
 | [03-customer-use-cases](use-case/03-customer-use-cases.puml) | [SVG](rendered/use-case/03-customer-use-cases.svg) | Cập nhật |
-| [04-admin-use-cases](use-case/04-admin-use-cases.puml) | [SVG](rendered/use-case/04-admin-use-cases.svg) | Cập nhật |
+| [04-admin-use-cases](use-case/04-admin-use-cases.puml) | [SVG cũ, trước refactor](rendered/use-case/04-admin-use-cases.svg) | Source cập nhật Catalog23/10 |
 | [05-external-systems](use-case/05-external-systems.puml) | [SVG](rendered/use-case/05-external-systems.svg) | Giữ: đã đối chiếu |
 
 ## Sơ đồ lớp
@@ -38,6 +40,7 @@ Phase11 còn đang được người dùng nghiệm thu/tối ưu, đợt đồn
 | [01-commerce-return-domain](class/01-commerce-return-domain.puml) | [SVG](rendered/class/01-commerce-return-domain.svg) | Bổ sung |
 | [02-user-session-security](class/02-user-session-security.puml) | [SVG](rendered/class/02-user-session-security.svg) | Bổ sung |
 | [03-recommendation-pipeline](class/03-recommendation-pipeline.puml) | [SVG](rendered/class/03-recommendation-pipeline.svg) | Bổ sung |
+| [04-catalog-admin-contracts](class/04-catalog-admin-contracts.puml) | Chưa sinh ảnh | Catalog controller/service/DTO và quan hệ dữ liệu |
 
 ## Luồng dữ liệu DFD
 
@@ -63,6 +66,8 @@ Phase11 còn đang được người dùng nghiệm thu/tối ưu, đợt đồn
 | [11-dashboard-reporting-flow](sequence/11-dashboard-reporting-flow.puml) | [SVG](rendered/sequence/11-dashboard-reporting-flow.svg) | Bổ sung |
 | [12-telemetry-metrics-flow](sequence/12-telemetry-metrics-flow.puml) | [SVG](rendered/sequence/12-telemetry-metrics-flow.svg) | Bổ sung |
 | [13-freshness-recompute-flow](sequence/13-freshness-recompute-flow.puml) | [SVG](rendered/sequence/13-freshness-recompute-flow.svg) | Bổ sung |
+| [14-admin-catalog-authoring-flow](sequence/14-admin-catalog-authoring-flow.puml) | Chưa sinh ảnh | Tạo DRAFT, GET detail admin, ảnh/SKU và guard UI |
+| [15-admin-catalog-reference-flow](sequence/15-admin-catalog-reference-flow.puml) | Chưa sinh ảnh | Drawer, full payload, deactivate/FK và lỗi |
 
 ## Trạng thái
 
@@ -74,6 +79,7 @@ Phase11 còn đang được người dùng nghiệm thu/tối ưu, đợt đồn
 | [04-inventory-reservation-state](state/04-inventory-reservation-state.puml) | [SVG](rendered/state/04-inventory-reservation-state.svg) | Cập nhật |
 | [05-order-return-state](state/05-order-return-state.puml) | [SVG](rendered/state/05-order-return-state.svg) | Bổ sung |
 | [06-user-account-state](state/06-user-account-state.puml) | [SVG](rendered/state/06-user-account-state.svg) | Bổ sung |
+| [07-product-publication-state](state/07-product-publication-state.puml) | Chưa sinh ảnh | Bốn trạng thái và giới hạn publishing guard UI |
 
 ## Hoạt động
 
@@ -83,6 +89,7 @@ Phase11 còn đang được người dùng nghiệm thu/tối ưu, đợt đồn
 | [02-payment-webhook-reconciliation](activity/02-payment-webhook-reconciliation.puml) | [SVG](rendered/activity/02-payment-webhook-reconciliation.svg) | Cập nhật |
 | [03-simple-order-return](activity/03-simple-order-return.puml) | [SVG](rendered/activity/03-simple-order-return.svg) | Bổ sung |
 | [04-recommendation-exposure](activity/04-recommendation-exposure.puml) | [SVG](rendered/activity/04-recommendation-exposure.svg) | Bổ sung |
+| [05-admin-product-publishing](activity/05-admin-product-publishing.puml) | Chưa sinh ảnh | Tạo nháp, bổ sung assets và xuất bản |
 
 ## Một số hình xem nhanh
 

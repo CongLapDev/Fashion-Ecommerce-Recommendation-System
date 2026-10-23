@@ -7,6 +7,27 @@
 - [Đặc tả gợi ý](architecture/09-two-tier-recommendation-engine.md) giữ quyền sở hữu công thức; telemetry không ghi vào user_events hoặc thay thuật toán.
 - [Bằng chứng metadata](progress/evidence/system-diagrams-20261022/schema.json), [báo cáo đối chiếu](progress/2026-10-22-system-diagram-audit.md).
 
+## Admin Catalog — refactor 23/10/2026
+
+Đối chiếu nhánh `feature/admin-catalog-refactor` (implementation `9f9725f`), chưa merge dev. Nhánh không đổi entity/DTO/Flyway; dictionary DB phía dưới vẫn là snapshot22/10, không phải kết quả chụp lại.
+
+| Màn hình | Trách nhiệm |
+|---|---|
+| `/admin/catalog` | Bảng phân trang, thumbnail ưu tiên ảnh chính, trạng thái tiếng Việt, cảnh báo thiếu ảnh/biến thể; mở edit bằng dòng hoặc Sửa |
+| `/admin/catalog/products/new` | Form cơ bản; auto-slug khi rời tên nếu slug trống; POST luôn DRAFT rồi điều hướng `/:id/edit#images` |
+| `/admin/catalog/products/:id/edit` | GET `/api/v1/admin/products/{id}` với ROLE_ADMIN, `ProductResponse.forAdmin` gồm cả variant inactive/ảnh/tag; mở trực tiếp hoặc refresh độc lập danh sách |
+| `/admin/catalog/references?tab=categories\|brands\|tags` | ReferenceManager + drawer; danh sách không giới hạn chiều cao, xác nhận trước DELETE, lỗi tại field/section |
+
+ProductFields dùng chung create/edit, ProductImagesEditor và ProductVariantsEditor cập nhật assets qua GET mà giữ form cơ bản đang sửa. URL preview được revoke khi đổi file/đóng/upload; file tối đa8MB; ảnh đầu tiên mặc định primary. Header dính lấy chiều cao topbar từ AdminLayout; form dirty được bảo vệ khi điều hướng/Back/beforeunload.
+
+**Publishing guard thuộc frontend:** chuyển từ trạng thái khác sang ACTIVE yêu cầu ít nhất1 ảnh được chọn primary và1 variant active. Backend `ProductRequest` chỉ validate status/fields, chưa enforce checklist hoặc transition matrix. Product vốn ACTIVE thiếu assets được cảnh báo màu earth nhưng vẫn lưu được; xóa ảnh/ẩn SKU không tự đổi product status. Public list/detail còn yêu cầu category và brand active. DISCONTINUED không phải trạng thái terminal ở form hiện tại.
+
+Category PUT gửi đủ name/slug/description/imageUrl/sortOrder/parentId/active; Brand gửi name/slug/description/active và giữ logoUrl hiện có; Tag chỉ name/slug. Category/Brand DELETE là deactivate, không từ chối chỉ vì đang có sản phẩm; Tag DELETE có thể bị FK từ product_tags từ chối. Các lỗi được dịch tiếng Việt, không hiển thị backend message thô.
+
+Catalog không có field nhập tồn, không gọi Inventory API. V11 trigger PostgreSQL tạo dòng inventory mặc định0 cho SKU mới; nhập kho tại `/admin/inventory`. Publish product không thay quantity/reserved. Không thêm dependency giữa hai module.
+
+Source sơ đồ: [use case Admin](diagrams/use-case/04-admin-use-cases.puml), [sequence sản phẩm](diagrams/sequence/14-admin-catalog-authoring-flow.puml), [sequence tham chiếu](diagrams/sequence/15-admin-catalog-reference-flow.puml), [activity xuất bản](diagrams/activity/05-admin-product-publishing.puml), [trạng thái](diagrams/state/07-product-publication-state.puml), [lớp/contract](diagrams/class/04-catalog-admin-contracts.puml). [Bằng chứng kiểm thử và giới hạn provider](progress/2026-10-23-admin-catalog-refactor.md).
+
 ## Quy tắc transaction và lịch sử
 
 Checkout commit core trước gateway; không có ACID xuyên provider/MQ và chưa có outbox. Consume reservation ở DELIVERED. Approve return khóa Order → Return → Inventory theo variant UUID tăng → Coupon; quantity tăng, reserved giữ nguyên, coupon used_count giảm một lần. RETURNED không đồng nghĩa đã chuyển tiền hoàn, paymentStatus vẫn PAID.

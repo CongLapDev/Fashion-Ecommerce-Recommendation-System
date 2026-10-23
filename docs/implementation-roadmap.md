@@ -1,6 +1,6 @@
-# Roadmap — trạng thái đối chiếu 21/10/2026
+# Roadmap — bổ sung Admin Catalog 23/10/2026
 
-Source hiện hành: worktree `feature/phase-11-admin-dashboard` (11B/C đã commit, 11D–11F chờ đóng gói commit/merge). Các progress report giữ bằng chứng tại từng mốc. Không suy source đã kiểm chứng thành đã deploy/migrate production.
+Source lượt này: `feature/admin-catalog-refactor`, dựa trên `dev@09904c1`, implementation `9f9725f`; refactor Catalog chưa merge dev. Các hàng 11B–11F và số liệu gate21/10 bên dưới giữ trạng thái/bằng chứng tại từng mốc, không phải trạng thái Git mới nhất. Phase11/order workbench đã hợp nhất lên dev trước refactor này. Không suy source đã kiểm chứng thành đã deploy/migrate production.
 
 ## Trạng thái theo phase
 
@@ -10,6 +10,7 @@ Source hiện hành: worktree `feature/phase-11-admin-dashboard` (11B/C đã com
 | 1 — Notification | Email consumer/SMTP, in-app records/API, retry/dead-letter topology | [handoff 1–2](progress/2026-09-25-phase-1-phase-2-handoff.md); chưa có notification center UI |
 | 2 — User/Auth | Register/verify/login/Google, refresh/logout/reset/change, profile/address/avatar, audit/protection | [handoff](progress/2026-09-25-phase-1-phase-2-handoff.md); Auth ↔ User import cycle còn |
 | 3 — Catalog | Public/admin catalog, biến thể/ảnh/tag/search | [progress](progress/2026-09-25-phase-3-catalog.md), Cloudinary/env cần cấu hình |
+| Catalog refactor — Phase1/2 (23/10) | Bốn màn hình AdminLayout; create DRAFT → edit theo ID → ảnh/SKU → xuất bản; drawer giữ payload tham chiếu | [Nghiệm thu](progress/2026-10-23-admin-catalog-refactor.md): backend466 pass/3 skipped, frontend149/149, Chrome HTTP/H2; provider ảnh là test double; [đồng bộ sơ đồ source](progress/2026-10-23-admin-catalog-docs-sync.md); chưa merge dev |
 | 4/4.1 — Inventory | Stock/version/reserve/release/commit, Admin UI | [progress](progress/2026-09-28-phase-4-inventory.md) |
 | 5 — Cart/Wishlist | Guest local/server cart/merge, wishlist riêng, UI shopping | Contract đã đóng; không tạo endpoint move wishlist→cart |
 | 6 — Promotion | Coupon CRUD/validate/consume/category restriction | [progress](progress/2026-10-01-phase-6-promotion.md) |

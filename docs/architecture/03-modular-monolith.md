@@ -2,6 +2,8 @@
 
 Đối chiếu imports/controllers/services ngày22/10/2026, HEAD614616f. [Sơ đồ](../diagrams/architecture/03-modular-monolith.puml). Mục tiêu là modular monolith một chiều; mục tiêu **không thay thế hiện trạng code**.
 
+Refactor Admin Catalog23/10 bổ sung GET chi tiết admin trong Catalog, tách bốn màn hình frontend và full payload tham chiếu; không thêm module/dependency Java hay port Inventory. Checklist xuất bản thuộc UI, không phải invariant domain backend. Đồ thị dependency hiện có giữ nguyên; [class/contract Catalog](../diagrams/class/04-catalog-admin-contracts.puml) và [thiết kế luồng](../detailed_design.md#admin-catalog--refactor-23102026) mô tả chi tiết phần bổ sung.
+
 ## Packages
 
 | Package | Trách nhiệm và dữ liệu chính |

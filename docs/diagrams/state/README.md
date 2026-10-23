@@ -10,5 +10,6 @@
 | [04-inventory-reservation-state](04-inventory-reservation-state.puml) | [SVG](../rendered/state/04-inventory-reservation-state.svg) | Inventory reservation — vòng đời logic của n đơn vị thuộc một checkout |
 | [05-order-return-state](05-order-return-state.puml) | [SVG](../rendered/state/05-order-return-state.svg) | OrderReturn — một hồ sơ toàn bộ đơn |
 | [06-user-account-state](06-user-account-state.puml) | [SVG](../rendered/state/06-user-account-state.svg) | User account — ban/restore và securityVersion |
+| [07-product-publication-state](07-product-publication-state.puml) | Chỉ source | Product DRAFT/ACTIVE/INACTIVE/DISCONTINUED; chính sách UI, không phải transition matrix backend |
 
 Mô hình tóm tắt theo source, không phải runtime test mới. Không suy APPROVED thành đã chuyển tiền hoàn, hoặc sweeper60s thành SLA tính toán. Xem giới hạn và nguồn code trong báo cáo.

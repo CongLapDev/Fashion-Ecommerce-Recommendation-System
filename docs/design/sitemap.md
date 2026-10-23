@@ -1,8 +1,8 @@
-# Sitemap thực tế — 21/10/2026
+# Sitemap thực tế — 23/10/2026
 
 Nguồn duy nhất để xác định route đã chạy: [App.tsx](../../frontend/src/App.tsx). Không suy từ sitemap dự kiến rằng một trang đã có.
 
-29 routes hiện hành trên worktree Phase 11; các trang Customer Return, Admin Returns/Users/Dashboard/Recommendations được nối trong [browser smoke 11F](../progress/2026-10-21-phase-11f-acceptance.md), có ảnh từng bước. Badge return là polling số REQUESTED, không phải push notification.
+32 routes có path cụ thể trên `feature/admin-catalog-refactor`, chưa tính fallback `*` và wrapper guards; dev trước refactor có29. Ba route mới thuộc luồng Catalog đã được [Chrome HTTP smoke](../progress/2026-10-23-admin-catalog-refactor.md) kiểm chứng. Các trang Customer Return, Admin Returns/Users/Dashboard/Recommendations có bằng chứng lịch sử trong [smoke11F](../progress/2026-10-21-phase-11f-acceptance.md). Badge return là polling số REQUESTED, không phải push notification.
 
 | Quyền | Route | Trang/chức năng |
 |---|---|---|
@@ -33,7 +33,7 @@ Nguồn duy nhất để xác định route đã chạy: [App.tsx](../../fronten
 | Admin | /admin/users/:id | Hồ sơ/đơn gần đây, ban/restore có lý do, lịch sử và recompute Tầng 1 (11C) |
 | Wildcard | * | Redirect Home, không render trang 404/403 riêng |
 
-Tổng **29 route có path cụ thể** sau 11E ngày 21/10/2026; không tính wrapper guards và wildcard. Public 11, authenticated 7, Admin 11. Chi tiết đơn Customer hiện có nút/trạng thái hoàn hàng, không thêm route riêng.
+Tổng **32 route có path cụ thể**: Public11, authenticated7, Admin14; cộng wildcard có33 khai báo `path` trong App.tsx. Tất cả4 route Catalog đều qua AdminRoute và AdminLayout; references dùng query `tab=categories|brands|tags`, không phải ba route riêng. Chi tiết đơn Customer có nút/trạng thái hoàn hàng, không thêm route riêng.
 
 Chưa có /account/reviews, /account/notifications, /category/:slug, /search, các route checkout success/failed/payment riêng hoặc trang policy/contact/about độc lập. Footer/marketing link không tạo ra chức năng backend hay route đã triển khai. Admin recompute có UI tại chi tiết người dùng từ 11C, không có nút batch toàn hệ thống.
 

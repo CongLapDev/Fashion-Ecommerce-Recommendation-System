@@ -1,6 +1,6 @@
 # Tài liệu phân tích và thiết kế — 23/10/2026
 
-Source hiện hành được hợp nhất trên **dev** ngày23/10/2026, gồm [order workbench](progress/2026-10-23-admin-order-workbench.md), bộ sơ đồ và gói chuẩn bị deployment. API hiện có111 mappings,29 routes,V22; các số liệu17/10 và11B–11F bên dưới là lịch sử theo mốc viết. [11F acceptance/handoff](progress/2026-10-21-phase-11f-acceptance.md) không thay kết quả workbench mới; hợp nhất Git không xác nhận production deployment hoặc đóng nghiệm thu.
+Source đối chiếu nhánh **feature/admin-catalog-refactor**, dựa trên dev@09904c1, có **112 mappings,32 routes,V22**. Refactor Catalog chưa merge dev; dev trước đó có111 mappings/29 routes, gồm [order workbench](progress/2026-10-23-admin-order-workbench.md), bộ sơ đồ và gói chuẩn bị deployment. [Nghiệm thu Catalog](progress/2026-10-23-admin-catalog-refactor.md), [đồng bộ tài liệu/source sơ đồ](progress/2026-10-23-admin-catalog-docs-sync.md). Các số liệu17/10 và11B–11F bên dưới là lịch sử theo mốc viết. Hợp nhất Git không xác nhận production deployment hoặc đóng nghiệm thu.
 
 **Đồng bộ sơ đồ22/10:** [Danh mục nguồn + SVG](diagrams/README.md), [báo cáo đối chiếu/kiểm chứng](progress/2026-10-22-system-diagram-audit.md). Schema metadata local READ ONLY:36 bảng/295 cột/6 view/V22. Phase11 vẫn đang nghiệm thu giao diện, không tự đóng task.
 
@@ -27,6 +27,7 @@ Khi code trái mục tiêu kiến trúc, ghi **nợ kỹ thuật**, không tự 
 | Chức năng và giới hạn | [Hiện trạng](current-system.md) |
 | Phạm vi/actor | [Requirement](requirements/01-project-overview.md) |
 | API đã có | [Ma trận API](api/01-current-api.md) |
+| Admin Catalog: bốn màn hình, payload tham chiếu và xuất bản | [Thiết kế chi tiết](detailed_design.md#admin-catalog--refactor-23102026), [nghiệm thu](progress/2026-10-23-admin-catalog-refactor.md), [source sơ đồ và phạm vi audit](progress/2026-10-23-admin-catalog-docs-sync.md) |
 | Hoàn hàng/Phase 11 | [Đặc tả](requirements/02-simple-order-return.md), [backend 11B-1](progress/2026-10-21-phase-11b-1-order-returns.md), [UI 11B-2](progress/2026-10-21-phase-11b-2-return-ui.md), **[11B đã nghiệm thu và bàn giao 11C](progress/2026-10-21-phase-11b-3-acceptance.md)**, [kế hoạch phần còn lại](../phase-11-admin-dashboard.md) |
 | Context/thành phần/module | [01](architecture/01-system-context.md), [02](architecture/02-high-level-architecture.md), [03](architecture/03-modular-monolith.md) |
 | Hạ tầng và bảo mật | [05](architecture/05-deployment.md), [06](architecture/06-security-flow.md), [proxy](deployment/trusted-proxy.md) |

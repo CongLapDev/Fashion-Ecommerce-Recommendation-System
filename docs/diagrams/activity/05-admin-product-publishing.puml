@@ -1,0 +1,49 @@
+@startuml 05-admin-product-publishing
+title Admin Catalog — hoạt động tạo nháp và mở bán (guard UI)
+skinparam shadowing false
+start
+:Mở /admin/catalog/products/new;
+:Nhập thông tin; tự sinh slug khi rời tên nếu slug trống;
+if (Form hợp lệ?) then (Không)
+ :Hiển thị lỗi tại field; giữ form;
+ stop
+endif
+:POST product với status DRAFT;
+if (API thành công?) then (Không)
+ :Dịch lỗi tại field/form;
+ stop
+endif
+:Nhận id -> edit#images;
+:GET admin product theo id;
+:Chọn ảnh -> preview object URL -> multipart upload;
+:Ảnh đầu tiên mặc định primary; revoke object URL sau upload/đổi file;
+:Thêm SKU (không nhập tồn kho);
+:Refresh assets bằng GET; giữ nội dung cơ bản đang sửa;
+:Có thể sang /admin/inventory để nhập kho riêng;
+:Chọn trạng thái / Lưu thay đổi;
+if (Đích ACTIVE?) then (Có)
+ if (Product gốc đã ACTIVE?) then (Có)
+  if (Thiếu ảnh chính hoặc SKU active?) then (Có)
+   :Cảnh báo màu earth; vẫn cho lưu thông tin cơ bản;
+  endif
+ else (Không)
+  if (Có ảnh chính và ít nhất 1 SKU active?) then (Không)
+   :UI disabled ACTIVE và giải thích điều kiện;
+   stop
+  endif
+ endif
+endif
+:Validate thông tin cơ bản;
+:PUT product đầy đủ payload;
+if (API thành công?) then (Có)
+ :Cập nhật product/baseline, bỏ dirty, báo đã lưu;
+else (Không)
+ :Lỗi tiếng Việt tại field/form; giữ thay đổi;
+endif
+note right
+ Guard ảnh/SKU thuộc frontend; backend hiện không enforce.
+ Không đổi schema hoặc giao dịch kho khi xuất bản.
+ Public visibility còn cần category và brand active.
+end note
+stop
+@enduml

@@ -6,6 +6,12 @@
 
 **Bổ sung source 21/10/2026 — 11B-1:** thêm 8 mappings Return bên dưới, tổng source là **94**; con số 86 và baseline phía trên là snapshot 17/10. Chưa có UI hoặc chứng nhận DB dev đã migrate V19.
 
+## Contract Catalog sau refactor Admin23/10
+
+`GET /api/v1/admin/products/{id}` trả `ProductResponse.forAdmin`: ảnh, tag, mọi variant kể cả inactive; ROLE_ADMIN, 401/403 nếu không đủ quyền, 404 `CATALOG_PRODUCT_NOT_FOUND` khi ID không tồn tại. [Bốn màn hình](../design/sitemap.md) dùng endpoint này để mở trực tiếp/refresh edit.
+
+Create page gửi `status=DRAFT`, rồi upload ảnh/thêm SKU và PUT product đầy đủ payload. Điều kiện ảnh chính/SKU active trước ACTIVE chỉ ở frontend; API create/update hiện chưa enforce checklist hoặc transition matrix. Category PUT giữ đủ sortOrder/parentId/active; Brand giữ logoUrl; Category/Brand DELETE là deactivate, Tag DELETE theo FK. Không thêm field/schema hoặc gọi API kho từ Catalog. [Thiết kế và source sơ đồ](../detailed_design.md#admin-catalog--refactor-23102026).
+
 ## Bộ lọc kho từ dashboard trong nghiệm thu
 
 **Bổ sung nghiệm thu dashboard21/10:** `GET /api/v1/admin/inventory` nhận optional `stockStatus=LOW|OUT_OF_STOCK|HEALTHY`, `activeOnly=true|false` (mặc địnhfalse). LOW: `0 < quantity-reservedQuantity <= reorderThreshold`; OUT_OF_STOCK: khả dụng<=0; HEALTHY: khả dụng>ngưỡng. activeOnly yêu cầu variant đang hoạt động và product ACTIVE, khớp dashboard counters. Khi có stockStatus, bộ lọc này ưu tiên hơn lowStock legacy; lowStock=true cũ vẫn gồm cả sắp hết/hết hàng. Giữ phân trang và q/productId/variantId; enum sai trả400. Không thêm mapping/migration. [Bằng chứng UI/API](../progress/2026-10-21-dashboard-ux-refinement.md).

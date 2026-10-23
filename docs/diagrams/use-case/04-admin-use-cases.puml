@@ -1,11 +1,16 @@
 @startuml 04-admin-use-cases
-title Admin — API và UI hiện hành Phase 11
+title Admin — Phase 11 và Catalog refactor 23/10/2026
 skinparam shadowing false
 left to right direction
 actor Admin
 actor Cloudinary
 rectangle "Admin (ROLE_ADMIN)" {
  usecase "A1 Catalog/category/brand/tag/variant" as CAT
+ usecase "Tạo sản phẩm nháp\nrồi mở chi tiết theo ID" as DRAFT
+ usecase "Sửa thông tin / quản lý SKU\nkể cả biến thể inactive" as EDIT
+ usecase "Chọn trạng thái xuất bản" as PUBLISH
+ usecase "Kiểm tra ảnh chính + SKU active\nkhi mở bán từ trạng thái khác" as READY
+ usecase "Quản lý tham chiếu trong drawer\ngiữ sortOrder/parentId/active" as REF
  usecase "A2 Upload/delete ảnh" as IMG
  usecase "A3 Kho / LOW / OUT / cập nhật version" as INV
  usecase "A4 Coupon CRUD" as COUP
@@ -20,6 +25,10 @@ rectangle "Admin (ROLE_ADMIN)" {
  usecase "A12 Metrics gợi ý / CTR / coverage" as MET
 }
 Admin --> CAT
+Admin --> DRAFT
+Admin --> EDIT
+Admin --> PUBLISH
+Admin --> REF
 Admin --> IMG
 Admin --> INV
 Admin --> COUP
@@ -33,7 +42,13 @@ Admin --> DASH
 Admin --> MET
 IMG --> Cloudinary
 BAN ..> GUARD : <<include>>
+READY ..> PUBLISH : <<extend>>\n[chuyển sang ACTIVE từ trạng thái khác]
 note bottom
+ Catalog có bốn màn hình: list, create DRAFT, edit, references.
+ Guard xuất bản thuộc UI; không phải invariant do backend enforce.
+ ACTIVE cũ thiếu tài nguyên vẫn sửa/lưu được, UI có cảnh báo.
+ Category/Brand delete là deactivate; Tag delete theo ràng buộc DB.
+ Catalog không nhập tồn kho; nhập ở Inventory riêng.
  Recompute single-flight, không nút full-batch trên dashboard.
  Approve chỉ sau đã nhận đủ hàng đạt chuẩn; giữ PAID.
  Không phải quy trình refund tiền / cấp quyền động / push notification.

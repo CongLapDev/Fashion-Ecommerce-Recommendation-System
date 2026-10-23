@@ -17,5 +17,9 @@
 | [11-dashboard-reporting-flow](11-dashboard-reporting-flow.puml) | [SVG](../rendered/sequence/11-dashboard-reporting-flow.svg) | Dashboard / CSV — nguồn tiền, reporting asOf và operations |
 | [12-telemetry-metrics-flow](12-telemetry-metrics-flow.puml) | [SVG](../rendered/sequence/12-telemetry-metrics-flow.svg) | Signed telemetry -> impression cohort -> Admin metrics |
 | [13-freshness-recompute-flow](13-freshness-recompute-flow.puml) | [SVG](../rendered/sequence/13-freshness-recompute-flow.svg) | Tier1 recompute — event, sweeper60s, scheduler6h và Admin |
+| [14-admin-catalog-authoring-flow](14-admin-catalog-authoring-flow.puml) | Chỉ source | Tạo DRAFT → edit theo ID → ảnh/SKU → xuất bản |
+| [15-admin-catalog-reference-flow](15-admin-catalog-reference-flow.puml) | Chỉ source | Reference drawer; payload đầy đủ và deactivate/FK |
+
+Hai source Catalog bổ sung theo [refactor23/10](../../progress/2026-10-23-admin-catalog-docs-sync.md), không sinh ảnh. Guard ảnh/SKU là frontend, không phải validation backend.
 
 Mô hình tóm tắt theo source, không phải runtime test mới. Không suy APPROVED thành đã chuyển tiền hoàn, hoặc sweeper60s thành SLA tính toán. Xem giới hạn và nguồn code trong báo cáo.
