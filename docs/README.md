@@ -6,6 +6,8 @@ Source đối chiếu nhánh **feature/admin-catalog-refactor**, dựa trên dev
 
 ## Thứ tự nguồn sự thật
 
+**UX Catalog mới trên nhánh feature:** [form một trang, SKU trực quan và ảnh đại diện theo màu](progress/2026-10-23-catalog-unified-create-color-images.md) thay bước chuyển trang sớm. API/schema/route count giữ nguyên; xem source sơ đồ14/16 và activity05, không sinh ảnh mới.
+
 1. Code/config hiện hành, DTO/controller và Flyway V1–V22 sau 11E; không sửa migration đã áp dụng để khớp docs.
 2. [Hiện trạng](current-system.md), [API](api/01-current-api.md), [database](database/01-domain-model.md), [spec recommendation 09](architecture/09-two-tier-recommendation-engine.md) đã đối chiếu baseline trên.
 3. Kiến trúc, requirement và UML trong mục lục.

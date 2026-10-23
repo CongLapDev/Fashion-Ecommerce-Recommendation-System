@@ -7,6 +7,11 @@ state "Tạm ngừng\nINACTIVE" as Inactive
 state "Ngừng hẳn\nDISCONTINUED" as Discontinued
 state "Chọn status và lưu\nPUT thông tin đầy đủ" as Save <<choice>>
 [*] --> Draft : Create page POST status=DRAFT
+note left of Draft
+ Form tạo hiển thị đủ thông tin/ảnh/SKU trước khi lưu.
+ Tạo DRAFT nội bộ, upload/SKU xong mới ACTIVE nếu chọn mở bán.
+ Lỗi giữ DRAFT và checkpoint trên cùng trang, không tự rollback toàn bộ.
+end note
 Draft --> Save : Lưu thay đổi
 Active --> Save : Lưu thay đổi
 Inactive --> Save : Lưu thay đổi

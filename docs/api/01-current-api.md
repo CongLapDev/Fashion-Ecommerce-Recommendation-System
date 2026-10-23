@@ -12,6 +12,8 @@
 
 Create page gửi `status=DRAFT`, rồi upload ảnh/thêm SKU và PUT product đầy đủ payload. Điều kiện ảnh chính/SKU active trước ACTIVE chỉ ở frontend; API create/update hiện chưa enforce checklist hoặc transition matrix. Category PUT giữ đủ sortOrder/parentId/active; Brand giữ logoUrl; Category/Brand DELETE là deactivate, Tag DELETE theo FK. Không thêm field/schema hoặc gọi API kho từ Catalog. [Thiết kế và source sơ đồ](../detailed_design.md#admin-catalog--refactor-23102026).
 
+UX mới không thêm endpoint: create chuẩn bị đủ dữ liệu cục bộ, khi lưu mới thực hiện chuỗi API trên; checkpoint các ID đã nhận để retry. `VariantRequest.imageUrl` vốn có được dùng khi POST/PUT SKU để gán ảnh màu; đổi ảnh chung cho nhiều size là nhiều PUT tuần tự, không phải batch atomic. Chặn xóa ảnh đang được dùng chỉ ở frontend; không thêm FK hoặc guard backend. [Kiểm chứng và giới hạn](../progress/2026-10-23-catalog-unified-create-color-images.md).
+
 ## Bộ lọc kho từ dashboard trong nghiệm thu
 
 **Bổ sung nghiệm thu dashboard21/10:** `GET /api/v1/admin/inventory` nhận optional `stockStatus=LOW|OUT_OF_STOCK|HEALTHY`, `activeOnly=true|false` (mặc địnhfalse). LOW: `0 < quantity-reservedQuantity <= reorderThreshold`; OUT_OF_STOCK: khả dụng<=0; HEALTHY: khả dụng>ngưỡng. activeOnly yêu cầu variant đang hoạt động và product ACTIVE, khớp dashboard counters. Khi có stockStatus, bộ lọc này ưu tiên hơn lowStock legacy; lowStock=true cũ vẫn gồm cả sắp hết/hết hàng. Giữ phân trang và q/productId/variantId; enum sai trả400. Không thêm mapping/migration. [Bằng chứng UI/API](../progress/2026-10-21-dashboard-ux-refinement.md).

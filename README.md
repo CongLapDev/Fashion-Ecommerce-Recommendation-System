@@ -9,7 +9,7 @@ Website thương mại điện tử thời trang và gợi ý sản phẩm bằn
 **Admin Catalog trên nhánh `feature/admin-catalog-refactor` (23/10, chưa merge dev):** bốn màn hình danh sách/tạo DRAFT/chỉnh sửa/tham chiếu; GET chi tiết admin gồm variant inactive, quản lý ảnh/SKU, guard xuất bản ở UI và drawer giữ đầy đủ payload tham chiếu. [Báo cáo nghiệm thu](docs/progress/2026-10-23-admin-catalog-refactor.md), [thiết kế và phạm vi sơ đồ cập nhật](docs/progress/2026-10-23-admin-catalog-docs-sync.md). Nhánh có 112 API mappings/32 routes; không thêm schema/migration.
 
 - Đăng ký/xác minh email, password/Google login, refresh/logout, forgot/reset password; profile, avatar, địa chỉ.
-- Catalog tìm kiếm/lọc, PDP, variants và ảnh Cloudinary; Admin Catalog tạo nháp rồi bổ sung ảnh/SKU và xuất bản, quản lý tham chiếu riêng.
+- Catalog tìm kiếm/lọc, PDP, variants và ảnh Cloudinary; Admin Catalog soạn thông tin/ảnh/SKU trên một trang và lưu nháp/mở bán, quản lý tham chiếu riêng. Thiết lập màu bằng ảnh+tên trước rồi chọn từng size; HEX là tùy chọn dự phòng. Ảnh đại diện màu dùng chung giữa các size, PDP đổi ảnh theo lựa chọn màu. [UX mới trên nhánh feature](docs/progress/2026-10-23-catalog-unified-create-color-images.md).
 - Cart Guest localStorage, cart Customer DB và merge sau login; wishlist authenticated.
 - Admin inventory/coupon; checkout COD/ZaloPay, giữ chỗ stock, lịch sử đơn và hủy/đổi trạng thái.
 - Review eligibility, tạo và kiểm duyệt; aggregate rating đồng bộ; RabbitMQ/Brevo email và notification API.

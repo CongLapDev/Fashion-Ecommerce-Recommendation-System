@@ -18,7 +18,7 @@ Nguồn duy nhất để xác định route đã chạy: [App.tsx](../../fronten
 | Authenticated | /wishlist, /checkout | Mua sắm |
 | Authenticated | /account/orders, /account/orders/:id | Đơn theo UUID, không phải orderCode |
 | Admin | /admin/catalog | Bảng sản phẩm, cảnh báo thiếu ảnh/biến thể và phân trang |
-| Admin | /admin/catalog/products/new | Tạo DRAFT rồi chuyển đến màn chỉnh sửa #images |
+| Admin | /admin/catalog/products/new | Soạn thông tin/ảnh trên một trang; thiết lập thẻ ảnh+tên màu trước, thêm từng size/SKU; Lưu bản nháp hoặc Lưu và mở bán, hoàn tất mới chuyển sang edit |
 | Admin | /admin/catalog/products/:id/edit | Thông tin cơ bản, ảnh, SKU và điều kiện xuất bản; tải trực tiếp theo ID |
 | Admin | /admin/catalog/references | Danh mục/thương hiệu/tag; form thêm/sửa trong drawer |
 | Admin | /admin | Dashboard kinh doanh, operations COD, báo cáo theo kỳ, CSV (11D) |

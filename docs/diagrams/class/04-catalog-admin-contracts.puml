@@ -74,5 +74,8 @@ note bottom
  Category/Brand delete deactivate; Tag delete theo FK.
  Frontend gửi đủ Category fields và giữ Brand.logoUrl khi sửa.
  Bốn màn hình tái sử dụng ProductFields, ReferenceManager và CatalogDrawer.
+ Create có DraftImagesEditor/useProductCreation: stage local, lưu tuần tự/checkpoint.
+ ColorImageManager dùng variant.imageUrl hiện có, không có bảng Color mới.
+ ColorChoice frontend giữ tên/HEX/ảnh; màu chưa có SKU chỉ ở RAM, đánh dấu chưa lưu.
 end note
 @enduml

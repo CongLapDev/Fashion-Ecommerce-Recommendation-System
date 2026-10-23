@@ -10,3 +10,5 @@
 Giữ nguyên entity/DTO/migration và ranh giới Catalog–Inventory. Tạo sản phẩm luôn DRAFT.
 
 Báo cáo: [Nghiệm thu hai phase](docs/progress/2026-10-23-admin-catalog-refactor.md).
+
+UX tiếp theo theo duyệt của người dùng: [form tạo một trang, SKU trực quan và ảnh đại diện chung theo màu](docs/progress/2026-10-23-catalog-unified-create-color-images.md). Thay luồng chuyển trang sớm; dùng API hiện có và checkpoint frontend. Phần này đã được yêu cầu commit/push trên nhánh feature, chưa merge dev.

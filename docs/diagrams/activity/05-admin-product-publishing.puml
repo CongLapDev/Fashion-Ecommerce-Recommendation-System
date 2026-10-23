@@ -4,23 +4,24 @@ skinparam shadowing false
 start
 :Mở /admin/catalog/products/new;
 :Nhập thông tin; tự sinh slug khi rời tên nếu slug trống;
+:Chọn ảnh local, màu/size, ảnh đại diện; thêm SKU vào danh sách cục bộ;
+:Chọn Lưu bản nháp hoặc Lưu và mở bán;
 if (Form hợp lệ?) then (Không)
  :Hiển thị lỗi tại field; giữ form;
  stop
 endif
-:POST product với status DRAFT;
+:POST product status DRAFT hoặc PUT DRAFT theo id đã checkpoint;
 if (API thành công?) then (Không)
  :Dịch lỗi tại field/form;
  stop
 endif
-:Nhận id -> edit#images;
+:Giữ id tại trang tạo; chưa điều hướng;
 :GET admin product theo id;
-:Chọn ảnh -> preview object URL -> multipart upload;
-:Ảnh đầu tiên mặc định primary; revoke object URL sau upload/đổi file;
-:Thêm SKU (không nhập tồn kho);
+:Multipart upload ảnh chưa được xác nhận; checkpoint id/URL;
+:Ảnh đầu tiên mặc định primary; thay blob URL bằng URL server trong SKU;
+:Lưu SKU chưa được xác nhận; mã gợi ý dùng ID thật (không nhập tồn kho);
 :Refresh assets bằng GET; giữ nội dung cơ bản đang sửa;
-:Có thể sang /admin/inventory để nhập kho riêng;
-:Chọn trạng thái / Lưu thay đổi;
+:Đối soát ảnh/SKU; nhập kho tại /admin/inventory là thao tác riêng;
 if (Đích ACTIVE?) then (Có)
  if (Product gốc đã ACTIVE?) then (Có)
   if (Thiếu ảnh chính hoặc SKU active?) then (Có)
@@ -34,14 +35,20 @@ if (Đích ACTIVE?) then (Có)
  endif
 endif
 :Validate thông tin cơ bản;
-:PUT product đầy đủ payload;
+if (Đích ACTIVE?) then (Có)
+ :PUT product đầy đủ payload với status ACTIVE;
+else (Không)
+ :Giữ DRAFT đã lưu; không cần PUT xuất bản;
+endif
 if (API thành công?) then (Có)
  :Cập nhật product/baseline, bỏ dirty, báo đã lưu;
+ :Điều hướng sang edit; revoke local previews;
 else (Không)
  :Lỗi tiếng Việt tại field/form; giữ thay đổi;
 endif
 note right
  Guard ảnh/SKU thuộc frontend; backend hiện không enforce.
+ Nhiều transaction, không atomic toàn bộ; lỗi giữ checkpoint để retry.
  Không đổi schema hoặc giao dịch kho khi xuất bản.
  Public visibility còn cần category và brand active.
 end note

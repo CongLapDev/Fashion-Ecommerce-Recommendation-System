@@ -1,5 +1,7 @@
 # Nghiệm thu Admin Catalog — Phase 1 và Phase 2
 
+> Mốc nghiệm thu refactor gốc. UX tạo sản phẩm hai bước trong báo cáo này đã được thay bằng [form một trang và ảnh theo màu](2026-10-23-catalog-unified-create-color-images.md) trong worktree sau aea8ea4; giữ nguyên kết quả test tại mốc cũ.
+
 ## Phạm vi
 
 Nhánh `feature/admin-catalog-refactor`, tách từ `dev` tại `09904c1`.

@@ -19,7 +19,8 @@
 | [13-freshness-recompute-flow](13-freshness-recompute-flow.puml) | [SVG](../rendered/sequence/13-freshness-recompute-flow.svg) | Tier1 recompute — event, sweeper60s, scheduler6h và Admin |
 | [14-admin-catalog-authoring-flow](14-admin-catalog-authoring-flow.puml) | Chỉ source | Tạo DRAFT → edit theo ID → ảnh/SKU → xuất bản |
 | [15-admin-catalog-reference-flow](15-admin-catalog-reference-flow.puml) | Chỉ source | Reference drawer; payload đầy đủ và deactivate/FK |
+| [16-catalog-color-image-flow](16-catalog-color-image-flow.puml) | Chỉ source | Gán ảnh chung cho màu, hỗ trợ dữ liệu cũ và PDP đổi ảnh trước khi chọn size |
 
-Hai source Catalog bổ sung theo [refactor23/10](../../progress/2026-10-23-admin-catalog-docs-sync.md), không sinh ảnh. Guard ảnh/SKU là frontend, không phải validation backend.
+Ba source Catalog theo [refactor23/10](../../progress/2026-10-23-admin-catalog-docs-sync.md) và [UX một trang/ảnh màu](../../progress/2026-10-23-catalog-unified-create-color-images.md), không sinh ảnh. Guard ảnh/SKU là frontend, không phải validation backend.
 
 Mô hình tóm tắt theo source, không phải runtime test mới. Không suy APPROVED thành đã chuyển tiền hoàn, hoặc sweeper60s thành SLA tính toán. Xem giới hạn và nguồn code trong báo cáo.

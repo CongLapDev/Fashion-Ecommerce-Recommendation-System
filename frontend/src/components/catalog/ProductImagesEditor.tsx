@@ -22,7 +22,7 @@ function ImageCard({ image, busy, onUpdate, onDelete }: {
   </div>
 }
 
-export function ProductImagesEditor({ product, reload, onBusy }: { product: Product; reload: () => Promise<void>; onBusy: (busy: boolean) => void }) {
+export function ProductImagesEditor({ product, reload, onBusy, pendingColorImages = [] }: { product: Product; reload: () => Promise<void>; onBusy: (busy: boolean) => void; pendingColorImages?: string[] }) {
   const [file, setFile] = useState<File | null>(null), [preview, setPreview] = useState('')
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
   useEffect(() => {
@@ -51,7 +51,11 @@ export function ProductImagesEditor({ product, reload, onBusy }: { product: Prod
     <h2 className="text-xl font-bold">Hình ảnh</h2><p className="text-sm text-muted">Ảnh JPG, PNG hoặc định dạng ảnh hợp lệ, tối đa 8 MB. Ảnh đầu tiên được đặt làm ảnh chính.</p>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[...product.images].sort((a, b) => a.sortOrder - b.sortOrder).map(image =>
       <ImageCard key={image.id} image={image} busy={busy} onUpdate={(order, primary) => void run(() => adminCatalogApi.updateImage(product.id, image.id, order, primary), 'Đã cập nhật ảnh.')}
-        onDelete={() => { if (confirm('Xóa ảnh sản phẩm này?')) void run(() => adminCatalogApi.deleteImage(product.id, image.id), 'Đã xóa ảnh.') }} />)}</div>
+        onDelete={() => {
+          if (pendingColorImages.includes(image.imageUrl)) { setError('Ảnh đang được dùng cho màu chưa có biến thể. Hãy đổi ảnh hoặc bỏ màu trước khi xóa.'); return }
+          if (product.variants.some(variant => variant.imageUrl === image.imageUrl)) { setError('Ảnh đang được dùng làm đại diện biến thể. Hãy đổi hoặc bỏ ảnh đại diện của màu trước khi xóa.'); return }
+          if (confirm('Xóa ảnh sản phẩm này?')) void run(() => adminCatalogApi.deleteImage(product.id, image.id), 'Đã xóa ảnh.')
+        }} />)}</div>
     {!product.images.length && <p className="text-sm text-muted">Chưa có ảnh sản phẩm.</p>}
     <form onSubmit={upload} className="space-y-3 border-t border-line pt-4">
       <label className="flex cursor-pointer flex-wrap items-center gap-3 text-sm font-semibold"><span className={secondary}>Chọn ảnh</span>

@@ -1,8 +1,8 @@
 # Sơ đồ phân tích và thiết kế hiện hành
 
-Baseline22–23/10/2026 trên `feature/phase-11-admin-dashboard`, HEAD `614616f`, có42 sơ đồ/SVG. Bổ sung theo implementation `9f9725f` của `feature/admin-catalog-refactor`: **47 source PlantUML**, gồm5 sơ đồ Catalog mới và use case Admin sửa lại. Refactor chưa merge dev. [Audit baseline](../progress/2026-10-22-system-diagram-audit.md), [audit Catalog](../progress/2026-10-23-admin-catalog-docs-sync.md), [dictionary36 bảng/V22](../detailed_design.md).
+Baseline22–23/10/2026 trên `feature/phase-11-admin-dashboard`, HEAD `614616f`, có42 sơ đồ/SVG. Sau refactor Catalog và [UX một trang/ảnh màu](../progress/2026-10-23-catalog-unified-create-color-images.md), có **48 source PlantUML**, gồm6 source Catalog mới so với baseline, use case Admin sửa lại; worktree chưa commit/push phần UX, chưa merge dev. [Audit baseline](../progress/2026-10-22-system-diagram-audit.md), [audit Catalog gốc](../progress/2026-10-23-admin-catalog-docs-sync.md), [dictionary36 bảng/V22](../detailed_design.md).
 
-**Lượt Catalog chỉ cập nhật mã nguồn, không sinh ảnh:** 5 sơ đồ mới chưa có SVG; SVG use case Admin là snapshot trước refactor và không phản ánh source mới. Các SVG khác giữ baseline cũ. Đọc `.puml` để xem thiết kế Catalog hiện hành.
+**Lượt Catalog chỉ cập nhật mã nguồn, không sinh ảnh:** 6 sơ đồ mới chưa có SVG; SVG use case Admin là snapshot trước refactor và không phản ánh source mới. Các SVG khác giữ baseline cũ. Đọc `.puml` để xem thiết kế Catalog hiện hành.
 
 Đọc nhanh: context → DFD → use case → module/lớp → sequence/state/activity. ERD đầy đủ36 bảng dùng tra cứu; ERD Phase11 tập trung các bảng mới. Nhấn SVG để zoom; PlantUML là nguồn chỉnh sửa.
 
@@ -68,6 +68,7 @@ Phase11 còn đang được người dùng nghiệm thu/tối ưu, đợt đồn
 | [13-freshness-recompute-flow](sequence/13-freshness-recompute-flow.puml) | [SVG](rendered/sequence/13-freshness-recompute-flow.svg) | Bổ sung |
 | [14-admin-catalog-authoring-flow](sequence/14-admin-catalog-authoring-flow.puml) | Chưa sinh ảnh | Tạo DRAFT, GET detail admin, ảnh/SKU và guard UI |
 | [15-admin-catalog-reference-flow](sequence/15-admin-catalog-reference-flow.puml) | Chưa sinh ảnh | Drawer, full payload, deactivate/FK và lỗi |
+| [16-catalog-color-image-flow](sequence/16-catalog-color-image-flow.puml) | Chưa sinh ảnh | Ảnh chung theo màu, cập nhật các size và PDP |
 
 ## Trạng thái
 

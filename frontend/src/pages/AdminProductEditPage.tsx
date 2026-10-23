@@ -6,6 +6,7 @@ import { button, catalogError, catalogErrorField, input } from '../components/ca
 import { ProductFields } from '../components/catalog/ProductFields'
 import { ProductImagesEditor } from '../components/catalog/ProductImagesEditor'
 import { ProductVariantsEditor } from '../components/catalog/ProductVariantsEditor'
+import type { ColorChoice } from '../components/catalog/ColorImageManager'
 import { ProductStatusBadge } from '../components/catalog/ProductStatusBadge'
 import { productFormValue, productPayload, validateProduct, type ProductFormValue } from '../components/catalog/productFormModel'
 import { useCatalogReferences } from '../hooks/useCatalogReferences'
@@ -17,8 +18,9 @@ export function AdminProductEditPage() {
   const [product, setProduct] = useState<Product | null>(null), [value, setValue] = useState<ProductFormValue | null>(null)
   const [baseline, setBaseline] = useState(''), [loading, setLoading] = useState(true), [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false), [assetBusy, setAssetBusy] = useState(false)
+  const [pendingColors, setPendingColors] = useState<ColorChoice[]>([])
   const [error, setError] = useState(''), [errors, setErrors] = useState<Record<string, string>>({})
-  const [notice, setNotice] = useState(location.state?.created ? 'Đã tạo bản nháp. Hãy bổ sung ảnh và biến thể trước khi mở bán.' : '')
+  const [notice, setNotice] = useState(location.state?.savedAll ? 'Đã lưu sản phẩm, hình ảnh và biến thể.' : location.state?.created ? 'Đã tạo bản nháp. Hãy bổ sung ảnh và biến thể trước khi mở bán.' : '')
   const currentId = useRef(id); currentId.current = id
   const load = useCallback(async () => {
     setLoading(true); setLoadError('')
@@ -26,10 +28,10 @@ export function AdminProductEditPage() {
       const product = await adminCatalogApi.product(id)
       if (currentId.current !== id) return
       setProduct(product); setValue(productFormValue(product)); setBaseline(JSON.stringify(productFormValue(product)))
-      if (product.status !== 'DRAFT') setNotice('')
+      if (product.status !== 'DRAFT' && !location.state?.savedAll) setNotice('')
     } catch (cause) { if (currentId.current === id) setLoadError(catalogError(cause)) }
     finally { if (currentId.current === id) setLoading(false) }
-  }, [id])
+  }, [id, location.state?.savedAll])
   useEffect(() => { void load() }, [load])
   useEffect(() => {
     if (!loading && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView?.({ block: 'start' })
@@ -39,7 +41,7 @@ export function AdminProductEditPage() {
     if (currentId.current === id) setProduct(previous => previous ? { ...previous, images: fresh.images, variants: fresh.variants } : fresh)
   }, [id])
   const dirty = !!value && JSON.stringify(value) !== baseline
-  useUnsavedCatalogChanges(dirty && !busy)
+  useUnsavedCatalogChanges((dirty || !!pendingColors.length) && !busy)
   const imagesReady = !!product?.images.length && product.images.some(image => image.primary)
   const variantsReady = !!product?.variants.some(variant => variant.active)
   const ready = imagesReady && variantsReady
@@ -87,8 +89,8 @@ export function AdminProductEditPage() {
           <form id="catalog-product-edit" onSubmit={submit}><ProductFields value={value} onChange={setValue} {...references} errors={errors} disabled={busy || assetBusy || references.loading} /></form>
         </section>
         <fieldset disabled={busy || assetBusy} className="min-w-0 space-y-6">
-          <ProductImagesEditor key={`${id}-images`} product={product} reload={reloadAssets} onBusy={setAssetBusy} />
-          <ProductVariantsEditor key={`${id}-variants`} product={product} reload={reloadAssets} onBusy={setAssetBusy} />
+          <ProductImagesEditor key={`${id}-images`} product={product} reload={reloadAssets} onBusy={setAssetBusy} pendingColorImages={pendingColors.map(color => color.imageUrl)} />
+          <ProductVariantsEditor key={`${id}-variants`} product={product} reload={reloadAssets} onBusy={setAssetBusy} onPendingColorsChange={setPendingColors} />
         </fieldset>
         <section id="publishing" className="scroll-mt-40 space-y-4 rounded-lg border border-line bg-white p-5 sm:p-6"><h2 className="text-xl font-bold">Xuất bản</h2>
           <ul className="space-y-2 text-sm"><li>{imagesReady ? '✓' : '○'} Có ít nhất 1 ảnh và đã chọn ảnh chính.</li><li>{variantsReady ? '✓' : '○'} Có ít nhất 1 biến thể đang kích hoạt.</li></ul>

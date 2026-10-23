@@ -11,6 +11,7 @@ Source lượt này: `feature/admin-catalog-refactor`, dựa trên `dev@09904c1`
 | 2 — User/Auth | Register/verify/login/Google, refresh/logout/reset/change, profile/address/avatar, audit/protection | [handoff](progress/2026-09-25-phase-1-phase-2-handoff.md); Auth ↔ User import cycle còn |
 | 3 — Catalog | Public/admin catalog, biến thể/ảnh/tag/search | [progress](progress/2026-09-25-phase-3-catalog.md), Cloudinary/env cần cấu hình |
 | Catalog refactor — Phase1/2 (23/10) | Bốn màn hình AdminLayout; create DRAFT → edit theo ID → ảnh/SKU → xuất bản; drawer giữ payload tham chiếu | [Nghiệm thu](progress/2026-10-23-admin-catalog-refactor.md): backend466 pass/3 skipped, frontend149/149, Chrome HTTP/H2; provider ảnh là test double; [đồng bộ sơ đồ source](progress/2026-10-23-admin-catalog-docs-sync.md); chưa merge dev |
+| Catalog UX tiếp theo — nhánh feature | Chọn màu/size, SKU gợi ý, chặn trùng; create một trang lưu tuần tự/retry; ảnh đại diện chung theo màu và PDP thumbnail | [Nghiệm thu mới](progress/2026-10-23-catalog-unified-create-color-images.md); tận dụng API/imageUrl hiện có, không đổi backend/schema |
 | 4/4.1 — Inventory | Stock/version/reserve/release/commit, Admin UI | [progress](progress/2026-09-28-phase-4-inventory.md) |
 | 5 — Cart/Wishlist | Guest local/server cart/merge, wishlist riêng, UI shopping | Contract đã đóng; không tạo endpoint move wishlist→cart |
 | 6 — Promotion | Coupon CRUD/validate/consume/category restriction | [progress](progress/2026-10-01-phase-6-promotion.md) |
