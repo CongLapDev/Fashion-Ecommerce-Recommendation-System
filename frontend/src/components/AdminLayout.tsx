@@ -41,29 +41,35 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         {/* ── Sidebar ───────────────────────────────────────────── */}
         <aside className="admin-sidebar">
           <nav aria-label="Quản trị">
-            <NavLink to="/admin" end className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Tổng quan</NavLink>
-            <NavLink to="/admin/recommendations" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Hiệu quả gợi ý</NavLink>
-            <NavLink to="/admin/users" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Người dùng</NavLink>
-            <p className="admin-nav-label">Danh mục</p>
-            <NavLink to="/admin/inventory" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
-              Tồn kho
-            </NavLink>
-            <NavLink to="/admin/catalog" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
-              Sản phẩm
-            </NavLink>
-            <p className="admin-nav-label admin-nav-section">Thương mại</p>
-            <NavLink to="/admin/coupons" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
-              Mã giảm giá
-            </NavLink>
-            <NavLink to="/admin/orders" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
-              Đơn hàng
-            </NavLink>
-            <NavLink to="/admin/returns" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
-              Yêu cầu hoàn hàng{badge}
-            </NavLink>
-            <NavLink to="/admin/reviews" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
-              Đánh giá
-            </NavLink>
+            <div className="admin-nav-group">
+              <NavLink to="/admin" end className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Tổng quan</NavLink>
+              <NavLink to="/admin/recommendations" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Hiệu quả gợi ý</NavLink>
+              <NavLink to="/admin/users" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Người dùng</NavLink>
+            </div>
+            <div className="admin-nav-group" role="group" aria-labelledby="admin-catalog-label">
+              <p id="admin-catalog-label" className="admin-nav-label">Danh mục</p>
+              <NavLink to="/admin/inventory" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+                Tồn kho
+              </NavLink>
+              <NavLink to="/admin/catalog" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+                Sản phẩm
+              </NavLink>
+            </div>
+            <div className="admin-nav-group" role="group" aria-labelledby="admin-commerce-label">
+              <p id="admin-commerce-label" className="admin-nav-label">Thương mại</p>
+              <NavLink to="/admin/coupons" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+                Mã giảm giá
+              </NavLink>
+              <NavLink to="/admin/orders" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+                Đơn hàng
+              </NavLink>
+              <NavLink to="/admin/returns" className={({ isActive }) => `admin-nav-link flex items-center justify-between gap-2${isActive ? ' active' : ''}`}>
+                <span>Yêu cầu hoàn hàng</span>{badge}
+              </NavLink>
+              <NavLink to="/admin/reviews" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>
+                Đánh giá
+              </NavLink>
+            </div>
           </nav>
         </aside>
 
