@@ -1,0 +1,147 @@
+{
+  "startedAt": "2026-10-20T18:28:32.915Z",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "name": "Live users list filters and detail with empty order statistics",
+      "result": "PASS"
+    },
+    {
+      "name": "Live recompute cold user: zero candidates, timestamp saved, Redis projection and conflict feedback",
+      "result": "PASS"
+    },
+    {
+      "name": "Live recent-order table and link apply the Admin Orders search filter",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome ban/unban invalidates old access and refresh tokens even after restoration",
+      "result": "PASS"
+    },
+    {
+      "name": "Live inactive restore and self-ban guard",
+      "result": "PASS"
+    },
+    {
+      "name": "Live scheduled sweeper flushes one pending event without another event",
+      "result": "PASS"
+    }
+  ],
+  "http": [
+    {
+      "endpoint": "/v1/admin/users?role=ROLE_CUSTOMER&status=ACTIVE&search=qa-customer&from=2026-01-01&to=2027-01-01&size=1",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/3e8dc3ac-7421-4556-b340-1bd3a31dea3c",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/3e8dc3ac-7421-4556-b340-1bd3a31dea3c",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/users/me",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "endpoint": "/v1/users/me",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "endpoint": "/v1/users/me",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/af9433f5-6dc7-4d8c-8185-2a057607b4fa/status",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/af9433f5-6dc7-4d8c-8185-2a057607b4fa/status",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/users/5cfa28ba-4a97-4a96-b21c-c4c080837b26/status",
+      "method": "PATCH",
+      "status": 400,
+      "code": "ADMIN_SELF_BAN"
+    },
+    {
+      "endpoint": "/v1/events",
+      "method": "POST",
+      "status": 201
+    }
+  ],
+  "browserErrors": [],
+  "configuration": {
+    "scheduler": false,
+    "freshness": true,
+    "cooldownSeconds": 5,
+    "sweeperDelayMs": 60000,
+    "isolated": true,
+    "mockedApi": false
+  },
+  "flyway": {
+    "version": "20",
+    "success": true
+  },
+  "recompute": {
+    "lastComputedAt": "2026-10-20T18:29:00.057910Z",
+    "candidateCount": 0,
+    "cacheAvailable": true
+  },
+  "orderStats": {
+    "totalOrders": 1,
+    "deliveredOrders": 1,
+    "returnedOrders": 0,
+    "deliveredPaidAmount": 100000,
+    "recentOrders": [
+      {
+        "id": "fd282ffb-d06c-44ef-b3cf-9581870b80aa",
+        "orderNumber": "QA-11C-ORDER",
+        "status": "DELIVERED",
+        "paymentStatus": "PAID",
+        "totalAmount": 100000,
+        "orderedAt": "2026-10-20T18:29:00.574604Z"
+      }
+    ]
+  },
+  "security": {
+    "status": "ACTIVE",
+    "security_version": "1"
+  },
+  "audit": [
+    {
+      "previous_status": "ACTIVE",
+      "status": "BANNED",
+      "reason": "QA verified violation",
+      "security_version": "1"
+    },
+    {
+      "previous_status": "BANNED",
+      "status": "ACTIVE",
+      "reason": "QA restored",
+      "security_version": "1"
+    }
+  ],
+  "sweeper": {
+    "before": "2026-10-20T18:29:03.631Z",
+    "after": "2026-10-20T18:29:51.458Z",
+    "eventCount": 1,
+    "noSubsequentEvent": true
+  },
+  "finishedAt": "2026-10-20T18:29:51.540Z",
+  "cleanup": [
+    "/phase11c-1792520912915",
+    "phase11c-redis-1792520912915",
+    "phase11c-pg-1792520912915"
+  ]
+}

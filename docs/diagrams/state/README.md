@@ -1,12 +1,14 @@
-# State machines theo code hiện tại
+# Trạng thái — hiện hành23/10/2026
 
-Đối chiếu OrderStateMachine, PaymentTransaction, Review ngày 17/10/2026. CHECK enum giới hạn giá trị, không bảo đảm transition.
+[Danh mục toàn bộ](../README.md) · [Báo cáo đối chiếu](../../progress/2026-10-22-system-diagram-audit.md)
 
-- [Order](01-order-state.puml): DELIVERED → COMPLETED thủ công đã có; tự complete chưa có; RETURNED chỉ enum, không transition. Customer cancel chỉ PENDING/CONFIRMED. COD delivery consume reserved và paid.
-- [Payment](02-payment-state.puml): transaction PENDING/SUCCESS/FAILED khác Order payment_status. Callback/query idempotent; -49 không đánh FAILED. Reconciliation code mặc định tắt. payment.completed chỉ khi thành công.
-- [Review](03-review-state.puml): PENDING → APPROVED/REJECTED, cùng terminal target no-op, không đổi chéo hai terminal. Purchase eligibility bắt buộc; Product→Review lock; aggregate trong cùng transaction.
-- [Inventory reservation](04-inventory-reservation-state.puml): lifecycle logic của n đơn vị (không enum/row reservation). Reserve tăng R; release giảm R; consume giảm Q và R tại DELIVERED, không phải tại payment SUCCESS. Pessimistic row lock là cơ chế chính; @Version và Admin expectedVersion bảo vệ stale update.
+| Nguồn | Ảnh SVG | Phạm vi |
+|---|---|---|
+| [01-order-state](01-order-state.puml) | [SVG](../rendered/state/01-order-state.svg) | 01-order-state |
+| [02-payment-state](02-payment-state.puml) | [SVG](../rendered/state/02-payment-state.svg) | 02-payment-state |
+| [03-review-state](03-review-state.puml) | [SVG](../rendered/state/03-review-state.svg) | 03-review-state |
+| [04-inventory-reservation-state](04-inventory-reservation-state.puml) | [SVG](../rendered/state/04-inventory-reservation-state.svg) | Inventory reservation — vòng đời logic của n đơn vị thuộc một checkout |
+| [05-order-return-state](05-order-return-state.puml) | [SVG](../rendered/state/05-order-return-state.svg) | OrderReturn — một hồ sơ toàn bộ đơn |
+| [06-user-account-state](06-user-account-state.puml) | [SVG](../rendered/state/06-user-account-state.svg) | User account — ban/restore và securityVersion |
 
-Nguồn: [Inventory entity](../../../backend/src/main/java/com/conglapdev/fashionecommerce/inventory/entity/Inventory.java), [InventoryService](../../../backend/src/main/java/com/conglapdev/fashionecommerce/inventory/service/InventoryService.java), [OrderService](../../../backend/src/main/java/com/conglapdev/fashionecommerce/order/service/OrderService.java). Payment transaction và orders.payment_status là hai cột độc lập; cleanup cancelled attempt vẫn chạy trước cờ bật/tắt provider query trong PaymentReconciler.
-
-Return/refund tự động, scheduled completion không được vẽ như chức năng hiện hành. Xem [phạm vi](../../requirements/01-project-overview.md).
+Mô hình tóm tắt theo source, không phải runtime test mới. Không suy APPROVED thành đã chuyển tiền hoàn, hoặc sweeper60s thành SLA tính toán. Xem giới hạn và nguồn code trong báo cáo.

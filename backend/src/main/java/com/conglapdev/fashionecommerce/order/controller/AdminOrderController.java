@@ -3,7 +3,8 @@ package com.conglapdev.fashionecommerce.order.controller;
 import com.conglapdev.fashionecommerce.order.domain.OrderStatus;
 import com.conglapdev.fashionecommerce.order.domain.PaymentStatus;
 import com.conglapdev.fashionecommerce.order.dto.OrderDetailResponse;
-import com.conglapdev.fashionecommerce.order.dto.OrderSummaryResponse;
+import com.conglapdev.fashionecommerce.order.dto.AdminOrderSummaryResponse;
+import com.conglapdev.fashionecommerce.order.dto.OrderWorkQueueResponse;
 import com.conglapdev.fashionecommerce.order.dto.UpdateOrderStatusRequest;
 import com.conglapdev.fashionecommerce.order.service.OrderService;
 import com.conglapdev.fashionecommerce.shared.api.ApiResponse;
@@ -34,13 +35,20 @@ public class AdminOrderController {
     }
 
     @GetMapping
-    public ApiResponse<PageResponse<OrderSummaryResponse>> list(
+    public ApiResponse<PageResponse<AdminOrderSummaryResponse>> list(
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) PaymentStatus paymentStatus,
+            @RequestParam(required = false) com.conglapdev.fashionecommerce.order.domain.PaymentMethod paymentMethod,
             @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "false") boolean oldestFirst,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ApiResponse.success(orders.listAll(status, paymentStatus, search, page, size));
+        return ApiResponse.success(orders.listForWorkbench(status, paymentStatus, paymentMethod, search, page, size, oldestFirst));
+    }
+
+    @GetMapping("/work-queue")
+    public ApiResponse<OrderWorkQueueResponse> workQueue() {
+        return ApiResponse.success(orders.workQueue());
     }
 
     @GetMapping("/{orderId}")

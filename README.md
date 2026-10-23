@@ -2,7 +2,7 @@
 
 Website thương mại điện tử thời trang và gợi ý sản phẩm bằng thuật toán có thể giải thích, không ML/AI.
 
-> Hiện trạng đối chiếu **17/10/2026**, dev tại **62a0c5a** (PR #16). Phase 1–10 và cải thiện recommendation A–D đã có trên nhánh này. Không còn là project skeleton; production deployment và chất lượng trên khách thật chưa được nghiệm thu.
+> Hiện trạng source **23/10/2026**, hợp nhất trên `dev`: Phase 1–11 và cải tiến xử lý đơn hàng đã triển khai. [Order workbench](docs/progress/2026-10-23-admin-order-workbench.md) đạt backend461 passed/3 skipped, frontend128 tests và7/7 nhóm smoke Chrome thật. [Gate11F](docs/progress/2026-10-21-phase-11f-acceptance.md) lưu bằng chứng trước đó. Hợp nhất Git không đồng nghĩa deploy hoặc đóng nghiệm thu giao diện; production và chất lượng trên khách thật chưa được nghiệm thu.
 
 ## Chức năng đã có
 
@@ -12,6 +12,11 @@ Website thương mại điện tử thời trang và gợi ý sản phẩm bằn
 - Admin inventory/coupon; checkout COD/ZaloPay, giữ chỗ stock, lịch sử đơn và hủy/đổi trạng thái.
 - Review eligibility, tạo và kiểm duyệt; aggregate rating đồng bộ; RabbitMQ/Brevo email và notification API.
 - Recommendation hai tầng, hybrid năm tín hiệu, session boost, hard filters và diversity. PDP thêm context candidates rồi trộn 1 ngữ cảnh : 2 nguồn gốc; Home giữ ranking cũ.
+- Hoàn toàn bộ đơn trong 7 ngày sau giao/PAID; Admin duyệt/từ chối, hoàn kho/coupon có receipt, giữ PAID; chuyển tiền xử lý bên ngoài.
+- Admin quản lý người dùng, khóa/mở khóa có lý do và thu hồi phiên cũ; recompute Tầng 1 tại chi tiết tài khoản.
+- Dashboard tài chính/vận hành COD PENDING, CSV UTF-8 BOM; telemetry có chữ ký, impression/click và báo cáo CTR/coverage.
+
+Bộ sơ đồ phân tích/thiết kế đã đối chiếu source/V22 ngày22/10: [nguồn PlantUML và bản SVG](docs/diagrams/README.md), [báo cáo rà soát](docs/progress/2026-10-22-system-diagram-audit.md).
 
 Xem [hiện trạng](docs/current-system.md), [API đã implement](docs/api/01-current-api.md) và [mục lục](docs/README.md).
 
@@ -83,7 +88,7 @@ npm run build
 
 Backend **không chỉ dùng H2**: PostgreSQL/Redis integration tests cần Docker/Testcontainers; một số Spring context còn cần RabbitMQ topology được khai báo. Xem [giới hạn test](docs/current-system.md#giới-hạn-và-việc-chưa-làm). Provider/browser smoke không được thay bằng unit tests.
 
-Gate lưu ngày 17/10: **384 backend tests run, 381 passed, 3 skipped; 63 frontend tests**, lint/tsc/build đạt. Đây là kết quả ở [progress](docs/progress/2026-10-16-rec-improvement.md), không phải tuyên bố đã chạy lại trong lần đồng bộ docs.
+Gate 11F ngày 21/10: kết quả backend/frontend, browser thật và đối soát database tại [acceptance report](docs/progress/2026-10-21-phase-11f-acceptance.md). Hai ZaloPay sandbox test và một benchmark là opt-in, được ghi riêng khi skip. Chạy lại: build backend thành công, rồi từ root `node scripts/acceptance/phase11.cjs`; audit `node scripts/acceptance/phase11-audit.cjs`. Harness dùng DB/Redis/RabbitMQ vhost riêng và tự dọn tài nguyên; không reset DB dev.
 
 ## Dữ liệu catalog
 
@@ -93,7 +98,7 @@ Script crawl/download/dry-run/seed trong scripts phục vụ chuẩn bị catalo
 
 ## Cấu trúc và quy trình
 
-- backend: một Spring Boot modular monolith, migrations V1–V18.
+- backend: một Spring Boot modular monolith, migrations V1–V22; V1–V18 giữ nguyên.
 - frontend: SPA storefront/account/admin.
 - docs: mô tả hiện trạng, spec, UML và progress lịch sử.
 - infrastructure: ghi chú; root Compose là cấu hình local thực có.

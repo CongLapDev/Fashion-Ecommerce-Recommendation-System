@@ -18,8 +18,9 @@ public class JwtConfig {
   return new SecretKeySpec(bytes,"HmacSHA256");
  }
  @Bean JwtEncoder jwtEncoder(SecretKey key){return new NimbusJwtEncoder(new ImmutableSecret<>(key));}
- @Bean JwtDecoder jwtDecoder(SecretKey key,@Value("${app.security.jwt.issuer}") String issuer){
+ @Bean JwtDecoder jwtDecoder(SecretKey key,@Value("${app.security.jwt.issuer}") String issuer, com.conglapdev.fashionecommerce.shared.read.UserReadPort users){
   NimbusJwtDecoder decoder=NimbusJwtDecoder.withSecretKey(key).macAlgorithm(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build();
-  decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer)); return decoder;
+  decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer),
+      new com.conglapdev.fashionecommerce.shared.security.UserSecurityTokenValidator(users))); return decoder;
  }
 }

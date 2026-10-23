@@ -7,6 +7,8 @@ export type InventoryQuery = {
   size: number
   q?: string
   lowStock?: boolean
+  stockStatus?: 'LOW' | 'OUT_OF_STOCK' | 'HEALTHY'
+  activeOnly?: boolean
   variantId?: string
 }
 
@@ -15,6 +17,8 @@ function queryString(query: InventoryQuery) {
   if (query.q) params.set('q', query.q)
   if (query.lowStock !== undefined) params.set('lowStock', String(query.lowStock))
   if (query.variantId) params.set('variantId', query.variantId)
+  if (query.stockStatus) params.set('stockStatus', query.stockStatus)
+  if (query.activeOnly) params.set('activeOnly', 'true')
   return params.toString()
 }
 

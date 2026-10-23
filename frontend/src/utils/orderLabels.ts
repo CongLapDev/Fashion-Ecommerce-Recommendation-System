@@ -9,10 +9,11 @@ export function paymentMethodLabel(method: PaymentMethod) {
 }
 
 export function paymentStatusLabel(status: PaymentStatus) {
-  return ({ PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', FAILED: 'Thanh toán thất bại', REFUNDED: 'Đã hoàn tiền' })[status]
+  return ({ PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', FAILED: 'Thanh toán thất bại', REFUNDED: 'Cần hoàn tiền thủ công' })[status]
 }
 
 const SYSTEM_HISTORY_NOTES: Record<string, string> = {
+  'Return approved; manual refund not confirmed': 'Đã chấp nhận hoàn hàng. Đã hoàn kho và lượt sử dụng ưu đãi; admin sẽ chủ động liên hệ hỗ trợ bạn.',
   'Order placed': 'Đơn hàng đã được đặt thành công.',
   'Cancelled by customer': 'Khách hàng đã hủy đơn.',
   'ZaloPay payment confirmed': 'Thanh toán ZaloPay đã được xác nhận.',

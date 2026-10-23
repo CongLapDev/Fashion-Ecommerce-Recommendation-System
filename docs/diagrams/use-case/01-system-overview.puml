@@ -1,39 +1,41 @@
 @startuml 01-system-overview
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+title Use cases tổng quan — chức năng đã có 22/10/2026
 skinparam shadowing false
 left to right direction
 actor Guest
 actor Customer
 actor Admin
-rectangle "Fashion E-Commerce (implemented)" {
-  usecase "Browse / search / PDP" as CAT
-  usecase "Auth / verification / reset" as AUTH
-  usecase "Local guest cart" as GC
-  usecase "Session/context recommendations" as GR
-  usecase "Profile / addresses / password" as PROFILE
-  usecase "Server cart / wishlist" as CART
-  usecase "Checkout COD / ZaloPay" as CHECK
-  usecase "Orders / cancel / review" as ORD
-  usecase "Personalized recommendations" as REC
-  usecase "Catalog / inventory / coupons" as ADM
-  usecase "Order operations / review moderation" as OPS
-  usecase "Recompute one User (API only)" as COMP
+rectangle "HCL Fashion" {
+ usecase "Catalog / tìm kiếm / PDP / giỏ Guest" as PUBLIC
+ usecase "Đăng ký / xác minh / login / reset" as AUTH
+ usecase "Tài khoản / địa chỉ / giỏ / wishlist" as ACCOUNT
+ usecase "Checkout COD/ZaloPay / đơn / hủy" as BUY
+ usecase "Đánh giá giao dịch đủ điều kiện" as REV
+ usecase "Yêu cầu hoàn toàn đơn / xem kết quả" as RET
+ usecase "Xem gợi ý Home/PDP" as REC
+ usecase "Catalog / kho / coupon / đơn / review" as OPS
+ usecase "Inbox hoàn hàng / approve / reject" as AR
+ usecase "Người dùng / khóa / mở khóa / recompute" as USERS
+ usecase "Dashboard / cảnh báo COD-stock-review / CSV" as DASH
+ usecase "Báo cáo impression / click / CTR / coverage" as MET
 }
-Guest --> CAT
+Guest --> PUBLIC
 Guest --> AUTH
-Guest --> GC
-Guest --> GR
-Customer --> CAT
-Customer --> PROFILE
-Customer --> CART
-Customer --> CHECK
-Customer --> ORD
+Guest --> REC
+Customer --> PUBLIC
+Customer --> ACCOUNT
+Customer --> BUY
+Customer --> REV
+Customer --> RET
 Customer --> REC
-Admin --> ADM
 Admin --> OPS
-Admin --> COMP
+Admin --> AR
+Admin --> USERS
+Admin --> DASH
+Admin --> MET
 note bottom
-  Notification fetch/read API exists; no notification-center UI.
-  No admin users/dashboard/CTR workflow in current source.
+ Telemetry tự động chỉ Customer không ADMIN; Guest/Admin không ghi.
+ Notification fetch/read API có; chưa notification-center UI/push.
+ Không có refund gateway, trả một phần hoặc cấp quyền Admin động.
 end note
 @enduml

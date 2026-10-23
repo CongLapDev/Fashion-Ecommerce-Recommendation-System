@@ -1,0 +1,20 @@
+@startuml 06-user-account-state
+title User account — ban/restore và securityVersion
+skinparam shadowing false
+hide empty description
+[*] --> INACTIVE : Register password
+INACTIVE --> ACTIVE : Xác minh email hợp lệ
+[*] --> ACTIVE : Google login đủ điều kiện tạo tài khoản verified
+INACTIVE --> BANNED : Admin ban; remember INACTIVE; version++; revoke refresh
+ACTIVE --> BANNED : Admin ban; remember ACTIVE; version++; revoke refresh
+BANNED --> INACTIVE : RESTORE nếu trước ban INACTIVE hoặc legacy NULL
+BANNED --> ACTIVE : RESTORE nếu trước ban ACTIVE
+note bottom of BANNED
+ Admin phải ACTIVE; không self-ban / ban ACTIVE admin cuối cùng.
+ Lock role ROLE_ADMIN chung trước kiểm tra tập admin và target/actor rows.
+ expectedSecurityVersion + status không khớp -> 409 USER_STATUS_CONFLICT.
+ Restore không giảm version hoặc phục hồi refresh/token cũ.
+ JWT mỗi request phải ACTIVE và version bằng DB; đọc lỗi -> 401 fail closed.
+ Chưa verified sau restore INACTIVE thì vẫn chưa được login password.
+end note
+@enduml

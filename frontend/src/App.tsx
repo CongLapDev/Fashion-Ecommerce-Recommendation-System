@@ -22,7 +22,13 @@ import { OrderDetailPage } from './pages/OrderDetailPage'
 import { PaymentReturnPage } from './pages/PaymentReturnPage'
 import { AdminOrdersPage } from './pages/AdminOrdersPage'
 import { AdminReviewsPage } from './pages/AdminReviewsPage'
+import { AdminReturnsPage } from './pages/AdminReturnsPage'
+import { AdminReturnDetailPage } from './pages/AdminReturnDetailPage'
 import { AdminLayout } from './components/AdminLayout'
+import { AdminUsersPage } from './pages/AdminUsersPage'
+import { AdminUserDetailPage } from './pages/AdminUserDetailPage'
+import { AdminDashboardPage } from './pages/AdminDashboardPage'
+import { AdminRecommendationsPage } from './pages/AdminRecommendationsPage'
 import { ScrollToTop } from './components/ScrollToTop'
 import './App.css'
 
@@ -57,6 +63,12 @@ export default function App() {
 
             {/* ── Admin only — wrapped in AdminLayout ─────────── */}
             <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<AdminLayout><AdminDashboardPage /></AdminLayout>} />
+              <Route path="/admin/recommendations" element={<AdminLayout><AdminRecommendationsPage /></AdminLayout>} />
+              <Route path="/admin/users" element={<AdminLayout><AdminUsersPage /></AdminLayout>} />
+              <Route path="/admin/users/:id" element={<AdminLayout><AdminUserDetailPage /></AdminLayout>} />
+              <Route path="/admin/returns" element={<AdminLayout><AdminReturnsPage /></AdminLayout>} />
+              <Route path="/admin/returns/:id" element={<AdminLayout><AdminReturnDetailPage /></AdminLayout>} />
               <Route
                 path="/admin/catalog"
                 element={<AdminLayout><AdminCatalogPage /></AdminLayout>}

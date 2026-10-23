@@ -1,25 +1,13 @@
-# Use cases đối chiếu implementation — 17/10/2026
+# Use cases đối chiếu source — 23/10/2026
 
-Mã G/C/A được đánh lại theo nhóm trong diagram hiện hành; không dùng số đếm 13/33/23 cũ để suy ra chức năng đã hoàn tất. [Yêu cầu hiện hành](../../requirements/01-project-overview.md) · [sitemap thực tế](../../design/sitemap.md) · [API](../../api/01-current-api.md).
+[Danh mục sơ đồ/SVG](../README.md), [5 sơ đồ use case](README.md), [phạm vi chức năng](../../requirements/01-project-overview.md), [API](../../api/01-current-api.md).
 
-| Sơ đồ | Actors và phạm vi |
-|---|---|
-| [01 tổng quan](01-system-overview.puml) | Guest, Customer, Admin; feature đang có |
-| [02 Guest](02-guest-use-cases.puml) | Catalog/PDP, auth/verify/reset, local cart, session rec, event best effort |
-| [03 Customer](03-customer-use-cases.puml) | Account, cart/wishlist, checkout, order/cancel/review, personalized/cold rec; notification API-only |
-| [04 Admin](04-admin-use-cases.puml) | Catalog/stock/coupon/order/review UI; recompute API-only |
-| [05 external](05-external-systems.puml) | ZaloPay create/query POST, signed callback; Google JWKS; Cloudinary; SMTP consumer |
+Guest có catalog/auth/giỏ local/gợi ý session; Customer có mua hàng/review/return và signed telemetry; Admin có CRUD/moderation/returns/users-ban-restore/recompute/dashboard/CSV/CTR. Notification center tổng quát và WebSocket chưa có; return inbox là polling hồ sơ REQUESTED.
 
-## Luồng và điều kiện
+Checkout kiểm giá/địa chỉ/stock/shipping/coupon phía server. COD không gọi gateway. Callback là async từ provider, không phải include bắt buộc trong thao tác Customer. Query/reconciliation mặc định opt-in. Return yêu cầu owned/DELIVERED hoặc COMPLETED/PAID, firstDelivery0..7 ngày và một hồ sơ/toàn đơn. Admin kiểm tra bên ngoài rồi approve/reject; APPROVED không xác nhận đã chuyển tiền hoàn.
 
-Checkout bao gồm kiểm giỏ/giá/địa chỉ/stock/shipping. Coupon tùy chọn. COD không gọi ZaloPay. Callback không phải hành động đồng bộ bắt buộc của Customer; là kết quả bất đồng bộ đã verify. Query reconciliation đã có code, mặc định tắt.
+Review cần purchase eligibility ngay cả khi client không truyền orderItemId; RETURNED mất quyền tạo review mới, giữ review đã viết. Recompute có UI trên chi tiết tài khoản; scheduler6h khác RAM sweeper60s, mặc định flags false. Ban không được self/last admin; phiên cũ bị từ chối kể cả sau restore.
 
-Review bắt buộc mua/nhận hàng hợp lệ dù client không truyền orderItemId. Chỉ review APPROVED công khai. Customer không được tự approve.
+Telemetry chỉ Customer-only ACTIVE/verified; Guest/Admin không token đo. Click/impression không feed scoring. Dashboard là báo cáo KPI/CSV theo SALE/RETURN, operations COD PENDING hiện tại; không có alert pending ZaloPay. CTR là phép đo, không chứng minh causal uplift.
 
-VIEW sau PDP load thành công; CART/WISHLIST chỉ sau add thành công, không log remove/lỗi. Guest không thêm wishlist khi chưa login. Session merge là mở rộng login nếu có header, lỗi không làm login thất bại; đăng ký không tự login/merge.
-
-Recommendation không bảo đảm mỗi lần đổi PDP đổi toàn bộ danh sách. PDP trộn nguồn theo context, không có endpoint “similar” riêng bắt buộc được gọi. Home giữ ranking cũ. Impression/click, dashboard, quản trị user, return workflow, notification UI chưa triển khai, không được vẽ như use case đã chạy.
-
-## Cách diễn giải UML
-
-Actor không gồm PostgreSQL/Redis/RabbitMQ. Include cho bước nghiệp vụ bắt buộc, extend cho nhánh tùy chọn; tránh biến mọi service nội bộ thành use case người dùng. Danh sách use case không thay thế endpoint mapping hay kiểm thử runtime.
+Actor không gồm PostgreSQL/Redis/RabbitMQ. Include cho nghiệp vụ bắt buộc, extend cho nhánh tùy chọn; không biến mọi service thành use case. Danh sách use case không thay endpoint mapping hoặc runtime evidence.

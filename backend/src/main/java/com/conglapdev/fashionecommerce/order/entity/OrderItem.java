@@ -27,6 +27,9 @@ public class OrderItem {
     @Column(name = "unit_price_snapshot", nullable = false, precision = 12, scale = 2) private BigDecimal unitPrice;
     @Column(nullable = false) private int quantity;
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal subtotal;
+    @Column(name = "category_id_snapshot") private UUID categoryId;
+    @Column(name = "category_name_snapshot", length = 150) private String categoryName;
+    @Column(name = "net_amount_snapshot", precision = 12, scale = 2) private BigDecimal netAmount;
 
     protected OrderItem() {}
     OrderItem(Order order, OrderItemSnapshot snapshot) {
@@ -41,6 +44,8 @@ public class OrderItem {
         this.unitPrice = snapshot.unitPrice();
         this.quantity = snapshot.quantity();
         this.subtotal = snapshot.subtotal();
+        this.categoryId = snapshot.categoryId();
+        this.categoryName = snapshot.categoryName();
     }
 
     public UUID getId() { return id; }
@@ -54,4 +59,6 @@ public class OrderItem {
     public BigDecimal getUnitPrice() { return unitPrice; }
     public int getQuantity() { return quantity; }
     public BigDecimal getSubtotal() { return subtotal; }
+    public BigDecimal getNetAmount() { return netAmount; }
+    void captureNetAmount(BigDecimal value) { netAmount = value; }
 }

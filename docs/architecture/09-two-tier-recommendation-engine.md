@@ -7,6 +7,8 @@
 
 ## 1. Mục tiêu và ranh giới
 
+**Bổ sung 11E ngày21/10/2026:** telemetry và `/admin/recommendations` đã triển khai tách khỏi engine scoring. Candidate cache thêm poolOrigin cho provenance; response metadata ký user/response/render/product/source/position/placement. Không đổi điểm, TTL, five-factor hoặc PDP interleaving. Snapshot schema_version dùng cho coverage, profile legacy vẫn được engine đọc như trước. [Contract telemetry/viewport/metrics](../requirements/05-recommendation-telemetry.md), [báo cáo kiểm chứng](../progress/2026-10-21-phase-11e-recommendation-telemetry.md). Không dùng CTR mới để sửa weights/ranking hoặc chứng minh causal uplift.
+
 Engine phản ứng với cả sở thích dài hạn và ý định trong phiên mà vẫn giải thích, kiểm thử và triển khai được trong Spring Boot modular monolith hiện tại.
 
 Ràng buộc:

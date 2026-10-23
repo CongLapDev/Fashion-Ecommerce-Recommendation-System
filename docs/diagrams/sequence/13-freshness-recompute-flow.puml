@@ -1,0 +1,45 @@
+@startuml 13-freshness-recompute-flow
+title Tier1 recompute — event, sweeper60s, scheduler6h và Admin
+autonumber
+skinparam shadowing false
+actor Admin
+participant "Public events / system behavior consumer" as EVT
+participant UserFreshnessTracker as TRACK
+participant "Scheduler (opt-in)" as JOB
+participant RecommendationPrecomputeCoordinator as COORD
+participant "CandidateScoring / PreferenceComputation" as COMPUTE
+database PostgreSQL as DB
+database Redis
+EVT -> DB : Durable VIEW/CART/WISHLIST hoặc PURCHASE/REVIEW
+opt freshness enabled (mặc định false), public event đủ loại
+ EVT -> TRACK : markDirty(user,type) sau commit
+ TRACK -> TRACK : RAM state: counters, computing, timestamps
+ TRACK -> COORD : enqueue khi threshold/cooldown đủ
+ loop fixedDelay60s chỉ khi enabled
+  TRACK -> TRACK : Duyệt states.values RAM, không scan DB user table
+  TRACK -> COORD : enqueue pending đủ threshold, không computing,\nqua lastDirtyAt và lastRequested/Computed cooldown
+ end
+end
+opt scheduler enabled (mặc định false)
+ JOB -> COORD : Batch6h; trending refresh10m riêng
+end
+Admin -> COORD : POST admin/recommendations/users/{id}/recompute (sync)
+EVT -> COORD : System PURCHASE/REVIEW / init triggers theo code
+COORD -> Redis : User lease SET NX EX60; owner-safe release
+alt Busy/unavailable
+ COORD --> Admin : 409 IN_PROGRESS / unavailable
+else Acquired
+ COORD -> COMPUTE : evaluationTime + global context
+ COMPUTE -> DB : UserBehaviorReader -> snapshot UPSERT schema2
+ COMPUTE -> Redis : Overwrite candidates TTL7h
+ COMPUTE --> COORD : computedAt + actual candidateCount
+ COORD -> TRACK : RecomputeResult / ComputationFailed event
+ TRACK -> TRACK : Clear/restore pending counters; computing=false
+ COORD --> Admin : Timestamp/count; cold user có thể0 candidates
+end
+note over TRACK,COORD
+ Sweeper cadence60s không có nghĩa compute luôn xong trong60s.
+ Dirty states in-process/mất khi restart; lease chưa renewal/fencing đầy đủ.
+ Default scheduler/freshness false giữ nguyên, không tự bật vì có UI.
+end note
+@enduml

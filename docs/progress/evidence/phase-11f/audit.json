@@ -1,0 +1,155 @@
+{
+  "at": "2026-10-21T15:35:32.572Z",
+  "branch": "feature/phase-11-admin-dashboard",
+  "filesScanned": 148,
+  "findings": [],
+  "migrations": [
+    {
+      "version": 1,
+      "file": "V1__create_users_and_auth.sql",
+      "sha256Lf": "731d488491da76f993aea81fc5ddb75bfb42ab1090ad33fcb9128c0d48a05453",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 2,
+      "file": "V2__create_catalog.sql",
+      "sha256Lf": "e32b8de58033c8f3a275b702b4c39eb0905e795692348bb5fdadfa10f9285de9",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 3,
+      "file": "V3__create_inventory.sql",
+      "sha256Lf": "a5c371285f1156ce45b5cfdf09013b2a1a15ef1335b889f23c22585c17bb13f0",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 4,
+      "file": "V4__create_commerce.sql",
+      "sha256Lf": "8be51011a5f0d2f810058bf40c52805f3a06ce9e9f6ca8f73ed4d4d429ff6421",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 5,
+      "file": "V5__create_payment.sql",
+      "sha256Lf": "9c47dcce1b1b27ac8af7eb588fa452fafd1f487c5118f1258f89ca4e5b46ea95",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 6,
+      "file": "V6__create_reviews.sql",
+      "sha256Lf": "f5468b0eb02b2bd72098be543f44790638470072b7296f300e65c99df012a7c6",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 7,
+      "file": "V7__create_personalization.sql",
+      "sha256Lf": "4279d31c7462f7c45c7136d100c8af81a90bc1be129e4d2cbfff873b1dff3dc8",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 8,
+      "file": "V8__create_notifications.sql",
+      "sha256Lf": "1f54d6d41ce224971b87c951b5e1d65049c258038bcb39830cbc4fee86eb10e5",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 9,
+      "file": "V9__create_indexes.sql",
+      "sha256Lf": "ce107ff1bf6f155c9faad677ea5835b36960d0943f33a1b8003612888fd0f956",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 10,
+      "file": "V10__add_cloudinary_public_id.sql",
+      "sha256Lf": "6d45cafc6a41aafe6aac0c45adb528992b68fa1383e5a535e925a63afd5a02ae",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 11,
+      "file": "V11__inventory_defaults.sql",
+      "sha256Lf": "6a782f59954b66687cba9c9d47927ebe2ebf3185719032e0c197661b0ddf7db3",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 12,
+      "file": "V12__promotion_coupon_rules.sql",
+      "sha256Lf": "8abd94fdfe3ccb6a03f6c3002708b36c819aaa6a41c15d5e2c257480837b2490",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 13,
+      "file": "V13__payment_integrity.sql",
+      "sha256Lf": "18f6330cceb1007ced1711098e7b7704030730eecae4ce592a9cb8a569a7e0dd",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 14,
+      "file": "V14__order_checkout_support.sql",
+      "sha256Lf": "51cad963bb1b45b8472875bca7acd79c3f44ab3fe48a67f23b8441578a95bb8d",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 15,
+      "file": "V15__add_product_id_to_order_items.sql",
+      "sha256Lf": "dbf741b41a0c4449d074fdce0802ca4356a2f7417d6093b9310a0b3daf8f8f93",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 16,
+      "file": "V16__search_enhancement_and_user_avatar.sql",
+      "sha256Lf": "514672c5b4edba6d557de994438d5164d074b785861fa51a988f99d89d7fc31e",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 17,
+      "file": "V17__user_event_idempotency.sql",
+      "sha256Lf": "be79fec411bec0578f1af630b96216c1a720f385d949036d9e5e7b24273c9949",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 18,
+      "file": "V18__recommendation_preference_snapshot.sql",
+      "sha256Lf": "b5f5f6751b794f5b736c6b4c731c42e0f57ddd8cbc3d735f217851f235664b12",
+      "unchangedAgainstHead": true
+    },
+    {
+      "version": 19,
+      "file": "V19__create_order_returns.sql",
+      "sha256Lf": "c0ee97c4130fadacc7ba93737dd83899fb8dfc74ed3d72c89e146e2b114f1bdd",
+      "unchangedAgainstHead": null
+    },
+    {
+      "version": 20,
+      "file": "V20__user_security_and_status_history.sql",
+      "sha256Lf": "bb46fc7393c44dfb0dfbd396148384a571dbe3b0925f5ba1c47fae6010e02450",
+      "unchangedAgainstHead": null
+    },
+    {
+      "version": 21,
+      "file": "V21__dashboard_reporting_snapshots.sql",
+      "sha256Lf": "5a55638432f64f39117bef63b07bcd9935bbd6b932c17680960d0d727cef34b9",
+      "unchangedAgainstHead": null
+    },
+    {
+      "version": 22,
+      "file": "V22__recommendation_telemetry.sql",
+      "sha256Lf": "fb6c30929b10ea4622e8b157d27e201c175c5576cee02f5da0486b7aa7f1c249",
+      "unchangedAgainstHead": null
+    }
+  ],
+  "ignoredLocalFiles": [
+    {
+      "name": ".env",
+      "ignored": true
+    },
+    {
+      "name": ".local/payment-sandbox-cards.json",
+      "ignored": true
+    },
+    {
+      "name": "backups/phase11f/runtime.properties",
+      "ignored": true
+    }
+  ],
+  "result": "PASS"
+}

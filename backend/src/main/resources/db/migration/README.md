@@ -1,8 +1,13 @@
-# Flyway migrations — hiện trạng 17/10/2026
+# Flyway migrations — source 21/10/2026
+
+Source liên tục V1–V22. Gate 11F so sánh V1–V18 với HEAD và chạy Flyway/JPA validate trên PostgreSQL16 cô lập; không sửa checksum/repair/reset. V21 bổ sung paid/category/net snapshots và reporting views; V22 bổ sung telemetry, schema_version profile và eligible-customer view. Xem [bàn giao migrate](../../../../../../docs/progress/2026-10-21-phase-11f-acceptance.md). Các số database 17/10 bên dưới là snapshot lịch sử, không chứng nhận dev/production đã migrate.
 
 Có18 migration, V1–V18; PostgreSQL hiện có31 bảng nghiệp vụ và flyway_schema_history. Flyway là nguồn schema thực thi; không copy/chạy lại SQL trong tài liệu.
 
+**Bổ sung source 21/10/2026:** V19__create_order_returns.sql tạo order_returns và hai bảng receipt inventory/coupon (UUID). Source có V1–V19; các con số DB phía trên là snapshot cũ. V19 được kiểm thử bằng Flyway trên PostgreSQL Testcontainers, không đồng nghĩa đã migrate DB dev/production. Không sửa V1–V18.
+
 - V1–V9: schema/domain, seed tham chiếu và indexes.
+- V20 (11C): security_version/default 0, status_before_ban và user_status_history; đã chạy Flyway trên PostgreSQL test/live cô lập. Source hiện V1–V20; không xác nhận đã áp dụng lên dev/production.
 - V10: Cloudinary image public ID.
 - V11: inventory defaults/backfill/trigger.
 - V12: coupon category/rules.

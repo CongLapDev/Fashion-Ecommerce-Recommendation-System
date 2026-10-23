@@ -1,0 +1,66 @@
+{
+  "date": "2026-10-23",
+  "branch": "feature/admin-orders-workbench",
+  "baseline": "614616f",
+  "backend": {
+    "command": "mvn verify",
+    "result": "BUILD SUCCESS",
+    "tests": 464,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3,
+    "passed": 461
+  },
+  "frontend": {
+    "commands": [
+      "npm run test",
+      "npm run lint",
+      "npm run build"
+    ],
+    "tests": 128,
+    "testFiles": 21,
+    "newWorkbenchTests": 12,
+    "lintErrors": 0,
+    "lintWarnings": 0,
+    "build": "PASS"
+  },
+  "browser": {
+    "command": "node scripts/acceptance/admin-orders-workbench.cjs",
+    "scenariosPassed": 7,
+    "mockedApi": false,
+    "realPollingMs": 30000,
+    "browserErrors": 0,
+    "isolated": true,
+    "cleanup": "PASS",
+    "providerCardTest": false
+  },
+  "securityScan": {
+    "scope": "Only intended staged source/docs/scripts and published JSON evidence",
+    "findings": []
+  },
+  "migrationChanged": false,
+  "sourceSha256Lf": {
+    "backend/src/main/java/com/conglapdev/fashionecommerce/order/controller/AdminOrderController.java": "b07a98fe00535d2894d80aed1905f42de15d761c535b3f233e040d95dfba0f41",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/order/dto/AdminOrderSummaryResponse.java": "7191726c2bf2d2979f38083aaf7380e073b8e1b16d07d4668063e1c47532e59f",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/order/dto/OrderWorkQueueResponse.java": "0a3ef34253a990334cf8aa839a3b4b972064c8ceac05011d82e80861f6375dc3",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/order/dto/UpdateOrderStatusRequest.java": "4c4540a2ef0fd6c872c8954f92108275dd407a4bbc89e775c0b4aed8033380a6",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/order/repository/OrderItemRepository.java": "5cb569221ff80c076add2e4a421e4100cb53a53d91a3bf13948821382cf2d8a9",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/order/repository/OrderRepository.java": "d02a07aa79586b80aaf642cff0068cea9553f2b8e09a2611140b3284d6b7f760",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/order/service/OrderService.java": "308b93be01c50a6139ec172cd95e1b6156173f6346fa7d9268993891da441232",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/order/controller/AdminOrderControllerTest.java": "1821754f8d4b901e9b00711d8d323c9eb4e3d0a63f8d3fbd5b0635c5e9dbfb1b",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/order/service/OrderPostgresIntegrationTest.java": "b07b1810cb4d6ce886dade1f27b963215e7dac6278c2ac8d34e714986432ccb2",
+    "frontend/src/api/order.ts": "e24f1668d3e40531b2f65a8ac6d7a36feb0512fea857f3c4b31d0960dd5f8d66",
+    "frontend/src/components/AdminOrderDecision.tsx": "b4a18647a5ede01ea370242b0a1fb575484090a30dc712ecb8b284816c9825db",
+    "frontend/src/components/AdminOrderDrawer.tsx": "feb5d9271000b7347899b127f3479c8c3079529bb0e73c595e1045cfcb3567b9",
+    "frontend/src/components/ReturnDialog.tsx": "577ed4c087504d11b74280b16f25fe51b18aecfbf91e23118780591d02a086de",
+    "frontend/src/hooks/useAdminOrders.ts": "b274e28839c3043a63f490617268306be95c871e99cd1403e4782d11b9aef161",
+    "frontend/src/pages/AdminOrdersPage.tsx": "36fad9588e75644c28adc46f1e16fe6fbd8fe0178b779d250f67c71316bfafdc",
+    "frontend/src/test/admin-orders-workbench.test.tsx": "0fa0484fa884af16d338f7170a96d1abc7dadd58190a18f85e65218496a99d4f",
+    "frontend/src/types/order.ts": "1fe0dcafd87ca79d0dabd4dda1c21a6d72124f34d0519a6bc347d0e81775d6f8",
+    "frontend/src/utils/adminOrders.ts": "1808744a5fc3286b4ddaa403b6ac2fd2c681ba2ec499c47fc825344a81710c01",
+    "scripts/acceptance/admin-orders-workbench-flow.cjs": "46d7da933feb313fe7e30fbcb14a4741f45aa8347ade6a8b1c8ab4b44303bfff",
+    "scripts/acceptance/admin-orders-workbench.cjs": "5ce6a71813bf24201e95072315e1e935a10c3336a9d555133255692bb52b4eb5"
+  },
+  "documentationLinksChecked": 12,
+  "limitations": "No merge/deploy; previous diagram/deployment changes remain outside this commit; default local8080 backend was not restarted."
+}

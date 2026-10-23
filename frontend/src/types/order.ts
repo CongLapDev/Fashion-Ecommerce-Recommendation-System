@@ -26,6 +26,9 @@ export type CheckoutResult = {
 
 export type OrderSummary = Omit<CheckoutResult, 'paymentUrl'> & { orderedAt: string }
 export type OrderPage = Page<OrderSummary>
+export type AdminOrderSummary = OrderSummary & { recipientName: string; recipientPhone: string; itemQuantity: number }
+export type AdminOrderPage = Page<AdminOrderSummary>
+export type OrderWorkQueue = { codPending: number; confirmed: number; processing: number; shipped: number; total: number; latestOrderId: string | null }
 
 export type OrderItem = {
   id: string

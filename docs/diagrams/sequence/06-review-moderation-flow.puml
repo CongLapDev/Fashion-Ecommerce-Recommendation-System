@@ -32,5 +32,6 @@ MOD --> Admin : Result after commit
 note over REV,MOD
   Purchase eligibility is required even without orderItemId.
   Public lists show APPROVED only; authors batch-loaded.
+  RETURNED items không tạo review mới; review đã viết giữ nguyên.
 end note
 @enduml

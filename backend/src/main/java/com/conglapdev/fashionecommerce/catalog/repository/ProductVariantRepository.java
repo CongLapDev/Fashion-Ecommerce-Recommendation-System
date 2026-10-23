@@ -18,10 +18,12 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     @Query("""
             select v.id from ProductVariant v join v.product p
             where (:productId is null or p.id = :productId)
-              and (:query is null or lower(v.sku) like concat('%', :query, '%')
+              and (:activeOnly = false or (v.active = true and p.status = 'ACTIVE'))
+              and (lower(v.sku) like concat('%', :query, '%')
                    or lower(p.name) like concat('%', :query, '%'))
             """)
-    List<UUID> findInventoryVariantIds(@Param("productId") UUID productId, @Param("query") String query);
+    List<UUID> findInventoryVariantIds(@Param("productId") UUID productId, @Param("query") String query,
+            @Param("activeOnly") boolean activeOnly);
 
     @Query("""
             select new com.conglapdev.fashionecommerce.catalog.service.InventoryCatalogItem(

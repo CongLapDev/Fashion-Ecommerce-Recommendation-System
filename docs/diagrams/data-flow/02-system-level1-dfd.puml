@@ -1,0 +1,87 @@
+@startuml 02-system-level1-dfd
+title DFD mức 1 — các xử lý và kho dữ liệu chính
+top to bottom direction
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam defaultFontSize 13
+rectangle "Guest / Customer" as CUSTOMER
+rectangle Admin as ADMIN
+rectangle "Google GIS / public keys" as GOOGLE
+rectangle "ZaloPay sandbox" as PAY
+rectangle Cloudinary as CLOUD
+rectangle "SMTP / recipient" as MAIL
+usecase "P1 Auth / User\nidentity / phiên / ban" as AUTH
+usecase "P2 Catalog / Cart / Wishlist\nảnh / giá / lựa chọn" as CATALOG
+usecase "P3 Order / Payment / Return\nkho / coupon" as ORDER
+usecase "P4 Review\neligibility / moderation" as REVIEW
+usecase "P5 Recommendation\nbehavior / compute / serving / telemetry" as REC
+usecase "P6 Admin aggregate\nDashboard / CSV / CTR" as REPORT
+usecase "P7 Notification / Email\nconsume after commit" as NOTIFY
+database "D1 User / Auth\nusers, roles, tokens, addresses, audit/history" as D1
+database "D2 Catalog / Inventory / Promotion / Cart\nproducts, variants, inventory, coupons / receipts\ncarts, cart_items, wishlist_items" as D2
+database "D3 Order / Payment\norders, items, history, returns, transactions" as D3
+database "D4 Reviews" as D4
+database "D5 Behavior / Preference\nuser_events, snapshots (legacy logs separate)" as D5
+database "D6 Signed telemetry\nrecommendation_telemetry" as D6
+database "D7 Redis\ncache / session / leases / rate counters" as D7
+queue "D8 RabbitMQ\nbusiness events after commit" as D8
+database "D9 Notifications" as D9
+CUSTOMER --> AUTH : Credentials / ID token / refresh
+AUTH --> CUSTOMER : Token / status / auth errors
+GOOGLE --> AUTH : Public keys / identity verification
+AUTH <--> D1 : User/role/version + hashed token
+ADMIN --> AUTH : User search / ban-restore
+AUTH --> ADMIN : User details / guard outcome
+AUTH --> REC : Guest behavior identity merge
+CUSTOMER --> CATALOG : Browse / cart / wishlist
+CATALOG --> CUSTOMER : Catalog / cart results
+ADMIN --> CATALOG : Catalog / inventory / coupon edits
+CATALOG --> ADMIN : Updated records / validation
+CATALOG <--> D2 : Catalog / availability / coupon data
+CATALOG <--> CLOUD : Image upload-delete / asset URL
+CATALOG <--> D1 : User identity (via contracts as applicable)
+CUSTOMER --> ORDER : Checkout / cancel / return request
+ORDER --> CUSTOMER : Order / payment URL / return status
+ADMIN --> ORDER : Fulfill / approve-reject return
+ORDER --> ADMIN : Order / return inbox detail
+ORDER <--> PAY : Signed create-query / signed callback
+ORDER <--> D3 : Order snapshot / state / receipts references
+D1 --> ORDER : Owned user/address snapshots
+ORDER <--> D2 : Reserve-consume-release / restock / coupon use-revert
+ORDER --> D8 : Order/payment events
+CUSTOMER --> REVIEW : Review submission
+REVIEW --> CUSTOMER : Eligibility / review state
+ADMIN --> REVIEW : Moderation
+REVIEW --> ADMIN : Pending reviews / decision result
+REVIEW <--> D4 : Review rows
+D3 --> REVIEW : PAID + delivered purchase eligibility
+REVIEW --> D2 : Approved rating aggregate
+REVIEW --> D8 : review.created
+CUSTOMER --> REC : Behavior / recommendation query / signed exposure-click
+REC --> CUSTOMER : Ranked products + signed metadata
+ADMIN --> REC : Recompute request
+REC --> ADMIN : Compute timestamp / candidate count
+D8 --> REC : PURCHASE / REVIEW input
+REC <--> D5 : Durable behavior / snapshot schema2
+REC <--> D7 : Candidates / recent session / lease / rate limit
+D2 --> REC : Eligible products / stock
+D1 --> REC : Customer audience / security identity
+REC --> D6 : Idempotent IMP / CLICK
+ADMIN --> REPORT : Date/asOf/filter/export request
+REPORT --> ADMIN : Dashboard / CSV / CTR / growth
+D1 --> REPORT : Registration / customer/security projections
+D2 --> REPORT : Active low/out inventory
+D3 --> REPORT : SALE / RETURN read views + COD queue
+D4 --> REPORT : Pending moderation count
+D5 --> REPORT : Snapshot coverage
+D6 --> REPORT : LIVE impression cohorts
+D8 --> NOTIFY : Business event payload
+NOTIFY --> D9 : In-app record
+NOTIFY --> MAIL : Rendered mail / SMTP
+note bottom
+ DFD groups physical stores by ownership; does not claim direct cross-module repository access.
+ Cart/Wishlist PostgreSQL rows belong to P2; Guest cart is browser localStorage.
+ HTTP reporting/polling is read-only; no imaginary push broker or automated money refund.
+end note
+@enduml

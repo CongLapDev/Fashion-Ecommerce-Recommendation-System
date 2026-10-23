@@ -1,0 +1,37 @@
+@startuml 08-admin-reporting-data-flow
+title Dashboard kinh doanh và recommendation metrics — ownership
+skinparam shadowing false
+left to right direction
+actor Admin
+component "React Dashboard\nKPI / Recharts / bảng / CSV" as UI
+component "AdminDashboardController\nDashboardService" as ADM
+component "RecommendationMetricsController\nRecommendationMetricsService" as MET
+interface "DashboardOrderReader" as OP
+interface "DashboardUser/Inventory/Review/CatalogReader" as PORT
+component "Order-owned SQL adapter" as OA
+component "User/Inventory/Review/Catalog-owned adapters" as OTH
+database "Order reporting views\nSALE / RETURN / allocations" as VIEWS
+database "users / inventory / reviews / products" as DATA
+database "recommendation_telemetry\nLIVE impression cohort + linked clicks" as TEL
+database "eligible-customers view + snapshots schema2" as SNAP
+Admin --> UI
+UI --> ADM : Period + reporting asOf / export
+ADM --> OP
+OP --> OA
+OA --> VIEWS
+ADM --> PORT
+PORT --> OTH
+OTH --> DATA
+UI --> MET : Period / placement / pool / min samples
+MET --> TEL
+MET --> SNAP : Coverage hiện tại, độc lập kỳ exposure
+ADM --> UI : Decimals / window / timezone / CSV BOM
+MET --> UI : Counts / weighted CTR / series / Top / coverage
+note bottom
+  Đơn vị ngày Asia/Ho_Chi_Minh; financial [from,to), event <= asOf.
+  SALE = hàng sau giảm giá, không ship; RETURN trừ tại decided_at APPROVED.
+  Không suy APPROVED thành refund tiền; doanh thu lịch sử không bị xóa.
+  Operations/recent là hiện tại, poll 30s khi visible; không theo date range.
+  Export cùng window/asOf; không phải snapshot bất biến của mọi row mutable.
+end note
+@enduml

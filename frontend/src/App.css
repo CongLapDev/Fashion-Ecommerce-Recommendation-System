@@ -1044,6 +1044,16 @@ section.reveal-item {
   .admin-nav-link { @apply block border-l-2 border-transparent px-3 py-2 text-sm font-medium text-ink/80 no-underline transition-colors hover:bg-black/5 hover:text-ink; }
   .admin-nav-link.active { @apply border-primary bg-primary-soft font-bold text-primary; }
   .admin-main { @apply min-w-0 flex-1; }
+
+  @media (max-width: 767px) {
+    .admin-topbar { @apply flex-wrap gap-3 px-4; }
+    .admin-topbar-actions { @apply flex-wrap gap-3; }
+    .admin-body { @apply flex-col; }
+    .admin-sidebar { @apply w-full border-r-0 border-b; min-height: auto; }
+    .admin-sidebar nav { @apply flex flex-wrap items-center gap-1; }
+    .admin-nav-label { @apply sr-only; }
+    .admin-nav-link { @apply border-l-0 border-b-2 px-3; }
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────

@@ -13,6 +13,7 @@ import com.conglapdev.fashionecommerce.catalog.repository.CategoryRepository;
 import com.conglapdev.fashionecommerce.catalog.repository.ProductRepository;
 import com.conglapdev.fashionecommerce.catalog.repository.ProductVariantRepository;
 import com.conglapdev.fashionecommerce.inventory.dto.InventoryUpdateRequest;
+import com.conglapdev.fashionecommerce.inventory.domain.StockStatus;
 import com.conglapdev.fashionecommerce.inventory.repository.InventoryRepository;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import java.math.BigDecimal;
@@ -36,6 +37,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+// Do not cache a context whose class-owned database/Redis container is stopped after this class.
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest
 @ActiveProfiles("test")
 @Import(TestMessagingConfig.class)
@@ -62,6 +65,7 @@ class InventoryPostgresIntegrationTest {
     @Autowired ProductRepository products;
     @Autowired CategoryRepository categories;
     @Autowired BrandRepository brands;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @BeforeEach
     void clean() {
@@ -177,6 +181,26 @@ class InventoryPostgresIntegrationTest {
 
         assertThat(response.size()).isEqualTo("M");
         assertThat(response.color()).isEqualTo("Black");
+    }
+
+    @Test
+    void dashboardStockFiltersMatchAvailableQuantityAndOnlyActiveCatalog() {
+        UUID low = variant("LOW"), out = variant("OUT"), healthy = variant("HEALTHY"), hidden = variant("HIDDEN"), inactive = variant("INACTIVE");
+        setQuantity(low, 10); setQuantity(out, 5); setQuantity(healthy, 10);
+        setQuantity(hidden, 1); setQuantity(inactive, 2);
+        service.reserveAll(List.of(new StockRequest(low, 7), new StockRequest(out, 5)));
+        jdbc.update("UPDATE product_variants SET is_active=false WHERE id=?", hidden);
+        jdbc.update("UPDATE products SET status='INACTIVE' WHERE id=(SELECT product_id FROM product_variants WHERE id=?)", inactive);
+
+        assertThat(service.list(0, 20, null, null, null, null, StockStatus.LOW, true).content())
+                .extracting(item -> item.variantId()).containsExactly(low);
+        assertThat(service.list(0, 20, null, null, null, null, StockStatus.OUT_OF_STOCK, true).content())
+                .extracting(item -> item.variantId()).containsExactly(out);
+        assertThat(service.list(0, 20, null, null, null, null, StockStatus.HEALTHY, true).content())
+                .extracting(item -> item.variantId()).containsExactly(healthy);
+        assertThat(service.list(0, 20, null, null, null, null, StockStatus.LOW, false).totalElements()).isEqualTo(3);
+        // The existing inclusive lowStock contract remains compatible.
+        assertThat(service.list(0, 20, null, null, true, null).totalElements()).isEqualTo(4);
     }
 
     private UUID variant(String sku) {

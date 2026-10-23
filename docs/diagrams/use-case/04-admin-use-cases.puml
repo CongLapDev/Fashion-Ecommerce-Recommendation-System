@@ -1,17 +1,23 @@
 @startuml 04-admin-use-cases
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+title Admin — API và UI hiện hành Phase 11
 skinparam shadowing false
 left to right direction
 actor Admin
 actor Cloudinary
-rectangle "Admin implemented scope" {
-  usecase "A1 Catalog/category/brand/tag/variant CRUD" as CAT
-  usecase "A2 Upload/delete images" as IMG
-  usecase "A3 Inventory list/adjust/low-stock" as INV
-  usecase "A4 Coupon CRUD" as COUP
-  usecase "A5 Order list/detail/state transition" as ORD
-  usecase "A6 Review list/approve/reject" as REV
-  usecase "A7 Recompute one user (API only)" as REC
+rectangle "Admin (ROLE_ADMIN)" {
+ usecase "A1 Catalog/category/brand/tag/variant" as CAT
+ usecase "A2 Upload/delete ảnh" as IMG
+ usecase "A3 Kho / LOW / OUT / cập nhật version" as INV
+ usecase "A4 Coupon CRUD" as COUP
+ usecase "A5 Đơn hàng / trạng thái hợp lệ" as ORD
+ usecase "A6 Kiểm duyệt review" as REV
+ usecase "A7 Returns inbox / liên hệ / approve / reject" as RET
+ usecase "A8 Users list/detail/history" as USER
+ usecase "A9 Ban / restore kèm lý do" as BAN
+ usecase "Bảo vệ self/last-admin + invalidate phiên" as GUARD
+ usecase "A10 Recompute user tại chi tiết" as REC
+ usecase "A11 Dashboard / COD queue / KPI / CSV" as DASH
+ usecase "A12 Metrics gợi ý / CTR / coverage" as MET
 }
 Admin --> CAT
 Admin --> IMG
@@ -19,15 +25,17 @@ Admin --> INV
 Admin --> COUP
 Admin --> ORD
 Admin --> REV
+Admin --> RET
+Admin --> USER
+Admin --> BAN
 Admin --> REC
+Admin --> DASH
+Admin --> MET
 IMG --> Cloudinary
-note right of REC
-  POST /api/v1/admin/recommendations/users/{userId}/recompute
-  Sync, single-flight, 409 when busy.
-  No admin button or user list page.
-end note
+BAN ..> GUARD : <<include>>
 note bottom
-  No dashboard/revenue API, ban-user workflow, return workflow.
-  COMPLETED manual transition exists; RETURNED does not.
+ Recompute single-flight, không nút full-batch trên dashboard.
+ Approve chỉ sau đã nhận đủ hàng đạt chuẩn; giữ PAID.
+ Không phải quy trình refund tiền / cấp quyền động / push notification.
 end note
 @enduml

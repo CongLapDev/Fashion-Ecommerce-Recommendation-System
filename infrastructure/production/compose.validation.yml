@@ -1,0 +1,6 @@
+# LOCAL ONLY: use with -p hcl-fashion-deploy-validation and the synthetic env file.
+# Requires Compose >=2.24.4 for !override. No public TLS/ACME traffic.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:48090:80"

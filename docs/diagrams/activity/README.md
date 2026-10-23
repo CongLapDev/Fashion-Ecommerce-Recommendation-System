@@ -1,6 +1,12 @@
-# Activity diagrams hiện hành
+# Hoạt động — hiện hành23/10/2026
 
-- [Order fulfillment](01-order-fulfillment.puml): validation trong core transaction, commit Order trước provider, compensation nếu create thất bại, cancel/expiration/stock lifecycle; manual COMPLETED có, RETURNED chưa có.
-- [Payment result](02-payment-webhook-reconciliation.puml): signed callback hoặc query POST có request MAC. Không tự nhận query response có MAC riêng; code parse status/amount từ provider. Failure không publish payment.completed. Query pending và browser return -49 giữ PENDING.
+[Danh mục toàn bộ](../README.md) · [Báo cáo đối chiếu](../../progress/2026-10-22-system-diagram-audit.md)
 
-Đây là mô hình source ngày 17/10/2026, không phải kết quả sandbox mới. Shared PaymentCallbackHandler cập nhật Order đồng bộ; publish RabbitMQ sau commit, chưa có outbox.
+| Nguồn | Ảnh SVG | Phạm vi |
+|---|---|---|
+| [01-order-fulfillment](01-order-fulfillment.puml) | [SVG](../rendered/activity/01-order-fulfillment.svg) | 01-order-fulfillment |
+| [02-payment-webhook-reconciliation](02-payment-webhook-reconciliation.puml) | [SVG](../rendered/activity/02-payment-webhook-reconciliation.svg) | Payment result — late success và idempotency theo code |
+| [03-simple-order-return](03-simple-order-return.puml) | [SVG](../rendered/activity/03-simple-order-return.svg) | Hoàn hàng đơn giản — Customer / kiểm tra ngoài hệ thống / Admin |
+| [04-recommendation-exposure](04-recommendation-exposure.puml) | [SVG](../rendered/activity/04-recommendation-exposure.svg) | Vòng đời exposure trên UI — không log skeleton/Guest/Admin |
+
+Mô hình tóm tắt theo source, không phải runtime test mới. Không suy APPROVED thành đã chuyển tiền hoàn, hoặc sweeper60s thành SLA tính toán. Xem giới hạn và nguồn code trong báo cáo.

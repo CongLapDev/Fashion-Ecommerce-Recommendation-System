@@ -17,8 +17,8 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       pool-name: FashionProdPool
-      maximum-pool-size: 20
-      minimum-idle: 5
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
@@ -48,9 +48,16 @@ spring:
 # --------------------------------------------------------------------------
 server:
   port: ${SERVER_PORT:8080}
+  shutdown: graceful
   tomcat:
     accept-count: 100
     max-connections: 10000
+
+management:
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
 
 # --------------------------------------------------------------------------
 # Logging — minimal in production

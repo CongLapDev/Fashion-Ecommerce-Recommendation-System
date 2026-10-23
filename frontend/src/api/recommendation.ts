@@ -5,12 +5,22 @@ export interface RecommendationItem {
   baseScore: number
   finalScore: number
   source: 'personalized' | 'trending'
+  poolSource?: 'PERSONALIZED' | 'TRENDING' | 'CATALOG_FALLBACK'
+  fallbackReason?: string | null
+  itemOrigin?: 'POOL' | 'CONTEXT_AUGMENTATION'
+  placement?: 'HOME' | 'PDP'
+  position?: number
+  telemetryToken?: string | null
 }
 
 export interface RecommendationResult {
   recommendations: RecommendationItem[]
   source: 'personalized' | 'trending'
   k: number
+  responseId?: string
+  renderId?: string
+  placement?: 'HOME' | 'PDP'
+  poolSource?: string
 }
 
 export async function fetchRecommendations(options: { excludeProductId?: string; contextProductId?: string; k?: number } = {}): Promise<RecommendationResult> {

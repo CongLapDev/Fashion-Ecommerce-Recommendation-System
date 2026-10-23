@@ -19,7 +19,9 @@ else Password
   API -> AUTH : login
   AUTH -> DB : User + BCrypt/active/verified guard
 end
+AUTH -> DB : Lock User trước cấp token; ACTIVE/verified guard
 AUTH -> DB : Auth transaction: hashed refresh + audit
+AUTH -> AUTH : JWT chứa securityVersion hiện tại
 AUTH --> API : Tokens after auth transaction returns
 opt Valid optional session
   API -> MERGE : merge(userId, sessionId)
@@ -32,7 +34,10 @@ opt Guest cart exists
   FE -> CART : POST /api/v1/cart/merge (JWT)
   CART --> FE : Result/skipped items
 end
-FE --> User : Authenticated UI
+FE --> User : Authenticated UI; cart merge lỗi có retry
+FE -> API : Protected request / refresh
+API -> DB : JWT UserSecurityTokenValidator: ACTIVE + version bằng DB
+API --> FE : 401 nếu banned/stale; refresh lock User trước rotate
 note over API,MERGE
   Invalid credentials/token return errors, not token response.
   Event merge is independent from cart merge.

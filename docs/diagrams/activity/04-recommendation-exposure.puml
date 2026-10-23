@@ -1,0 +1,27 @@
+@startuml 04-recommendation-exposure
+title Vòng đời exposure trên UI — không log skeleton/Guest/Admin
+skinparam shadowing false
+start
+if (Customer đăng nhập, không ADMIN, có signed item?) then (không)
+ :Không thu telemetry;
+ stop
+endif
+:Widget giữ renderId server; đăng ký observer;
+if (Click card trước qualifying impression?) then (có)
+ :Queue CLICK implicit=true; server upsert IMP+CLICK atomic;
+else (không)
+ if (Card loaded, opacity visible, tab visible,\nintersection>=50% liên tục1s?) then (có)
+  :Queue IMPRESSION một lần/user-render-product;
+  if (Click sau đó?) then (có)
+   :Queue CLICK implicit=false;
+  endif
+ else (không)
+  :Reset timer; chờ exposure mới, không ghi impression giả;
+ endif
+endif
+:Flush250ms / tối đa40 / pagehide-unmount keepalive;
+:Auth/identity check lại; retry hữu hạn cùng key;
+:Server JWT + audience + HMAC + rate limit + unique/FK;
+:Ghi recommendation_telemetry, không user_events;
+stop
+@enduml

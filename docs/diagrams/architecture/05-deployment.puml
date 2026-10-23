@@ -1,5 +1,5 @@
 @startuml 05-deployment
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+' Local topology vs deployment drafts checked 2026-10-22
 skinparam shadowing false
 left to right direction
 actor Browser
@@ -21,7 +21,8 @@ APP --> MQ : Published host port
 APP --> EXT
 note bottom
   Actual compose contains three infrastructure services only.
-  No application Dockerfiles or Nginx config in current checkout.
+  Worktree có Dockerfile/production Compose/proxy draft riêng.
+  Draft files không chứng minh đã build/deploy production.
   No running Nginx/reverse proxy/private-only published ports claim.
 end note
 @enduml

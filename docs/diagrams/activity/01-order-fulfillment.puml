@@ -34,5 +34,10 @@ else (no)
   :Admin may manually COMPLETED;
 endif
 :Events after commit; separate consumers;
+if (Đã giao/PAID và Customer request trong7 ngày?) then (có)
+ :Luồng hoàn hàng chuyên biệt (activity03);
+ :Admin approve -> RETURNED + restock/coupon receipts;
+ :Payment giữ PAID, không xác nhận chuyển tiền;
+endif
 stop
 @enduml

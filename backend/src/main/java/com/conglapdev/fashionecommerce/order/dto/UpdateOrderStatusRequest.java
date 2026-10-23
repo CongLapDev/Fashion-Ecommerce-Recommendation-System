@@ -6,4 +6,9 @@ import jakarta.validation.constraints.Size;
 
 public record UpdateOrderStatusRequest(
         @NotNull OrderStatus status,
-        @Size(max = 1000) String note) {}
+        @Size(max = 1000) String note,
+        OrderStatus expectedStatus) {
+    public UpdateOrderStatusRequest(OrderStatus status, String note) {
+        this(status, note, null);
+    }
+}

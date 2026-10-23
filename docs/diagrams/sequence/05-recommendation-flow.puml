@@ -12,7 +12,7 @@ participant "UserBehaviorReader / Catalog" as READ
 participant InventoryAvailabilityReader as INV
 database PostgreSQL as DB
 database Redis
-group Precompute: opt-in 6h scheduler / event / cold init / opt-in freshness
+group Precompute: opt-in 6h scheduler / event / cold init / freshness RAM sweeper60s
   Admin -> COORD : POST /api/v1/admin/recommendations/users/{userId}/recompute
   COORD -> Redis : SET rec:compute:user owner NX EX 60
   alt Acquired
@@ -47,7 +47,9 @@ group Online request (does not wait for full recompute)
   else Home / context missing
     API -> API : diversify(eligible,k)
   end
-  API --> Client : Items + source
+  API -> API : Presentation: response/render + pool/item provenance
+  API -> API : Sign HMAC TTL15m nếu Customer-only
+  API --> Client : Items + legacy source + signed metadata
 end
 note over API,Redis
   Cold/cache fallback includes bounded Catalog bootstrap.

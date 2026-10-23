@@ -1,0 +1,864 @@
+{
+  "startedAt": "2026-10-20T18:00:26.307Z",
+  "environment": {
+    "apiBase": "http://localhost:45178/api",
+    "webBase": "http://localhost:45179",
+    "database": "phase11b3-pg-1792519226306",
+    "redis": "phase11b3-redis-1792519226306",
+    "rabbitVhost": "/phase11b3-1792519226306"
+  },
+  "scenarios": [
+    {
+      "name": "Live API eligibility: inside/outside seven days, unpaid, not delivered",
+      "result": "PASS"
+    },
+    {
+      "name": "Live API sequential and parallel duplicate request yields one row",
+      "result": "PASS"
+    },
+    {
+      "name": "Live API rejects blank reason, prevents non-admin and foreign ownership",
+      "result": "PASS"
+    },
+    {
+      "name": "Live API approval, receipts, replay, review prohibition and old review preservation",
+      "result": "PASS"
+    },
+    {
+      "name": "Live API parallel approve/reject has one winner and stale-version conflict",
+      "result": "PASS"
+    },
+    {
+      "name": "Live API coupon failure after restock rolls back all states, receipts and history",
+      "result": "PASS"
+    },
+    {
+      "name": "Live API no coupon approval",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome customer submits, admin approves, customer sees result",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome admin reject reason required and customer reads rejection",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome two admins version 0: approve then stale reject 409 and automatic refresh",
+      "result": "PASS"
+    }
+  ],
+  "http": [
+    {
+      "method": "GET",
+      "endpoint": "/v1/orders/a1db84dd-dafc-4843-86bd-7d38547208cc/return-eligibility",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/a1db84dd-dafc-4843-86bd-7d38547208cc/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/orders/b73120c9-673a-42c0-a0a4-b2cb81c44880/return-eligibility",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/b73120c9-673a-42c0-a0a4-b2cb81c44880/return-request",
+      "status": 409,
+      "error": "RETURN_WINDOW_EXPIRED"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/orders/0aab5f70-6939-462a-9b6b-e59675d521f3/return-eligibility",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/0aab5f70-6939-462a-9b6b-e59675d521f3/return-request",
+      "status": 409,
+      "error": "RETURN_NOT_ELIGIBLE"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/orders/7dd49c3d-83bd-413f-9b8c-930746cfac2f/return-eligibility",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/7dd49c3d-83bd-413f-9b8c-930746cfac2f/return-request",
+      "status": 409,
+      "error": "RETURN_NOT_ELIGIBLE"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/orders/1d45cfbe-b9e8-423f-84d4-d7c85d631106/return-eligibility",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/1d45cfbe-b9e8-423f-84d4-d7c85d631106/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/8305c151-ab4b-41f0-a16c-d06a6d2234a2/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/8305c151-ab4b-41f0-a16c-d06a6d2234a2/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/8305c151-ab4b-41f0-a16c-d06a6d2234a2/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/322bc707-3457-4b51-bb3c-13082a7adfbb/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/admin/returns/cb006845-073d-4b57-9350-50bc470748a6/reject",
+      "status": 400,
+      "error": "VALIDATION_ERROR"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/admin/returns/cb006845-073d-4b57-9350-50bc470748a6/approve",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/orders/322bc707-3457-4b51-bb3c-13082a7adfbb/return-request",
+      "status": 404,
+      "error": "ORDER_NOT_FOUND"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/d7245984-0c4b-4682-8745-6816a9806642/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/products/fd5718c7-f366-4723-a28e-98a34df928fc/reviews/eligibility?orderItemId=ddccb581-3c10-466b-8fc9-103a37d4f2c0",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/admin/returns/46022444-349a-4c1b-a20e-687a4b1c02e0/approve",
+      "status": 200,
+      "returnStatus": "APPROVED",
+      "version": 1
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/admin/returns/46022444-349a-4c1b-a20e-687a4b1c02e0/approve",
+      "status": 200,
+      "returnStatus": "APPROVED",
+      "version": 1
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/products/fd5718c7-f366-4723-a28e-98a34df928fc/reviews/eligibility?orderItemId=ddccb581-3c10-466b-8fc9-103a37d4f2c0",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/reviews",
+      "status": 403,
+      "error": "ORDER_ITEM_NOT_ELIGIBLE"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/admin/returns/46022444-349a-4c1b-a20e-687a4b1c02e0/reject",
+      "status": 409,
+      "error": "RETURN_VERSION_CONFLICT"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/7758dedd-8063-4668-b4f9-af03e9847f51/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/d6f610af-8984-4600-87e7-83d17f86a600/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/admin/returns/b624e8ff-8cb9-4bae-b471-54658f25e8f2/approve",
+      "status": 409,
+      "error": "RETURN_COUPON_USAGE_CONFLICT"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/4533c7aa-efcf-46ec-9822-f49208f72b93/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/admin/returns/523dcf58-fb87-40a4-801d-8ac56ca1ddb8/approve",
+      "status": 200,
+      "returnStatus": "APPROVED",
+      "version": 1
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/admin/returns/pending-count",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/orders/94d860cb-4df9-46d9-843e-d875020d11b2/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "GET",
+      "endpoint": "/v1/admin/returns/pending-count",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/988f53b5-a9bf-41b0-b6c1-b10f4d4565ff/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    },
+    {
+      "method": "POST",
+      "endpoint": "/v1/orders/16e68f08-dcd3-49ed-a658-237b4f12f597/return-request",
+      "status": 200,
+      "returnStatus": "REQUESTED",
+      "version": 0
+    }
+  ],
+  "database": [
+    {
+      "scenario": "approve",
+      "before": {
+        "order": {
+          "status": "DELIVERED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "46022444-349a-4c1b-a20e-687a4b1c02e0",
+            "status": "REQUESTED",
+            "version": "0",
+            "admin_note": null
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "a2a39c2b-ba51-4e58-9f75-ac95c18aa314",
+            "quantity": 10,
+            "reserved_quantity": 3
+          },
+          {
+            "variant_id": "f2702f4d-8d76-4bc3-8892-1da50ea03a2b",
+            "quantity": 20,
+            "reserved_quantity": 4
+          }
+        ],
+        "coupon": {
+          "used_count": 1,
+          "expires_at": "2026-10-19T18:00:54.648Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [],
+        "couponReceipts": [],
+        "history": []
+      },
+      "after": {
+        "order": {
+          "status": "RETURNED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "46022444-349a-4c1b-a20e-687a4b1c02e0",
+            "status": "APPROVED",
+            "version": "1",
+            "admin_note": "Received and checked"
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "a2a39c2b-ba51-4e58-9f75-ac95c18aa314",
+            "quantity": 12,
+            "reserved_quantity": 3
+          },
+          {
+            "variant_id": "f2702f4d-8d76-4bc3-8892-1da50ea03a2b",
+            "quantity": 21,
+            "reserved_quantity": 4
+          }
+        ],
+        "coupon": {
+          "used_count": 0,
+          "expires_at": "2026-10-19T18:00:54.648Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [
+          {
+            "return_id": "46022444-349a-4c1b-a20e-687a4b1c02e0",
+            "items_fingerprint": "af7358c5c58db5a3b175ef55d2a4c38df61e903481253673438d1dde34df3b6d"
+          }
+        ],
+        "couponReceipts": [
+          {
+            "return_id": "46022444-349a-4c1b-a20e-687a4b1c02e0",
+            "order_id": "d7245984-0c4b-4682-8745-6816a9806642",
+            "coupon_id": "478a7a09-462a-40a9-bef7-f15dd721e372"
+          }
+        ],
+        "history": [
+          {
+            "status": "RETURNED",
+            "note": "Return approved; manual refund not confirmed"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "rollback",
+      "before": {
+        "order": {
+          "status": "DELIVERED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "b624e8ff-8cb9-4bae-b471-54658f25e8f2",
+            "status": "REQUESTED",
+            "version": "0",
+            "admin_note": null
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "721a8953-f8f5-478e-93e4-0d7aacb832ac",
+            "quantity": 10,
+            "reserved_quantity": 3
+          },
+          {
+            "variant_id": "a57bd2e7-d189-4179-ba4b-b90894a4c3c6",
+            "quantity": 20,
+            "reserved_quantity": 4
+          }
+        ],
+        "coupon": {
+          "used_count": 0,
+          "expires_at": "2026-10-19T18:00:55.068Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [],
+        "couponReceipts": [],
+        "history": []
+      },
+      "after": {
+        "order": {
+          "status": "DELIVERED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "b624e8ff-8cb9-4bae-b471-54658f25e8f2",
+            "status": "REQUESTED",
+            "version": "0",
+            "admin_note": null
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "721a8953-f8f5-478e-93e4-0d7aacb832ac",
+            "quantity": 10,
+            "reserved_quantity": 3
+          },
+          {
+            "variant_id": "a57bd2e7-d189-4179-ba4b-b90894a4c3c6",
+            "quantity": 20,
+            "reserved_quantity": 4
+          }
+        ],
+        "coupon": {
+          "used_count": 0,
+          "expires_at": "2026-10-19T18:00:55.068Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [],
+        "couponReceipts": [],
+        "history": []
+      }
+    },
+    {
+      "scenario": "no-coupon",
+      "before": {
+        "order": {
+          "status": "DELIVERED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "523dcf58-fb87-40a4-801d-8ac56ca1ddb8",
+            "status": "REQUESTED",
+            "version": "0",
+            "admin_note": null
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "4b6ab59d-9acf-4582-8f7e-4a7b465bdafb",
+            "quantity": 20,
+            "reserved_quantity": 4
+          },
+          {
+            "variant_id": "ea80e494-dcf8-424a-8f1e-c2369be44ca4",
+            "quantity": 10,
+            "reserved_quantity": 3
+          }
+        ],
+        "coupon": null,
+        "inventoryReceipts": [],
+        "couponReceipts": [],
+        "history": []
+      },
+      "after": {
+        "order": {
+          "status": "RETURNED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "523dcf58-fb87-40a4-801d-8ac56ca1ddb8",
+            "status": "APPROVED",
+            "version": "1",
+            "admin_note": "Received and checked"
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "4b6ab59d-9acf-4582-8f7e-4a7b465bdafb",
+            "quantity": 21,
+            "reserved_quantity": 4
+          },
+          {
+            "variant_id": "ea80e494-dcf8-424a-8f1e-c2369be44ca4",
+            "quantity": 12,
+            "reserved_quantity": 3
+          }
+        ],
+        "coupon": null,
+        "inventoryReceipts": [
+          {
+            "return_id": "523dcf58-fb87-40a4-801d-8ac56ca1ddb8",
+            "items_fingerprint": "f9502b16dae57084535e505167645cd200ca7cfec754b3ac4de5f3f1053423aa"
+          }
+        ],
+        "couponReceipts": [],
+        "history": [
+          {
+            "status": "RETURNED",
+            "note": "Return approved; manual refund not confirmed"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "ui-approve",
+      "before": {
+        "order": {
+          "status": "DELIVERED",
+          "payment_status": "PAID"
+        },
+        "returns": [],
+        "inventory": [
+          {
+            "variant_id": "74ef375b-7bcd-4f3c-8ea9-94105e8f8216",
+            "quantity": 20,
+            "reserved_quantity": 4
+          },
+          {
+            "variant_id": "7ffdf1a2-bb62-49de-b53b-bab8e600e0b9",
+            "quantity": 10,
+            "reserved_quantity": 3
+          }
+        ],
+        "coupon": {
+          "used_count": 1,
+          "expires_at": "2026-10-19T18:00:55.293Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [],
+        "couponReceipts": [],
+        "history": []
+      },
+      "after": {
+        "order": {
+          "status": "RETURNED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "4c8c961c-8717-40d2-b196-1e8e757f7f50",
+            "status": "APPROVED",
+            "version": "1",
+            "admin_note": "Received and checked"
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "74ef375b-7bcd-4f3c-8ea9-94105e8f8216",
+            "quantity": 21,
+            "reserved_quantity": 4
+          },
+          {
+            "variant_id": "7ffdf1a2-bb62-49de-b53b-bab8e600e0b9",
+            "quantity": 12,
+            "reserved_quantity": 3
+          }
+        ],
+        "coupon": {
+          "used_count": 0,
+          "expires_at": "2026-10-19T18:00:55.293Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [
+          {
+            "return_id": "4c8c961c-8717-40d2-b196-1e8e757f7f50",
+            "items_fingerprint": "9452701bc78d0bab8ab94fab4c796ff2761856d3fce4131780966c7209dfe5bb"
+          }
+        ],
+        "couponReceipts": [
+          {
+            "return_id": "4c8c961c-8717-40d2-b196-1e8e757f7f50",
+            "order_id": "94d860cb-4df9-46d9-843e-d875020d11b2",
+            "coupon_id": "ab80afa9-2ffd-413f-b4b8-46c81fd027da"
+          }
+        ],
+        "history": [
+          {
+            "status": "RETURNED",
+            "note": "Return approved; manual refund not confirmed"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "ui-reject",
+      "before": {
+        "order": {
+          "status": "DELIVERED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "76b5577f-cfbb-4d4f-878e-c75355327e53",
+            "status": "REQUESTED",
+            "version": "0",
+            "admin_note": null
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "60b715e4-7faf-4e4d-b926-55cb29fbec05",
+            "quantity": 10,
+            "reserved_quantity": 3
+          },
+          {
+            "variant_id": "cad5212c-788b-4140-9918-d4a93b6770e9",
+            "quantity": 20,
+            "reserved_quantity": 4
+          }
+        ],
+        "coupon": {
+          "used_count": 1,
+          "expires_at": "2026-10-19T18:00:59.902Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [],
+        "couponReceipts": [],
+        "history": []
+      },
+      "after": {
+        "order": {
+          "status": "DELIVERED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "76b5577f-cfbb-4d4f-878e-c75355327e53",
+            "status": "REJECTED",
+            "version": "1",
+            "admin_note": "Hàng không đạt điều kiện sau khi kiểm tra"
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "60b715e4-7faf-4e4d-b926-55cb29fbec05",
+            "quantity": 10,
+            "reserved_quantity": 3
+          },
+          {
+            "variant_id": "cad5212c-788b-4140-9918-d4a93b6770e9",
+            "quantity": 20,
+            "reserved_quantity": 4
+          }
+        ],
+        "coupon": {
+          "used_count": 1,
+          "expires_at": "2026-10-19T18:00:59.902Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [],
+        "couponReceipts": [],
+        "history": []
+      }
+    },
+    {
+      "scenario": "ui-race",
+      "before": {
+        "order": {
+          "status": "DELIVERED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "314e4cce-66df-4ca1-96ff-e4af82ba6a1e",
+            "status": "REQUESTED",
+            "version": "0",
+            "admin_note": null
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "0a7cc816-55ae-45db-84d4-56b9aad55d4d",
+            "quantity": 20,
+            "reserved_quantity": 4
+          },
+          {
+            "variant_id": "efc11213-7f53-4ad0-bbc2-7924b0556999",
+            "quantity": 10,
+            "reserved_quantity": 3
+          }
+        ],
+        "coupon": {
+          "used_count": 1,
+          "expires_at": "2026-10-19T18:01:01.939Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [],
+        "couponReceipts": [],
+        "history": []
+      },
+      "after": {
+        "order": {
+          "status": "RETURNED",
+          "payment_status": "PAID"
+        },
+        "returns": [
+          {
+            "id": "314e4cce-66df-4ca1-96ff-e4af82ba6a1e",
+            "status": "APPROVED",
+            "version": "1",
+            "admin_note": "Received and checked"
+          }
+        ],
+        "inventory": [
+          {
+            "variant_id": "0a7cc816-55ae-45db-84d4-56b9aad55d4d",
+            "quantity": 21,
+            "reserved_quantity": 4
+          },
+          {
+            "variant_id": "efc11213-7f53-4ad0-bbc2-7924b0556999",
+            "quantity": 12,
+            "reserved_quantity": 3
+          }
+        ],
+        "coupon": {
+          "used_count": 0,
+          "expires_at": "2026-10-19T18:01:01.939Z",
+          "is_active": false
+        },
+        "inventoryReceipts": [
+          {
+            "return_id": "314e4cce-66df-4ca1-96ff-e4af82ba6a1e",
+            "items_fingerprint": "edd3548f705668107a71cd6b235fab9b9da62836e8a313b623fa48bbb3b96139"
+          }
+        ],
+        "couponReceipts": [
+          {
+            "return_id": "314e4cce-66df-4ca1-96ff-e4af82ba6a1e",
+            "order_id": "16e68f08-dcd3-49ed-a658-237b4f12f597",
+            "coupon_id": "ff0fa8c7-feb2-4a79-8147-93fc39939223"
+          }
+        ],
+        "history": [
+          {
+            "status": "RETURNED",
+            "note": "Return approved; manual refund not confirmed"
+          }
+        ]
+      }
+    }
+  ],
+  "browser": {
+    "errors": [],
+    "apiInterception": false,
+    "realUiLogin": true,
+    "badge": {
+      "before": 5,
+      "requested": 6,
+      "approved": 5
+    },
+    "conflict": {
+      "status": 409,
+      "code": "RETURN_VERSION_CONFLICT",
+      "refreshedStatus": "APPROVED"
+    }
+  },
+  "flyway": [
+    {
+      "version": "1",
+      "description": "create users and auth",
+      "success": true
+    },
+    {
+      "version": "2",
+      "description": "create catalog",
+      "success": true
+    },
+    {
+      "version": "3",
+      "description": "create inventory",
+      "success": true
+    },
+    {
+      "version": "4",
+      "description": "create commerce",
+      "success": true
+    },
+    {
+      "version": "5",
+      "description": "create payment",
+      "success": true
+    },
+    {
+      "version": "6",
+      "description": "create reviews",
+      "success": true
+    },
+    {
+      "version": "7",
+      "description": "create personalization",
+      "success": true
+    },
+    {
+      "version": "8",
+      "description": "create notifications",
+      "success": true
+    },
+    {
+      "version": "9",
+      "description": "create indexes",
+      "success": true
+    },
+    {
+      "version": "10",
+      "description": "add cloudinary public id",
+      "success": true
+    },
+    {
+      "version": "11",
+      "description": "inventory defaults",
+      "success": true
+    },
+    {
+      "version": "12",
+      "description": "promotion coupon rules",
+      "success": true
+    },
+    {
+      "version": "13",
+      "description": "payment integrity",
+      "success": true
+    },
+    {
+      "version": "14",
+      "description": "order checkout support",
+      "success": true
+    },
+    {
+      "version": "15",
+      "description": "add product id to order items",
+      "success": true
+    },
+    {
+      "version": "16",
+      "description": "search enhancement and user avatar",
+      "success": true
+    },
+    {
+      "version": "17",
+      "description": "user event idempotency",
+      "success": true
+    },
+    {
+      "version": "18",
+      "description": "recommendation preference snapshot",
+      "success": true
+    },
+    {
+      "version": "19",
+      "description": "create order returns",
+      "success": true
+    }
+  ],
+  "parallelRace": [
+    {
+      "status": 409,
+      "code": "RETURN_VERSION_CONFLICT"
+    },
+    {
+      "status": 200,
+      "state": "REJECTED"
+    }
+  ],
+  "result": "PASS",
+  "finishedAt": "2026-10-20T18:01:04.897Z",
+  "cleanup": [
+    "/phase11b3-1792519226306",
+    "phase11b3-redis-1792519226306",
+    "phase11b3-pg-1792519226306"
+  ]
+}
