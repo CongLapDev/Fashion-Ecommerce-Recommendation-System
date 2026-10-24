@@ -1,8 +1,10 @@
-# Sequence — hiện hành23/10/2026
+# Trình tự tương tác — cập nhật24/10/2026
 
-[Danh mục toàn bộ](../README.md) · [Báo cáo đối chiếu](../../progress/2026-10-22-system-diagram-audit.md)
+[Toàn bộ82 hình](../README.md) · [Bản đồ phản biện](../defense/README.md)
 
-| Nguồn | Ảnh SVG | Phạm vi |
+Nguồn PlantUML và SVG đồng bộ trong lượt docs. Xem index tổng để phân biệt hiện trạng, minh họa và đề xuất. Không phải runtime test mới.
+
+| Nguồn | Hình | Nội dung |
 |---|---|---|
 | [01-login-flow](01-login-flow.puml) | [SVG](../rendered/sequence/01-login-flow.svg) | 01-login-flow |
 | [02-add-to-cart-flow](02-add-to-cart-flow.puml) | [SVG](../rendered/sequence/02-add-to-cart-flow.svg) | 02-add-to-cart-flow |
@@ -17,10 +19,18 @@
 | [11-dashboard-reporting-flow](11-dashboard-reporting-flow.puml) | [SVG](../rendered/sequence/11-dashboard-reporting-flow.svg) | Dashboard / CSV — nguồn tiền, reporting asOf và operations |
 | [12-telemetry-metrics-flow](12-telemetry-metrics-flow.puml) | [SVG](../rendered/sequence/12-telemetry-metrics-flow.svg) | Signed telemetry -> impression cohort -> Admin metrics |
 | [13-freshness-recompute-flow](13-freshness-recompute-flow.puml) | [SVG](../rendered/sequence/13-freshness-recompute-flow.svg) | Tier1 recompute — event, sweeper60s, scheduler6h và Admin |
-| [14-admin-catalog-authoring-flow](14-admin-catalog-authoring-flow.puml) | Chỉ source | Tạo DRAFT → edit theo ID → ảnh/SKU → xuất bản |
-| [15-admin-catalog-reference-flow](15-admin-catalog-reference-flow.puml) | Chỉ source | Reference drawer; payload đầy đủ và deactivate/FK |
-| [16-catalog-color-image-flow](16-catalog-color-image-flow.puml) | Chỉ source | Gán ảnh chung cho màu, hỗ trợ dữ liệu cũ và PDP đổi ảnh trước khi chọn size |
+| [14-admin-catalog-authoring-flow](14-admin-catalog-authoring-flow.puml) | [SVG](../rendered/sequence/14-admin-catalog-authoring-flow.svg) | Catalog Admin — tạo DRAFT, đọc theo ID, ảnh/SKU và xuất bản |
+| [15-admin-catalog-reference-flow](15-admin-catalog-reference-flow.puml) | [SVG](../rendered/sequence/15-admin-catalog-reference-flow.svg) | Catalog references — drawer và update payload đầy đủ |
+| [16-catalog-color-image-flow](16-catalog-color-image-flow.puml) | [SVG](../rendered/sequence/16-catalog-color-image-flow.svg) | Catalog — ảnh đại diện màu dùng chung các size và lựa chọn PDP |
+| [17-refresh-token-rotation](17-refresh-token-rotation.puml) | [SVG](../rendered/sequence/17-refresh-token-rotation.svg) | Refresh rotation và ban concurrency — hiện trạng |
+| [18-password-reset](18-password-reset.puml) | [SVG](../rendered/sequence/18-password-reset.svg) | Forgot/reset — không revoke access JWT tức thì như ban |
+| [19-avatar-asset-lifecycle](19-avatar-asset-lifecycle.puml) | [SVG](../rendered/sequence/19-avatar-asset-lifecycle.svg) | Avatar — bù trừ asset theo commit/rollback |
+| [20-guest-identity-cart-merge](20-guest-identity-cart-merge.puml) | [SVG](../rendered/sequence/20-guest-identity-cart-merge.svg) | Login merge — identity, events và cart độc lập |
+| [21-inventory-reservation-concurrency](21-inventory-reservation-concurrency.puml) | [SVG](../rendered/sequence/21-inventory-reservation-concurrency.svg) | Hai transaction tranh stock — validate sau lock |
+| [22-coupon-consume-concurrency](22-coupon-consume-concurrency.puml) | [SVG](../rendered/sequence/22-coupon-consume-concurrency.svg) | Preview coupon không giữ quota |
+| [23-admin-order-workbench](23-admin-order-workbench.puml) | [SVG](../rendered/sequence/23-admin-order-workbench.svg) | Workbench — quick action và stale conflict |
+| [24-frontend-auth-refresh-single-flight](24-frontend-auth-refresh-single-flight.puml) | [SVG](../rendered/sequence/24-frontend-auth-refresh-single-flight.svg) | Browser refresh single-flight — retry tối đa một lần |
+| [25-recommendation-cold-cache](25-recommendation-cold-cache.puml) | [SVG](../rendered/sequence/25-recommendation-cold-cache.svg) | Cold cache — fallback và worker tách rời |
+| [26-async-event-delivery](26-async-event-delivery.puml) | [SVG](../rendered/sequence/26-async-event-delivery.svg) | Event sau commit — retry và giới hạn, không exactly-once |
 
-Ba source Catalog theo [refactor23/10](../../progress/2026-10-23-admin-catalog-docs-sync.md) và [UX một trang/ảnh màu](../../progress/2026-10-23-catalog-unified-create-color-images.md), không sinh ảnh. Guard ảnh/SKU là frontend, không phải validation backend.
-
-Mô hình tóm tắt theo source, không phải runtime test mới. Không suy APPROVED thành đã chuyển tiền hoàn, hoặc sweeper60s thành SLA tính toán. Xem giới hạn và nguồn code trong báo cáo.
+Catalog create là một trang gồm nhiều request; guard publishing/ảnh thuộc UI. Return không chuyển tiền; sweeper60s không là SLA compute.

@@ -1,0 +1,29 @@
+@startuml
+title Login merge — identity, events và cart độc lập
+autonumber
+actor Guest
+participant "AuthContext / storage" as FE
+participant AuthController as AUTH
+participant AuthEventMergeService as MERGE
+database user_events as EVENTS
+participant CartService as CART
+database "carts/cart_items" as DB
+Guest -> FE : login; có session UUID và guest cart
+FE -> AUTH : credential + X-Session-Id
+AUTH -> AUTH : auth transaction commit → tokens
+AUTH -> MERGE : mergeBestEffort(user, session)
+MERGE -> EVENTS : guest rows user_id IS NULL\ntransaction độc lập / idempotent
+MERGE --> AUTH : result hoặc caught error
+AUTH --> FE : token response
+FE -> FE : identity change; invalidate rec requests
+opt có guest cart
+ FE -> CART : POST /cart/merge với JWT
+ CART -> CART : active/stock; max(server,guest), cap
+ CART -> DB : merge server cart
+ CART --> FE : cart / skipped items hoặc lỗi retry
+end
+legend bottom
+ Không gộp event merge/cart merge thành transaction login.
+ Logout rotate session; refresh cùng identity không tự refetch.
+endlegend
+@enduml

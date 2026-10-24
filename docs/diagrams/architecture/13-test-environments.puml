@@ -1,0 +1,35 @@
+@startuml
+title Môi trường kiểm thử — không đánh đồng mock với hệ thống thật
+skinparam shadowing false
+rectangle "Unit / component" {
+ component "JUnit + Mockito\nDomain / service / formula" as UNIT
+ component "Vitest + RTL + Happy DOM\nUI / hooks / mock API" as FE
+}
+rectangle "Integration" {
+ component "Spring / MockMvc" as SPRING
+ database "H2 hoặc PostgreSQL16 Testcontainers" as DB
+ database "Redis7 Testcontainers\nở các lớp chỉ định" as REDIS
+ SPRING --> DB
+ SPRING --> REDIS
+}
+rectangle "Catalog Chrome smoke" {
+ component "Chrome → Vite → HTTP Spring" as CHROME
+ database "H2 riêng" as H2
+ component "ImageStorage/messaging doubles\nriêng legacy image đọc CDN thật" as DOUBLE
+ CHROME --> H2
+ CHROME --> DOUBLE
+}
+rectangle "Acceptance Phase11" {
+ component "Chrome / API / SQL assertions" as ACCEPT
+ component "JAR backend / Vite" as APP
+ database "PostgreSQL16 / Redis7 riêng" as REAL
+ queue "RabbitMQ vhost riêng" as MQ
+ ACCEPT --> APP
+ APP --> REAL
+ APP --> MQ
+}
+note bottom
+ Opt-in payment sandbox và compute benchmark tách khỏi regression mặc định.
+ Test pass không chứng minh mọi provider/production/cross-browser đã được kiểm.
+end note
+@enduml

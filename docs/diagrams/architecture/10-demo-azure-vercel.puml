@@ -1,0 +1,29 @@
+@startuml
+title Topology demo dự kiến theo release files — chưa xác nhận deploy runtime
+skinparam shadowing false
+actor Browser
+cloud "Vercel\nReact/Vite static SPA" as VERCEL
+node "Azure VM / Ubuntu\nCompose production riêng" {
+ component "Caddy\nTLS :80/:443" as CADDY
+ component "Spring Boot\n/api" as APP
+ database "PostgreSQL16\nvolume" as DB
+ database "Redis7\nAOF volume" as CACHE
+ queue "RabbitMQ4.2\nvolume mới" as MQ
+}
+cloud "Google / Cloudinary\nZaloPay sandbox / SMTP" as EXT
+actor Operator
+Browser --> VERCEL : HTTPS assets / SPA routing
+Browser --> CADDY : HTTPS API / CORS
+CADDY --> APP : private subnet\ntrusted direct peer
+APP --> DB : JDBC
+APP --> CACHE : cache / session / locks
+APP --> MQ : publish / consume
+APP --> EXT : provider HTTPS/SMTP
+Operator --> CADDY : vận hành theo runbook
+note bottom
+ Không dùng topology local để khẳng định production đã chạy.
+ Chỉ proxy publish80/443; SSH theo NSG của operator.
+ DB dump không chứa Cloudinary binary / Redis cache / AMQP pending messages.
+ RabbitMQ4.2 không dùng chung volume local3.13.
+end note
+@enduml

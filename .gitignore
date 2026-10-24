@@ -119,3 +119,5 @@ node_modules/
 
 # Local-only test fixtures and credentials (never commit card data).
 /.local/
+# Microsoft Office temporary owner/lock files
+~$*

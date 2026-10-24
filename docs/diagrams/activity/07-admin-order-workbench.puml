@@ -1,0 +1,31 @@
+@startuml
+title Admin workbench — queue, drawer, confirmation và409
+start
+:COD PENDING oldest-first;
+:Search/filter/page từ URL;
+if (Cần chi tiết?) then (có)
+ :Drawer sản phẩm / liên hệ / tiền / history;
+endif
+:Chọn action kế tiếp hoặc hủy;
+if (Delivery?) then (có)
+ :Xác nhận khách nhận hàng;
+ :COD: xác nhận thu đủ total;
+endif
+if (Cancel?) then (có)
+ :Nhập reason bắt buộc;
+endif
+:PATCH với expectedStatus;
+if (409?) then (có)
+ :Reload list/detail;
+ :Kiểm trạng thái mới; không replay tự động;
+else (không)
+ if (Thành công?) then (có)
+  :Cập nhật order / queue;
+ else (không)
+  :Giữ dữ liệu và báo lỗi;
+ endif
+endif
+:Poll queue30s chỉ khi visible;
+:Notice có đơn mới; không tự thay bảng;
+stop
+@enduml

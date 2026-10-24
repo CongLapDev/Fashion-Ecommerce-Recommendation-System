@@ -1,5 +1,7 @@
 # HCL Fashion E-Commerce
 
+Tài liệu đồ án: [bộ hướng dẫn viết báo cáo và phản biện](docs/thesis/README.md), [82 sơ đồ PlantUML/SVG](docs/diagrams/README.md), [hướng dẫn Customer/Admin và demo](docs/user-guide/03-demo-and-troubleshooting.md), [báo cáo kiểm thử](docs/testing/01-comprehensive-testing-report.md). Cập nhật docs24/10 theo source `d123adf`, không phải nghiệm thu runtime mới.
+
 Website thương mại điện tử thời trang và gợi ý sản phẩm bằng thuật toán có thể giải thích, không ML/AI.
 
 > Hiện trạng source **23/10/2026**, hợp nhất trên `dev`: Phase 1–11 và cải tiến xử lý đơn hàng đã triển khai. [Order workbench](docs/progress/2026-10-23-admin-order-workbench.md) đạt backend461 passed/3 skipped, frontend128 tests và7/7 nhóm smoke Chrome thật. [Gate11F](docs/progress/2026-10-21-phase-11f-acceptance.md) lưu bằng chứng trước đó. Hợp nhất Git không đồng nghĩa deploy hoặc đóng nghiệm thu giao diện; production và chất lượng trên khách thật chưa được nghiệm thu.

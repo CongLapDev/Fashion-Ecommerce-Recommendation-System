@@ -1,4 +1,6 @@
-# Tài liệu phân tích và thiết kế — 23/10/2026
+# Tài liệu phân tích, thiết kế và báo cáo đồ án — 24/10/2026
+
+**Bộ tài liệu đồ án và phản biện:** bắt đầu tại [docs/thesis/README.md](thesis/README.md). Bổ sung35 use case, RTM/NFR, hướng dẫn sử dụng/demo/vận hành, transaction/security/data/event, phương pháp đánh giá gợi ý và42 câu hỏi phản biện. [82 sơ đồ nguồn + SVG](diagrams/README.md), gồm34 sơ đồ bổ sung; [biên bản kiểm tra](progress/2026-10-24-thesis-documentation-expansion.md). Source `d123adf`; lượt này chỉ làm docs, chưa commit/push và không tái nghiệm thu runtime.
 
 Source đối chiếu nhánh **feature/admin-catalog-refactor**, dựa trên dev@09904c1, có **112 mappings,32 routes,V22**. Refactor Catalog chưa merge dev; dev trước đó có111 mappings/29 routes, gồm [order workbench](progress/2026-10-23-admin-order-workbench.md), bộ sơ đồ và gói chuẩn bị deployment. [Nghiệm thu Catalog](progress/2026-10-23-admin-catalog-refactor.md), [đồng bộ tài liệu/source sơ đồ](progress/2026-10-23-admin-catalog-docs-sync.md). Các số liệu17/10 và11B–11F bên dưới là lịch sử theo mốc viết. Hợp nhất Git không xác nhận production deployment hoặc đóng nghiệm thu.
 
@@ -6,7 +8,7 @@ Source đối chiếu nhánh **feature/admin-catalog-refactor**, dựa trên dev
 
 ## Thứ tự nguồn sự thật
 
-**UX Catalog mới trên nhánh feature:** [form một trang, SKU trực quan và ảnh đại diện theo màu](progress/2026-10-23-catalog-unified-create-color-images.md) thay bước chuyển trang sớm. API/schema/route count giữ nguyên; xem source sơ đồ14/16 và activity05, không sinh ảnh mới.
+**UX Catalog mới trên nhánh feature:** [form một trang, SKU trực quan và ảnh đại diện theo màu](progress/2026-10-23-catalog-unified-create-color-images.md) thay bước chuyển trang sớm. API/schema/route count giữ nguyên. Lượt23/10 chỉ sửa source sơ đồ; lượt docs24/10 đã render đồng bộ cả bộ SVG, gồm các hình Catalog.
 
 1. Code/config hiện hành, DTO/controller và Flyway V1–V22 sau 11E; không sửa migration đã áp dụng để khớp docs.
 2. [Hiện trạng](current-system.md), [API](api/01-current-api.md), [database](database/01-domain-model.md), [spec recommendation 09](architecture/09-two-tier-recommendation-engine.md) đã đối chiếu baseline trên.
@@ -25,6 +27,7 @@ Khi code trái mục tiêu kiến trúc, ghi **nợ kỹ thuật**, không tự 
 
 | Chủ đề | Nguồn |
 |---|---|
+| Tổng hợp kiểm thử phục vụ báo cáo đồ án | [Báo cáo đầy đủ: phương pháp, môi trường, danh mục test, kịch bản, lệnh chạy và bằng chứng](testing/01-comprehensive-testing-report.md) |
 | Thẻ sandbox dùng lại khi test tự động | [Hướng dẫn fixture local](testing/payment-sandbox-fixtures.md); dữ liệu thẻ được Git ignore |
 | Chức năng và giới hạn | [Hiện trạng](current-system.md) |
 | Phạm vi/actor | [Requirement](requirements/01-project-overview.md) |

@@ -1,0 +1,30 @@
+@startuml
+title Payment attempt và callback boundary
+hide empty members
+interface PaymentFacade
+class PaymentService
+class PaymentCreationService {
+ +ensureAttempt()
+ +requestProvider()
+}
+class PaymentTransaction {
+ orderId : UUID
+ appTransId : String
+ amount
+ status : PENDING / SUCCESS / FAILED
+}
+interface ZaloPayGateway
+interface PaymentCallbackHandler
+class OrderService
+PaymentFacade <|.. PaymentService
+PaymentService --> PaymentCreationService
+PaymentCreationService --> PaymentTransaction
+PaymentCreationService --> ZaloPayGateway
+PaymentService --> PaymentCallbackHandler
+PaymentCallbackHandler <|.. OrderService
+note bottom
+ order_id unique:0..1 attempt row mỗi order hiện hành.
+ Order.paymentStatus khác PaymentTransaction.status.
+ Không có provider refund method được giả lập trong hình.
+end note
+@enduml

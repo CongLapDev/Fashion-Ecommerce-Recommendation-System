@@ -1,0 +1,29 @@
+@startuml
+title Ranh giới atomic và side effects — không có XA/outbox
+skinparam shadowing false
+rectangle "Một PostgreSQL transaction khi approve return" {
+ component "Order → Return lock\nVersion / state guard" as O
+ component "Inventory sorted UUID\nquantity += returned\nreserved giữ" as I
+ component "Coupon usedCount -1\nReceipt cùng transaction" as C
+ O --> I
+ I --> C
+}
+rectangle "Các API / transaction khác nhau khi tạo sản phẩm" {
+ component "DRAFT" as D
+ component "Upload provider + DB image" as U
+ component "POST/PUT SKU" as V
+ component "Readback / ACTIVE" as A
+ D --> U
+ U --> V
+ V --> A
+}
+queue "RabbitMQ / SMTP" as MQ
+database "Redis candidate cache" as R
+O ..> MQ : event phù hợp sau commit\nkhông là durable outbox
+A ..> R : không suy ACID cross-store
+note bottom
+ Checkout core commit trước gọi payment provider; failure có compensation riêng.
+ Image group update là nhiều PUT, partial failure có thể xảy ra.
+ afterCommit không loại khoảng trống process crash/publish failure.
+end note
+@enduml

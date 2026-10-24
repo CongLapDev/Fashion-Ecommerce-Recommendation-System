@@ -1,0 +1,27 @@
+@startuml
+title Ví dụ dwell liên tục — không cộng thời gian rời rạc
+robust "Ảnh loaded + tab visible" as Ready
+robust "Viewport >=50%" as Area
+robust "Impression" as Sent
+@0
+Ready is "Có"
+Area is "Có"
+Sent is "Chưa"
+@500
+Area is "Không"
+@900
+Area is "Có"
+@1900
+Sent is "Gửi1"
+@2400
+Area is "Không"
+@2700
+Area is "Có"
+@3700
+Sent is "Gửi1"
+legend bottom
+ Đơn vị ms;0–500 chưa đủ1s và phải reset khi ra viewport.
+900–1900 đủ1s liên tục mới ghi; cùng render không ghi trùng.
+ Fast click có implicit impression riêng, không cần đợi1900ms.
+endlegend
+@enduml

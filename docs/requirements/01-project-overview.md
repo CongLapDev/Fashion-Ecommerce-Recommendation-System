@@ -1,6 +1,6 @@
-# 01 — Phạm vi chức năng hiện hành — 23/10/2026
+# 01 — Phạm vi chức năng hiện hành — 24/10/2026
 
-Đối chiếu source nhánh `feature/phase-11-admin-dashboard`, HEAD `614616f`. [Hiện trạng](../current-system.md), [API](../api/01-current-api.md), [sitemap](../design/sitemap.md), [bộ sơ đồ](../diagrams/README.md). Phase11 vẫn đang được người dùng nghiệm thu/tối ưu giao diện; báo cáo11F là bằng chứng lịch sử, không tự đóng task hoặc xác nhận production.
+Mốc source hiện hành `d123adf`, nhánh `feature/admin-catalog-refactor`; baseline Phase11 trước đó `614616f`. [Hiện trạng](../current-system.md), [API](../api/01-current-api.md), [sitemap](../design/sitemap.md), [bộ sơ đồ](../diagrams/README.md). Báo cáo11F là bằng chứng theo mốc, không tự xác nhận production. [35 đặc tả use case](07-use-case-catalog.md), [RTM](08-traceability-matrix.md), [NFR](09-nonfunctional-requirements.md) bổ sung cho phạm vi này.
 
 Bổ sung hiện hành trên `feature/admin-catalog-refactor` (implementation9f9725f, chưa merge dev): Admin Catalog có bốn màn hình list/create DRAFT/edit/references; detail admin theo ID gồm variant inactive. Checklist ảnh chính/SKU active chỉ được enforce ở UI khi chuyển sang ACTIVE từ trạng thái khác; vẫn sửa được ACTIVE cũ thiếu tài nguyên. Tham chiếu giữ đầy đủ payload; quản lý tồn tại Inventory riêng. Không thêm schema, module dependency hay guard backend. [Thiết kế chi tiết](../detailed_design.md#admin-catalog--refactor-23102026), [nghiệm thu](../progress/2026-10-23-admin-catalog-refactor.md).
 
@@ -14,6 +14,8 @@ Bổ sung hiện hành trên `feature/admin-catalog-refactor` (implementation9f9
 | Recommendation | Hai tầng/hybrid5 tín hiệu/session/diversity/PDP1:2; recompute UI, scheduler/freshness opt-in/RAM sweeper; signed telemetry/CTR/coverage | Không ML/A-B hoặc bằng chứng causal conversion uplift; telemetry không feed scoring |
 | Admin dashboard | Finance SALE/RETURN, COD PENDING, review/return badges, low/out SKU links, CSV BOM, Recharts/day/growth/payment donut | Polling30s, không WebSocket; asOf không là time-travel mọi bảng mutable |
 | Hạ tầng | FlywayV1–V22; local PG16/Redis7/RabbitMQ3.13; tests và integration harness | Deployment files hiện có không chứng minh production chạy; không tự migrate/reset |
+
+UX tiếp theo ở `d123adf`: tạo sản phẩm trên một trang, ảnh staging/thẻ màu, size và SKU gợi ý; chuỗi lưu DRAFT→assets→variants→ACTIVE có checkpoint, không transaction xuyên HTTP. PDP chọn màu qua ảnh, có zoom/source ảnh lớn và mô tả gập mở. Xem [hướng dẫn Admin](../user-guide/02-admin-guide.md), [screen catalog](../design/01-screen-behavior-catalog.md).
 
 ## Quy tắc commerce cần giữ đúng trong sơ đồ
 

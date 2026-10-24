@@ -1,0 +1,31 @@
+@startuml
+title Cold cache — fallback và worker tách rời
+autonumber
+actor Customer
+participant RecommendationServingService as SERVE
+database "Redis candidates" as CACHE
+participant RecommendationPrecomputeCoordinator as COORD
+participant "Catalog/Inventory/Order read ports" as READ
+database "PostgreSQL snapshot/history" as DB
+Customer -> SERVE : GET recommendations
+SERVE -> CACHE : user / trending candidates
+alt user cache hit
+ CACHE --> SERVE : CandidateRecord
+else user miss
+ SERVE -> COORD : enqueue khi identity/history phù hợp
+ COORD -> CACHE : lease / single-flight
+ SERVE -> READ : trending/catalog fallback bounded
+end
+SERVE -> READ : bulk active/stock/purchased/context
+SERVE -> SERVE : session boost / diversify / PDP interleave
+SERVE --> Customer : topK không chờ full batch
+opt worker được nhận
+ COORD -> DB : recompute snapshot
+ COORD -> CACHE : candidates TTL7h
+ COORD -> CACHE : compare-delete owner lock
+end
+legend bottom
+ Cold user có thể chưa có snapshot hữu ích.
+ Cache failure không rollback snapshot DB.
+endlegend
+@enduml

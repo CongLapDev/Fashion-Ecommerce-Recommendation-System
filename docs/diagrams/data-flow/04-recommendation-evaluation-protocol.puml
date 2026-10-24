@@ -1,0 +1,21 @@
+@startuml
+title ĐỀ XUẤT đánh giá offline — protocol, chưa có kết quả relevance
+skinparam shadowing false
+database "Dữ liệu đã ẩn danh\nuser_events / catalog snapshots" as DATA
+component "Temporal split\ntrain < batch boundary\nsession < prediction time" as SPLIT
+component "Baselines công bằng\npopularity / content / hybrid\nchung pool và filters" as BASE
+component "Held-out targets\nđịnh nghĩa relevance trước" as TARGET
+component "Precision/Recall/HR/NDCG/MRR\ndiversity / coverage\nlatency / sample count" as EVAL
+artifact "Bảng kết quả + uncertainty\nsource/config/data hash\nkhông bịa metric" as REPORT
+DATA --> SPLIT
+SPLIT --> BASE
+SPLIT --> TARGET
+BASE --> EVAL
+TARGET --> EVAL
+EVAL --> REPORT
+note bottom
+ Không dùng future events hoặc gọi cùng data train/test.
+ Source core cutoff <=evaluationTime không tự đáp ứng replay strict < boundary.
+ CTR đo cohort khác offline relevance, không chứng minh causal uplift.
+end note
+@enduml

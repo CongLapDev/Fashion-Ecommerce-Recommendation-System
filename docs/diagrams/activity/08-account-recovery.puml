@@ -1,0 +1,28 @@
+@startuml
+title Account recovery — reset và ban là hai nghiệp vụ khác
+start
+:Khách không truy cập được account;
+if (Quên password?) then (có)
+ :Forgot theo email; limiter;
+ :Token reset usable?;
+ if (Hợp lệ?) then (có)
+  :Đổi hash; revoke refresh;
+  :Login password mới;
+ else (không)
+  :Xin link mới / kiểm email;
+ endif
+else (không)
+ if (BANNED?) then (có)
+  :Liên hệ Admin ngoài hệ thống;
+  :Admin restore nếu phù hợp;
+  :Token cũ vẫn fail; login mới;
+ else (network / expiry)
+  :Refresh một lần hoặc báo tạm lỗi;
+ endif
+endif
+note right
+ Reset password hiện không tăng securityVersion.
+ Không hứa access JWT cũ chết tức thì như khi ban.
+end note
+stop
+@enduml
