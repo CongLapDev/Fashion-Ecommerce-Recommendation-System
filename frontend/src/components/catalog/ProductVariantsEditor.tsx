@@ -9,7 +9,7 @@ import { colorImage, type VariantInput } from './variantImageHelpers'
 import { ColorImageManager, type ColorChoice } from './ColorImageManager'
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
-export function ProductVariantsEditor({ product, reload, onBusy, onStage, onStageToggle, onStageRemove, stagedIds, onStageSku, onStageColorImage, onPendingColorsChange }: {
+export function ProductVariantsEditor({ product, reload, onBusy, onStage, onStageToggle, onStageRemove, stagedIds, onStageSku, onStageColorImage, onPendingColorsChange, hideFallbackColor = false }: {
   product: Product; reload: () => Promise<void>; onBusy: (busy: boolean) => void
   onStage?: (value: VariantInput, automaticSku: boolean) => Promise<Variant>
   onStageToggle?: (variant: Variant) => Promise<unknown>
@@ -17,6 +17,7 @@ export function ProductVariantsEditor({ product, reload, onBusy, onStage, onStag
   stagedIds?: Set<string>; onStageSku?: (variant: Variant, sku: string) => void
   onStageColorImage?: (color: string, url: string) => Promise<void>
   onPendingColorsChange?: (colors: ColorChoice[]) => void
+  hideFallbackColor?: boolean
 }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [fieldError, setFieldError] = useState(''), [notice, setNotice] = useState('')
   const [created, setCreated] = useState<Variant[]>([])
@@ -73,7 +74,7 @@ export function ProductVariantsEditor({ product, reload, onBusy, onStage, onStag
   return <section id="variants" className="scroll-mt-28 space-y-4 rounded-lg border border-line bg-white p-5 sm:p-6">
     <h2 className="text-xl font-bold">Biến thể (SKU)</h2>
     <p className="rounded-md bg-primary-soft p-3 text-sm text-primary">Tồn kho mặc định là 0 — Cập nhật số lượng tại <Link to="/admin/inventory" className="font-bold underline">Kho hàng</Link>.</p>
-    <ColorImageManager product={{ ...product, variants }} reload={reload} onBusy={value => { setBusy(value); onBusy(value) }} onAssign={onStageColorImage}
+    <ColorImageManager product={{ ...product, variants }} reload={reload} onBusy={value => { setBusy(value); onBusy(value) }} onAssign={onStageColorImage} showFallbackColor={!hideFallbackColor}
       pendingColors={colors.filter(item => !storedColors.some(existing => normalizeAttribute(existing.name) === normalizeAttribute(item.name)))}
       onConfigure={(item, previous) => {
         setPendingColors(current => [...current.filter(color => normalizeAttribute(color.name) !== normalizeAttribute(previous ?? item.name)), item])

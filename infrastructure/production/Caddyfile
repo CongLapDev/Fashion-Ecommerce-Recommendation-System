@@ -1,14 +1,28 @@
 {
-    email {$ACME_EMAIL}
+	email {$ACME_EMAIL}
 }
 
 {$API_DOMAIN} {
-    encode zstd gzip
-    request_body {
-        max_size 10MB
-    }
-    reverse_proxy backend:8080 {
-        # ClientIpResolver uses the FIRST XFF entry; discard client-supplied XFF.
-        header_up X-Forwarded-For {remote_host}
-    }
+	request_body {
+		max_size 10MB
+	}
+
+	# Spring's context path is /api. Preserve it when forwarding SSE.
+	@admin_sse path /api/v1/admin/notifications/stream
+	handle @admin_sse {
+		# Bypass compression and flush each event immediately. Backend supplies
+		# Cache-Control: no-cache, no-transform and X-Accel-Buffering: no.
+		reverse_proxy backend:8080 {
+			flush_interval -1
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	handle {
+		encode zstd gzip
+		reverse_proxy backend:8080 {
+			# ClientIpResolver uses the FIRST XFF entry; discard client-supplied XFF.
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
 }

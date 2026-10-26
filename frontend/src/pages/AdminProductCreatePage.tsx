@@ -82,7 +82,7 @@ export function AdminProductCreatePage() {
     <DraftImagesEditor photos={photos} saved={creation.savedImages} busy={creation.busy} error={imageError || creation.errors.images || ''} onFiles={addFiles}
       onPrimary={key => setPhotos(current => current.map(photo => ({ ...photo, primary: photo.key === key })))} onRemove={removePhoto} />
     <fieldset className="min-w-0" disabled={creation.busy}>
-      <ProductVariantsEditor product={preview} reload={async () => {}} onBusy={setStagingBusy} stagedIds={new Set(creation.savedVariants.keys())} onPendingColorsChange={setPendingColors}
+      <ProductVariantsEditor product={preview} reload={async () => {}} onBusy={setStagingBusy} stagedIds={new Set(creation.savedVariants.keys())} onPendingColorsChange={setPendingColors} hideFallbackColor
         onStage={async (payload, automaticSku) => {
           const key = crypto.randomUUID()
           setVariants(current => [...current, { key, value: payload, automaticSku }])

@@ -44,20 +44,21 @@ export function decodeRoles(token: string | null): string[] {
 }
 
 export function sanitizeReturnTo(target: unknown): string {
-  if (typeof target !== 'string') return '/account/profile'
+  if (typeof target !== 'string') return '/'
   const trimmed = target.trim()
   if (!trimmed || !trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
-    return '/account/profile'
+    return '/'
   }
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || /[\0\r\n]/.test(trimmed)) {
-    return '/account/profile'
+    return '/'
   }
   try {
     const parsed = new URL(trimmed, 'http://localhost')
-    if (parsed.origin !== 'http://localhost') return '/account/profile'
+    if (parsed.origin !== 'http://localhost') return '/'
+    if (/^\/(login|register|forgot-password|reset-password|resend-verification|verify-email)\/?$/i.test(parsed.pathname)) return '/'
     return `${parsed.pathname}${parsed.search}${parsed.hash}`
   } catch {
-    return '/account/profile'
+    return '/'
   }
 }
 

@@ -28,6 +28,7 @@ public class RabbitMQConfig {
     // Queues
     public static final String EMAIL_QUEUE = "fashionshop.email.queue";
     public static final String NOTIFICATION_QUEUE = "fashionshop.notification.queue";
+    public static final String ADMIN_NOTIFICATION_QUEUE = "fashionshop.admin.notification.queue";
     public static final String RECOMMENDATION_QUEUE = "fashionshop.recommendation.queue";
     public static final String DEAD_LETTER_QUEUE = "fashionshop.dead.queue";
 
@@ -45,6 +46,8 @@ public class RabbitMQConfig {
     public static final String RK_ORDER_STATUS_CHANGED = "order.status.changed";
     public static final String RK_PAYMENT_COMPLETED = "payment.completed";
     public static final String RK_REVIEW_CREATED = "review.created";
+    public static final String RK_RETURN_REQUESTED = "order.return.requested";
+    public static final String RK_LOW_STOCK_ALERT = "inventory.low-stock";
 
     // Exchanges
     @Bean
@@ -164,7 +167,38 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(notificationQueue()).to(eventsExchange()).with(RK_REVIEW_CREATED);
     }
 
-    // Bindings — recommendation queue (future ML consumer)
+    // Independent queue: customer notification consumers must not compete with admin consumers.
+    @Bean
+    public Queue adminNotificationQueue() {
+        return QueueBuilder.durable(ADMIN_NOTIFICATION_QUEUE)
+                .deadLetterExchange(DLX_EXCHANGE).deadLetterRoutingKey(DEAD_LETTER_QUEUE).build();
+    }
+
+    @Bean
+    public org.springframework.amqp.core.Declarables adminNotificationBindings() {
+        return new org.springframework.amqp.core.Declarables(
+                BindingBuilder.bind(adminNotificationQueue()).to(eventsExchange()).with(RK_ORDER_CREATED),
+                BindingBuilder.bind(adminNotificationQueue()).to(eventsExchange()).with(RK_PAYMENT_COMPLETED),
+                BindingBuilder.bind(adminNotificationQueue()).to(eventsExchange()).with(RK_RETURN_REQUESTED),
+                BindingBuilder.bind(adminNotificationQueue()).to(eventsExchange()).with(RK_REVIEW_CREATED),
+                BindingBuilder.bind(adminNotificationQueue()).to(eventsExchange()).with(RK_LOW_STOCK_ALERT));
+    }
+
+    @Bean
+    public SimpleRabbitListenerContainerFactory adminNotificationRabbitListenerContainerFactory(
+            ConnectionFactory connectionFactory, MethodInterceptor consumerRetryInterceptor,
+            @org.springframework.beans.factory.annotation.Value("${spring.rabbitmq.listener.simple.auto-startup:true}") boolean autoStartup) {
+        var factory = new SimpleRabbitListenerContainerFactory();
+        factory.setConnectionFactory(connectionFactory);
+        factory.setMessageConverter(new SimpleMessageConverter());
+        factory.setAcknowledgeMode(org.springframework.amqp.core.AcknowledgeMode.AUTO);
+        factory.setDefaultRequeueRejected(false);
+        factory.setAdviceChain(consumerRetryInterceptor);
+        factory.setAutoStartup(autoStartup);
+        return factory;
+    }
+
+    // Bindings — recommendation queue
     @Bean
     public Binding reviewCreatedRecBinding() {
         return BindingBuilder.bind(recommendationQueue()).to(eventsExchange()).with(RK_REVIEW_CREATED);

@@ -34,6 +34,14 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+it('opens the exact return referenced by a notification without mutating it', async () => {
+  const id = '00000000-0000-4000-8000-000000000001'
+  mount(`/admin/returns?returnId=${id}`)
+  await waitFor(() => expect(api.getAdminReturnDetail).toHaveBeenCalledWith(id))
+  expect(api.approveReturn).not.toHaveBeenCalled()
+  expect(api.rejectReturn).not.toHaveBeenCalled()
+})
+
 describe('Customer return flow', () => {
   it('opens the form, validates a reason, blocks double submission and shows the created request', async () => {
     const pending = deferred<typeof returnSummary>()

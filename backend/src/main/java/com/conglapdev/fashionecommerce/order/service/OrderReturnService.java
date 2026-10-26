@@ -13,6 +13,9 @@ import com.conglapdev.fashionecommerce.promotion.service.PromotionFacade;
 import com.conglapdev.fashionecommerce.shared.api.PageResponse;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import com.conglapdev.fashionecommerce.shared.read.UserReadPort;
+import com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducer;
+import com.conglapdev.fashionecommerce.shared.messaging.ReturnRequestedMessage;
+import com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -38,13 +41,14 @@ public class OrderReturnService {
     private final OrderService orderDetails;
     private final UserReadPort users;
     private final Clock clock;
+    private final RabbitMQProducer events;
 
     public OrderReturnService(OrderRepository orders, OrderReturnRepository returns, OrderStatusHistoryRepository history,
             OrderItemRepository items, InventoryFacade inventory, PromotionFacade promotions,
-            OrderService orderDetails, UserReadPort users, Clock clock) {
+            OrderService orderDetails, UserReadPort users, Clock clock, RabbitMQProducer events) {
         this.orders = orders; this.returns = returns; this.history = history; this.items = items;
         this.inventory = inventory; this.promotions = promotions; this.orderDetails = orderDetails;
-        this.users = users; this.clock = clock;
+        this.users = users; this.clock = clock; this.events = events;
     }
 
     public ReturnEligibilityResponse eligibility(UUID userId, UUID orderId) {
@@ -62,7 +66,10 @@ public class OrderReturnService {
         if (!eligibility.eligible()) throw new AppException(HttpStatus.CONFLICT, eligibility.reason(), "Order is not eligible for return");
         String reason = text(request.reason());
         if (reason == null || reason.length() > 1000) throw invalid();
-        return summary(returns.saveAndFlush(new OrderReturn(order, reason, now)));
+        var saved = returns.saveAndFlush(new OrderReturn(order, reason, now));
+        events.publish(RabbitMQConfig.RK_RETURN_REQUESTED,
+                new ReturnRequestedMessage(saved.getId(), order.getId(), order.getOrderNumber(), now));
+        return summary(saved);
     }
 
     public ReturnSummaryResponse getOwned(UUID userId, UUID orderId) {

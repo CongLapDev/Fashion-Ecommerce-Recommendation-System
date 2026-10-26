@@ -6,10 +6,11 @@ import { colorPresets, normalizeAttribute, productColors } from './variantHelper
 import { colorImage, variantPayload } from './variantImageHelpers'
 
 export type ColorChoice = { name: string; hex: string | null; imageUrl: string }
-export function ColorImageManager({ product, reload, onBusy, onAssign, pendingColors = [], onConfigure, onRemove }: {
+export function ColorImageManager({ product, reload, onBusy, onAssign, pendingColors = [], onConfigure, onRemove, showFallbackColor = true }: {
   product: Product; reload: () => Promise<void>; onBusy: (busy: boolean) => void
   onAssign?: (color: string, url: string) => Promise<void>
   pendingColors?: ColorChoice[]; onConfigure?: (color: ColorChoice, previous?: string) => void; onRemove?: (name: string) => void
+  showFallbackColor?: boolean
 }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
   const [editing, setEditing] = useState<string | null>(null), [name, setName] = useState(''), [url, setUrl] = useState(''), [hex, setHex] = useState<string | null>(null)
@@ -70,11 +71,11 @@ export function ColorImageManager({ product, reload, onBusy, onAssign, pendingCo
       {!used && <div className="flex flex-wrap gap-2" aria-label="Gợi ý tên màu">{colorPresets.map(color => <button type="button" key={color.name} className="rounded-full border border-line px-3 py-1 text-xs hover:bg-panel" onClick={() => { setName(color.name); setHex(color.hex) }}>{color.name}</button>)}</div>}
       {used && <p className="text-xs text-muted">Tên và mã màu đã gắn với SKU được giữ nguyên. Đổi ảnh sẽ áp dụng cho mọi size, kể cả biến thể tạm ẩn. Muốn bỏ màu, hãy xử lý các SKU đang dùng màu trước.</p>}
       {duplicate && <p role="alert" className="text-sm text-accent">Màu này đã có. Hãy chọn thẻ màu đã tạo thay vì thêm trùng.</p>}
-      <details><summary className="cursor-pointer text-sm font-semibold text-primary">Thiết lập màu dự phòng (không bắt buộc)</summary><p className="my-2 text-xs text-muted">Dùng cho chấm màu khi không có ảnh. Không cần nhập HEX để chọn ảnh sản phẩm.</p>
+      {showFallbackColor && <details><summary className="cursor-pointer text-sm font-semibold text-primary">Thiết lập màu dự phòng (không bắt buộc)</summary><p className="my-2 text-xs text-muted">Dùng cho chấm màu khi không có ảnh. Không cần nhập HEX để chọn ảnh sản phẩm.</p>
         <label className="flex items-center gap-3 text-sm">Chọn màu trực quan<input type="color" disabled={used} value={validHex && hex ? hex : '#3F5A3C'} onChange={event => setHex(event.target.value)} /></label>
         <label className="mt-2 grid max-w-xs gap-1 text-sm">Mã màu HEX<input className={input} disabled={used} maxLength={7} placeholder="#3F5A3C" value={hex ?? ''} onChange={event => setHex(event.target.value || null)} /></label>
         {!validHex && <p role="alert" className="text-sm text-accent">Mã màu cần có dạng # và 6 ký tự từ 0–9, A–F.</p>}
-      </details>
+      </details>}
       <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={!name.trim() || duplicate || !validHex || busy} onClick={() => void save()}>{busy ? 'Đang áp dụng…' : 'Áp dụng màu'}</button><button type="button" className={secondary} onClick={() => setEditing(null)}>Hủy thiết lập màu</button></div>
     </fieldset>}
     <p className="text-xs text-muted">Màu chưa có biến thể chỉ được chuẩn bị trên trang hiện tại; hãy thêm ít nhất một size để lưu màu cùng sản phẩm.</p>

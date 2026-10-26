@@ -36,10 +36,15 @@ public class CatalogAdminService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductResponse> products(Product.Status status, Pageable page) {
-        var specification = status == null ? null
-                : (org.springframework.data.jpa.domain.Specification<Product>)
-                        (root, query, builder) -> builder.equal(root.get("status"), status);
-        return PageResponse.from(products.findAll(specification, page).map(ProductResponse::forAdmin));
+        return products(status, null, page);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ProductResponse> products(Product.Status status, String search, Pageable page) {
+        if (search != null && search.length() > 100) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Search cannot exceed 100 characters");
+        var ordered = page.getSort().isSorted() ? page : org.springframework.data.domain.PageRequest.of(
+                page.getPageNumber(), page.getPageSize(), Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id")));
+        return PageResponse.from(products.findAll(AdminProductSpecifications.filter(status, search), ordered).map(ProductResponse::forAdmin));
     }
 
     @Transactional(readOnly = true)

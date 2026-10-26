@@ -88,6 +88,8 @@ describe('Lưu sản phẩm trên một trang', () => {
     await waitFor(() => expect(screen.getByLabelText('Tên sản phẩm *')).not.toBeDisabled())
     fireEvent.change(screen.getByLabelText('Chọn ảnh sản phẩm'), { target: { files: [photo('first').file, photo('second').file] } })
     fireEvent.click(screen.getByRole('button', { name: '+ Thêm màu' }))
+    expect(screen.queryByText('Thiết lập màu dự phòng (không bắt buộc)')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Mã màu HEX')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Chọn ảnh 1 (ảnh chính)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Đen' }))
     fireEvent.click(screen.getByRole('button', { name: 'Áp dụng màu' }))

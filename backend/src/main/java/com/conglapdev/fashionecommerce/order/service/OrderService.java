@@ -150,8 +150,14 @@ public class OrderService implements PaymentCallbackHandler {
                 predicates.add(criteriaBuilder.equal(root.get("paymentStatus"), paymentStatus));
             }
             if (normalizedSearch != null) {
-                predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("orderNumber")),
-                        "%" + normalizedSearch.toLowerCase(Locale.ROOT) + "%"));
+                String term = java.text.Normalizer.normalize(normalizedSearch.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+                        .replaceAll("\\p{M}+", "").replace('đ', 'd');
+                String pattern = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+                predicates.add(criteriaBuilder.or(
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("orderNumber")), pattern, '!'),
+                        criteriaBuilder.like(criteriaBuilder.function("unaccent", String.class,
+                                criteriaBuilder.lower(root.get("shippingName"))), pattern, '!'),
+                        criteriaBuilder.like(root.get("shippingPhone"), pattern, '!')));
             }
             return criteriaBuilder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
         };
