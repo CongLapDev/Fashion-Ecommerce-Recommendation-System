@@ -33,6 +33,8 @@ class PdpInterleavingTest {
         var items = service.recommend(null, null, contextId, contextId, 12).recommendations();
         assertThat(items).hasSize(12);
         for (int index : List.of(0, 3, 6, 9)) {
+            assertThat(items.get(index).itemOrigin()).isEqualTo("CONTEXT_AUGMENTATION");
+            assertThat(items.get(index).poolSource()).isEqualTo("CATALOG_FALLBACK");
             assertThat(items.get(index).productId()).isIn(supplements.stream().map(CandidateRecord::productId).toList());
         }
         assertThat(items).extracting(RecommendationServingService.RecommendationItem::productId).doesNotHaveDuplicates();

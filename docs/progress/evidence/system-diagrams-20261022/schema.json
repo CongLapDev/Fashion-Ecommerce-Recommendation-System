@@ -1,0 +1,4812 @@
+{
+  "capturedAt": "2026-10-22T16:43:39.425Z",
+  "flyway": [
+    {
+      "version": "1",
+      "description": "create users and auth",
+      "success": true
+    },
+    {
+      "version": "2",
+      "description": "create catalog",
+      "success": true
+    },
+    {
+      "version": "3",
+      "description": "create inventory",
+      "success": true
+    },
+    {
+      "version": "4",
+      "description": "create commerce",
+      "success": true
+    },
+    {
+      "version": "5",
+      "description": "create payment",
+      "success": true
+    },
+    {
+      "version": "6",
+      "description": "create reviews",
+      "success": true
+    },
+    {
+      "version": "7",
+      "description": "create personalization",
+      "success": true
+    },
+    {
+      "version": "8",
+      "description": "create notifications",
+      "success": true
+    },
+    {
+      "version": "9",
+      "description": "create indexes",
+      "success": true
+    },
+    {
+      "version": "10",
+      "description": "add cloudinary public id",
+      "success": true
+    },
+    {
+      "version": "11",
+      "description": "inventory defaults",
+      "success": true
+    },
+    {
+      "version": "12",
+      "description": "promotion coupon rules",
+      "success": true
+    },
+    {
+      "version": "13",
+      "description": "payment integrity",
+      "success": true
+    },
+    {
+      "version": "14",
+      "description": "order checkout support",
+      "success": true
+    },
+    {
+      "version": "15",
+      "description": "add product id to order items",
+      "success": true
+    },
+    {
+      "version": "16",
+      "description": "search enhancement and user avatar",
+      "success": true
+    },
+    {
+      "version": "17",
+      "description": "user event idempotency",
+      "success": true
+    },
+    {
+      "version": "18",
+      "description": "recommendation preference snapshot",
+      "success": true
+    },
+    {
+      "version": "19",
+      "description": "create order returns",
+      "success": true
+    },
+    {
+      "version": "20",
+      "description": "user security and status history",
+      "success": true
+    },
+    {
+      "version": "21",
+      "description": "dashboard reporting snapshots",
+      "success": true
+    },
+    {
+      "version": "22",
+      "description": "recommendation telemetry",
+      "success": true
+    }
+  ],
+  "tables": [
+    {
+      "table_name": "addresses"
+    },
+    {
+      "table_name": "brands"
+    },
+    {
+      "table_name": "cart_items"
+    },
+    {
+      "table_name": "carts"
+    },
+    {
+      "table_name": "categories"
+    },
+    {
+      "table_name": "coupon_categories"
+    },
+    {
+      "table_name": "coupon_return_receipts"
+    },
+    {
+      "table_name": "coupons"
+    },
+    {
+      "table_name": "email_verification_tokens"
+    },
+    {
+      "table_name": "inventory"
+    },
+    {
+      "table_name": "inventory_return_receipts"
+    },
+    {
+      "table_name": "notifications"
+    },
+    {
+      "table_name": "order_daily_counters"
+    },
+    {
+      "table_name": "order_items"
+    },
+    {
+      "table_name": "order_returns"
+    },
+    {
+      "table_name": "order_status_history"
+    },
+    {
+      "table_name": "orders"
+    },
+    {
+      "table_name": "password_reset_tokens"
+    },
+    {
+      "table_name": "payment_transactions"
+    },
+    {
+      "table_name": "product_images"
+    },
+    {
+      "table_name": "product_tags"
+    },
+    {
+      "table_name": "product_variants"
+    },
+    {
+      "table_name": "products"
+    },
+    {
+      "table_name": "recommendation_logs"
+    },
+    {
+      "table_name": "recommendation_telemetry"
+    },
+    {
+      "table_name": "refresh_tokens"
+    },
+    {
+      "table_name": "reviews"
+    },
+    {
+      "table_name": "roles"
+    },
+    {
+      "table_name": "security_audit_logs"
+    },
+    {
+      "table_name": "tags"
+    },
+    {
+      "table_name": "user_events"
+    },
+    {
+      "table_name": "user_preference_snapshots"
+    },
+    {
+      "table_name": "user_roles"
+    },
+    {
+      "table_name": "user_status_history"
+    },
+    {
+      "table_name": "users"
+    },
+    {
+      "table_name": "wishlist_items"
+    }
+  ],
+  "columns": [
+    {
+      "table_name": "addresses",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "full_name",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(150)"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "phone",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "province",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "district",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "ward",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "street",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "is_default",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": "false",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "addresses",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "brands",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "brands",
+      "column_name": "name",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "brands",
+      "column_name": "slug",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(120)"
+    },
+    {
+      "table_name": "brands",
+      "column_name": "description",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "brands",
+      "column_name": "logo_url",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "brands",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "true",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "brands",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "cart_items",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "cart_items",
+      "column_name": "cart_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "cart_items",
+      "column_name": "variant_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "cart_items",
+      "column_name": "quantity",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "cart_items",
+      "column_name": "added_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "cart_items",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "carts",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "carts",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "carts",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "carts",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "parent_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "name",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "slug",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(120)"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "description",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "image_url",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "sort_order",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": "0",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 8,
+      "column_default": "true",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "coupon_categories",
+      "column_name": "coupon_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "coupon_categories",
+      "column_name": "category_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "coupon_return_receipts",
+      "column_name": "return_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "coupon_return_receipts",
+      "column_name": "order_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "coupon_return_receipts",
+      "column_name": "coupon_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "coupon_return_receipts",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "code",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "type",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "value",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "min_order_amount",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": "0",
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "max_discount_amount",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "max_uses",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "used_count",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 8,
+      "column_default": "0",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "starts_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "expires_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": "true",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 12,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 13,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "coupons",
+      "column_name": "version",
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "ordinal_position": 14,
+      "column_default": "0",
+      "formatted_type": "bigint"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "column_name": "token_hash",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(64)"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "column_name": "is_used",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "false",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "column_name": "expires_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "inventory",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "inventory",
+      "column_name": "variant_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "inventory",
+      "column_name": "quantity",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": "0",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "inventory",
+      "column_name": "reserved_quantity",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "0",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "inventory",
+      "column_name": "reorder_threshold",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": "5",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "inventory",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "inventory",
+      "column_name": "version",
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": "0",
+      "formatted_type": "bigint"
+    },
+    {
+      "table_name": "inventory_return_receipts",
+      "column_name": "return_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "inventory_return_receipts",
+      "column_name": "items_fingerprint",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "character varying(64)"
+    },
+    {
+      "table_name": "inventory_return_receipts",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "type",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(30)"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "title",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "content",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "is_read",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "false",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "ref_type",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "character varying(30)"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "ref_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "read_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "ordinal_position": 10,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_daily_counters",
+      "column_name": "order_date",
+      "data_type": "date",
+      "udt_name": "date",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": null,
+      "formatted_type": "date"
+    },
+    {
+      "table_name": "order_daily_counters",
+      "column_name": "last_value",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "order_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "variant_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "product_name_snapshot",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(300)"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "variant_sku_snapshot",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "variant_size_snapshot",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "variant_color_snapshot",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "variant_image_snapshot",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "unit_price_snapshot",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "quantity",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": null,
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "subtotal",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 12,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "category_id_snapshot",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 13,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "category_name_snapshot",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 14,
+      "column_default": null,
+      "formatted_type": "character varying(150)"
+    },
+    {
+      "table_name": "order_items",
+      "column_name": "net_amount_snapshot",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "YES",
+      "ordinal_position": 15,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "order_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "reason",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "character varying(1000)"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "admin_note",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "character varying(1000)"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "requested_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "decided_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "decided_by",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 9,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "version",
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": "0",
+      "formatted_type": "bigint"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 12,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "order_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(30)"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "note",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "changed_by",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "order_number",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "shipping_name",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(150)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "shipping_phone",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "shipping_province",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "shipping_district",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "shipping_ward",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "shipping_street",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "shipping_method",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": "'STANDARD'::character varying",
+      "formatted_type": "character varying(10)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "subtotal",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "shipping_fee",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 12,
+      "column_default": "0",
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "discount_amount",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 13,
+      "column_default": "0",
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "total_amount",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 14,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "payment_method",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 15,
+      "column_default": "'COD'::character varying",
+      "formatted_type": "character varying(30)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "payment_status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 16,
+      "column_default": "'PENDING'::character varying",
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 17,
+      "column_default": "'PENDING'::character varying",
+      "formatted_type": "character varying(30)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "coupon_code",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 18,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "notes",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 19,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "ordered_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 20,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 21,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "orders",
+      "column_name": "paid_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "ordinal_position": 22,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "column_name": "token_hash",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "column_name": "is_used",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "false",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "column_name": "expires_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "order_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "app_trans_id",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "method",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "'ZALOPAY'::character varying",
+      "formatted_type": "character varying(30)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "amount",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "'PENDING'::character varying",
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "zp_trans_id",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "raw_response",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "payment_transactions",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "product_images",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "product_images",
+      "column_name": "product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "product_images",
+      "column_name": "image_url",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "product_images",
+      "column_name": "sort_order",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "0",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "product_images",
+      "column_name": "is_primary",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": "false",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "product_images",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "product_images",
+      "column_name": "cloudinary_public_id",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "product_tags",
+      "column_name": "product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "product_tags",
+      "column_name": "tag_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "sku",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "size",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "color",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "color_hex",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "character varying(7)"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "price",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "original_price",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "image_url",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 9,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": "true",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "product_variants",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 12,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "products",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "products",
+      "column_name": "category_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "products",
+      "column_name": "brand_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "products",
+      "column_name": "name",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(300)"
+    },
+    {
+      "table_name": "products",
+      "column_name": "slug",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "character varying(350)"
+    },
+    {
+      "table_name": "products",
+      "column_name": "description",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "products",
+      "column_name": "status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": "'ACTIVE'::character varying",
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "products",
+      "column_name": "gender",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "products",
+      "column_name": "style",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 9,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "products",
+      "column_name": "material",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 10,
+      "column_default": null,
+      "formatted_type": "character varying(100)"
+    },
+    {
+      "table_name": "products",
+      "column_name": "base_price",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "products",
+      "column_name": "avg_rating",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "ordinal_position": 12,
+      "column_default": "0",
+      "formatted_type": "numeric(3,2)"
+    },
+    {
+      "table_name": "products",
+      "column_name": "review_count",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 13,
+      "column_default": "0",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "products",
+      "column_name": "total_sold",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 14,
+      "column_default": "0",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "products",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 15,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "products",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 16,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "column_name": "type",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "column_name": "source",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(30)"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "column_name": "product_ids",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "YES",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "column_name": "clicked_product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "response_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "render_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "placement",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "character varying(8)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "pool_source",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "character varying(24)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "fallback_reason",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "character varying(64)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "item_origin",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": null,
+      "formatted_type": "character varying(24)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "position",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": null,
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "event_type",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": null,
+      "formatted_type": "character varying(10)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "is_implicit",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 12,
+      "column_default": "false",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "impression_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 13,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "provenance",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 14,
+      "column_default": null,
+      "formatted_type": "character varying(16)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "occurred_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 15,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 16,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "column_name": "token_hash",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "column_name": "device_info",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "column_name": "expires_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "column_name": "is_revoked",
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": "false",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "order_item_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "rating",
+      "data_type": "smallint",
+      "udt_name": "int2",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "smallint"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "content",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": "'PENDING'::character varying",
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 8,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "reviews",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 9,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "roles",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "roles",
+      "column_name": "name",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "column_name": "event_type",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "column_name": "ip_address",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(45)"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "column_name": "user_agent",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "column_name": "metadata",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "tags",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "tags",
+      "column_name": "name",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "tags",
+      "column_name": "slug",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(60)"
+    },
+    {
+      "table_name": "user_events",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_events",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_events",
+      "column_name": "session_id",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(64)"
+    },
+    {
+      "table_name": "user_events",
+      "column_name": "event_type",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(30)"
+    },
+    {
+      "table_name": "user_events",
+      "column_name": "product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_events",
+      "column_name": "category_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_events",
+      "column_name": "metadata",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "user_events",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 8,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "category_scores",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": "'{}'::jsonb",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "brand_scores",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "'{}'::jsonb",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "tag_scores",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": "'{}'::jsonb",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "avg_price_min",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "avg_price_max",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "preferred_price_center",
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "YES",
+      "ordinal_position": 8,
+      "column_default": null,
+      "formatted_type": "numeric(12,2)"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "style_preferences",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "YES",
+      "ordinal_position": 9,
+      "column_default": "'{}'::jsonb",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "computed_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "price_preference",
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": "'{\"p25\": 0, \"p75\": 0, \"center\": 0, \"observationCount\": 0}'::jsonb",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "interaction_count",
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "ordinal_position": 12,
+      "column_default": "0",
+      "formatted_type": "bigint"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "last_computed_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 13,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "column_name": "schema_version",
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "ordinal_position": 14,
+      "column_default": "1",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "user_roles",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_roles",
+      "column_name": "role_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_status_history",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_status_history",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_status_history",
+      "column_name": "admin_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "user_status_history",
+      "column_name": "previous_status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "user_status_history",
+      "column_name": "status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "user_status_history",
+      "column_name": "reason",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "character varying(1000)"
+    },
+    {
+      "table_name": "user_status_history",
+      "column_name": "security_version",
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "bigint"
+    },
+    {
+      "table_name": "user_status_history",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 8,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "users",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "users",
+      "column_name": "email",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "users",
+      "column_name": "username",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "character varying(50)"
+    },
+    {
+      "table_name": "users",
+      "column_name": "password_hash",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "users",
+      "column_name": "full_name",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 5,
+      "column_default": null,
+      "formatted_type": "character varying(150)"
+    },
+    {
+      "table_name": "users",
+      "column_name": "phone",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 6,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "users",
+      "column_name": "avatar_url",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "ordinal_position": 7,
+      "column_default": null,
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "users",
+      "column_name": "status",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "ordinal_position": 8,
+      "column_default": "'ACTIVE'::character varying",
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "users",
+      "column_name": "email_verified_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "ordinal_position": 9,
+      "column_default": null,
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "users",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 10,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "users",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 11,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "users",
+      "column_name": "avatar_public_id",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 12,
+      "column_default": null,
+      "formatted_type": "character varying(255)"
+    },
+    {
+      "table_name": "users",
+      "column_name": "security_version",
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "ordinal_position": 13,
+      "column_default": "0",
+      "formatted_type": "bigint"
+    },
+    {
+      "table_name": "users",
+      "column_name": "status_before_ban",
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "ordinal_position": 14,
+      "column_default": null,
+      "formatted_type": "character varying(20)"
+    },
+    {
+      "table_name": "wishlist_items",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 1,
+      "column_default": "gen_random_uuid()",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "wishlist_items",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 2,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "wishlist_items",
+      "column_name": "product_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "ordinal_position": 3,
+      "column_default": null,
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "wishlist_items",
+      "column_name": "added_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "ordinal_position": 4,
+      "column_default": "now()",
+      "formatted_type": "timestamp with time zone"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "addresses_pkey",
+      "table_name": "addresses",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "addresses_user_id_fkey",
+      "table_name": "addresses",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "brands_pkey",
+      "table_name": "brands",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "uk_brands_name",
+      "table_name": "brands",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "name": "uk_brands_slug",
+      "table_name": "brands",
+      "type": "u",
+      "definition": "UNIQUE (slug)"
+    },
+    {
+      "name": "cart_items_cart_id_fkey",
+      "table_name": "cart_items",
+      "type": "f",
+      "definition": "FOREIGN KEY (cart_id) REFERENCES carts(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "cart_items_pkey",
+      "table_name": "cart_items",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "cart_items_quantity_check",
+      "table_name": "cart_items",
+      "type": "c",
+      "definition": "CHECK ((quantity > 0))"
+    },
+    {
+      "name": "cart_items_variant_id_fkey",
+      "table_name": "cart_items",
+      "type": "f",
+      "definition": "FOREIGN KEY (variant_id) REFERENCES product_variants(id)"
+    },
+    {
+      "name": "uk_cart_items_cart_variant",
+      "table_name": "cart_items",
+      "type": "u",
+      "definition": "UNIQUE (cart_id, variant_id)"
+    },
+    {
+      "name": "carts_pkey",
+      "table_name": "carts",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "carts_user_id_fkey",
+      "table_name": "carts",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "uk_carts_user",
+      "table_name": "carts",
+      "type": "u",
+      "definition": "UNIQUE (user_id)"
+    },
+    {
+      "name": "categories_parent_id_fkey",
+      "table_name": "categories",
+      "type": "f",
+      "definition": "FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "categories_pkey",
+      "table_name": "categories",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "uk_categories_slug",
+      "table_name": "categories",
+      "type": "u",
+      "definition": "UNIQUE (slug)"
+    },
+    {
+      "name": "coupon_categories_category_id_fkey",
+      "table_name": "coupon_categories",
+      "type": "f",
+      "definition": "FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "coupon_categories_coupon_id_fkey",
+      "table_name": "coupon_categories",
+      "type": "f",
+      "definition": "FOREIGN KEY (coupon_id) REFERENCES coupons(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "coupon_categories_pkey",
+      "table_name": "coupon_categories",
+      "type": "p",
+      "definition": "PRIMARY KEY (coupon_id, category_id)"
+    },
+    {
+      "name": "coupon_return_receipts_coupon_id_fkey",
+      "table_name": "coupon_return_receipts",
+      "type": "f",
+      "definition": "FOREIGN KEY (coupon_id) REFERENCES coupons(id)"
+    },
+    {
+      "name": "coupon_return_receipts_order_id_fkey",
+      "table_name": "coupon_return_receipts",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+    },
+    {
+      "name": "coupon_return_receipts_order_id_key",
+      "table_name": "coupon_return_receipts",
+      "type": "u",
+      "definition": "UNIQUE (order_id)"
+    },
+    {
+      "name": "coupon_return_receipts_pkey",
+      "table_name": "coupon_return_receipts",
+      "type": "p",
+      "definition": "PRIMARY KEY (return_id)"
+    },
+    {
+      "name": "coupon_return_receipts_return_id_fkey",
+      "table_name": "coupon_return_receipts",
+      "type": "f",
+      "definition": "FOREIGN KEY (return_id) REFERENCES order_returns(id)"
+    },
+    {
+      "name": "ck_coupons_max_discount_positive",
+      "table_name": "coupons",
+      "type": "c",
+      "definition": "CHECK (((max_discount_amount IS NULL) OR (max_discount_amount > (0)::numeric)))"
+    },
+    {
+      "name": "ck_coupons_max_uses_positive",
+      "table_name": "coupons",
+      "type": "c",
+      "definition": "CHECK (((max_uses IS NULL) OR (max_uses > 0)))"
+    },
+    {
+      "name": "ck_coupons_min_order_non_negative",
+      "table_name": "coupons",
+      "type": "c",
+      "definition": "CHECK ((min_order_amount >= (0)::numeric))"
+    },
+    {
+      "name": "ck_coupons_percentage_value",
+      "table_name": "coupons",
+      "type": "c",
+      "definition": "CHECK ((((type)::text <> 'PERCENTAGE'::text) OR (value <= (100)::numeric)))"
+    },
+    {
+      "name": "ck_coupons_used_count_valid",
+      "table_name": "coupons",
+      "type": "c",
+      "definition": "CHECK (((used_count >= 0) AND ((max_uses IS NULL) OR (used_count <= max_uses))))"
+    },
+    {
+      "name": "ck_coupons_valid_period",
+      "table_name": "coupons",
+      "type": "c",
+      "definition": "CHECK ((starts_at < expires_at))"
+    },
+    {
+      "name": "coupons_pkey",
+      "table_name": "coupons",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "coupons_type_check",
+      "table_name": "coupons",
+      "type": "c",
+      "definition": "CHECK (((type)::text = ANY ((ARRAY['PERCENTAGE'::character varying, 'FIXED_AMOUNT'::character varying])::text[])))"
+    },
+    {
+      "name": "coupons_value_check",
+      "table_name": "coupons",
+      "type": "c",
+      "definition": "CHECK ((value > (0)::numeric))"
+    },
+    {
+      "name": "uk_coupons_code",
+      "table_name": "coupons",
+      "type": "u",
+      "definition": "UNIQUE (code)"
+    },
+    {
+      "name": "email_verification_tokens_pkey",
+      "table_name": "email_verification_tokens",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "email_verification_tokens_user_id_fkey",
+      "table_name": "email_verification_tokens",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "uk_email_verification_hash",
+      "table_name": "email_verification_tokens",
+      "type": "u",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "name": "chk_reserved_lte_quantity",
+      "table_name": "inventory",
+      "type": "c",
+      "definition": "CHECK ((reserved_quantity <= quantity))"
+    },
+    {
+      "name": "inventory_pkey",
+      "table_name": "inventory",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "inventory_quantity_check",
+      "table_name": "inventory",
+      "type": "c",
+      "definition": "CHECK ((quantity >= 0))"
+    },
+    {
+      "name": "inventory_reserved_quantity_check",
+      "table_name": "inventory",
+      "type": "c",
+      "definition": "CHECK ((reserved_quantity >= 0))"
+    },
+    {
+      "name": "inventory_variant_id_fkey",
+      "table_name": "inventory",
+      "type": "f",
+      "definition": "FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "uk_inventory_variant",
+      "table_name": "inventory",
+      "type": "u",
+      "definition": "UNIQUE (variant_id)"
+    },
+    {
+      "name": "inventory_return_receipts_pkey",
+      "table_name": "inventory_return_receipts",
+      "type": "p",
+      "definition": "PRIMARY KEY (return_id)"
+    },
+    {
+      "name": "inventory_return_receipts_return_id_fkey",
+      "table_name": "inventory_return_receipts",
+      "type": "f",
+      "definition": "FOREIGN KEY (return_id) REFERENCES order_returns(id)"
+    },
+    {
+      "name": "notifications_pkey",
+      "table_name": "notifications",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "notifications_type_check",
+      "table_name": "notifications",
+      "type": "c",
+      "definition": "CHECK (((type)::text = ANY ((ARRAY['ORDER_STATUS'::character varying, 'PROMOTION'::character varying, 'SYSTEM'::character varying])::text[])))"
+    },
+    {
+      "name": "notifications_user_id_fkey",
+      "table_name": "notifications",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "order_daily_counters_last_value_check",
+      "table_name": "order_daily_counters",
+      "type": "c",
+      "definition": "CHECK (((last_value >= 1) AND (last_value <= 99999)))"
+    },
+    {
+      "name": "order_daily_counters_pkey",
+      "table_name": "order_daily_counters",
+      "type": "p",
+      "definition": "PRIMARY KEY (order_date)"
+    },
+    {
+      "name": "order_items_net_amount_snapshot_check",
+      "table_name": "order_items",
+      "type": "c",
+      "definition": "CHECK ((net_amount_snapshot >= (0)::numeric))"
+    },
+    {
+      "name": "order_items_order_id_fkey",
+      "table_name": "order_items",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "order_items_pkey",
+      "table_name": "order_items",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "order_items_product_id_fkey",
+      "table_name": "order_items",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "order_items_quantity_check",
+      "table_name": "order_items",
+      "type": "c",
+      "definition": "CHECK ((quantity > 0))"
+    },
+    {
+      "name": "order_items_variant_id_fkey",
+      "table_name": "order_items",
+      "type": "f",
+      "definition": "FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "ck_return_decision",
+      "table_name": "order_returns",
+      "type": "c",
+      "definition": "CHECK (((((status)::text = 'REQUESTED'::text) AND (decided_at IS NULL) AND (decided_by IS NULL)) OR (((status)::text = ANY ((ARRAY['APPROVED'::character varying, 'REJECTED'::character varying])::text[])) AND (decided_at IS NOT NULL) AND (decided_by IS NOT NULL))))"
+    },
+    {
+      "name": "ck_return_reason",
+      "table_name": "order_returns",
+      "type": "c",
+      "definition": "CHECK ((length(TRIM(BOTH FROM reason)) > 0))"
+    },
+    {
+      "name": "ck_return_rejection",
+      "table_name": "order_returns",
+      "type": "c",
+      "definition": "CHECK ((((status)::text <> 'REJECTED'::text) OR ((admin_note IS NOT NULL) AND (length(TRIM(BOTH FROM admin_note)) > 0))))"
+    },
+    {
+      "name": "order_returns_decided_by_fkey",
+      "table_name": "order_returns",
+      "type": "f",
+      "definition": "FOREIGN KEY (decided_by) REFERENCES users(id)"
+    },
+    {
+      "name": "order_returns_order_id_fkey",
+      "table_name": "order_returns",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+    },
+    {
+      "name": "order_returns_order_id_key",
+      "table_name": "order_returns",
+      "type": "u",
+      "definition": "UNIQUE (order_id)"
+    },
+    {
+      "name": "order_returns_pkey",
+      "table_name": "order_returns",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "order_returns_status_check",
+      "table_name": "order_returns",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['REQUESTED'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying])::text[])))"
+    },
+    {
+      "name": "order_returns_user_id_fkey",
+      "table_name": "order_returns",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+    },
+    {
+      "name": "order_status_history_changed_by_fkey",
+      "table_name": "order_status_history",
+      "type": "f",
+      "definition": "FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "order_status_history_order_id_fkey",
+      "table_name": "order_status_history",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "order_status_history_pkey",
+      "table_name": "order_status_history",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "order_status_history_status_check",
+      "table_name": "order_status_history",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'CONFIRMED'::character varying, 'PROCESSING'::character varying, 'SHIPPED'::character varying, 'DELIVERED'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying, 'RETURNED'::character varying])::text[])))"
+    },
+    {
+      "name": "orders_payment_method_check",
+      "table_name": "orders",
+      "type": "c",
+      "definition": "CHECK (((payment_method)::text = ANY ((ARRAY['COD'::character varying, 'ZALOPAY'::character varying])::text[])))"
+    },
+    {
+      "name": "orders_payment_status_check",
+      "table_name": "orders",
+      "type": "c",
+      "definition": "CHECK (((payment_status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'FAILED'::character varying, 'REFUNDED'::character varying])::text[])))"
+    },
+    {
+      "name": "orders_pkey",
+      "table_name": "orders",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "orders_shipping_method_check",
+      "table_name": "orders",
+      "type": "c",
+      "definition": "CHECK (((shipping_method)::text = ANY ((ARRAY['STANDARD'::character varying, 'EXPRESS'::character varying])::text[])))"
+    },
+    {
+      "name": "orders_status_check",
+      "table_name": "orders",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'CONFIRMED'::character varying, 'PROCESSING'::character varying, 'SHIPPED'::character varying, 'DELIVERED'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying, 'RETURNED'::character varying])::text[])))"
+    },
+    {
+      "name": "orders_user_id_fkey",
+      "table_name": "orders",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+    },
+    {
+      "name": "uk_orders_number",
+      "table_name": "orders",
+      "type": "u",
+      "definition": "UNIQUE (order_number)"
+    },
+    {
+      "name": "password_reset_tokens_pkey",
+      "table_name": "password_reset_tokens",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "password_reset_tokens_user_id_fkey",
+      "table_name": "password_reset_tokens",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "uk_password_reset_hash",
+      "table_name": "password_reset_tokens",
+      "type": "u",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "name": "ck_payment_amount_positive",
+      "table_name": "payment_transactions",
+      "type": "c",
+      "definition": "CHECK ((amount > (0)::numeric))"
+    },
+    {
+      "name": "ck_payment_method_zalopay",
+      "table_name": "payment_transactions",
+      "type": "c",
+      "definition": "CHECK (((method)::text = 'ZALOPAY'::text))"
+    },
+    {
+      "name": "payment_transactions_order_id_fkey",
+      "table_name": "payment_transactions",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+    },
+    {
+      "name": "payment_transactions_pkey",
+      "table_name": "payment_transactions",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "payment_transactions_status_check",
+      "table_name": "payment_transactions",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying])::text[])))"
+    },
+    {
+      "name": "uk_payment_app_trans_id",
+      "table_name": "payment_transactions",
+      "type": "u",
+      "definition": "UNIQUE (app_trans_id)"
+    },
+    {
+      "name": "product_images_pkey",
+      "table_name": "product_images",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "product_images_product_id_fkey",
+      "table_name": "product_images",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "product_tags_pkey",
+      "table_name": "product_tags",
+      "type": "p",
+      "definition": "PRIMARY KEY (product_id, tag_id)"
+    },
+    {
+      "name": "product_tags_product_id_fkey",
+      "table_name": "product_tags",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "product_tags_tag_id_fkey",
+      "table_name": "product_tags",
+      "type": "f",
+      "definition": "FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "product_variants_original_price_check",
+      "table_name": "product_variants",
+      "type": "c",
+      "definition": "CHECK ((original_price >= (0)::numeric))"
+    },
+    {
+      "name": "product_variants_pkey",
+      "table_name": "product_variants",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "product_variants_price_check",
+      "table_name": "product_variants",
+      "type": "c",
+      "definition": "CHECK ((price >= (0)::numeric))"
+    },
+    {
+      "name": "product_variants_product_id_fkey",
+      "table_name": "product_variants",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "uk_variants_sku",
+      "table_name": "product_variants",
+      "type": "u",
+      "definition": "UNIQUE (sku)"
+    },
+    {
+      "name": "products_avg_rating_check",
+      "table_name": "products",
+      "type": "c",
+      "definition": "CHECK (((avg_rating >= (0)::numeric) AND (avg_rating <= (5)::numeric)))"
+    },
+    {
+      "name": "products_base_price_check",
+      "table_name": "products",
+      "type": "c",
+      "definition": "CHECK ((base_price >= (0)::numeric))"
+    },
+    {
+      "name": "products_brand_id_fkey",
+      "table_name": "products",
+      "type": "f",
+      "definition": "FOREIGN KEY (brand_id) REFERENCES brands(id)"
+    },
+    {
+      "name": "products_category_id_fkey",
+      "table_name": "products",
+      "type": "f",
+      "definition": "FOREIGN KEY (category_id) REFERENCES categories(id)"
+    },
+    {
+      "name": "products_gender_check",
+      "table_name": "products",
+      "type": "c",
+      "definition": "CHECK (((gender)::text = ANY ((ARRAY['MALE'::character varying, 'FEMALE'::character varying, 'UNISEX'::character varying])::text[])))"
+    },
+    {
+      "name": "products_pkey",
+      "table_name": "products",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "products_status_check",
+      "table_name": "products",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'INACTIVE'::character varying, 'DRAFT'::character varying, 'DISCONTINUED'::character varying])::text[])))"
+    },
+    {
+      "name": "uk_products_slug",
+      "table_name": "products",
+      "type": "u",
+      "definition": "UNIQUE (slug)"
+    },
+    {
+      "name": "recommendation_logs_clicked_product_id_fkey",
+      "table_name": "recommendation_logs",
+      "type": "f",
+      "definition": "FOREIGN KEY (clicked_product_id) REFERENCES products(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "recommendation_logs_pkey",
+      "table_name": "recommendation_logs",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "recommendation_logs_type_check",
+      "table_name": "recommendation_logs",
+      "type": "c",
+      "definition": "CHECK (((type)::text = ANY ((ARRAY['IMPRESSION'::character varying, 'CLICK'::character varying])::text[])))"
+    },
+    {
+      "name": "recommendation_logs_user_id_fkey",
+      "table_name": "recommendation_logs",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "recommendation_telemetry_check",
+      "table_name": "recommendation_telemetry",
+      "type": "c",
+      "definition": "CHECK (((((event_type)::text = 'IMPRESSION'::text) AND (impression_id IS NULL)) OR (((event_type)::text = 'CLICK'::text) AND (impression_id IS NOT NULL))))"
+    },
+    {
+      "name": "recommendation_telemetry_event_type_check",
+      "table_name": "recommendation_telemetry",
+      "type": "c",
+      "definition": "CHECK (((event_type)::text = ANY ((ARRAY['IMPRESSION'::character varying, 'CLICK'::character varying])::text[])))"
+    },
+    {
+      "name": "recommendation_telemetry_id_user_id_render_id_product_id_key",
+      "table_name": "recommendation_telemetry",
+      "type": "u",
+      "definition": "UNIQUE (id, user_id, render_id, product_id)"
+    },
+    {
+      "name": "recommendation_telemetry_impression_id_key",
+      "table_name": "recommendation_telemetry",
+      "type": "u",
+      "definition": "UNIQUE (impression_id)"
+    },
+    {
+      "name": "recommendation_telemetry_impression_id_user_id_render_id_p_fkey",
+      "table_name": "recommendation_telemetry",
+      "type": "f",
+      "definition": "FOREIGN KEY (impression_id, user_id, render_id, product_id) REFERENCES recommendation_telemetry(id, user_id, render_id, product_id)"
+    },
+    {
+      "name": "recommendation_telemetry_item_origin_check",
+      "table_name": "recommendation_telemetry",
+      "type": "c",
+      "definition": "CHECK (((item_origin)::text = ANY ((ARRAY['POOL'::character varying, 'CONTEXT_AUGMENTATION'::character varying])::text[])))"
+    },
+    {
+      "name": "recommendation_telemetry_pkey",
+      "table_name": "recommendation_telemetry",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "recommendation_telemetry_placement_check",
+      "table_name": "recommendation_telemetry",
+      "type": "c",
+      "definition": "CHECK (((placement)::text = ANY ((ARRAY['HOME'::character varying, 'PDP'::character varying])::text[])))"
+    },
+    {
+      "name": "recommendation_telemetry_pool_source_check",
+      "table_name": "recommendation_telemetry",
+      "type": "c",
+      "definition": "CHECK (((pool_source)::text = ANY ((ARRAY['PERSONALIZED'::character varying, 'TRENDING'::character varying, 'CATALOG_FALLBACK'::character varying])::text[])))"
+    },
+    {
+      "name": "recommendation_telemetry_position_check",
+      "table_name": "recommendation_telemetry",
+      "type": "c",
+      "definition": "CHECK (((\"position\" >= 1) AND (\"position\" <= 20)))"
+    },
+    {
+      "name": "recommendation_telemetry_provenance_check",
+      "table_name": "recommendation_telemetry",
+      "type": "c",
+      "definition": "CHECK (((provenance)::text = ANY ((ARRAY['LIVE'::character varying, 'TEST'::character varying])::text[])))"
+    },
+    {
+      "name": "recommendation_telemetry_user_id_fkey",
+      "table_name": "recommendation_telemetry",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "recommendation_telemetry_user_id_render_id_product_id_event_key",
+      "table_name": "recommendation_telemetry",
+      "type": "u",
+      "definition": "UNIQUE (user_id, render_id, product_id, event_type)"
+    },
+    {
+      "name": "refresh_tokens_pkey",
+      "table_name": "refresh_tokens",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "refresh_tokens_user_id_fkey",
+      "table_name": "refresh_tokens",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "uk_refresh_tokens_hash",
+      "table_name": "refresh_tokens",
+      "type": "u",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "name": "reviews_order_item_id_fkey",
+      "table_name": "reviews",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "reviews_pkey",
+      "table_name": "reviews",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "reviews_product_id_fkey",
+      "table_name": "reviews",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+    },
+    {
+      "name": "reviews_rating_check",
+      "table_name": "reviews",
+      "type": "c",
+      "definition": "CHECK (((rating >= 1) AND (rating <= 5)))"
+    },
+    {
+      "name": "reviews_status_check",
+      "table_name": "reviews",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying])::text[])))"
+    },
+    {
+      "name": "reviews_user_id_fkey",
+      "table_name": "reviews",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+    },
+    {
+      "name": "uk_reviews_order_item",
+      "table_name": "reviews",
+      "type": "u",
+      "definition": "UNIQUE (order_item_id)"
+    },
+    {
+      "name": "uk_reviews_user_product",
+      "table_name": "reviews",
+      "type": "u",
+      "definition": "UNIQUE (user_id, product_id)"
+    },
+    {
+      "name": "roles_pkey",
+      "table_name": "roles",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "uk_roles_name",
+      "table_name": "roles",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "name": "security_audit_logs_pkey",
+      "table_name": "security_audit_logs",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "security_audit_logs_user_id_fkey",
+      "table_name": "security_audit_logs",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "tags_pkey",
+      "table_name": "tags",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "uk_tags_name",
+      "table_name": "tags",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "name": "uk_tags_slug",
+      "table_name": "tags",
+      "type": "u",
+      "definition": "UNIQUE (slug)"
+    },
+    {
+      "name": "chk_event_identity",
+      "table_name": "user_events",
+      "type": "c",
+      "definition": "CHECK (((user_id IS NOT NULL) OR (session_id IS NOT NULL)))"
+    },
+    {
+      "name": "user_events_category_id_fkey",
+      "table_name": "user_events",
+      "type": "f",
+      "definition": "FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "user_events_event_type_check",
+      "table_name": "user_events",
+      "type": "c",
+      "definition": "CHECK (((event_type)::text = ANY ((ARRAY['VIEW_PRODUCT'::character varying, 'ADD_TO_CART'::character varying, 'ADD_TO_WISHLIST'::character varying, 'PURCHASE'::character varying, 'REVIEW'::character varying])::text[])))"
+    },
+    {
+      "name": "user_events_pkey",
+      "table_name": "user_events",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "user_events_product_id_fkey",
+      "table_name": "user_events",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "user_events_user_id_fkey",
+      "table_name": "user_events",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "uk_user_pref_user",
+      "table_name": "user_preference_snapshots",
+      "type": "u",
+      "definition": "UNIQUE (user_id)"
+    },
+    {
+      "name": "user_preference_snapshots_pkey",
+      "table_name": "user_preference_snapshots",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "user_preference_snapshots_schema_version_check",
+      "table_name": "user_preference_snapshots",
+      "type": "c",
+      "definition": "CHECK ((schema_version = ANY (ARRAY[1, 2])))"
+    },
+    {
+      "name": "user_preference_snapshots_user_id_fkey",
+      "table_name": "user_preference_snapshots",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "user_roles_pkey",
+      "table_name": "user_roles",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id, role_id)"
+    },
+    {
+      "name": "user_roles_role_id_fkey",
+      "table_name": "user_roles",
+      "type": "f",
+      "definition": "FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "user_roles_user_id_fkey",
+      "table_name": "user_roles",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "user_status_history_admin_id_fkey",
+      "table_name": "user_status_history",
+      "type": "f",
+      "definition": "FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "user_status_history_pkey",
+      "table_name": "user_status_history",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "user_status_history_reason_check",
+      "table_name": "user_status_history",
+      "type": "c",
+      "definition": "CHECK ((length(TRIM(BOTH FROM reason)) > 0))"
+    },
+    {
+      "name": "user_status_history_user_id_fkey",
+      "table_name": "user_status_history",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "uk_users_email",
+      "table_name": "users",
+      "type": "u",
+      "definition": "UNIQUE (email)"
+    },
+    {
+      "name": "uk_users_username",
+      "table_name": "users",
+      "type": "u",
+      "definition": "UNIQUE (username)"
+    },
+    {
+      "name": "users_pkey",
+      "table_name": "users",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "users_security_version_check",
+      "table_name": "users",
+      "type": "c",
+      "definition": "CHECK ((security_version >= 0))"
+    },
+    {
+      "name": "users_status_before_ban_check",
+      "table_name": "users",
+      "type": "c",
+      "definition": "CHECK (((status_before_ban)::text = ANY ((ARRAY['ACTIVE'::character varying, 'INACTIVE'::character varying])::text[])))"
+    },
+    {
+      "name": "users_status_check",
+      "table_name": "users",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'INACTIVE'::character varying, 'BANNED'::character varying])::text[])))"
+    },
+    {
+      "name": "uk_wishlist_user_product",
+      "table_name": "wishlist_items",
+      "type": "u",
+      "definition": "UNIQUE (user_id, product_id)"
+    },
+    {
+      "name": "wishlist_items_pkey",
+      "table_name": "wishlist_items",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "wishlist_items_product_id_fkey",
+      "table_name": "wishlist_items",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "wishlist_items_user_id_fkey",
+      "table_name": "wishlist_items",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    }
+  ],
+  "views": [
+    {
+      "table_name": "catalog_active_skus",
+      "view_definition": " SELECT v.id AS variant_id\n   FROM (product_variants v\n     JOIN products p ON ((p.id = v.product_id)))\n  WHERE (((p.status)::text = 'ACTIVE'::text) AND (v.is_active = true));"
+    },
+    {
+      "table_name": "order_reporting_events",
+      "view_definition": " SELECT order_reporting_facts.id AS order_id,\n    order_reporting_facts.user_id,\n    order_reporting_facts.payment_method,\n    order_reporting_facts.recognized_at AS event_at,\n    'SALE'::text AS kind,\n    order_reporting_facts.merchandise_amount AS amount\n   FROM order_reporting_facts\n  WHERE (order_reporting_facts.recognized_at IS NOT NULL)\nUNION ALL\n SELECT f.id AS order_id,\n    f.user_id,\n    f.payment_method,\n    r.decided_at AS event_at,\n    'RETURN'::text AS kind,\n    f.merchandise_amount AS amount\n   FROM (order_reporting_facts f\n     JOIN order_returns r ON ((r.order_id = f.id)))\n  WHERE ((r.status)::text = 'APPROVED'::text);"
+    },
+    {
+      "table_name": "order_reporting_facts",
+      "view_definition": " WITH history AS (\n         SELECT order_status_history.order_id,\n            min(order_status_history.created_at) FILTER (WHERE ((order_status_history.status)::text = 'DELIVERED'::text)) AS delivered_at,\n            min(order_status_history.created_at) FILTER (WHERE (order_status_history.note = 'ZaloPay payment confirmed'::text)) AS confirmed_paid_at,\n            min(order_status_history.created_at) FILTER (WHERE ((order_status_history.status)::text = 'CANCELLED'::text)) AS cancelled_at\n           FROM order_status_history\n          GROUP BY order_status_history.order_id\n        ), facts AS (\n         SELECT o.id,\n            o.order_number,\n            o.user_id,\n            o.shipping_name,\n            o.shipping_phone,\n            o.shipping_province,\n            o.shipping_district,\n            o.shipping_ward,\n            o.shipping_street,\n            o.shipping_method,\n            o.subtotal,\n            o.shipping_fee,\n            o.discount_amount,\n            o.total_amount,\n            o.payment_method,\n            o.payment_status,\n            o.status,\n            o.coupon_code,\n            o.notes,\n            o.ordered_at,\n            o.updated_at,\n            o.paid_at,\n            h.delivered_at,\n            h.cancelled_at,\n            COALESCE(o.paid_at, h.confirmed_paid_at,\n                CASE\n                    WHEN (((o.payment_method)::text = 'COD'::text) AND ((o.payment_status)::text = ANY ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[]))) THEN h.delivered_at\n                    ELSE NULL::timestamp with time zone\n                END) AS paid_evidence_at\n           FROM (orders o\n             LEFT JOIN history h ON ((h.order_id = o.id)))\n        )\n SELECT id,\n    order_number,\n    user_id,\n    shipping_name,\n    shipping_phone,\n    shipping_province,\n    shipping_district,\n    shipping_ward,\n    shipping_street,\n    shipping_method,\n    subtotal,\n    shipping_fee,\n    discount_amount,\n    total_amount,\n    payment_method,\n    payment_status,\n    status,\n    coupon_code,\n    notes,\n    ordered_at,\n    updated_at,\n    paid_at,\n    delivered_at,\n    cancelled_at,\n    paid_evidence_at,\n        CASE\n            WHEN ((delivered_at IS NOT NULL) AND (paid_evidence_at IS NOT NULL) AND ((payment_status)::text = ANY ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[]))) THEN GREATEST(delivered_at, paid_evidence_at)\n            ELSE NULL::timestamp with time zone\n        END AS recognized_at,\n    (subtotal - discount_amount) AS merchandise_amount\n   FROM facts;"
+    },
+    {
+      "table_name": "order_reporting_line_events",
+      "view_definition": " SELECT e.order_id,\n    e.user_id,\n    e.payment_method,\n    e.event_at,\n    e.kind,\n    e.amount,\n    l.item_id,\n    l.product_id,\n    COALESCE(l.product_name, 'Không xác định'::character varying) AS product_name,\n    l.image_url,\n    l.category_id,\n    COALESCE(l.category_name, 'Không xác định'::character varying) AS category_name,\n    COALESCE(l.historical_approximation, true) AS historical_approximation,\n    COALESCE(l.quantity, 0) AS quantity,\n    COALESCE(l.net_amount, e.amount) AS line_amount\n   FROM (order_reporting_events e\n     LEFT JOIN order_reporting_lines l ON ((l.order_id = e.order_id)));"
+    },
+    {
+      "table_name": "order_reporting_lines",
+      "view_definition": " WITH weights AS (\n         SELECT i.id,\n            i.order_id,\n            i.variant_id,\n            i.product_name_snapshot,\n            i.variant_sku_snapshot,\n            i.variant_size_snapshot,\n            i.variant_color_snapshot,\n            i.variant_image_snapshot,\n            i.unit_price_snapshot,\n            i.quantity,\n            i.subtotal,\n            i.product_id,\n            i.category_id_snapshot,\n            i.category_name_snapshot,\n            i.net_amount_snapshot,\n            sum(i.subtotal) OVER (PARTITION BY i.order_id) AS line_total,\n            sum(i.net_amount_snapshot) OVER (PARTITION BY i.order_id) AS saved_net_total,\n            bool_and((i.net_amount_snapshot IS NOT NULL)) OVER (PARTITION BY i.order_id) AS all_saved,\n            row_number() OVER (PARTITION BY i.order_id ORDER BY i.id) AS \"position\"\n           FROM order_items i\n        ), shares AS (\n         SELECT w.id,\n            w.order_id,\n            w.variant_id,\n            w.product_name_snapshot,\n            w.variant_sku_snapshot,\n            w.variant_size_snapshot,\n            w.variant_color_snapshot,\n            w.variant_image_snapshot,\n            w.unit_price_snapshot,\n            w.quantity,\n            w.subtotal,\n            w.product_id,\n            w.category_id_snapshot,\n            w.category_name_snapshot,\n            w.net_amount_snapshot,\n            w.line_total,\n            w.saved_net_total,\n            w.all_saved,\n            w.\"position\",\n            f.merchandise_amount,\n                CASE\n                    WHEN (w.line_total > (0)::numeric) THEN trunc(((f.merchandise_amount * w.subtotal) / w.line_total), 2)\n                    ELSE (0)::numeric\n                END AS share\n           FROM (weights w\n             JOIN order_reporting_facts f ON ((f.id = w.order_id)))\n        ), ranked AS (\n         SELECT shares.id,\n            shares.order_id,\n            shares.variant_id,\n            shares.product_name_snapshot,\n            shares.variant_sku_snapshot,\n            shares.variant_size_snapshot,\n            shares.variant_color_snapshot,\n            shares.variant_image_snapshot,\n            shares.unit_price_snapshot,\n            shares.quantity,\n            shares.subtotal,\n            shares.product_id,\n            shares.category_id_snapshot,\n            shares.category_name_snapshot,\n            shares.net_amount_snapshot,\n            shares.line_total,\n            shares.saved_net_total,\n            shares.all_saved,\n            shares.\"position\",\n            shares.merchandise_amount,\n            shares.share,\n            sum(shares.share) OVER (PARTITION BY shares.order_id) AS shares_total,\n            row_number() OVER (PARTITION BY shares.order_id ORDER BY\n                CASE\n                    WHEN ((shares.merchandise_amount * shares.subtotal) > (shares.share * shares.line_total)) THEN 0\n                    ELSE 1\n                END, shares.id) AS residual_position\n           FROM shares\n        ), allocated AS (\n         SELECT ranked.id,\n            ranked.order_id,\n            ranked.variant_id,\n            ranked.product_name_snapshot,\n            ranked.variant_sku_snapshot,\n            ranked.variant_size_snapshot,\n            ranked.variant_color_snapshot,\n            ranked.variant_image_snapshot,\n            ranked.unit_price_snapshot,\n            ranked.quantity,\n            ranked.subtotal,\n            ranked.product_id,\n            ranked.category_id_snapshot,\n            ranked.category_name_snapshot,\n            ranked.net_amount_snapshot,\n            ranked.line_total,\n            ranked.saved_net_total,\n            ranked.all_saved,\n            ranked.\"position\",\n            ranked.merchandise_amount,\n            ranked.share,\n            ranked.shares_total,\n            ranked.residual_position,\n                CASE\n                    WHEN (ranked.all_saved AND (ranked.saved_net_total = ranked.merchandise_amount)) THEN ranked.net_amount_snapshot\n                    WHEN (ranked.line_total = (0)::numeric) THEN\n                    CASE\n                        WHEN (ranked.\"position\" = 1) THEN ranked.merchandise_amount\n                        ELSE (0)::numeric\n                    END\n                    ELSE (ranked.share +\n                    CASE\n                        WHEN (((ranked.merchandise_amount * ranked.subtotal) > (ranked.share * ranked.line_total)) AND ((ranked.residual_position)::numeric <= round(((ranked.merchandise_amount - ranked.shares_total) * (100)::numeric)))) THEN 0.01\n                        ELSE (0)::numeric\n                    END)\n                END AS net_amount\n           FROM ranked\n        )\n SELECT order_id,\n    id AS item_id,\n    product_id,\n    product_name_snapshot AS product_name,\n    variant_image_snapshot AS image_url,\n    category_id_snapshot AS category_id,\n    COALESCE(category_name_snapshot, 'Không xác định'::character varying) AS category_name,\n    ((category_id_snapshot IS NULL) OR (NOT all_saved) OR (saved_net_total <> merchandise_amount) OR (line_total <> (merchandise_amount + ( SELECT orders.discount_amount\n           FROM orders\n          WHERE (orders.id = allocated.order_id))))) AS historical_approximation,\n    quantity,\n    net_amount\n   FROM allocated;"
+    },
+    {
+      "table_name": "recommendation_eligible_customers",
+      "view_definition": " SELECT id\n   FROM users u\n  WHERE (((status)::text = 'ACTIVE'::text) AND (email_verified_at IS NOT NULL) AND (EXISTS ( SELECT 1\n           FROM (user_roles ur\n             JOIN roles r ON ((r.id = ur.role_id)))\n          WHERE ((ur.user_id = u.id) AND ((r.name)::text = 'ROLE_CUSTOMER'::text)))) AND (NOT (EXISTS ( SELECT 1\n           FROM (user_roles ur\n             JOIN roles r ON ((r.id = ur.role_id)))\n          WHERE ((ur.user_id = u.id) AND ((r.name)::text = 'ROLE_ADMIN'::text))))));"
+    }
+  ],
+  "indexes": [
+    {
+      "table_name": "addresses",
+      "indexname": "addresses_pkey",
+      "indexdef": "CREATE UNIQUE INDEX addresses_pkey ON public.addresses USING btree (id)"
+    },
+    {
+      "table_name": "addresses",
+      "indexname": "idx_addresses_user_id",
+      "indexdef": "CREATE INDEX idx_addresses_user_id ON public.addresses USING btree (user_id)"
+    },
+    {
+      "table_name": "brands",
+      "indexname": "brands_pkey",
+      "indexdef": "CREATE UNIQUE INDEX brands_pkey ON public.brands USING btree (id)"
+    },
+    {
+      "table_name": "brands",
+      "indexname": "uk_brands_name",
+      "indexdef": "CREATE UNIQUE INDEX uk_brands_name ON public.brands USING btree (name)"
+    },
+    {
+      "table_name": "brands",
+      "indexname": "uk_brands_slug",
+      "indexdef": "CREATE UNIQUE INDEX uk_brands_slug ON public.brands USING btree (slug)"
+    },
+    {
+      "table_name": "cart_items",
+      "indexname": "cart_items_pkey",
+      "indexdef": "CREATE UNIQUE INDEX cart_items_pkey ON public.cart_items USING btree (id)"
+    },
+    {
+      "table_name": "cart_items",
+      "indexname": "uk_cart_items_cart_variant",
+      "indexdef": "CREATE UNIQUE INDEX uk_cart_items_cart_variant ON public.cart_items USING btree (cart_id, variant_id)"
+    },
+    {
+      "table_name": "carts",
+      "indexname": "carts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX carts_pkey ON public.carts USING btree (id)"
+    },
+    {
+      "table_name": "carts",
+      "indexname": "uk_carts_user",
+      "indexdef": "CREATE UNIQUE INDEX uk_carts_user ON public.carts USING btree (user_id)"
+    },
+    {
+      "table_name": "categories",
+      "indexname": "categories_pkey",
+      "indexdef": "CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)"
+    },
+    {
+      "table_name": "categories",
+      "indexname": "idx_categories_parent_id",
+      "indexdef": "CREATE INDEX idx_categories_parent_id ON public.categories USING btree (parent_id)"
+    },
+    {
+      "table_name": "categories",
+      "indexname": "uk_categories_slug",
+      "indexdef": "CREATE UNIQUE INDEX uk_categories_slug ON public.categories USING btree (slug)"
+    },
+    {
+      "table_name": "coupon_categories",
+      "indexname": "coupon_categories_pkey",
+      "indexdef": "CREATE UNIQUE INDEX coupon_categories_pkey ON public.coupon_categories USING btree (coupon_id, category_id)"
+    },
+    {
+      "table_name": "coupon_categories",
+      "indexname": "idx_coupon_categories_category",
+      "indexdef": "CREATE INDEX idx_coupon_categories_category ON public.coupon_categories USING btree (category_id)"
+    },
+    {
+      "table_name": "coupon_return_receipts",
+      "indexname": "coupon_return_receipts_order_id_key",
+      "indexdef": "CREATE UNIQUE INDEX coupon_return_receipts_order_id_key ON public.coupon_return_receipts USING btree (order_id)"
+    },
+    {
+      "table_name": "coupon_return_receipts",
+      "indexname": "coupon_return_receipts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX coupon_return_receipts_pkey ON public.coupon_return_receipts USING btree (return_id)"
+    },
+    {
+      "table_name": "coupons",
+      "indexname": "coupons_pkey",
+      "indexdef": "CREATE UNIQUE INDEX coupons_pkey ON public.coupons USING btree (id)"
+    },
+    {
+      "table_name": "coupons",
+      "indexname": "uk_coupons_code",
+      "indexdef": "CREATE UNIQUE INDEX uk_coupons_code ON public.coupons USING btree (code)"
+    },
+    {
+      "table_name": "coupons",
+      "indexname": "uk_coupons_code_ci",
+      "indexdef": "CREATE UNIQUE INDEX uk_coupons_code_ci ON public.coupons USING btree (upper((code)::text))"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "indexname": "email_verification_tokens_pkey",
+      "indexdef": "CREATE UNIQUE INDEX email_verification_tokens_pkey ON public.email_verification_tokens USING btree (id)"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "indexname": "idx_email_verification_expires_at",
+      "indexdef": "CREATE INDEX idx_email_verification_expires_at ON public.email_verification_tokens USING btree (expires_at)"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "indexname": "idx_email_verification_user_id",
+      "indexdef": "CREATE INDEX idx_email_verification_user_id ON public.email_verification_tokens USING btree (user_id)"
+    },
+    {
+      "table_name": "email_verification_tokens",
+      "indexname": "uk_email_verification_hash",
+      "indexdef": "CREATE UNIQUE INDEX uk_email_verification_hash ON public.email_verification_tokens USING btree (token_hash)"
+    },
+    {
+      "table_name": "inventory",
+      "indexname": "inventory_pkey",
+      "indexdef": "CREATE UNIQUE INDEX inventory_pkey ON public.inventory USING btree (id)"
+    },
+    {
+      "table_name": "inventory",
+      "indexname": "uk_inventory_variant",
+      "indexdef": "CREATE UNIQUE INDEX uk_inventory_variant ON public.inventory USING btree (variant_id)"
+    },
+    {
+      "table_name": "inventory_return_receipts",
+      "indexname": "inventory_return_receipts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX inventory_return_receipts_pkey ON public.inventory_return_receipts USING btree (return_id)"
+    },
+    {
+      "table_name": "notifications",
+      "indexname": "idx_notifications_user_id",
+      "indexdef": "CREATE INDEX idx_notifications_user_id ON public.notifications USING btree (user_id)"
+    },
+    {
+      "table_name": "notifications",
+      "indexname": "idx_notifications_user_unread",
+      "indexdef": "CREATE INDEX idx_notifications_user_unread ON public.notifications USING btree (user_id, is_read) WHERE (is_read = false)"
+    },
+    {
+      "table_name": "notifications",
+      "indexname": "notifications_pkey",
+      "indexdef": "CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)"
+    },
+    {
+      "table_name": "order_daily_counters",
+      "indexname": "order_daily_counters_pkey",
+      "indexdef": "CREATE UNIQUE INDEX order_daily_counters_pkey ON public.order_daily_counters USING btree (order_date)"
+    },
+    {
+      "table_name": "order_items",
+      "indexname": "idx_order_items_order_id",
+      "indexdef": "CREATE INDEX idx_order_items_order_id ON public.order_items USING btree (order_id)"
+    },
+    {
+      "table_name": "order_items",
+      "indexname": "idx_order_items_product_id",
+      "indexdef": "CREATE INDEX idx_order_items_product_id ON public.order_items USING btree (product_id)"
+    },
+    {
+      "table_name": "order_items",
+      "indexname": "order_items_pkey",
+      "indexdef": "CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (id)"
+    },
+    {
+      "table_name": "order_returns",
+      "indexname": "idx_order_returns_status_requested",
+      "indexdef": "CREATE INDEX idx_order_returns_status_requested ON public.order_returns USING btree (status, requested_at DESC, id)"
+    },
+    {
+      "table_name": "order_returns",
+      "indexname": "idx_returns_reporting",
+      "indexdef": "CREATE INDEX idx_returns_reporting ON public.order_returns USING btree (decided_at, order_id) WHERE ((status)::text = 'APPROVED'::text)"
+    },
+    {
+      "table_name": "order_returns",
+      "indexname": "order_returns_order_id_key",
+      "indexdef": "CREATE UNIQUE INDEX order_returns_order_id_key ON public.order_returns USING btree (order_id)"
+    },
+    {
+      "table_name": "order_returns",
+      "indexname": "order_returns_pkey",
+      "indexdef": "CREATE UNIQUE INDEX order_returns_pkey ON public.order_returns USING btree (id)"
+    },
+    {
+      "table_name": "order_status_history",
+      "indexname": "idx_order_history_reporting",
+      "indexdef": "CREATE INDEX idx_order_history_reporting ON public.order_status_history USING btree (order_id, status, created_at)"
+    },
+    {
+      "table_name": "order_status_history",
+      "indexname": "idx_status_history_order",
+      "indexdef": "CREATE INDEX idx_status_history_order ON public.order_status_history USING btree (order_id)"
+    },
+    {
+      "table_name": "order_status_history",
+      "indexname": "order_status_history_pkey",
+      "indexdef": "CREATE UNIQUE INDEX order_status_history_pkey ON public.order_status_history USING btree (id)"
+    },
+    {
+      "table_name": "orders",
+      "indexname": "idx_orders_cod_pending",
+      "indexdef": "CREATE INDEX idx_orders_cod_pending ON public.orders USING btree (ordered_at, id) WHERE (((payment_method)::text = 'COD'::text) AND ((status)::text = 'PENDING'::text))"
+    },
+    {
+      "table_name": "orders",
+      "indexname": "idx_orders_status",
+      "indexdef": "CREATE INDEX idx_orders_status ON public.orders USING btree (status)"
+    },
+    {
+      "table_name": "orders",
+      "indexname": "idx_orders_status_date",
+      "indexdef": "CREATE INDEX idx_orders_status_date ON public.orders USING btree (status, ordered_at DESC)"
+    },
+    {
+      "table_name": "orders",
+      "indexname": "idx_orders_user_id",
+      "indexdef": "CREATE INDEX idx_orders_user_id ON public.orders USING btree (user_id)"
+    },
+    {
+      "table_name": "orders",
+      "indexname": "idx_orders_user_ordered_at",
+      "indexdef": "CREATE INDEX idx_orders_user_ordered_at ON public.orders USING btree (user_id, ordered_at DESC)"
+    },
+    {
+      "table_name": "orders",
+      "indexname": "idx_orders_user_status",
+      "indexdef": "CREATE INDEX idx_orders_user_status ON public.orders USING btree (user_id, status)"
+    },
+    {
+      "table_name": "orders",
+      "indexname": "orders_pkey",
+      "indexdef": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+    },
+    {
+      "table_name": "orders",
+      "indexname": "uk_orders_number",
+      "indexdef": "CREATE UNIQUE INDEX uk_orders_number ON public.orders USING btree (order_number)"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "indexname": "idx_pw_reset_expires_at",
+      "indexdef": "CREATE INDEX idx_pw_reset_expires_at ON public.password_reset_tokens USING btree (expires_at)"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "indexname": "idx_pw_reset_user_id",
+      "indexdef": "CREATE INDEX idx_pw_reset_user_id ON public.password_reset_tokens USING btree (user_id)"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "indexname": "password_reset_tokens_pkey",
+      "indexdef": "CREATE UNIQUE INDEX password_reset_tokens_pkey ON public.password_reset_tokens USING btree (id)"
+    },
+    {
+      "table_name": "password_reset_tokens",
+      "indexname": "uk_password_reset_hash",
+      "indexdef": "CREATE UNIQUE INDEX uk_password_reset_hash ON public.password_reset_tokens USING btree (token_hash)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "indexname": "idx_payment_order_id",
+      "indexdef": "CREATE INDEX idx_payment_order_id ON public.payment_transactions USING btree (order_id)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "indexname": "idx_payment_pending_created",
+      "indexdef": "CREATE INDEX idx_payment_pending_created ON public.payment_transactions USING btree (created_at) WHERE ((status)::text = 'PENDING'::text)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "indexname": "idx_payment_status",
+      "indexdef": "CREATE INDEX idx_payment_status ON public.payment_transactions USING btree (status)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "indexname": "payment_transactions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX payment_transactions_pkey ON public.payment_transactions USING btree (id)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "indexname": "uk_payment_app_trans_id",
+      "indexdef": "CREATE UNIQUE INDEX uk_payment_app_trans_id ON public.payment_transactions USING btree (app_trans_id)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "indexname": "uk_payment_order",
+      "indexdef": "CREATE UNIQUE INDEX uk_payment_order ON public.payment_transactions USING btree (order_id)"
+    },
+    {
+      "table_name": "payment_transactions",
+      "indexname": "uk_payment_zp_trans_id",
+      "indexdef": "CREATE UNIQUE INDEX uk_payment_zp_trans_id ON public.payment_transactions USING btree (zp_trans_id) WHERE (zp_trans_id IS NOT NULL)"
+    },
+    {
+      "table_name": "product_images",
+      "indexname": "idx_images_product_id",
+      "indexdef": "CREATE INDEX idx_images_product_id ON public.product_images USING btree (product_id)"
+    },
+    {
+      "table_name": "product_images",
+      "indexname": "product_images_pkey",
+      "indexdef": "CREATE UNIQUE INDEX product_images_pkey ON public.product_images USING btree (id)"
+    },
+    {
+      "table_name": "product_images",
+      "indexname": "uk_product_images_cloudinary_public_id",
+      "indexdef": "CREATE UNIQUE INDEX uk_product_images_cloudinary_public_id ON public.product_images USING btree (cloudinary_public_id) WHERE (cloudinary_public_id IS NOT NULL)"
+    },
+    {
+      "table_name": "product_tags",
+      "indexname": "product_tags_pkey",
+      "indexdef": "CREATE UNIQUE INDEX product_tags_pkey ON public.product_tags USING btree (product_id, tag_id)"
+    },
+    {
+      "table_name": "product_variants",
+      "indexname": "idx_variants_product_id",
+      "indexdef": "CREATE INDEX idx_variants_product_id ON public.product_variants USING btree (product_id)"
+    },
+    {
+      "table_name": "product_variants",
+      "indexname": "product_variants_pkey",
+      "indexdef": "CREATE UNIQUE INDEX product_variants_pkey ON public.product_variants USING btree (id)"
+    },
+    {
+      "table_name": "product_variants",
+      "indexname": "uk_variants_sku",
+      "indexdef": "CREATE UNIQUE INDEX uk_variants_sku ON public.product_variants USING btree (sku)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_brand",
+      "indexdef": "CREATE INDEX idx_products_brand ON public.products USING btree (brand_id)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_category",
+      "indexdef": "CREATE INDEX idx_products_category ON public.products USING btree (category_id)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_newest",
+      "indexdef": "CREATE INDEX idx_products_newest ON public.products USING btree (created_at DESC) WHERE ((status)::text = 'ACTIVE'::text)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_recommendation",
+      "indexdef": "CREATE INDEX idx_products_recommendation ON public.products USING btree (status, gender, style, base_price) WHERE ((status)::text = 'ACTIVE'::text)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_search",
+      "indexdef": "CREATE INDEX idx_products_search ON public.products USING gin (to_tsvector('simple'::regconfig, (((name)::text || ' '::text) || COALESCE(description, ''::text))))"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_status_brand",
+      "indexdef": "CREATE INDEX idx_products_status_brand ON public.products USING btree (status, brand_id)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_status_category",
+      "indexdef": "CREATE INDEX idx_products_status_category ON public.products USING btree (status, category_id)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_status_gender",
+      "indexdef": "CREATE INDEX idx_products_status_gender ON public.products USING btree (status, gender)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_status_price",
+      "indexdef": "CREATE INDEX idx_products_status_price ON public.products USING btree (status, base_price)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_top_rated",
+      "indexdef": "CREATE INDEX idx_products_top_rated ON public.products USING btree (avg_rating DESC) WHERE (((status)::text = 'ACTIVE'::text) AND (review_count > 0))"
+    },
+    {
+      "table_name": "products",
+      "indexname": "idx_products_trending",
+      "indexdef": "CREATE INDEX idx_products_trending ON public.products USING btree (total_sold DESC) WHERE ((status)::text = 'ACTIVE'::text)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "products_pkey",
+      "indexdef": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)"
+    },
+    {
+      "table_name": "products",
+      "indexname": "uk_products_slug",
+      "indexdef": "CREATE UNIQUE INDEX uk_products_slug ON public.products USING btree (slug)"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "indexname": "idx_rec_logs_user_type",
+      "indexdef": "CREATE INDEX idx_rec_logs_user_type ON public.recommendation_logs USING btree (user_id, type, created_at)"
+    },
+    {
+      "table_name": "recommendation_logs",
+      "indexname": "recommendation_logs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX recommendation_logs_pkey ON public.recommendation_logs USING btree (id)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "indexname": "idx_telemetry_product_reporting",
+      "indexdef": "CREATE INDEX idx_telemetry_product_reporting ON public.recommendation_telemetry USING btree (product_id, occurred_at) WHERE ((event_type)::text = 'IMPRESSION'::text)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "indexname": "idx_telemetry_reporting",
+      "indexdef": "CREATE INDEX idx_telemetry_reporting ON public.recommendation_telemetry USING btree (provenance, event_type, occurred_at, placement, pool_source)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "indexname": "recommendation_telemetry_id_user_id_render_id_product_id_key",
+      "indexdef": "CREATE UNIQUE INDEX recommendation_telemetry_id_user_id_render_id_product_id_key ON public.recommendation_telemetry USING btree (id, user_id, render_id, product_id)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "indexname": "recommendation_telemetry_impression_id_key",
+      "indexdef": "CREATE UNIQUE INDEX recommendation_telemetry_impression_id_key ON public.recommendation_telemetry USING btree (impression_id)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "indexname": "recommendation_telemetry_pkey",
+      "indexdef": "CREATE UNIQUE INDEX recommendation_telemetry_pkey ON public.recommendation_telemetry USING btree (id)"
+    },
+    {
+      "table_name": "recommendation_telemetry",
+      "indexname": "recommendation_telemetry_user_id_render_id_product_id_event_key",
+      "indexdef": "CREATE UNIQUE INDEX recommendation_telemetry_user_id_render_id_product_id_event_key ON public.recommendation_telemetry USING btree (user_id, render_id, product_id, event_type)"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "indexname": "idx_refresh_tokens_expires_at",
+      "indexdef": "CREATE INDEX idx_refresh_tokens_expires_at ON public.refresh_tokens USING btree (expires_at)"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "indexname": "idx_refresh_tokens_user_id",
+      "indexdef": "CREATE INDEX idx_refresh_tokens_user_id ON public.refresh_tokens USING btree (user_id)"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "indexname": "refresh_tokens_pkey",
+      "indexdef": "CREATE UNIQUE INDEX refresh_tokens_pkey ON public.refresh_tokens USING btree (id)"
+    },
+    {
+      "table_name": "refresh_tokens",
+      "indexname": "uk_refresh_tokens_hash",
+      "indexdef": "CREATE UNIQUE INDEX uk_refresh_tokens_hash ON public.refresh_tokens USING btree (token_hash)"
+    },
+    {
+      "table_name": "reviews",
+      "indexname": "idx_reviews_product_id",
+      "indexdef": "CREATE INDEX idx_reviews_product_id ON public.reviews USING btree (product_id)"
+    },
+    {
+      "table_name": "reviews",
+      "indexname": "idx_reviews_product_status",
+      "indexdef": "CREATE INDEX idx_reviews_product_status ON public.reviews USING btree (product_id, status)"
+    },
+    {
+      "table_name": "reviews",
+      "indexname": "reviews_pkey",
+      "indexdef": "CREATE UNIQUE INDEX reviews_pkey ON public.reviews USING btree (id)"
+    },
+    {
+      "table_name": "reviews",
+      "indexname": "uk_reviews_order_item",
+      "indexdef": "CREATE UNIQUE INDEX uk_reviews_order_item ON public.reviews USING btree (order_item_id)"
+    },
+    {
+      "table_name": "reviews",
+      "indexname": "uk_reviews_user_product",
+      "indexdef": "CREATE UNIQUE INDEX uk_reviews_user_product ON public.reviews USING btree (user_id, product_id)"
+    },
+    {
+      "table_name": "roles",
+      "indexname": "roles_pkey",
+      "indexdef": "CREATE UNIQUE INDEX roles_pkey ON public.roles USING btree (id)"
+    },
+    {
+      "table_name": "roles",
+      "indexname": "uk_roles_name",
+      "indexdef": "CREATE UNIQUE INDEX uk_roles_name ON public.roles USING btree (name)"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "indexname": "idx_audit_created_at",
+      "indexdef": "CREATE INDEX idx_audit_created_at ON public.security_audit_logs USING btree (created_at)"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "indexname": "idx_audit_event_type",
+      "indexdef": "CREATE INDEX idx_audit_event_type ON public.security_audit_logs USING btree (event_type)"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "indexname": "idx_audit_user_id",
+      "indexdef": "CREATE INDEX idx_audit_user_id ON public.security_audit_logs USING btree (user_id)"
+    },
+    {
+      "table_name": "security_audit_logs",
+      "indexname": "security_audit_logs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX security_audit_logs_pkey ON public.security_audit_logs USING btree (id)"
+    },
+    {
+      "table_name": "tags",
+      "indexname": "tags_pkey",
+      "indexdef": "CREATE UNIQUE INDEX tags_pkey ON public.tags USING btree (id)"
+    },
+    {
+      "table_name": "tags",
+      "indexname": "uk_tags_name",
+      "indexdef": "CREATE UNIQUE INDEX uk_tags_name ON public.tags USING btree (name)"
+    },
+    {
+      "table_name": "tags",
+      "indexname": "uk_tags_slug",
+      "indexdef": "CREATE UNIQUE INDEX uk_tags_slug ON public.tags USING btree (slug)"
+    },
+    {
+      "table_name": "user_events",
+      "indexname": "idx_events_product",
+      "indexdef": "CREATE INDEX idx_events_product ON public.user_events USING btree (product_id) WHERE (product_id IS NOT NULL)"
+    },
+    {
+      "table_name": "user_events",
+      "indexname": "idx_events_session_id",
+      "indexdef": "CREATE INDEX idx_events_session_id ON public.user_events USING btree (session_id) WHERE ((session_id IS NOT NULL) AND (user_id IS NULL))"
+    },
+    {
+      "table_name": "user_events",
+      "indexname": "idx_events_user_created",
+      "indexdef": "CREATE INDEX idx_events_user_created ON public.user_events USING btree (user_id, created_at DESC)"
+    },
+    {
+      "table_name": "user_events",
+      "indexname": "idx_events_user_type_date",
+      "indexdef": "CREATE INDEX idx_events_user_type_date ON public.user_events USING btree (user_id, event_type, created_at DESC)"
+    },
+    {
+      "table_name": "user_events",
+      "indexname": "uk_user_events_idempotency_key",
+      "indexdef": "CREATE UNIQUE INDEX uk_user_events_idempotency_key ON public.user_events USING btree (((metadata ->> 'idempotencyKey'::text))) WHERE ((metadata ? 'idempotencyKey'::text) AND (NULLIF((metadata ->> 'idempotencyKey'::text), ''::text) IS NOT NULL))"
+    },
+    {
+      "table_name": "user_events",
+      "indexname": "user_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX user_events_pkey ON public.user_events USING btree (id)"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "indexname": "uk_user_pref_user",
+      "indexdef": "CREATE UNIQUE INDEX uk_user_pref_user ON public.user_preference_snapshots USING btree (user_id)"
+    },
+    {
+      "table_name": "user_preference_snapshots",
+      "indexname": "user_preference_snapshots_pkey",
+      "indexdef": "CREATE UNIQUE INDEX user_preference_snapshots_pkey ON public.user_preference_snapshots USING btree (id)"
+    },
+    {
+      "table_name": "user_roles",
+      "indexname": "user_roles_pkey",
+      "indexdef": "CREATE UNIQUE INDEX user_roles_pkey ON public.user_roles USING btree (user_id, role_id)"
+    },
+    {
+      "table_name": "user_status_history",
+      "indexname": "idx_user_status_history_user_time",
+      "indexdef": "CREATE INDEX idx_user_status_history_user_time ON public.user_status_history USING btree (user_id, created_at DESC)"
+    },
+    {
+      "table_name": "user_status_history",
+      "indexname": "user_status_history_pkey",
+      "indexdef": "CREATE UNIQUE INDEX user_status_history_pkey ON public.user_status_history USING btree (id)"
+    },
+    {
+      "table_name": "users",
+      "indexname": "idx_users_status",
+      "indexdef": "CREATE INDEX idx_users_status ON public.users USING btree (status)"
+    },
+    {
+      "table_name": "users",
+      "indexname": "idx_users_unverified_created_at",
+      "indexdef": "CREATE INDEX idx_users_unverified_created_at ON public.users USING btree (created_at) WHERE (email_verified_at IS NULL)"
+    },
+    {
+      "table_name": "users",
+      "indexname": "uk_users_email",
+      "indexdef": "CREATE UNIQUE INDEX uk_users_email ON public.users USING btree (email)"
+    },
+    {
+      "table_name": "users",
+      "indexname": "uk_users_username",
+      "indexdef": "CREATE UNIQUE INDEX uk_users_username ON public.users USING btree (username)"
+    },
+    {
+      "table_name": "users",
+      "indexname": "users_pkey",
+      "indexdef": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+    },
+    {
+      "table_name": "wishlist_items",
+      "indexname": "uk_wishlist_user_product",
+      "indexdef": "CREATE UNIQUE INDEX uk_wishlist_user_product ON public.wishlist_items USING btree (user_id, product_id)"
+    },
+    {
+      "table_name": "wishlist_items",
+      "indexname": "wishlist_items_pkey",
+      "indexdef": "CREATE UNIQUE INDEX wishlist_items_pkey ON public.wishlist_items USING btree (id)"
+    }
+  ]
+}

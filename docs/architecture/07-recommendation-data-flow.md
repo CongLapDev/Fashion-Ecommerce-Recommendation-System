@@ -1,6 +1,6 @@
 # 07 — Luồng dữ liệu Recommendation hiện hành
 
-Baseline62a0c5a,17/10/2026. Công thức/TTL/contract/test vectors tại [spec09](09-two-tier-recommendation-engine.md); [sơ đồ](../diagrams/architecture/07-recommendation-data-flow.puml).
+Đối chiếu source22/10/2026, HEAD614616f. Công thức/TTL/contract/test vectors tại [spec09](09-two-tier-recommendation-engine.md); [sơ đồ](../diagrams/architecture/07-recommendation-data-flow.puml).
 
 ## Ingestion
 
@@ -12,7 +12,7 @@ PURCHASE đến từ payment.completed ZaloPay hoặc COD DELIVERED, resolve ord
 
 Coordinator → CandidateScoringService → PreferenceComputationService/Store, đọc UserBehaviorReader và Catalog. Snapshot dài hạn, hybrid5 tín hiệu và top150 candidate; rec:user TTL7h. Batch có global context và evaluationTime dùng chung, scheduler6h/trending10m **chỉ khi bật**, mặc địnhfalse.
 
-Admin đồng bộ, PURCHASE/REVIEW/khởi tạo đầu bất đồng bộ. Cache miss user có snapshot/lịch sử enqueue single-flight Redis, trả fallback ngay. Freshness VIEW/CART/WISHLIST opt-in, cooldown60s/hồ sơ mỏng10s và threshold3 VIEW; không có timer hứa xử lý đúng60s.
+Admin đồng bộ, PURCHASE/REVIEW/khởi tạo đầu bất đồng bộ. Cache miss user có snapshot/lịch sử enqueue single-flight Redis, trả fallback ngay. Freshness VIEW/CART/WISHLIST opt-in, cooldown60s/hồ sơ mỏng10s và threshold3 VIEW; có RAM sweeper fixedDelay60000 quét states.values, xét pending/threshold/computing/lastDirtyAt/cooldown. Không scan toàn DB, không hứa xử lý xong đúng60s. Cả scheduler/freshness mặc địnhfalse.
 
 ## Tier 2
 
@@ -24,6 +24,8 @@ Home/context missing: diversify trên pool bình thường. PDP có context: ch�
 
 ## Measurement và giới hạn
 
-recommendation_logs là bảng có sẵn nhưng **chưa có impression/click writer hoặc CTR UI**, không phải bước đang chạy. Không làm input cho snapshot/popularity/scoring.
+Presentation giữ rank/score/source và thêm response/render IDs + metadata HMAC cho Customer-only ACTIVE/verified. Browser ghi impression khi ảnh primary loaded, tab visible và >=50% liên tục1s; fast-click tạo implicit impression. Backend validate audience/signature/TTL, rate limit Redis fail-closed, ghi recommendation_telemetry idempotent và atomic.
+
+Admin `/admin/recommendations` đọc LIVE impression cohort theo window/asOf, clicked impression, weighted CTR, placement/pool/origin/top products và coverage snapshot schema2. recommendation_logs legacy không được backfill; telemetry không ghi user_events hoặc làm input scoring. [Sequence telemetry](../diagrams/sequence/12-telemetry-metrics-flow.puml), [activity viewport](../diagrams/activity/04-recommendation-exposure.puml), [sequence recompute](../diagrams/sequence/13-freshness-recompute-flow.puml), [class](../diagrams/class/03-recommendation-pipeline.puml).
 
 Nguồn PostgreSQL durable; Redis/session/freshness mất không xóa event. In-process tracker/trending lock khác user Redis lease. Base của supplements là bootstrap, không phải hybrid cá nhân; source personalized vẫn là source pool. Kết quả4/12 trên fixture và latency local không chứng minh chất lượng khách thật.

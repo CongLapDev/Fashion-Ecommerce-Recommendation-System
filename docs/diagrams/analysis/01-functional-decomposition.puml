@@ -1,0 +1,26 @@
+@startwbs
+title Phân rã chức năng hiện hành — d123adf / 24-10-2026
+* HCL Fashion
+** Khách hàng
+*** Auth / profile / địa chỉ / avatar
+*** Catalog / search / PDP / màu-size
+*** Giỏ Guest / Customer / wishlist
+*** Checkout COD / ZaloPay
+*** Đơn / hủy / yêu cầu trả toàn đơn
+*** Review đủ điều kiện
+** Quản trị
+*** Catalog một trang / references
+*** Kho / coupon
+*** Workbench đơn / return inbox
+*** Review moderation
+*** Users / ban-restore / recompute
+*** Dashboard / CSV / metrics gợi ý
+** Gợi ý và đo lường
+*** Hành vi / snapshot / candidates Tầng1
+*** Serving / session / diversity Tầng2
+*** Exposure-click riêng / CTR-cohort
+** Hỗ trợ hệ thống
+*** Notification API và email consumer
+*** Jobs opt-in / expiration / cleanup
+*** Config / migration / audit / tests
+@endwbs

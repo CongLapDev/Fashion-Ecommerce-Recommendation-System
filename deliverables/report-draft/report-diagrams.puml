@@ -1,0 +1,167 @@
+@startuml report-core-erd
+title Quan hệ dữ liệu commerce cốt lõi — mô hình rút gọn từ V22
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+entity users {
+ * id : UUID <<PK>>
+}
+entity orders {
+ * id : UUID <<PK>>
+ user_id : UUID <<FK>>
+ status / payment_status
+ total / snapshots
+}
+entity order_items {
+ * id : UUID <<PK>>
+ order_id : UUID <<FK>>
+ variant_id : UUID <<FK>>
+ quantity / price snapshot
+}
+entity products {
+ * id : UUID <<PK>>
+}
+entity product_variants {
+ * id : UUID <<PK>>
+ product_id : UUID <<FK>>
+ sku / color / size / image_id
+}
+entity inventory {
+ * variant_id : UUID <<UK,FK>>
+ quantity / reserved_quantity
+}
+entity order_returns {
+ * id : UUID <<PK>>
+ order_id : UUID <<UK,FK>>
+ status / version
+}
+entity payment_transactions {
+ * id : UUID <<PK>>
+ order_id : UUID <<UK,FK>>
+ status / amount
+}
+users ||--o{ orders
+orders ||--|{ order_items
+products ||--o{ product_variants
+product_variants ||--o{ order_items
+product_variants ||--o| inventory
+orders ||--o| order_returns
+orders ||--o| payment_transactions
+note bottom
+ Chỉ thể hiện cột và quan hệ tiêu biểu; không là dictionary đầy đủ36 bảng.
+ Order items lưu snapshot, không tính lại lịch sử bằng giá Catalog hiện tại.
+end note
+@enduml
+
+@startuml report-admin-usecases
+title Use case quản trị — rút gọn để trình bày trong báo cáo
+skinparam shadowing false
+skinparam defaultFontSize 18
+left to right direction
+actor Admin
+rectangle "HCL Fashion — Admin" {
+ usecase "Quản lý sản phẩm,\nảnh và biến thể" as C
+ usecase "Quản lý kho\nvà coupon" as I
+ usecase "Xử lý đơn hàng" as O
+ usecase "Chấp nhận / từ chối\nhoàn hàng" as R
+ usecase "Duyệt đánh giá" as V
+ usecase "Quản lý người dùng,\nban / restore" as U
+ usecase "Tính lại gợi ý\nmột user" as REC
+ usecase "Báo cáo kinh doanh,\nCSV và metrics gợi ý" as D
+}
+Admin --> C
+Admin --> I
+Admin --> O
+Admin --> R
+Admin --> V
+Admin --> U
+Admin --> REC
+Admin --> D
+@enduml
+
+@startuml report-checkout-sequence
+title Checkout — ranh giới commit và provider
+skinparam defaultFontSize 18
+skinparam shadowing false
+autonumber
+actor Customer as U
+participant "Order\nservice" as O
+database "DB / kho /\ncoupon" as DB
+participant Payment as P
+participant ZaloPay as Z
+U -> O : checkout
+group Core transaction
+ O -> DB : kiểm địa chỉ / giá / trạng thái
+ O -> DB : reserve kho + consume coupon
+ O -> DB : lưu order / snapshot / history
+ DB --> O : COMMIT
+end
+alt COD
+ O --> U : đơn PENDING
+else ZaloPay
+ O -> P : create payment
+ P -> DB : attempt transaction
+ P -> DB : requestProvider: khóa Order
+ P -> Z : signed create request
+ Z --> P : payment URL / lỗi
+ alt thành công
+  P --> U : URL thanh toán
+ else lỗi cần bù
+  O -> DB : compensation transaction riêng
+ end
+end
+@enduml
+
+@startuml report-return-sequence
+title Return — quyết định và hoàn kho / coupon
+skinparam defaultFontSize 18
+skinparam shadowing false
+autonumber
+actor Admin
+participant "Return\nservice" as R
+database "Order /\nReturn" as DB
+participant Inventory as I
+participant Promotion as P
+Admin -> R : approve / reject + version
+R -> DB : khóa Order rồi Return
+R -> DB : kiểm trạng thái và version
+alt stale / quyết định đối nghịch
+ R --> Admin : 409, đọc lại hồ sơ
+else reject
+ R -> DB : lưu REJECTED + reason
+ R --> Admin : đơn / kho / coupon giữ nguyên
+else approve (cùng DB transaction)
+ R -> I : restock theo variantId tăng
+ I -> DB : quantity tăng + receipt
+ R -> P : hoàn lượt coupon
+ P -> DB : usedCount giảm + receipt
+ R -> DB : APPROVED / RETURNED + commit
+ R --> Admin : payment PAID giữ nguyên
+end
+@enduml
+
+@startuml report-recommendation-two-tier
+title Module cá nhân hóa hai tầng — mô hình tóm tắt source
+top to bottom direction
+skinparam shadowing false
+rectangle "Hành vi VIEW / CART / WISHLIST\nPURCHASE / REVIEW hợp lệ" as E
+rectangle "Tầng1: tính trước\nPreferenceComputationService\nCandidateScoringService" as T1
+database "PostgreSQL snapshot\nRedis top150, TTL7h" as C
+rectangle "Tầng2: phục vụ request\nFilter → Session boost → Diversity\nPDP: bổ sung context, trộn1:2" as T2
+rectangle "Home / PDP\n12–20 sản phẩm" as UI
+rectangle "Trending / Catalog fallback" as F
+E --> T1
+T1 --> C
+C --> T2
+F --> T2 : cache miss / cold start
+T2 --> UI
+note right of T1
+ Admin / async event / batch6h
+ Freshness opt-in, cooldown + sweeper
+ Mặc định scheduler/freshness tắt
+end note
+note right of UI
+ Telemetry ký,50%/1s và click
+ Đo CTR riêng, không feed scoring
+end note
+@enduml

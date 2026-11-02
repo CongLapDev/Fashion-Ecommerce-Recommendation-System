@@ -1,0 +1,87 @@
+@startuml 01-commerce-return-domain
+title Lớp nghiệp vụ Order / Return và hợp đồng hoàn kho, coupon
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package Order {
+ class Order {
+   id : UUID
+   status : OrderStatus
+   paymentStatus : PaymentStatus
+   +markReturnedByApprovedReturn()
+   +addHistory(status, note, actor, now)
+ }
+ class OrderItem {
+   quantity : int
+ }
+ class OrderReturn {
+   status : ReturnStatus
+   version : long <<Version>>
+   reason : String
+   adminNote : String
+   +approve(adminId, note, now)
+   +reject(adminId, note, now)
+ }
+ class OrderReturnService {
+   +eligibility(userId, orderId)
+   +request(userId, orderId, request)
+   +approve(adminId, returnId, request)
+   +reject(adminId, returnId, request)
+ }
+}
+package Inventory {
+ interface InventoryFacade {
+   +restockReturn(returnId, items)
+ }
+ class InventoryReturnService
+ class Inventory {
+   quantity : int
+   reservedQuantity : int
+ }
+ class InventoryReturnReceipt
+}
+package Promotion {
+ interface PromotionFacade {
+   +revertCouponUsage(orderId, returnId)
+ }
+ class CouponReturnService
+ class Coupon {
+   usedCount : int
+ }
+ class CouponReturnReceipt
+}
+interface ReturnCouponReader <<shared.read>>
+class OrderReturnCouponReader <<Order>>
+Order "1" *-- "1..*" OrderItem : service invariant
+Order "1" -- "0..1" OrderReturn
+OrderReturnService --> OrderReturn
+OrderReturn --> Order : domain transition
+OrderReturnService --> InventoryFacade
+OrderReturnService --> PromotionFacade
+InventoryFacade <|.. InventoryReturnService
+PromotionFacade <|.. CouponReturnService
+InventoryReturnService --> Inventory
+InventoryReturnService --> InventoryReturnReceipt
+CouponReturnService --> Coupon
+CouponReturnService --> CouponReturnReceipt
+CouponReturnService --> ReturnCouponReader
+ReturnCouponReader <|.. OrderReturnCouponReader
+note bottom of OrderReturnService
+ Một transaction approve: Order -> Return -> Inventory (UUID tăng) -> Coupon.
+ Receipt chống replay; lỗi rollback tất cả. Same target + same note là retry.
+ Customer request: first DELIVERED, PAID, 0..7 ngày; một hồ sơ/toàn đơn.
+ Generic status update không được chuyển RETURNED.
+end note
+note bottom of Inventory
+ Approve: quantity += ordered quantity;
+ reservedQuantity giữ nguyên vì đã consume khi DELIVERED.
+end note
+note bottom of Coupon
+ usedCount giảm một lần, không âm;
+ không cấp mã/gia hạn/reactivate coupon.
+end note
+note bottom of Order
+ Return APPROVED -> RETURNED; paymentStatus vẫn PAID.
+ Không khẳng định đã chuyển tiền hoàn.
+end note
+@enduml

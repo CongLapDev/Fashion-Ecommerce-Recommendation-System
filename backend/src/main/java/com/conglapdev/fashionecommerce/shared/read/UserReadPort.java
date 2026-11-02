@@ -18,6 +18,9 @@ public interface UserReadPort {
     Map<UUID, UserSnapshot> findByIds(Collection<UUID> userIds);
 
     List<UUID> findAdminUserIds();
+    Optional<SecuritySnapshot> findSecurityById(UUID userId);
+
+    record SecuritySnapshot(String status, long securityVersion) {}
 
     record UserSnapshot(String email, boolean emailVerified, String fullName, String avatarUrl) {
         public UserSnapshot(String email, boolean emailVerified) {

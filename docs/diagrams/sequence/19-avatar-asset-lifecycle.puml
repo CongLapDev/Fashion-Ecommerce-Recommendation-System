@@ -1,0 +1,28 @@
+@startuml
+title Avatar — bù trừ asset theo commit/rollback
+autonumber
+actor Customer
+participant UserService as USER
+participant UserAvatarStorageService as STORE
+database PostgreSQL as DB
+Customer -> USER : uploadAvatar(file)
+USER -> STORE : validate format/size + upload
+STORE --> USER : new URL/publicId
+USER -> DB : set avatar; saveAndFlush
+alt DB commit
+ USER -> STORE : afterCommit delete old publicId nếu khác
+ USER --> Customer : profile mới
+else rollback / DB failure
+ USER -> STORE : afterCompletion delete new publicId
+ USER --> Customer : lỗi; avatar cũ còn
+end
+opt Delete avatar
+ Customer -> USER : deleteAvatar
+ USER -> DB : clear URL/publicId, commit
+ USER -> STORE : afterCommit xóa old publicId
+end
+note over USER,STORE
+ External avatar không publicId không bị xóa tùy ý.
+ Storage delete best effort, không atomic Cloudinary/DB.
+end note
+@enduml

@@ -45,6 +45,7 @@ public class Order {
     private PaymentMethod paymentMethod;
     @Enumerated(EnumType.STRING) @Column(name = "payment_status", nullable = false, length = 20)
     private PaymentStatus paymentStatus;
+    @Column(name = "paid_at") private Instant paidAt;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 30) private OrderStatus status;
     @Column(name = "coupon_code", length = 50) private String couponCode;
     @Column(columnDefinition = "TEXT") private String notes;
@@ -87,7 +88,23 @@ public class Order {
         history.add(new OrderStatusHistory(this, status, note, changedBy, at));
     }
     public void changeStatus(OrderStatus next) { status = next; }
-    public void markPaid() { paymentStatus = PaymentStatus.PAID; }
+    void markReturnedByApprovedReturn() { status = OrderStatus.RETURNED; }
+    public void markPaid() { markPaid(Instant.now()); }
+    public void markPaid(Instant at) { paymentStatus = PaymentStatus.PAID; if (paidAt == null) paidAt = at; }
+    public void captureLineAllocations() {
+        var ordered = items.stream().sorted(java.util.Comparator.comparing(item -> item.getId().toString())).toList();
+        BigDecimal net = subtotal.subtract(discountAmount);
+        BigDecimal allocated = BigDecimal.ZERO;
+        var fractional = new java.util.ArrayList<OrderItem>();
+        for (var item : ordered) {
+            BigDecimal share = subtotal.signum() == 0 ? BigDecimal.ZERO.setScale(2)
+                    : net.multiply(item.getSubtotal()).divide(subtotal, 2, java.math.RoundingMode.DOWN);
+            item.captureNetAmount(share); allocated = allocated.add(share);
+            if (net.multiply(item.getSubtotal()).compareTo(share.multiply(subtotal)) > 0) fractional.add(item);
+        }
+        int cents = net.subtract(allocated).movePointRight(2).intValueExact();
+        for (int i=0;i<cents;i++) fractional.get(i).captureNetAmount(fractional.get(i).getNetAmount().add(new BigDecimal("0.01")));
+    }
     public void markPaymentFailed() { paymentStatus = PaymentStatus.FAILED; }
     public void markRefunded() { paymentStatus = PaymentStatus.REFUNDED; }
 

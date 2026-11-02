@@ -1,0 +1,236 @@
+{
+  "startedAt": "2026-10-21T14:10:48.592Z",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "name": "Live financial SQL reconciliation: separate SALE/RETURN periods, no shipping, negative adjusted and correct AOV",
+      "result": "PASS"
+    },
+    {
+      "name": "Live COD-only queue and independent recent orders, auth/range guards and binary CSV injection defense",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome /admin renders financial report, range switch leaves operations unchanged, download uses displayed period",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome COD and order detail links apply filters; review link and mobile dashboard are usable",
+      "result": "PASS"
+    },
+    {
+      "name": "Chrome 30-second polling pauses hidden and stale data survives a real network outage",
+      "result": "PASS"
+    },
+    {
+      "name": "Live checkout persists category/net snapshots and COD delivery stores first paid_at",
+      "result": "PASS"
+    }
+  ],
+  "http": [
+    {
+      "endpoint": "/v1/admin/dashboard/overview?range=today",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/series?range=custom&from=2026-10-21&to=2026-10-21&asOf=2026-10-21T14%3A11%3A45.044547700Z",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/operations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/recent-orders",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/orders?paymentMethod=COD&status=PENDING",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/overview",
+      "status": 401
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/overview?range=custom&from=2020-01-01&to=2026-10-21",
+      "status": 400
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/operations",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/dashboard/operations",
+      "status": 200
+    }
+  ],
+  "browserErrors": [],
+  "configuration": {
+    "scheduler": false,
+    "freshness": false,
+    "isolated": true,
+    "mockedApi": false,
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "flyway": {
+    "version": "21",
+    "success": true
+  },
+  "overview": {
+    "window": {
+      "from": "2026-10-21",
+      "to": "2026-10-21",
+      "fromInclusive": "2026-10-20T17:00:00Z",
+      "toExclusive": "2026-10-21T17:00:00Z",
+      "asOf": "2026-10-21T14:11:45.044547700Z"
+    },
+    "timezone": "Asia/Ho_Chi_Minh",
+    "current": {
+      "deliveredRevenue": 90000,
+      "returnDeduction": 180000,
+      "adjustedRevenue": -90000,
+      "placedOrders": 3,
+      "deliveredOrders": 1,
+      "approvedReturns": 1,
+      "aov": 90000,
+      "cancellationRate": 0
+    },
+    "previous": {
+      "deliveredRevenue": 0,
+      "returnDeduction": 0,
+      "adjustedRevenue": 0,
+      "placedOrders": 0,
+      "deliveredOrders": 0,
+      "approvedReturns": 0,
+      "aov": null,
+      "cancellationRate": null
+    },
+    "growthPercent": {
+      "deliveredRevenue": null,
+      "returnDeduction": null,
+      "adjustedRevenue": null,
+      "placedOrders": null,
+      "deliveredOrders": null,
+      "aov": null,
+      "cancellationRate": null
+    },
+    "excludedDeliveryEvidence": 0
+  },
+  "database": [
+    {
+      "kind": "RETURN",
+      "amount": "180000.00",
+      "count": 1
+    },
+    {
+      "kind": "SALE",
+      "amount": "90000.00",
+      "count": 1
+    }
+  ],
+  "categories": [
+    {
+      "id": "d7f2e9fb-b91a-4ecf-bf06-1bffdddc6d56",
+      "name": "QA Category",
+      "deliveredRevenue": 90000,
+      "returnDeduction": 180000,
+      "adjustedRevenue": -90000,
+      "historicalApproximation": false
+    }
+  ],
+  "operations": {
+    "updatedAt": "2026-10-21T14:11:45.386647600Z",
+    "codPending": {
+      "count": 2,
+      "oldest": [
+        {
+          "id": "c508689a-706b-4f1c-bd02-412276883c7b",
+          "orderNumber": "QA-COD-OLD",
+          "userId": "2311ec73-b403-4126-ba72-130997317a3e",
+          "status": "PENDING",
+          "paymentStatus": "PENDING",
+          "paymentMethod": "COD",
+          "totalAmount": 130000,
+          "orderedAt": "2026-09-01T14:11:23.027Z"
+        },
+        {
+          "id": "ec0d5c8f-2aad-459a-8070-945ad26ac22b",
+          "orderNumber": "QA-COD-NEW",
+          "userId": "2311ec73-b403-4126-ba72-130997317a3e",
+          "status": "PENDING",
+          "paymentStatus": "PENDING",
+          "paymentMethod": "COD",
+          "totalAmount": 130000,
+          "orderedAt": "2026-10-21T14:11:23.027Z"
+        }
+      ]
+    },
+    "pendingReviews": 0,
+    "stock": {
+      "lowStockSkus": 1,
+      "outOfStockSkus": 0
+    },
+    "catalog": {
+      "totalProducts": 1,
+      "active": 1,
+      "draft": 0,
+      "inactive": 0
+    }
+  },
+  "csv": {
+    "bom": true,
+    "formulaEscaped": true,
+    "negativeNumericPreserved": true,
+    "bytes": 1425,
+    "chromeDownloaded": true
+  },
+  "polling": {
+    "observedCalls": 3,
+    "hiddenCalls": 0,
+    "realNetworkOutage": true
+  },
+  "checkout": {
+    "snapshot": {
+      "category_id_snapshot": "d7f2e9fb-b91a-4ecf-bf06-1bffdddc6d56",
+      "category_name_snapshot": "QA Category",
+      "net_amount_snapshot": "100000.00"
+    },
+    "paidAt": "2026-10-21T14:13:00.292Z",
+    "preservedAfterCompleted": true,
+    "categoryPreservedAfterRename": true
+  },
+  "finishedAt": "2026-10-21T14:13:00.477Z",
+  "cleanup": [
+    "/phase11d-1792591848592",
+    "phase11d-redis-1792591848592",
+    "phase11d-pg-1792591848592"
+  ],
+  "verification": {
+    "backend": {
+      "command": "mvn clean verify",
+      "tests": 448,
+      "passed": 445,
+      "skipped": 3,
+      "failures": 0,
+      "errors": 0,
+      "result": "BUILD SUCCESS",
+      "duration": "05:23 min",
+      "finishedAt": "2026-10-21T21:16:28+07:00",
+      "testJvmShutdownWarning": true
+    },
+    "frontend": {
+      "tests": 97,
+      "files": 15,
+      "lint": "PASS",
+      "build": "PASS"
+    },
+    "live": {
+      "scenarios": 6,
+      "result": "PASS"
+    },
+    "migration": "V21 on isolated acceptance database",
+    "defaultSchedulerAndFreshness": "unchanged: disabled",
+    "delivery": "uncommitted feature/phase-11d-admin-dashboard"
+  }
+}

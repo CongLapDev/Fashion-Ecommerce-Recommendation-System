@@ -1,0 +1,25 @@
+@startuml 05-order-return-state
+title OrderReturn — một hồ sơ toàn bộ đơn
+skinparam shadowing false
+hide empty description
+[*] --> REQUESTED : Customer sở hữu đơn; DELIVERED/COMPLETED + PAID\n0 <= now-firstDeliveredAt <= 7*24h; chưa có hồ sơ
+REQUESTED --> APPROVED : Admin expectedVersion đúng; đã nhận đủ hàng đạt chuẩn\nOrderReturn.approve + kho + coupon trong cùng transaction
+REQUESTED --> REJECTED : Admin expectedVersion đúng; reason bắt buộc
+APPROVED --> APPROVED : Retry cùng quyết định + cùng note -> trả hồ sơ cũ
+REJECTED --> REJECTED : Retry cùng quyết định + cùng reason -> trả hồ sơ cũ
+APPROVED --> [*]
+REJECTED --> [*]
+note right of REQUESTED
+ Double-click: lock Order + unique order_id, trả cùng hồ sơ.
+ Admin có thể quyết định sau7 ngày nếu request đúng hạn.
+ Lock Order -> Return -> Inventory UUID tăng dần -> Coupon.
+ Lỗi bất kỳ bước approve: rollback tất cả.
+ Stale opposite decision -> 409 RETURN_VERSION_CONFLICT.
+end note
+note bottom
+ APPROVED: Order RETURNED, payment PAID; Q += item quantity, R giữ nguyên.
+ Coupon used_count giảm1 nếu có; receipts chống lặp, không gia hạn/cấp mới.
+ REJECTED: Order/payment/kho/coupon giữ nguyên, không request mới cùng order.
+ Không chuyển APPROVED <-> REJECTED; không khẳng định đã hoàn tiền.
+end note
+@enduml

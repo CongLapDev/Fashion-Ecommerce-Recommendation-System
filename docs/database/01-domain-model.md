@@ -1,26 +1,23 @@
-# 01 — Mô hình domain và quyền sở hữu dữ liệu
+# 01 — Domain và quyền sở hữu dữ liệu hiện hành
 
-Đối chiếu V1–V18 và metadata PostgreSQL READ ONLY ngày 17/10/2026: **31 bảng nghiệp vụ**, không tính flyway_schema_history. Nhóm dữ liệu bên dưới không đồng nghĩa số Java module; hiện có 12 business package.
+Đối chiếu source/Flyway V1–V22 và metadata PostgreSQL READ ONLY 22/10/2026: **36 bảng nghiệp vụ,295 cột,6 view** (không tính Flyway history). Admin aggregation không sở hữu bảng mới. [Dictionary](../detailed_design.md), [ERD toàn hệ thống](../diagrams/architecture/04-erd.puml), [ERD trọng tâm Phase11](../diagrams/architecture/09-phase11-erd.puml).
 
-| Nhóm | Bảng | Ownership/đặc điểm |
-|---|---|---|
-| User/Auth (8) | users, roles, user_roles, refresh_tokens, email_verification_tokens, password_reset_tokens, addresses, security_audit_logs | Tài khoản/vai trò, opaque token lưu hash, địa chỉ; Auth/User còn vòng import cần ghi nhận |
-| Catalog (7) | categories, brands, products, product_variants, product_images, tags, product_tags | Giá, thuộc tính, ảnh, aggregate rating/sold; style/tag tồn tại nhưng không phải signal gợi ý |
-| Inventory (1) | inventory | Theo variant; available = quantity − reserved_quantity |
-| Cart/Wishlist (3) | carts, cart_items, wishlist_items | Hai module riêng. Cart server theo User; Guest cart ở localStorage, merge qua API sau login |
-| Promotion (2) | coupons, coupon_categories | Coupon giới hạn category qua bảng liên kết; Order lưu coupon_code snapshot, không FK coupon |
-| Order/Payment (5) | orders, order_items, order_status_history, order_daily_counters, payment_transactions | Snapshot giá/địa chỉ; bộ đếm mã đơn theo ngày; tối đa một payment transaction mỗi order |
-| Review (1) | reviews | User/product unique; PENDING → APPROVED hoặc REJECTED; approve cập nhật aggregate Catalog trong cùng transaction |
-| Behavior/Recommendation (3) | user_events, user_preference_snapshots, recommendation_logs | User sở hữu ghi event/merge; Recommendation đọc qua port, sở hữu snapshot/cache; recommendation_logs hiện chỉ có schema, chưa có writer |
-| Notification (1) | notifications | Consumer tạo bản ghi, API fetch/read; chưa có notification center frontend |
+| Nhóm | Bảng |
+|---|---|
+| User/Auth (9) | users, roles, user_roles, refresh_tokens, email_verification_tokens, password_reset_tokens, addresses, security_audit_logs, user_status_history |
+| Catalog (7) | categories, brands, products, product_variants, product_images, tags, product_tags |
+| Inventory (2) | inventory, inventory_return_receipts |
+| Cart/Wishlist (3) | carts, cart_items, wishlist_items |
+| Promotion (3) | coupons, coupon_categories, coupon_return_receipts |
+| Order/Payment (6) | orders, order_items, order_status_history, order_daily_counters, order_returns, payment_transactions |
+| Review (1) | reviews |
+| Behavior/Recommendation (4) | user_events, user_preference_snapshots, recommendation_logs (legacy), recommendation_telemetry |
+| Notification (1) | notifications |
 
-## Những phân biệt bắt buộc
+User sở hữu event persistence/merge; Recommendation đọc qua ports. Refresh là opaque credential lưu hash, access mới là JWT. security_version và status_before_ban bảo vệ revoke/restore; history ghi target/actor/reason.
 
-- Refresh token không phải JWT; access token mới là JWT.
-- avg_rating/review_count có thể chứa aggregate seed; không được coi bằng số review nội bộ. total_sold được cập nhật theo luồng Order, không phải khi approve review.
-- Snapshot hoạt động dùng category/brand, price_preference, interaction_count, last_computed_at. Các cột tag/style cũ không tham gia engine. Cột giá/thời gian V7 được mirror khi UPSERT, không phải nguồn tính độc lập.
-- Event Guest có session_id và user_id nullable. Khi login, merge chỉ gắn các row chưa có user, không làm login thất bại.
-- Quan hệ FK không chứng minh dependency module một chiều. Xem [đồ thị import thực tế](../architecture/03-modular-monolith.md), gồm Auth ↔ User và truy cập AddressRepository trực tiếp từ Order.
-- Inventory row unique theo variant; DB cho phép variant chưa có row, dù trigger/default flow tạo row khi thêm variant.
+Return là một hồ sơ/toàn đơn; hai owner Inventory/Promotion quản receipt. Approve cộng quantity và giữ reserved; coupon usage giảm một lần, không gia hạn/reactivate. Order/Payment vẫn độc lập: RETURNED + PAID không xác nhận chuyển tiền hoàn.
 
-Chi tiết từng cột/constraint/index: [dictionary hiện hành](../detailed_design.md). Quan hệ: [logical model](02-logical-data-model.md). Không dùng sơ đồ này làm DDL hay lệnh reset.
+Order giữ địa chỉ/giá/coupon snapshot; V21 thêm category/net snapshots cho reporting. Coupon code/category snapshot không tự trở thành FK. Catalog aggregate có thể gồm seed; không suy từ review_count ra số review nội bộ.
+
+Telemetry tách user_events và legacy logs, giữ provenance/signature context; không feed scoring. Snapshot legacy schema1 khác profile schema2 hiện hành. Six views là projection read-only, Redis là dẫn xuất, không gộp vào số bảng. [Module graph và nợ boundaries](../architecture/03-modular-monolith.md).

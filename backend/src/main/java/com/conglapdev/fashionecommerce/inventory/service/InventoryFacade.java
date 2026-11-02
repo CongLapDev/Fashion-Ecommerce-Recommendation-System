@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.UUID;
 
 public interface InventoryFacade {
+    void restockReturn(UUID returnId, List<ReturnItemCommand> items);
+
     InventoryAvailability getAvailability(UUID variantId);
 
     /** Atomically reserves every item or rolls back the entire normalized batch. */

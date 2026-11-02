@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { orderApi } from '../api/order'
 import { AccountShell } from '../components/AccountShell'
+import { CustomerReturnSection } from '../components/CustomerReturnSection'
+import { useAuth } from '../auth/auth-context'
 import type { OrderDetail } from '../types/order'
 import { getErrorMessage } from '../utils/errors.js'
 import { historyNoteLabel, paymentMethodLabel, paymentStatusLabel, statusLabel } from '../utils/orderLabels'
@@ -10,20 +12,28 @@ const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND
 
 export function OrderDetailPage() {
   const { id = '' } = useParams()
+  const { userId } = useAuth()
+  return <OrderDetailContent key={`${userId}:${id}`} id={id} />
+}
+
+function OrderDetailContent({ id }: { id: string }) {
   const [order, setOrder] = useState<OrderDetail | null>(null)
   const [error, setError] = useState('')
   const [showCancel, setShowCancel] = useState(false)
   const [busy, setBusy] = useState(false)
+  const submitting = useRef(false)
   const load = useCallback(() => orderApi.get(id).then(setOrder).catch(cause => setError(getErrorMessage(cause))), [id])
   useEffect(() => { void load() }, [load])
 
   async function cancel(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting.current) return
     const reason = String(new FormData(event.currentTarget).get('reason') ?? '')
+    submitting.current = true
     setBusy(true); setError('')
     try { setOrder(await orderApi.cancel(id, reason)); setShowCancel(false) }
     catch (cause) { setError(getErrorMessage(cause)) }
-    finally { setBusy(false) }
+    finally { submitting.current = false; setBusy(false) }
   }
 
   if (!order) return <AccountShell title="Chi tiết đơn hàng">{error ? <div className="notice error">{error}</div> : <p role="status">Đang tải…</p>}</AccountShell>
@@ -35,6 +45,8 @@ export function OrderDetailPage() {
   return <AccountShell title={order.orderNumber}>
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><Link to="/account/orders">← Danh sách đơn</Link><span className={`order-status status-${order.status.toLowerCase()}`}>{statusLabel(order.status)}</span></div>
     {error && <div className="notice error" role="alert">{error}</div>}
+    {(order.status === 'DELIVERED' || order.status === 'COMPLETED' || order.status === 'RETURNED')
+      && <CustomerReturnSection key={order.id} order={order} />}
     {canResumeZaloPay && <section className="mb-6 border-l-4 border-amber-500 bg-amber-50 p-5 text-amber-950">
       <h2 className="text-xl font-bold">Đơn hàng đang chờ thanh toán ZaloPay</h2>
       <p className="mt-2 leading-7">Đơn được giữ trong 15 phút. Hãy tiếp tục thanh toán trước khi hệ thống tự động hủy và hoàn lại tồn kho.</p>

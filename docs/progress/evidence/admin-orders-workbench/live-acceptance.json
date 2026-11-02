@@ -1,0 +1,188 @@
+{
+  "startedAt": "2026-10-22T17:38:13.282Z",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "name": "COD oldest-first queue, recipient/unit information and quick confirmation without opening detail",
+      "result": "PASS"
+    },
+    {
+      "name": "Drawer products/contact/history, editable note and prepare action",
+      "result": "PASS"
+    },
+    {
+      "name": "Shipping and explicit COD delivery confirmation consume stock once and record PAID",
+      "result": "PASS"
+    },
+    {
+      "name": "Real 30-second polling announces a new customer checkout without replacing rows/search draft",
+      "result": "PASS"
+    },
+    {
+      "name": "Two-admin stale action returns HTTP409 and refreshes the row without replay",
+      "result": "PASS"
+    },
+    {
+      "name": "Cancellation requires reason and releases reservation, unpaid ZaloPay has no confirm button",
+      "result": "PASS"
+    },
+    {
+      "name": "Mobile drawer fits viewport, no document overflow, keyboard dismissal works",
+      "result": "PASS"
+    }
+  ],
+  "http": [
+    {
+      "endpoint": "/v1/admin/orders/6bb1f6a9-16ed-495d-bbec-763709daa621",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/orders/6bb1f6a9-16ed-495d-bbec-763709daa621",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/orders/6bb1f6a9-16ed-495d-bbec-763709daa621",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/orders/ef94f800-5fe2-4d3a-997d-f3429027ffca",
+      "status": 200
+    },
+    {
+      "endpoint": "/v1/admin/orders/1881b5df-4488-43f4-97be-ffa47c32c50f",
+      "status": 200
+    }
+  ],
+  "browserErrors": [],
+  "configuration": {
+    "scheduler": false,
+    "freshness": false,
+    "isolated": true,
+    "mockedApi": false,
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "flyway": [
+    {
+      "version": "1",
+      "success": true
+    },
+    {
+      "version": "2",
+      "success": true
+    },
+    {
+      "version": "3",
+      "success": true
+    },
+    {
+      "version": "4",
+      "success": true
+    },
+    {
+      "version": "5",
+      "success": true
+    },
+    {
+      "version": "6",
+      "success": true
+    },
+    {
+      "version": "7",
+      "success": true
+    },
+    {
+      "version": "8",
+      "success": true
+    },
+    {
+      "version": "9",
+      "success": true
+    },
+    {
+      "version": "10",
+      "success": true
+    },
+    {
+      "version": "11",
+      "success": true
+    },
+    {
+      "version": "12",
+      "success": true
+    },
+    {
+      "version": "13",
+      "success": true
+    },
+    {
+      "version": "14",
+      "success": true
+    },
+    {
+      "version": "15",
+      "success": true
+    },
+    {
+      "version": "16",
+      "success": true
+    },
+    {
+      "version": "17",
+      "success": true
+    },
+    {
+      "version": "18",
+      "success": true
+    },
+    {
+      "version": "19",
+      "success": true
+    },
+    {
+      "version": "20",
+      "success": true
+    },
+    {
+      "version": "21",
+      "success": true
+    },
+    {
+      "version": "22",
+      "success": true
+    }
+  ],
+  "services": {
+    "postgres": "16.15",
+    "redis": "redis_version:7.4.11"
+  },
+  "chromeVersion": "Chrome/155.0.8059.85",
+  "screenshots": [
+    "01-orders-desktop.png",
+    "02-order-drawer.png",
+    "03-delivery-confirmation.png",
+    "04-new-order-notice.png",
+    "05-orders-all.png",
+    "06-order-mobile.png"
+  ],
+  "delivered": {
+    "status": "DELIVERED",
+    "paymentStatus": "PAID",
+    "stock": {
+      "quantity": 98,
+      "reserved_quantity": 0
+    }
+  },
+  "staleActionHttp": 409,
+  "afterCancellation": {
+    "quantity": 98,
+    "reserved_quantity": 2
+  },
+  "mockedApi": false,
+  "gatewayProviderCalls": false,
+  "finishedAt": "2026-10-22T17:39:09.999Z",
+  "cleanup": [
+    "/orders-workbench-1792690693281",
+    "orders-workbench-redis-1792690693281",
+    "orders-workbench-pg-1792690693281"
+  ]
+}

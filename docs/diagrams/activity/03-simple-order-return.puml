@@ -1,0 +1,38 @@
+@startuml 03-simple-order-return
+title Hoàn hàng đơn giản — Customer / kiểm tra ngoài hệ thống / Admin
+skinparam shadowing false
+|Customer|
+start
+:Mở đơn đã nhận và thanh toán;
+if (Sở hữu, DELIVERED/COMPLETED, PAID,\nfirst delivery<=7 ngày, chưa request?) then (có)
+ :Gửi reason toàn bộ đơn;
+else (không)
+ :Hiển thị lý do không đủ điều kiện;
+ stop
+endif
+|System|
+:Lock Order; tạo REQUESTED hoặc trả cùng hồ sơ có sẵn;
+:Admin inbox/pending badge (polling, không push);
+|Admin|
+:Xem thông tin khách/đơn, liên hệ bên ngoài;
+:Kiểm tra và nhận hàng ngoài hệ thống;
+if (Đã nhận đủ hàng đạt chuẩn?) then (có)
+ :Approve + expectedVersion;
+ |System|
+ :Order -> Return -> Inventory UUID tăng dần -> Coupon locks;
+ :Một transaction: APPROVED, RETURNED, Q+qty, R giữ nguyên;\ncoupon used_count-1 và receipts;
+ if (Mọi bước hợp lệ?) then (có)
+  :COMMIT; payment vẫn PAID;
+ else (không)
+  :ROLLBACK tất cả; báo lỗi/conflict và tải lại;
+  stop
+ endif
+else (không)
+ :Reject + reason + expectedVersion;
+ |System|
+ :REJECTED; không đổi Order/payment/kho/coupon;
+endif
+|Customer|
+:Xem quyết định và ghi chú; không báo đã hoàn tiền;
+stop
+@enduml

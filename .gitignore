@@ -9,6 +9,11 @@
 .env
 .env.local
 .env.*.local
+.vercel/
+*.pem
+*.key
+infrastructure/production/*.tar
+infrastructure/production/*.dump
 
 # Local database backups
 backups/
@@ -111,3 +116,8 @@ scripts/crawled_data/images/
 .cache/
 
 node_modules/
+
+# Local-only test fixtures and credentials (never commit card data).
+/.local/
+# Microsoft Office temporary owner/lock files
+~$*

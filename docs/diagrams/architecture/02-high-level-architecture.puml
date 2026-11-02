@@ -1,64 +1,56 @@
 @startuml 02-high-level-architecture
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+title Kiến trúc tổng thể — source Phase 11, 22/10/2026
 skinparam shadowing false
 left to right direction
-rectangle "Browser: React/TypeScript/Vite" as FE
-rectangle "Spring Security / JWT\nControllers / DTO / validation" as API
-package "Spring Boot 3 modular monolith" {
+rectangle "React / TypeScript / Vite\nStorefront + Account + Admin\nRecharts lazy-load trong Dashboard" as FE
+rectangle "Spring Security Resource Server\nJWT + UserSecurityTokenValidator\nController / DTO / validation" as API
+package "Spring Boot modular monolith — một ứng dụng" {
   component "Auth / User" as AUTH
-  component Catalog as CAT
-  component Inventory as INV
-  component Cart as CART
-  component Wishlist as WISH
-  component Promotion as PROMO
-  component Order as ORD
-  component Payment as PAY
-  component Review as REV
+  component "Catalog / Cart / Wishlist" as SHOP
+  component "Inventory / Promotion" as STOCK
+  component "Order / Return / Payment" as ORDER
+  component Review as REVIEW
   component Recommendation as REC
+  component "Admin read aggregation" as ADM
   component Notification as NOTIF
-  component "Shared contracts / infrastructure" as SHARED
+  component "Shared ports / infrastructure" as SHARED
 }
-database "PostgreSQL 16\n31 business tables / Flyway V1-V18" as PG
-database "Redis 7\nCandidate/session/lock\nAuth + Event rate-limit\nNotification unread" as R
-queue "RabbitMQ 3.13\nEmail / notification / recommendation" as MQ
+database "PostgreSQL 16\n36 bảng nghiệp vụ / 295 cột\n6 view / Flyway V1-V22" as PG
+database "Redis 7\nCandidate/session/lease\nRate limits / unread cache" as REDIS
+queue "RabbitMQ 3.13\nEmail / notification / behavior consumers" as MQ
 cloud "Google / Cloudinary / ZaloPay / SMTP" as EXT
-FE --> API : HTTP/JSON + Bearer / X-Session-Id
+FE --> API : HTTPS/JSON / Bearer / X-Session-Id
 API --> AUTH
-API --> CAT
-API --> INV
-API --> CART
-API --> WISH
-API --> PROMO
-API --> ORD
-API --> PAY
-API --> REV
+API --> SHOP
+API --> STOCK
+API --> ORDER
+API --> REVIEW
 API --> REC
-API --> NOTIF
+API --> ADM
+ADM --> SHARED : Module-owned reporting read ports
 AUTH --> PG
-CAT --> PG
-INV --> PG
-CART --> PG
-WISH --> PG
-PROMO --> PG
-ORD --> PG
-PAY --> PG
-REV --> PG
-REC --> PG : Snapshots; behavior via User port
-NOTIF --> PG
-AUTH --> R
-REC --> R
-NOTIF --> R
-AUTH --> MQ
-ORD --> MQ
-REV --> MQ
+SHOP --> PG
+STOCK --> PG
+ORDER --> PG
+REVIEW --> PG
+REC --> PG : Snapshot + telemetry
+REC --> REDIS
+AUTH --> REDIS : Auth protection
+ORDER --> MQ : After commit
+AUTH --> MQ : After commit
+REVIEW --> MQ : After commit
 MQ --> NOTIF
-MQ --> REC
-AUTH --> EXT
-CAT --> EXT
-PAY --> EXT
-NOTIF --> EXT
-note bottom of R
-  No product:{slug} or coupon:active writer.
-  Exact key/TTL registry: architecture/02 MD.
+MQ --> REC : PURCHASE / REVIEW
+NOTIF --> PG
+NOTIF --> REDIS
+NOTIF --> EXT : SMTP
+ORDER --> EXT : ZaloPay
+AUTH --> EXT : Google verifier
+SHOP --> EXT : Cloudinary
+FE ..> EXT : GIS SDK / CDN / payment navigation
+note bottom
+  Một PostgreSQL transaction có thể bao phủ nhiều module (return approval).
+  DB -> MQ / Redis không phải distributed ACID; chưa có outbox.
+  Telemetry ghi riêng, không đưa impression/click vào user_events/scoring.
 end note
 @enduml

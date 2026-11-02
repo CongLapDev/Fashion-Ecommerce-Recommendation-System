@@ -1,0 +1,33 @@
+@startuml
+title Navigation Admin —14 route dưới AdminRoute
+skinparam shadowing false
+rectangle "/admin\nKPI / CSV / operations" as DASH
+rectangle "/admin/catalog" as CATALOG
+rectangle "/products/new\nsoạn một trang" as CREATE
+rectangle "/products/:id/edit" as EDIT
+rectangle "/admin/catalog/references" as REF
+rectangle "/admin/inventory" as STOCK
+rectangle "/admin/coupons" as COUPON
+rectangle "/admin/orders\nqueue / drawer (không route drawer)" as ORDERS
+rectangle "/admin/returns\n/:id" as RETURNS
+rectangle "/admin/reviews" as REVIEWS
+rectangle "/admin/users\n/:id / recompute" as USERS
+rectangle "/admin/recommendations\nCTR / coverage" as METRICS
+DASH --> CATALOG
+CATALOG --> CREATE
+CREATE --> EDIT : sau chuỗi lưu hoàn tất
+CATALOG --> EDIT : direct ID
+CATALOG --> REF
+EDIT --> STOCK : nhập tồn riêng
+DASH --> STOCK : deep stock filter
+DASH --> ORDERS : COD filters
+DASH --> RETURNS
+DASH --> REVIEWS
+DASH --> USERS
+DASH --> COUPON
+DASH --> METRICS
+note bottom
+ /products/new và /products/:id/edit trong hình có prefix /admin/catalog.
+ Node gồm nhiều route; không cộng số node thành số route.
+end note
+@enduml

@@ -32,6 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Import(SecurityConfig.class)
 class NotificationControllerTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.conglapdev.fashionecommerce.shared.read.UserReadPort users;
 
     private static final UUID TEST_USER_ID = UUID.randomUUID();
 

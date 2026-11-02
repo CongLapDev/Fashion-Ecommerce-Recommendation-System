@@ -36,10 +36,20 @@ public class CatalogAdminService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductResponse> products(Product.Status status, Pageable page) {
-        var specification = status == null ? null
-                : (org.springframework.data.jpa.domain.Specification<Product>)
-                        (root, query, builder) -> builder.equal(root.get("status"), status);
-        return PageResponse.from(products.findAll(specification, page).map(ProductResponse::forAdmin));
+        return products(status, null, page);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ProductResponse> products(Product.Status status, String search, Pageable page) {
+        if (search != null && search.length() > 100) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Search cannot exceed 100 characters");
+        var ordered = page.getSort().isSorted() ? page : org.springframework.data.domain.PageRequest.of(
+                page.getPageNumber(), page.getPageSize(), Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id")));
+        return PageResponse.from(products.findAll(AdminProductSpecifications.filter(status, search), ordered).map(ProductResponse::forAdmin));
+    }
+
+    @Transactional(readOnly = true)
+    public ProductResponse product(UUID id) {
+        return ProductResponse.forAdmin(requireProduct(id));
     }
 
     @Transactional(readOnly = true)
@@ -121,7 +131,7 @@ public class CatalogAdminService {
     }
 
     public ProductResponse updateProduct(UUID id, ProductRequest request) {
-        var product = product(id);
+        var product = requireProduct(id);
         unique(!products.existsBySlugIgnoreCaseAndIdNot(request.slug(), id), "PRODUCT_SLUG_EXISTS",
                 "Product slug already exists");
         apply(product, request);
@@ -129,13 +139,13 @@ public class CatalogAdminService {
     }
 
     public void deleteProduct(UUID id) {
-        product(id).changeStatus(Product.Status.DISCONTINUED);
+        requireProduct(id).changeStatus(Product.Status.DISCONTINUED);
     }
 
     public VariantResponse createVariant(UUID productId, VariantRequest request) {
         unique(!variants.existsBySkuIgnoreCase(request.sku()), "VARIANT_SKU_EXISTS",
                 "Variant SKU already exists");
-        var variant = new ProductVariant(product(productId), request.sku(), request.price());
+        var variant = new ProductVariant(requireProduct(productId), request.sku(), request.price());
         apply(variant, request);
         return VariantResponse.from(variants.save(variant));
     }
@@ -218,7 +228,7 @@ public class CatalogAdminService {
         return tags.findById(id).orElseThrow(() -> missing("CATALOG_TAG_NOT_FOUND"));
     }
 
-    private Product product(UUID id) {
+    private Product requireProduct(UUID id) {
         return products.findById(id).orElseThrow(() -> missing("CATALOG_PRODUCT_NOT_FOUND"));
     }
 

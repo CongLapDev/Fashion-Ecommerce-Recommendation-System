@@ -1,0 +1,40 @@
+@startuml 07-product-publication-state
+title Product — trạng thái Catalog và chính sách UI xuất bản
+skinparam shadowing false
+state "Nháp\nDRAFT" as Draft
+state "Đang bán\nACTIVE" as Active
+state "Tạm ngừng\nINACTIVE" as Inactive
+state "Ngừng hẳn\nDISCONTINUED" as Discontinued
+state "Chọn status và lưu\nPUT thông tin đầy đủ" as Save <<choice>>
+[*] --> Draft : Create page POST status=DRAFT
+note left of Draft
+ Form tạo hiển thị đủ thông tin/ảnh/SKU trước khi lưu.
+ Tạo DRAFT nội bộ, upload/SKU xong mới ACTIVE nếu chọn mở bán.
+ Lỗi giữ DRAFT và checkpoint trên cùng trang, không tự rollback toàn bộ.
+end note
+Draft --> Save : Lưu thay đổi
+Active --> Save : Lưu thay đổi
+Inactive --> Save : Lưu thay đổi
+Discontinued --> Save : Lưu thay đổi
+Save --> Draft : status=DRAFT
+Save --> Inactive : status=INACTIVE
+Save --> Discontinued : status=DISCONTINUED
+Save --> Active : UI: ảnh chính + SKU active\nhoặc product gốc đã ACTIVE
+Draft --> Discontinued : DELETE product
+Active --> Discontinued : DELETE product
+Inactive --> Discontinued : DELETE product
+note right of Save
+ Đây là hành vi các màn Admin Catalog, không phải
+ state machine backend có transition guard.
+ Backend ProductRequest hiện nhận cả bốn status;
+ create DRAFT và điều kiện mở bán do frontend chọn/chặn.
+ ACTIVE cũ thiếu tài nguyên vẫn lưu được, có cảnh báo.
+ DISCONTINUED không terminal: form hiện vẫn cho đổi status.
+end note
+note bottom of Active
+ Public list/detail chỉ hiển thị khi product ACTIVE
+ và category/brand đều active.
+ Tắt/xóa ảnh hoặc SKU không tự đổi product status.
+ Publish/delete product không cập nhật tồn kho.
+end note
+@enduml

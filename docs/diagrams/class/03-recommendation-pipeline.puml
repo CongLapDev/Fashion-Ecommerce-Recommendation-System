@@ -1,0 +1,60 @@
+@startuml 03-recommendation-pipeline
+allowmixing
+title Các lớp gợi ý — tách tính toán, serving và đo lường
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Tier 1 / computation" {
+ class UserFreshnessTracker
+ class RecommendationPrecomputeCoordinator
+ class CandidateScoringService
+ class PreferenceComputationService
+ class PreferenceSnapshotStore
+}
+package "Serving / presentation" {
+ class RecommendationServingService
+ class RecommendationPresentationService
+ class TelemetryTokenService
+}
+package "Telemetry / reporting" {
+ class TelemetryIngestionService
+ class TelemetryRateLimiter
+ class RecommendationMetricsService
+}
+interface UserBehaviorReader <<shared.read>>
+interface TelemetryAudienceReader <<shared.read>>
+interface TelemetryProductReader <<shared.read>>
+database "PostgreSQL\nuser_preference_snapshots" as SNAP
+database "PostgreSQL\nrecommendation_telemetry" as TEL
+database "Redis\ncandidates / session / lease" as REDIS
+UserFreshnessTracker --> RecommendationPrecomputeCoordinator : enqueue
+RecommendationPrecomputeCoordinator --> CandidateScoringService
+CandidateScoringService --> PreferenceComputationService
+PreferenceComputationService --> UserBehaviorReader
+PreferenceComputationService --> PreferenceSnapshotStore
+PreferenceSnapshotStore --> SNAP : UPSERT schema2
+RecommendationPrecomputeCoordinator --> REDIS : candidates / lease
+RecommendationServingService --> REDIS : read candidate/session
+RecommendationPresentationService ..> RecommendationServingService : consumes result (controller orchestration)
+RecommendationPresentationService --> TelemetryTokenService : HMAC metadata
+RecommendationPresentationService --> TelemetryAudienceReader
+TelemetryIngestionService --> TelemetryTokenService : verify
+TelemetryIngestionService --> TelemetryAudienceReader
+TelemetryIngestionService --> TelemetryProductReader
+TelemetryIngestionService --> TelemetryRateLimiter
+TelemetryIngestionService --> TEL : idempotent IMP / CLICK
+RecommendationMetricsService --> TEL : LIVE impression cohorts / CTR
+RecommendationMetricsService --> SNAP : coverage schema2
+note bottom of UserFreshnessTracker
+ Sweeper60s chỉ quét dirty state RAM; scheduler6h là job riêng.
+ Cả freshness/scheduler mặc định disabled; 60s không phải SLA compute.
+end note
+note bottom of RecommendationPresentationService
+ Mũi tên consumes result là luồng dữ liệu, không phải field dependency.
+ Không sửa score/rank; Guest/Admin không nhận telemetry token.
+end note
+note bottom of TEL
+ Telemetry không ghi user_events và không feed năm tín hiệu scoring.
+ Legacy recommendation_logs giữ nguyên, không fake backfill.
+end note
+@enduml

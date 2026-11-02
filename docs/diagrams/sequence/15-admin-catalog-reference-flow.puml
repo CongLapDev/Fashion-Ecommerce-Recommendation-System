@@ -1,0 +1,64 @@
+@startuml 15-admin-catalog-reference-flow
+title Catalog references — drawer và update payload đầy đủ
+autonumber
+skinparam shadowing false
+actor Admin
+participant "AdminCatalogReferencesPage\nReferenceManager / CatalogDrawer" as UI
+participant adminCatalogApi as CLIENT
+participant AdminCatalogController as CTRL
+participant CatalogAdminService as SERVICE
+database PostgreSQL as DB
+Admin -> UI : /admin/catalog/references?tab=categories|brands|tags
+UI -> CLIENT : categories(), brands(), tags()
+CLIENT -> CTRL : GET /api/v1/admin/{categories,brands,tags}
+CTRL -> SERVICE : Đọc danh sách tham chiếu, readOnly
+SERVICE -> DB : Lấy tất cả; gồm inactive
+DB --> UI : CategoryResponse / BrandResponse / TagResponse
+Admin -> UI : Sửa hoặc + Thêm mới
+UI -> UI : Mở drawer, trap focus, Escape/Đóng, prefill đầy đủ
+alt Category
+ UI -> UI : name,slug,description,imageUrl,sortOrder,parentId,active
+else Brand
+ UI -> UI : name,slug,description,active; giữ logoUrl hiện có
+else Tag
+ UI -> UI : name,slug
+end
+note over UI
+ Tạo mới: slug tự sinh khi gõ tên, dừng tự sinh sau khi sửa slug.
+ Khi sửa không reset parentId/sortOrder/active về mặc định.
+ Danh sách không bị giới hạn chiều cao max-h-48.
+end note
+Admin -> UI : Lưu
+UI -> CLIENT : saveCategory / saveBrand / saveTag (đủ payload)
+CLIENT -> CTRL : PUT /api/v1/admin/{resource}/{id} hoặc POST khi tạo
+CTRL -> SERVICE : Validate DTO + update/create
+SERVICE -> DB : Kiểm unique slug/name, lookup parent nếu có; apply
+alt Thành công
+ SERVICE --> UI : Response
+ UI -> CLIENT : Reload danh sách
+ CLIENT --> UI : Dữ liệu mới
+ UI -> UI : Đóng drawer, trả focus
+else Validation / duplicate / missing reference
+ SERVICE --> UI : Error code
+ UI --> Admin : Dịch tiếng Việt cạnh field hoặc trong drawer, giữ form
+end
+Admin -> UI : Xóa một tham chiếu
+UI --> Admin : confirm(); Category/Brand giải thích ngừng hoạt động
+alt Đồng ý
+ UI -> CLIENT : deleteCategory / deleteBrand / deleteTag
+ CLIENT -> CTRL : DELETE /api/v1/admin/{resource}/{id}
+ CTRL -> SERVICE : delete...
+ alt Category hoặc Brand
+  SERVICE -> DB : active=false (không hard delete / không chặn chỉ vì được dùng)
+ else Tag
+  SERVICE -> DB : DELETE tag; DB có thể từ chối do liên kết product_tags
+ end
+ alt Thành công
+  UI -> CLIENT : Reload danh sách
+ else Bị ràng buộc / lỗi
+  UI --> Admin : Thông báo tiếng Việt tại section tham chiếu
+ end
+else Hủy xác nhận
+ UI -> UI : Không gọi API xóa
+end
+@enduml

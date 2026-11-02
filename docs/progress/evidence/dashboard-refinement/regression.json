@@ -1,0 +1,38 @@
+{
+  "result": "PASS",
+  "userAcceptance": "OPEN",
+  "backend": {
+    "tests": 460,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3,
+    "passed": 457,
+    "build": "BUILD SUCCESS",
+    "exitCode": 0,
+    "duration": "04:11",
+    "finishedAt": "2026-10-21T23:09:11+07:00"
+  },
+  "frontend": {
+    "tests": 116,
+    "files": 20,
+    "testExitCode": 0,
+    "lintExitCode": 0,
+    "buildExitCode": 0,
+    "warnings": 0
+  },
+  "browser": {
+    "groups": 10,
+    "totalScreenshots": 23,
+    "publishedScreenshots": 8,
+    "startedAt": "2026-10-21T16:24:06.883Z",
+    "finishedAt": "2026-10-21T16:25:13.350Z"
+  },
+  "jarSha256": "9f57cddd240371dfc5bed2869d38b67511a7e21e9c235b0de5bdaddbe4a329a6",
+  "sameJarInIsolatedSmokeAndDev": true,
+  "logSha256": {
+    "dashboard-refinement-backend-final.log": "37cb26230f1c8c0b0450c6515661a5b166ffb55c9d158cb05f5e5f47f4cba4cf",
+    "dashboard-refinement-test.log": "bb5e753751ebf7ad493dd637df09f4b590a23bd4a8f0bb54f14c78b5d65b8a08",
+    "dashboard-refinement-lint.log": "7483b9466dcd46ce5fef494e3ef9a06ac2fe303eb61d5518a6fc8309e08e99e0",
+    "dashboard-refinement-build.log": "e58f53d96e2c041ef5cb1d4072acdaa9ab5789fc10617c59831bf7336a888a76"
+  }
+}

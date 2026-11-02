@@ -1,5 +1,5 @@
 import { StrictMode, type ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthState } from '../auth/auth-context'
@@ -41,6 +41,42 @@ describe('behavior tracking at successful UI actions', () => {
     vi.mocked(wishlistApi.remove).mockResolvedValue(undefined)
   })
   afterEach(cleanup)
+  it('shows image and name for each color and changes gallery before size selection', async () => {
+    vi.mocked(catalogApi.detail).mockResolvedValue({ ...product, images: [{ id: 'general', imageUrl: 'https://cdn/general.jpg', primary: true, sortOrder: 0 }], variants: [
+      { id: 'black-M', sku: 'BLACK-M', color: 'Đen', size: 'M', imageUrl: 'https://cdn/black.jpg', colorHex: '#000000', price: 100, active: true },
+      { id: 'white-M', sku: 'WHITE-M', color: 'Trắng', size: 'M', imageUrl: 'https://legacy/white.jpg', colorHex: '#ffffff', price: 100, active: true },
+      { id: 'blue-M', sku: 'BLUE-M', color: 'Xanh', size: 'M', price: 100, active: true },
+    ] })
+    page(); await screen.findByRole('heading', { name: 'Test Shirt', level: 1 })
+    const gallery = () => screen.getByRole('img', { name: 'Test Shirt — ảnh 1' })
+    await waitFor(() => expect(gallery()).toHaveAttribute('src', 'https://cdn/black.jpg'))
+    expect(screen.getByRole('button', { name: 'Đen' }).querySelector('img')).toHaveAttribute('src', 'https://cdn/black.jpg')
+    fireEvent.click(screen.getByRole('button', { name: 'Trắng' }))
+    await waitFor(() => expect(gallery()).toHaveAttribute('src', 'https://legacy/white.jpg'))
+    expect(screen.getByRole('button', { name: 'Thêm vào giỏ hàng' })).toBeDisabled()
+    fireEvent.error(gallery())
+    await waitFor(() => expect(gallery()).toHaveAttribute('src', 'https://cdn/general.jpg'))
+    fireEvent.click(screen.getByRole('button', { name: 'Xanh' }))
+    expect(screen.getByRole('button', { name: 'Xanh' })).toHaveTextContent('Xanh')
+    expect(gallery()).toHaveAttribute('src', 'https://cdn/general.jpg')
+  })
+  it('sorts sizes for each color while retaining the correct variant for cart', async () => {
+    vi.mocked(catalogApi.detail).mockResolvedValue({ ...product, variants: [
+      ...['XL', 'S', 'M'].map(size => ({ id: `blue-${size}`, sku: `blue-${size}`, size, color: 'Xanh', price: 100, active: true })),
+      ...['40', '36', '38'].map(size => ({ id: `black-${size}`, sku: `black-${size}`, size, color: 'Đen', price: 100, active: true })),
+    ] })
+    page()
+    await screen.findByRole('heading', { name: 'Test Shirt', level: 1 })
+    const sizeButtons = () => within(screen.getByText('Kích cỡ').parentElement!).getAllByRole('button').map(button => button.textContent)
+    expect(sizeButtons()).toEqual(['S', 'M', 'XL'])
+    fireEvent.click(screen.getByRole('button', { name: 'M' }))
+    const addButton = screen.getByRole('button', { name: 'Thêm vào giỏ hàng' })
+    fireEvent.click(addButton)
+    await waitFor(() => expect(cartApi.add).toHaveBeenCalledWith('blue-M', 1))
+    fireEvent.click(screen.getByRole('button', { name: 'Đen' }))
+    expect(sizeButtons()).toEqual(['36', '38', '40'])
+    expect(addButton).toBeDisabled()
+  })
   it('records one VIEW with the real product ID under StrictMode', async () => {
     page(true, true)
     await screen.findByRole('heading', { name: 'Test Shirt', level: 1 })

@@ -1,0 +1,24 @@
+@startuml
+title Preview coupon không giữ quota
+autonumber
+actor Customer
+participant "Checkout A" as A
+participant "Checkout B" as B
+participant PromotionService as P
+database "Coupon quota còn1" as DB
+Customer -> P : validate preview
+P -> DB : read + calculate
+P --> Customer : discount; usedCount giữ
+A -> P : consume trong checkout transaction
+P -> DB : A SELECT FOR UPDATE
+B -> DB : B SELECT FOR UPDATE; chờ
+P -> P : time/min/category/quota check
+P -> DB : A increment usedCount
+A -> DB : commit
+DB --> B : thấy quota hết
+B --> B : COUPON_USAGE_LIMIT_REACHED / rollback
+legend bottom
+ Hủy/return hoàn lượt theo nghiệp vụ, không gia hạn/cấp mã.
+ Return receipt chống decrement hai lần.
+endlegend
+@enduml

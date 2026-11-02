@@ -17,8 +17,12 @@ public class CatalogInventoryReader {
     }
 
     public List<UUID> findVariantIds(UUID productId, String query) {
-        String normalized = query == null || query.isBlank() ? null : query.trim().toLowerCase();
-        return variants.findInventoryVariantIds(productId, normalized);
+        return findVariantIds(productId, query, false);
+    }
+
+    public List<UUID> findVariantIds(UUID productId, String query, boolean activeOnly) {
+        String normalized = query == null || query.isBlank() ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        return variants.findInventoryVariantIds(productId, normalized, activeOnly);
     }
 
     public List<InventoryCatalogItem> getVariantMetadata(Collection<UUID> variantIds) {

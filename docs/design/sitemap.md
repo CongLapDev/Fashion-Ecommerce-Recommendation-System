@@ -1,6 +1,8 @@
-# Sitemap thực tế — 17/10/2026
+# Sitemap thực tế — 23/10/2026
 
 Nguồn duy nhất để xác định route đã chạy: [App.tsx](../../frontend/src/App.tsx). Không suy từ sitemap dự kiến rằng một trang đã có.
+
+32 routes có path cụ thể trên `feature/admin-catalog-refactor`, chưa tính fallback `*` và wrapper guards; dev trước refactor có29. Ba route mới thuộc luồng Catalog đã được [Chrome HTTP smoke](../progress/2026-10-23-admin-catalog-refactor.md) kiểm chứng. Các trang Customer Return, Admin Returns/Users/Dashboard/Recommendations có bằng chứng lịch sử trong [smoke11F](../progress/2026-10-21-phase-11f-acceptance.md). Badge return là polling số REQUESTED, không phải push notification.
 
 | Quyền | Route | Trang/chức năng |
 |---|---|---|
@@ -15,15 +17,24 @@ Nguồn duy nhất để xác định route đã chạy: [App.tsx](../../fronten
 | Authenticated | /account/profile, /account/addresses, /account/password | Tài khoản |
 | Authenticated | /wishlist, /checkout | Mua sắm |
 | Authenticated | /account/orders, /account/orders/:id | Đơn theo UUID, không phải orderCode |
-| Admin | /admin/catalog | Catalog/category/brand/tag/variant/ảnh trên cùng page |
+| Admin | /admin/catalog | Bảng sản phẩm, cảnh báo thiếu ảnh/biến thể và phân trang |
+| Admin | /admin/catalog/products/new | Soạn thông tin/ảnh trên một trang; thiết lập thẻ ảnh+tên màu trước, thêm từng size/SKU; Lưu bản nháp hoặc Lưu và mở bán, hoàn tất mới chuyển sang edit |
+| Admin | /admin/catalog/products/:id/edit | Thông tin cơ bản, ảnh, SKU và điều kiện xuất bản; tải trực tiếp theo ID |
+| Admin | /admin/catalog/references | Danh mục/thương hiệu/tag; form thêm/sửa trong drawer |
+| Admin | /admin | Dashboard kinh doanh, operations COD, báo cáo theo kỳ, CSV (11D) |
+| Admin | /admin/recommendations | Exposure/click/CTR theo kỳ/placement/pool, Top samples và coverage hiện tại (11E) |
 | Admin | /admin/inventory | Kho |
 | Admin | /admin/coupons | Coupon |
 | Admin | /admin/orders | Đơn và thao tác quản trị |
 | Admin | /admin/reviews | Moderation |
+| Admin | /admin/returns | Danh sách yêu cầu hoàn hàng, lọc/tìm kiếm/phân trang; badge pending trong layout |
+| Admin | /admin/returns/:id | Chi tiết khách/đơn, approve/reject có expectedVersion (11B-2) |
+| Admin | /admin/users | Danh sách tài khoản, tìm/lọc và phân trang (11C) |
+| Admin | /admin/users/:id | Hồ sơ/đơn gần đây, ban/restore có lý do, lịch sử và recompute Tầng 1 (11C) |
 | Wildcard | * | Redirect Home, không render trang 404/403 riêng |
 
-Tổng **23 route có path cụ thể**; không tính wrapper guards và wildcard. Public 11, authenticated 7, Admin 5.
+Tổng **32 route có path cụ thể**: Public11, authenticated7, Admin14; cộng wildcard có33 khai báo `path` trong App.tsx. Tất cả4 route Catalog đều qua AdminRoute và AdminLayout; references dùng query `tab=categories|brands|tags`, không phải ba route riêng. Chi tiết đơn Customer có nút/trạng thái hoàn hàng, không thêm route riêng.
 
-Chưa có /admin/users, /admin dashboard, /account/reviews, /account/notifications, /category/:slug, /search, các route checkout success/failed/payment riêng hoặc trang policy/contact/about độc lập. Footer/marketing link không tạo ra chức năng backend hay route đã triển khai. Admin recompute là API-only.
+Chưa có /account/reviews, /account/notifications, /category/:slug, /search, các route checkout success/failed/payment riêng hoặc trang policy/contact/about độc lập. Footer/marketing link không tạo ra chức năng backend hay route đã triển khai. Admin recompute có UI tại chi tiết người dùng từ 11C, không có nút batch toàn hệ thống.
 
 Recommendation chỉ đặt tại Home/PDP; search không personalized. Hook đợi Auth ready, khóa request theo userId/session/context/exclusion; thay identity/route sẽ bỏ response cũ. Không polling/refetch mỗi event khi widget đang mount; request mới lấy thứ tự mới.

@@ -1,0 +1,35 @@
+@startuml
+title Frontend React — ranh giới UI, auth, API và trạng thái
+left to right direction
+skinparam shadowing false
+component "BrowserRouter / Routes\nScrollToTop" as Router
+component "AuthProvider\nidentity / ready / dialogs" as Auth
+component "ProtectedRoute / AdminRoute" as Guard
+component "Storefront pages" as Shop
+component "AdminLayout + pages" as Admin
+component "Catalog editors / helpers\nstaging + checkpoints" as Catalog
+component "Recommendation hooks\nrequest identity / telemetry dwell" as Rec
+component "API modules" as API
+component "client.ts\nBearer / refresh single-flight" as Client
+database "sessionStorage access\nlocalStorage refresh / guest cart" as Storage
+cloud "Spring API /api" as Backend
+Router --> Auth
+Router --> Guard
+Guard --> Auth : đọc state
+Router --> Shop
+Guard --> Admin
+Admin --> Catalog
+Shop --> Rec
+Shop --> API
+Admin --> API
+Rec --> API
+API --> Client
+Client --> Storage
+Client --> Backend
+Auth --> Client : subscribe / login / refresh
+note bottom
+ UI guard không thay kiểm quyền server.
+ Không có Redux hoặc BFF độc lập trong mô hình hiện hành.
+ Single-flight là trong cùng browser context; không bảo đảm sync mọi tab.
+end note
+@enduml

@@ -1,32 +1,35 @@
 # 03 — Module ownership và dependency hiện hành
 
-Baseline62a0c5a, đối chiếu imports/controllers/service ngày17/10/2026. [Sơ đồ](../diagrams/architecture/03-modular-monolith.puml). Mục tiêu là modular monolith một chiều; mục tiêu **không thay thế hiện trạng code**.
+Đối chiếu imports/controllers/services ngày22/10/2026, HEAD614616f. [Sơ đồ](../diagrams/architecture/03-modular-monolith.puml). Mục tiêu là modular monolith một chiều; mục tiêu **không thay thế hiện trạng code**.
+
+Refactor Admin Catalog23/10 bổ sung GET chi tiết admin trong Catalog, tách bốn màn hình frontend và full payload tham chiếu; không thêm module/dependency Java hay port Inventory. Checklist xuất bản thuộc UI, không phải invariant domain backend. Đồ thị dependency hiện có giữ nguyên; [class/contract Catalog](../diagrams/class/04-catalog-admin-contracts.puml) và [thiết kế luồng](../detailed_design.md#admin-catalog--refactor-23102026) mô tả chi tiết phần bổ sung.
 
 ## Packages
 
 | Package | Trách nhiệm và dữ liệu chính |
 |---|---|
 | auth | Register/login/Google/verify/reset/refresh, token repositories, security audit |
-| user | Profile/address/avatar, user/role và behavior persistence/read/merge ports |
+| user | Profile/address/avatar, user/role/behavior, Admin users/status/audit; security version và audience read ports |
 | catalog | Product/category/brand/tag/variant/image/search, các read ports và rating updater |
 | cart | Server cart và merge Guest→Customer; carts/cart_items |
 | wishlist | Wishlist riêng theo product; wishlist_items |
-| inventory | Stock/version, reserve/release/consume, bulk availability adapter |
-| promotion | Coupon validate/consume/revert và category restriction; coupons/coupon_categories |
-| order | Checkout/state/cancel/compensation/expiry, snapshot/history/counter |
+| inventory | Stock/version, reserve/release/consume, return restock/receipt, bulk availability và dashboard projections |
+| promotion | Coupon validate/consume/revert/category restriction; return coupon revert/receipt |
+| order | Checkout/state/cancel/compensation/expiry, Return domain/service, reporting snapshots/views/read adapters |
 | payment | ZaloPay create/callback/query/return, payment_transactions |
 | review | Create/eligibility/moderate, reviews và aggregate qua Catalog port |
-| recommendation | Ingestion orchestration, snapshot/scoring/cache/serving/freshness |
+| recommendation | Ingestion/snapshot/scoring/cache/serving/freshness, presentation HMAC, telemetry/metrics/coverage |
 | notification | Rabbit consumers/email và notifications API/cache |
 | shared | API/error/security/config/messaging/read/payment contracts |
-| support | Package/tổ chức mã bổ trợ hiện có, không tính domain nghiệp vụ/API riêng |
+| admin | Tổng hợp dashboard/CSV qua shared.read.dashboard ports; không sở hữu thêm bảng |
 
-Có12 package nghiệp vụ + shared, không phải11; support không phải một service triển khai riêng. 9 nhóm dữ liệu trong docs database là cách trình bày, không phải số module.
+Có 12 package nghiệp vụ + admin aggregation + shared. Nhóm dữ liệu trong database docs là cách trình bày, không phải số module; không giả lập package support thành service.
 
 ## Import dependencies thực tế (không tính shared)
 
 | Package | Domain imports |
 |---|---|
+| admin |— (chỉ shared)|
 | auth |user|
 | user |auth|
 | catalog |—|
@@ -47,6 +50,8 @@ Có12 package nghiệp vụ + shared, không phải11; support không phải m�
 - Recommendation → Catalog: EventCatalogReader, batched product attributes/active IDs, bootstrap/context lookup.
 - Recommendation → User: UserBehaviorReader/UserEventWriter; không query repository user_events trực tiếp.
 - Recommendation → Inventory/Order: shared InventoryAvailabilityReader, OrderPurchaseReader/BackfillReader; owner implement, không gọi ngược Recommendation.
+- Promotion → Order runtime qua shared ReturnCouponReader, OrderReturnCouponReader implement; không phải import ngược.
+- Admin aggregate → owner read adapters qua shared.read.dashboard; User → Auth session revoker qua shared.security. UserReadPort hiện do notification.adapter.UserReadAdapter đọc JDBC, là placement hiện có cần ghi nhận.
 - Payment → Order: shared PaymentCallbackHandler; Order implement, cập nhật đồng bộ khi verify result.
 - Review → Order/User qua shared PurchaseEligibilityReader/UserReadPort; Review → Catalog qua catalog read/rating boundary.
 - Async Order/Review/Auth → RabbitMQ → Notification/Recommendation là event graph, không phải compile-time imports ngược.

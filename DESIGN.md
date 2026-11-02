@@ -240,6 +240,21 @@ Không load src ảnh phụ khi render. Gán src lần đầu khi `onMouseEnter`
 
 ---
 
+## Khung quản trị HCL Fashion
+
+- Sidebar desktop rộng 240px, cố định toàn chiều cao viewport, nền `primary` (#3f5a3c).
+- Logo và topbar cao 64px; topbar trắng, chữ `ink`, viền dưới `line`; nội dung nền `canvas`.
+- Menu sidebar cuộn riêng, footer chứa Xem cửa hàng / Đăng xuất luôn ở chân khung.
+- Dưới 1024px dùng drawer có overlay, khóa cuộn nền, bẫy focus, Escape và trả focus về nút mở.
+- Avatar tròn 36px, tên thật và nhãn Quản trị viên; ảnh rỗng/hỏng dùng chữ cái đầu.
+- Nút tìm kiếm tối đa 384px mở palette bằng click/gõ hoặc Ctrl+K/Cmd+K; trên mobile thu thành nút kính lúp 40px. Chuông 40px dùng badge `accent`, số lớn hiển thị 99+.
+- Sidebar dùng cùng state thông báo chưa đọc với chuông: Đơn hàng/Hoàn hàng/Đánh giá/Tồn kho. Badge viên thuốc cao 18px, chữ 11px semibold, padding ngang 8px; lần lượt amber/orange/sky/rose với nền 20%, viền 30%, chữ mức 200. Số 0 ẩn; trên 99 hiển thị 99+. Không dùng số yêu cầu nghiệp vụ chờ xử lý hoặc ký hiệu tải/lỗi làm badge. Chuyển động 200ms, tôn trọng reduced motion.
+- Palette tìm kiếm nền trắng, viền `line`, bo 8px, rộng tối đa 720px; mobile dưới 640px dùng dialog toàn màn hình. Kết quả nhóm Sản phẩm / Đơn hàng / Người dùng, mỗi nhóm tối đa 5; highlight bàn phím dùng nền `primary-soft`.
+- Panel thông báo rộng tối đa 400px, giới hạn theo viewport; header/filter cố định, danh sách cuộn riêng; nền trắng, viền `line`, bo 8px. Mobile neo trong khung topbar với lề 12px.
+- Thông báo chưa đọc dùng nền `primary-soft` nhạt và chấm `primary`; bộ lọc có trạng thái được chọn, không tự đánh dấu đọc khi mở panel.
+- Giữ `--admin-topbar-height: 64px` để thanh lưu sản phẩm sticky không bị topbar che.
+- Trạng thái focus trên nền sidebar dùng viền trắng; chuyển động drawer tắt khi reduced motion.
+
 ## Lỗi thiết kế cần tránh
 
 - ❌ Hướng dẫn dùng lại font Cormorant/Inter/Manrope thay cho Be Vietnam Pro hiện hành.

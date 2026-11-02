@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "users")
 public class User {
     public enum Status { ACTIVE, INACTIVE, BANNED }
@@ -29,6 +30,10 @@ public class User {
     private String avatarPublicId;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
     private Status status = Status.ACTIVE;
+    @Column(name = "security_version", nullable = false)
+    private long securityVersion;
+    @Enumerated(EnumType.STRING) @Column(name = "status_before_ban", length = 20)
+    private Status statusBeforeBan;
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -55,6 +60,19 @@ public class User {
     public String getAvatarUrl() { return avatarUrl; }
     public String getAvatarPublicId() { return avatarPublicId; }
     public Status getStatus() { return status; }
+    public long getSecurityVersion() { return securityVersion; }
+    public void ban() {
+        if (status == Status.BANNED) throw new IllegalStateException("Already banned");
+        statusBeforeBan = status;
+        securityVersion = Math.incrementExact(securityVersion);
+        status = Status.BANNED;
+    }
+    public void restoreAfterBan() {
+        if (status != Status.BANNED) throw new IllegalStateException("Not banned");
+        // Legacy bans without a known previous state require activation separately.
+        status = statusBeforeBan == null ? Status.INACTIVE : statusBeforeBan;
+        statusBeforeBan = null;
+    }
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Set<Role> getRoles() { return roles; }

@@ -1,0 +1,29 @@
+@startuml
+title Navigation Customer — map màn hình, không thêm route giả
+skinparam shadowing false
+rectangle Home
+rectangle "/products\nSearch/filter" as LIST
+rectangle "/products/:slug\nPDP / color-size / gallery / review" as PDP
+rectangle "/cart\nGuest hoặc server" as CART
+rectangle "/login / register / verify\nforgot/reset" as AUTH
+rectangle "/checkout\nprotected" as CHECKOUT
+rectangle "/payment/return\npublic verify" as PAY
+rectangle "/account/orders\n/:id" as ORDERS
+rectangle "Return UI nằm trong detail\nkhông route Customer riêng" as RETURN
+rectangle "/account/profile\naddresses / password" as ACCOUNT
+rectangle "/wishlist" as WISH
+Home --> LIST
+LIST --> PDP
+PDP --> CART
+CART --> AUTH : cần login
+AUTH --> CHECKOUT : returnTo hợp lệ
+CART --> CHECKOUT : đã login
+CHECKOUT --> PAY : online provider return
+CHECKOUT --> ORDERS
+ORDERS --> RETURN
+Home --> ACCOUNT
+Home --> WISH
+note bottom
+ Server ownership/role vẫn bắt buộc; UI navigation không tạo quyền.
+end note
+@enduml

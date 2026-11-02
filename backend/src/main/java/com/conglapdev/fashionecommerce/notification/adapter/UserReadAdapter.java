@@ -63,6 +63,13 @@ public class UserReadAdapter implements UserReadPort {
     }
 
     @Override
+    public Optional<SecuritySnapshot> findSecurityById(UUID userId) {
+        return jdbcTemplate.query("SELECT status,security_version FROM users WHERE id=?",
+                (rs, row) -> new SecuritySnapshot(rs.getString("status"), rs.getLong("security_version")), userId)
+                .stream().findFirst();
+    }
+
+    @Override
     public List<UUID> findAdminUserIds() {
         return jdbcTemplate.queryForList(
                 "SELECT u.id FROM users u JOIN user_roles ur ON u.id = ur.user_id "

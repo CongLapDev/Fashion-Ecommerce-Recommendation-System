@@ -34,8 +34,19 @@ SESSION --> API
 API --> READ : Bulk eligibility/context
 API --> API : Score session\nHome greedy / PDP context interleave 1:2\nDiversity across prefix
 API --> U
+component "Presentation + HMAC metadata" as PRESENT
+component "Customer viewport / fast-click batch" as TELUI
+database "recommendation_telemetry LIVE/TEST" as TELDB
+component "Admin metrics / coverage schema2" as MET
+API --> PRESENT : Ranked result không đổi score/order
+PRESENT --> TELUI : Customer-only signed response/render/item
+TELUI --> TELDB : Ingestion JWT/audience/signature/rate-limit/idempotency
+TELDB --> MET
+component "UserFreshnessTracker\nRAM dirty states / sweeper60s\nfreshness default off" as TRACKER
+TRACKER ..> COORD : Pending đủ threshold/cooldown
 note bottom
-  No impression/click producer for recommendation_logs yet.
+  recommendation_logs legacy không được backfill giả.
+  Signed telemetry ghi recommendation_telemetry riêng; không feed scoring.
   Specification 09 owns formulas, cache contracts and vectors.
 end note
 @enduml

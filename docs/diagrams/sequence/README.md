@@ -1,18 +1,36 @@
-# Sequence diagrams hiện hành
+# Trình tự tương tác — cập nhật24/10/2026
 
-Đồng bộ source 62a0c5a ngày 17/10/2026. Các diagram là mô hình tóm tắt, không phải stack trace hoặc bằng chứng runtime. [API thực tế](../../api/01-current-api.md) · [giới hạn](../../current-system.md).
+[Toàn bộ82 hình](../README.md) · [Bản đồ phản biện](../defense/README.md)
 
-| Sơ đồ | Phạm vi và điểm cần giữ đúng |
-|---|---|
-| [01 login](01-login-flow.puml) | Password/Google ID token; auth transaction hoàn tất trước merge best effort; guest event và cart merge riêng |
-| [02 cart](02-add-to-cart-flow.puml) | Guest local/Customer server, kiểm stock nhưng không reserve; tracking chỉ sau thành công |
-| [03 checkout](03-checkout-flow.puml) | Validation/reservation/snapshot trong core transaction; commit trước provider; Payment ensureAttempt và requestProvider có transaction riêng; lỗi có compensation |
-| [04 cancel](04-cancel-order-flow.puml) | Lock Order, ownership/state guard, release reserved/revert coupon, manual refund state; event sau commit |
-| [05 recommendation](05-recommendation-flow.puml) | Coordinator/snapshot/cache, async miss/first-init, opt-in freshness, bulk filter, PDP context + interleave, Home greedy |
-| [06 review](06-review-moderation-flow.puml) | Eligibility bắt buộc, lock Product trước Review, aggregate cùng transaction; review.created lúc tạo PENDING |
-| [07 verification](07-email-verification-flow.puml) | One-time hashed token, POST chủ động, resend đúng endpoint, cleanup 7 ngày |
-| [08 checkout compensation](08-checkout-compensation-flow.puml) | Provider create lỗi/timeout sau core commit; REQUIRES_NEW hủy Order/nhả hold/hoàn coupon usage/restore cart; phân biệt cleanup FAILED bất đồng bộ và payment_status còn PENDING |
+Nguồn PlantUML và SVG đồng bộ trong lượt docs. Xem index tổng để phân biệt hiện trạng, minh họa và đề xuất. Không phải runtime test mới.
 
-Nguồn chi tiết cho 08: [OrderCompensationService](../../../backend/src/main/java/com/conglapdev/fashionecommerce/order/service/OrderCompensationService.java), [PaymentCreationService](../../../backend/src/main/java/com/conglapdev/fashionecommerce/payment/service/PaymentCreationService.java), [PaymentReconciler](../../../backend/src/main/java/com/conglapdev/fashionecommerce/payment/service/PaymentReconciler.java). Compensation hiện không đặt orders.payment_status=FAILED; coupon chỉ hoàn lượt, không reactivate is_active. Sơ đồ ghi đúng khoảng hở, không bổ sung code ngầm.
+| Nguồn | Hình | Nội dung |
+|---|---|---|
+| [01-login-flow](01-login-flow.puml) | [SVG](../rendered/sequence/01-login-flow.svg) | 01-login-flow |
+| [02-add-to-cart-flow](02-add-to-cart-flow.puml) | [SVG](../rendered/sequence/02-add-to-cart-flow.svg) | 02-add-to-cart-flow |
+| [03-checkout-flow](03-checkout-flow.puml) | [SVG](../rendered/sequence/03-checkout-flow.svg) | 03-checkout-flow |
+| [04-cancel-order-flow](04-cancel-order-flow.puml) | [SVG](../rendered/sequence/04-cancel-order-flow.svg) | 04-cancel-order-flow |
+| [05-recommendation-flow](05-recommendation-flow.puml) | [SVG](../rendered/sequence/05-recommendation-flow.svg) | 05-recommendation-flow |
+| [06-review-moderation-flow](06-review-moderation-flow.puml) | [SVG](../rendered/sequence/06-review-moderation-flow.svg) | 06-review-moderation-flow |
+| [07-email-verification-flow](07-email-verification-flow.puml) | [SVG](../rendered/sequence/07-email-verification-flow.svg) | 07-email-verification-flow |
+| [08-checkout-compensation-flow](08-checkout-compensation-flow.puml) | [SVG](../rendered/sequence/08-checkout-compensation-flow.svg) | Checkout — compensation sau lỗi/timeout khởi tạo provider (theo code) |
+| [09-order-return-flow](09-order-return-flow.puml) | [SVG](../rendered/sequence/09-order-return-flow.svg) | Customer request -> Admin decision -> hoàn kho/coupon atomic |
+| [10-admin-user-status-flow](10-admin-user-status-flow.puml) | [SVG](../rendered/sequence/10-admin-user-status-flow.svg) | Ban / restore — guard concurrency và phiên đăng nhập |
+| [11-dashboard-reporting-flow](11-dashboard-reporting-flow.puml) | [SVG](../rendered/sequence/11-dashboard-reporting-flow.svg) | Dashboard / CSV — nguồn tiền, reporting asOf và operations |
+| [12-telemetry-metrics-flow](12-telemetry-metrics-flow.puml) | [SVG](../rendered/sequence/12-telemetry-metrics-flow.svg) | Signed telemetry -> impression cohort -> Admin metrics |
+| [13-freshness-recompute-flow](13-freshness-recompute-flow.puml) | [SVG](../rendered/sequence/13-freshness-recompute-flow.svg) | Tier1 recompute — event, sweeper60s, scheduler6h và Admin |
+| [14-admin-catalog-authoring-flow](14-admin-catalog-authoring-flow.puml) | [SVG](../rendered/sequence/14-admin-catalog-authoring-flow.svg) | Catalog Admin — tạo DRAFT, đọc theo ID, ảnh/SKU và xuất bản |
+| [15-admin-catalog-reference-flow](15-admin-catalog-reference-flow.puml) | [SVG](../rendered/sequence/15-admin-catalog-reference-flow.svg) | Catalog references — drawer và update payload đầy đủ |
+| [16-catalog-color-image-flow](16-catalog-color-image-flow.puml) | [SVG](../rendered/sequence/16-catalog-color-image-flow.svg) | Catalog — ảnh đại diện màu dùng chung các size và lựa chọn PDP |
+| [17-refresh-token-rotation](17-refresh-token-rotation.puml) | [SVG](../rendered/sequence/17-refresh-token-rotation.svg) | Refresh rotation và ban concurrency — hiện trạng |
+| [18-password-reset](18-password-reset.puml) | [SVG](../rendered/sequence/18-password-reset.svg) | Forgot/reset — không revoke access JWT tức thì như ban |
+| [19-avatar-asset-lifecycle](19-avatar-asset-lifecycle.puml) | [SVG](../rendered/sequence/19-avatar-asset-lifecycle.svg) | Avatar — bù trừ asset theo commit/rollback |
+| [20-guest-identity-cart-merge](20-guest-identity-cart-merge.puml) | [SVG](../rendered/sequence/20-guest-identity-cart-merge.svg) | Login merge — identity, events và cart độc lập |
+| [21-inventory-reservation-concurrency](21-inventory-reservation-concurrency.puml) | [SVG](../rendered/sequence/21-inventory-reservation-concurrency.svg) | Hai transaction tranh stock — validate sau lock |
+| [22-coupon-consume-concurrency](22-coupon-consume-concurrency.puml) | [SVG](../rendered/sequence/22-coupon-consume-concurrency.svg) | Preview coupon không giữ quota |
+| [23-admin-order-workbench](23-admin-order-workbench.puml) | [SVG](../rendered/sequence/23-admin-order-workbench.svg) | Workbench — quick action và stale conflict |
+| [24-frontend-auth-refresh-single-flight](24-frontend-auth-refresh-single-flight.puml) | [SVG](../rendered/sequence/24-frontend-auth-refresh-single-flight.svg) | Browser refresh single-flight — retry tối đa một lần |
+| [25-recommendation-cold-cache](25-recommendation-cold-cache.puml) | [SVG](../rendered/sequence/25-recommendation-cold-cache.svg) | Cold cache — fallback và worker tách rời |
+| [26-async-event-delivery](26-async-event-delivery.puml) | [SVG](../rendered/sequence/26-async-event-delivery.svg) | Event sau commit — retry và giới hạn, không exactly-once |
 
-Không vẽ impression/click writer chưa có. Publish after-commit không đồng nghĩa transactional outbox hoặc exactly-once. HTTP provider vẫn có thể giữ lock trong Payment requestProvider; không tuyên bố mọi network call đều ngoài mọi transaction.
+Catalog create là một trang gồm nhiều request; guard publishing/ảnh thuộc UI. Return không chuyển tiền; sweeper60s không là SLA compute.

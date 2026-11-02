@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 
 interface SessionExpiredModalProps {
   open: boolean
@@ -8,7 +8,6 @@ interface SessionExpiredModalProps {
 
 export function SessionExpiredModal({ open, onClose }: SessionExpiredModalProps) {
   const navigate = useNavigate()
-  const location = useLocation()
   const primaryButtonRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
 
@@ -54,11 +53,10 @@ export function SessionExpiredModal({ open, onClose }: SessionExpiredModalProps)
 
   function handleLoginAgain() {
     onClose()
-    const returnTo = `${location.pathname}${location.search}${location.hash}`
     navigate('/login', {
+      replace: true,
       state: {
-        from: location,
-        returnTo,
+        returnTo: '/',
         message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
       },
     })

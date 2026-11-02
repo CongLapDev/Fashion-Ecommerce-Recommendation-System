@@ -1,0 +1,13 @@
+{
+  "health": 200,
+  "flyway": {
+    "version": "22",
+    "success": true
+  },
+  "counts": {
+    "users": 2,
+    "orders": 26,
+    "products": 300
+  },
+  "countsUnchanged": true
+}

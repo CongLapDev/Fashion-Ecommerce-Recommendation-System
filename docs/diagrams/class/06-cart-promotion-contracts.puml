@@ -1,0 +1,39 @@
+@startuml
+title Cart / Promotion — owner và read boundaries
+hide empty members
+class Cart {
+ userId : UUID
+ +addItem()
+ +clearItems()
+}
+class CartItem {
+ variantId : UUID
+ quantity : int
+}
+class CartService
+interface InventoryFacade
+interface PromotionFacade
+class PromotionService {
+ +validate()
+ +consume()
+ +revertUsage()
+}
+class Coupon {
+ usedCount
+ maxUses
+ startsAt / expiresAt
+ version
+}
+interface PromotionCatalogReader
+Cart "1" *-- "0..*" CartItem
+CartService --> Cart
+CartService --> InventoryFacade : availability / cap
+PromotionFacade <|.. PromotionService
+PromotionService --> Coupon
+PromotionService --> PromotionCatalogReader
+note bottom
+ Cart không reserve stock chỉ vì thêm vào giỏ.
+ Coupon preview không giữ quota; consume khóa coupon.
+ Diagram không thay ERD/FK hoặc mọi signature DTO.
+end note
+@enduml

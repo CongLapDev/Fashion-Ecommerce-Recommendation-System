@@ -13,5 +13,11 @@ public record CartVariantItem(
         String color,
         String imageUrl,
         BigDecimal price,
-        boolean active) {
+        boolean active,
+        UUID categoryId,
+        String categoryName) {
+    public CartVariantItem(UUID variantId, UUID productId, String productName, String productSlug, String sku,
+            String size, String color, String imageUrl, BigDecimal price, boolean active) {
+        this(variantId, productId, productName, productSlug, sku, size, color, imageUrl, price, active, null, null);
+    }
 }

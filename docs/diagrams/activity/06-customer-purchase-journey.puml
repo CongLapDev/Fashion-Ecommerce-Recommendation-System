@@ -1,0 +1,33 @@
+@startuml
+title Customer journey — đường chính và nơi có thể phục hồi
+start
+:Duyệt / tìm / PDP;
+:Chọn màu và size;
+:Thêm giỏ;
+if (Authenticated?) then (không)
+ :Dialog login / register / verify;
+ :Login và merge Guest;
+endif
+:Địa chỉ / shipping / coupon preview;
+:Server checkout revalidate;
+if (Core transaction hợp lệ?) then (không)
+ :Báo lỗi; kiểm lại giỏ / stock / coupon;
+ stop
+endif
+if (COD?) then (có)
+ :PENDING chờ Admin;
+else (ZaloPay)
+ :Provider URL; callback/query server;
+ :Không tin browser tự khai paid;
+endif
+:Theo dõi đơn / fulfillment;
+if (Giao hàng / PAID?) then (có)
+ :Review nếu eligible;
+ if (Trong7 ngày và chưa return?) then (có)
+  :Yêu cầu trả toàn đơn;
+  :Admin liên hệ/kiểm hàng ngoài hệ thống;
+  :Approve/reject; không tự chuyển tiền;
+ endif
+endif
+stop
+@enduml

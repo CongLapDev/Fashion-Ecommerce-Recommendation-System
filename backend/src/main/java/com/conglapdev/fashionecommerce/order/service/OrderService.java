@@ -13,6 +13,8 @@ import com.conglapdev.fashionecommerce.order.dto.OrderItemResponse;
 import com.conglapdev.fashionecommerce.order.dto.OrderSummaryResponse;
 import com.conglapdev.fashionecommerce.order.dto.ShippingAddressResponse;
 import com.conglapdev.fashionecommerce.order.dto.UpdateOrderStatusRequest;
+import com.conglapdev.fashionecommerce.order.dto.AdminOrderSummaryResponse;
+import com.conglapdev.fashionecommerce.order.dto.OrderWorkQueueResponse;
 import com.conglapdev.fashionecommerce.order.entity.Order;
 import com.conglapdev.fashionecommerce.order.entity.OrderItem;
 import com.conglapdev.fashionecommerce.order.entity.OrderStatusHistory;
@@ -94,22 +96,72 @@ public class OrderService implements PaymentCallbackHandler {
     @Transactional(readOnly = true)
     public PageResponse<OrderSummaryResponse> listAll(OrderStatus status, PaymentStatus paymentStatus,
             String search, int page, int size) {
-        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "orderedAt"));
+        return listAll(status, paymentStatus, null, search, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrderSummaryResponse> listAll(OrderStatus status, PaymentStatus paymentStatus,
+            PaymentMethod paymentMethod, String search, int page, int size) {
+        return PageResponse.from(filteredOrders(status, paymentStatus, paymentMethod, search, page, size, false)
+                .map(OrderService::summary));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AdminOrderSummaryResponse> listForWorkbench(OrderStatus status, PaymentStatus paymentStatus,
+            PaymentMethod paymentMethod, String search, int page, int size, boolean oldestFirst) {
+        var result = filteredOrders(status, paymentStatus, paymentMethod, search, page, size, oldestFirst);
+        var quantities = new java.util.HashMap<UUID, Long>();
+        if (!result.isEmpty()) {
+            for (Object[] row : items.sumQuantitiesByOrderIds(result.stream().map(Order::getId).toList())) {
+                quantities.put((UUID) row[0], ((Number) row[1]).longValue());
+            }
+        }
+        return PageResponse.from(result.map(o -> new AdminOrderSummaryResponse(o.getId(), o.getOrderNumber(),
+                o.getStatus(), o.getPaymentStatus(), o.getPaymentMethod(), o.getTotalAmount(), o.getOrderedAt(),
+                o.getShippingName(), o.getShippingPhone(), quantities.getOrDefault(o.getId(), 0L))));
+    }
+
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public OrderWorkQueueResponse workQueue() {
+        long cod = 0, confirmed = 0, processing = 0, shipped = 0, total = 0;
+        for (Object[] row : orders.countWorkQueue()) {
+            long count = ((Number) row[2]).longValue();
+            total += count;
+            var status = (OrderStatus) row[0];
+            if (status == OrderStatus.PENDING && row[1] == PaymentMethod.COD) cod += count;
+            if (status == OrderStatus.CONFIRMED) confirmed += count;
+            if (status == OrderStatus.PROCESSING) processing += count;
+            if (status == OrderStatus.SHIPPED) shipped += count;
+        }
+        return new OrderWorkQueueResponse(cod, confirmed, processing, shipped, total,
+                orders.findFirstByOrderByOrderedAtDescIdDesc().map(Order::getId).orElse(null));
+    }
+
+    private org.springframework.data.domain.Page<Order> filteredOrders(OrderStatus status, PaymentStatus paymentStatus,
+            PaymentMethod paymentMethod, String search, int page, int size, boolean oldestFirst) {
+        var direction = oldestFirst ? Sort.Direction.ASC : Sort.Direction.DESC;
+        var pageable = PageRequest.of(page, size, Sort.by(direction, "orderedAt").and(Sort.by(direction, "id")));
         String normalizedSearch = search == null || search.isBlank() ? null : search.trim();
         Specification<Order> filter = (root, query, criteriaBuilder) -> {
             var predicates = new ArrayList<jakarta.persistence.criteria.Predicate>();
             if (status != null) predicates.add(criteriaBuilder.equal(root.get("status"), status));
+            if (paymentMethod != null) predicates.add(criteriaBuilder.equal(root.get("paymentMethod"), paymentMethod));
             if (paymentStatus != null) {
                 predicates.add(criteriaBuilder.equal(root.get("paymentStatus"), paymentStatus));
             }
             if (normalizedSearch != null) {
-                predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("orderNumber")),
-                        "%" + normalizedSearch.toLowerCase(Locale.ROOT) + "%"));
+                String term = java.text.Normalizer.normalize(normalizedSearch.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+                        .replaceAll("\\p{M}+", "").replace('đ', 'd');
+                String pattern = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+                predicates.add(criteriaBuilder.or(
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("orderNumber")), pattern, '!'),
+                        criteriaBuilder.like(criteriaBuilder.function("unaccent", String.class,
+                                criteriaBuilder.lower(root.get("shippingName"))), pattern, '!'),
+                        criteriaBuilder.like(root.get("shippingPhone"), pattern, '!')));
             }
             return criteriaBuilder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
         };
-        return PageResponse.from(orders.findAll(filter, pageable)
-                .map(OrderService::summary));
+        return orders.findAll(filter, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -124,6 +176,13 @@ public class OrderService implements PaymentCallbackHandler {
         Order order = orders.findByIdForUpdate(orderId).orElseThrow(OrderService::notFound);
         OrderStatus previous = order.getStatus();
         OrderStatus next = request.status();
+        if (request.expectedStatus() != null && request.expectedStatus() != previous) {
+            throw new AppException(HttpStatus.CONFLICT, "ORDER_STATUS_CONFLICT", "Order changed; refresh before updating");
+        }
+        if (next != OrderStatus.CANCELLED && order.getPaymentMethod() == PaymentMethod.ZALOPAY
+                && order.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new AppException(HttpStatus.CONFLICT, "ORDER_PAYMENT_NOT_PAID", "Wait for verified payment before fulfillment");
+        }
         stateMachine.requireAdminTransition(previous, next);
         var orderItems = items.findByOrderIdOrderById(orderId);
 
@@ -141,7 +200,7 @@ public class OrderService implements PaymentCallbackHandler {
         } else if (next == OrderStatus.DELIVERED) {
             inventory.consumeReservedAll(orderItems.stream()
                     .map(item -> new StockRequest(item.getVariantId(), item.getQuantity())).toList());
-            if (order.getPaymentMethod() == PaymentMethod.COD) order.markPaid();
+            if (order.getPaymentMethod() == PaymentMethod.COD) order.markPaid(clock.instant());
         }
 
         order.changeStatus(next);
@@ -191,7 +250,7 @@ public class OrderService implements PaymentCallbackHandler {
             order.markRefunded();
             warnManualRefundRequired(order, result.appTransId(), result.amount());
         } else {
-            order.markPaid();
+            order.markPaid(result.completedAt());
             order.changeStatus(next);
             order.addHistory(next, "ZaloPay payment confirmed", null, result.completedAt());
             if (next != previous) publishStatus(order, previous, result.completedAt());

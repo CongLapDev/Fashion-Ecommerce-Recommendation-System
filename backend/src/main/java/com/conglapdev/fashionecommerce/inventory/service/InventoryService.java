@@ -3,12 +3,17 @@ package com.conglapdev.fashionecommerce.inventory.service;
 import com.conglapdev.fashionecommerce.catalog.service.CatalogInventoryReader;
 import com.conglapdev.fashionecommerce.catalog.service.InventoryCatalogItem;
 import com.conglapdev.fashionecommerce.inventory.dto.InventoryResponse;
+import com.conglapdev.fashionecommerce.inventory.domain.StockStatus;
 import com.conglapdev.fashionecommerce.inventory.dto.InventoryUpdateRequest;
 import com.conglapdev.fashionecommerce.inventory.entity.Inventory;
 import com.conglapdev.fashionecommerce.inventory.repository.InventoryRepository;
 import com.conglapdev.fashionecommerce.inventory.repository.InventorySpecifications;
 import com.conglapdev.fashionecommerce.shared.api.PageResponse;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
+import com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig;
+import com.conglapdev.fashionecommerce.shared.messaging.LowStockAlertMessage;
+import com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducer;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,16 +36,29 @@ public class InventoryService implements InventoryFacade {
     private final CatalogInventoryReader catalog;
     private final JdbcTemplate jdbc;
     private final String lockTimeoutSql;
+    private final InventoryReturnService returns;
+    private final RabbitMQProducer events;
+    private final Clock clock;
 
     public InventoryService(
             InventoryRepository inventories,
             CatalogInventoryReader catalog,
             JdbcTemplate jdbc,
-            @Value("${app.inventory.lock-timeout-sql:SET LOCAL lock_timeout = '3s'}") String lockTimeoutSql) {
+            @Value("${app.inventory.lock-timeout-sql:SET LOCAL lock_timeout = '3s'}") String lockTimeoutSql,
+            InventoryReturnService returns, RabbitMQProducer events, Clock clock) {
         this.inventories = inventories;
         this.catalog = catalog;
         this.jdbc = jdbc;
         this.lockTimeoutSql = lockTimeoutSql;
+        this.returns = returns;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    @Override
+    @Transactional
+    public void restockReturn(UUID returnId, List<ReturnItemCommand> items) {
+        returns.restockReturn(returnId, items);
     }
 
     @Override
@@ -72,15 +90,22 @@ public class InventoryService implements InventoryFacade {
     @Transactional(readOnly = true)
     public PageResponse<InventoryResponse> list(
             int page, int size, UUID productId, UUID variantId, Boolean lowStock, String query) {
+        return list(page, size, productId, variantId, lowStock, query, null, false);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<InventoryResponse> list(
+            int page, int size, UUID productId, UUID variantId, Boolean lowStock, String query,
+            StockStatus stockStatus, boolean activeOnly) {
         if (page < 0 || size < 1 || size > 100) throw validation();
         List<UUID> candidates = null;
-        if (productId != null || (query != null && !query.isBlank())) {
-            candidates = catalog.findVariantIds(productId, query);
+        if (activeOnly || productId != null || (query != null && !query.isBlank())) {
+            candidates = activeOnly ? catalog.findVariantIds(productId, query, true) : catalog.findVariantIds(productId, query);
             if (candidates.isEmpty()) return PageResponse.from(new PageImpl<>(List.of(), PageRequest.of(page, size), 0));
         }
         var pageable = PageRequest.of(page, size,
                 Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.asc("id")));
-        var result = inventories.findAll(InventorySpecifications.filter(variantId, lowStock, candidates), pageable);
+        var result = inventories.findAll(InventorySpecifications.filter(variantId, lowStock, candidates, stockStatus), pageable);
         var metadata = metadata(result.getContent());
         return PageResponse.from(result.map(item -> response(item, metadata)));
     }
@@ -96,7 +121,9 @@ public class InventoryService implements InventoryFacade {
             if (request.quantity() < inventory.getReservedQuantity()) {
                 throw conflict("QUANTITY_BELOW_RESERVED", "Quantity cannot be below reserved stock");
             }
+            int previous = inventory.getAvailableQuantity(), threshold = inventory.getReorderThreshold();
             inventory.updateByAdmin(request.quantity(), request.reorderThreshold());
+            publishLowStockTransition(inventory, previous, threshold);
             inventories.flush();
             return response(inventory, metadata(List.of(inventory)));
         } catch (PessimisticLockingFailureException exception) {
@@ -141,10 +168,20 @@ public class InventoryService implements InventoryFacade {
     }
 
     private void apply(LockedStock item, Mutation mutation) {
+        int previous = item.inventory().getAvailableQuantity(), threshold = item.inventory().getReorderThreshold();
         switch (mutation) {
             case RESERVE -> item.inventory().reserve(item.amount());
             case RELEASE -> item.inventory().release(item.amount());
             case CONSUME -> item.inventory().consumeReserved(item.amount());
+        }
+        publishLowStockTransition(item.inventory(), previous, threshold);
+    }
+
+    private void publishLowStockTransition(Inventory inventory, int previous, int previousThreshold) {
+        int available = inventory.getAvailableQuantity();
+        if (inventory.isLowStock() && (previous > previousThreshold || (previous > 0 && available == 0))) {
+            events.publish(RabbitMQConfig.RK_LOW_STOCK_ALERT, new LowStockAlertMessage(
+                    UUID.randomUUID(), inventory.getVariantId(), available, inventory.getReorderThreshold(), clock.instant()));
         }
     }
 

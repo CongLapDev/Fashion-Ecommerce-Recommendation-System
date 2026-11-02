@@ -14,6 +14,7 @@ export class ApiError extends Error {
 }
 
 export type AuthEvent =
+  | { type: 'LOGOUT_STARTED' }
   | { type: 'TOKENS_CHANGED'; pair: TokenPair }
   | { type: 'SESSION_EXPIRED' }
   | { type: 'LOGOUT' }
@@ -37,6 +38,8 @@ function emitAuthEvent(event: AuthEvent) {
     }
   }
 }
+
+export function notifyLogoutStarted() { emitAuthEvent({ type: 'LOGOUT_STARTED' }) }
 
 let accessToken = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('accessToken') : null
 
@@ -152,6 +155,43 @@ async function request(path: string, init: RequestInit) {
     headers.set('X-Session-Id', getSessionId())
   }
   return fetch(`${API_URL}${path}`, { ...init, headers })
+}
+
+export async function apiBlob(path: string, isRetry = false): Promise<Blob> {
+  const response = await request(path, {})
+  if (response.status === 401 && !isRetry) {
+    const refreshed = await executeSingleFlightRefresh()
+    if (refreshed) return apiBlob(path, true)
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as ApiErrorEnvelope | null
+    throw new ApiError(response.status, body?.errorCode ?? body?.error?.code ?? 'REQUEST_FAILED')
+  }
+  return response.blob()
+}
+
+/** Streaming responses use the same JWT header and single-flight refresh as JSON requests. */
+export async function apiStream(path: string, signal: AbortSignal): Promise<Response> {
+  let usedToken = tokens.access()
+  const init = { signal, headers: { Accept: 'text/event-stream' } }
+  let response = await request(path, init)
+  if (response.status === 401 && !signal.aborted) {
+    await response.body?.cancel()
+    if (tokens.access() === usedToken) await executeSingleFlightRefresh()
+    if (signal.aborted) throw new DOMException('Stream cancelled', 'AbortError')
+    usedToken = tokens.access()
+    if (usedToken) response = await request(path, init)
+  }
+  if (!response.ok) {
+    await response.body?.cancel()
+    if (response.status === 401 && usedToken === tokens.access()) tokens.clear('EXPIRED')
+    throw new ApiError(response.status, response.status === 403 ? 'FORBIDDEN' : 'STREAM_UNAVAILABLE')
+  }
+  if (!response.headers.get('content-type')?.includes('text/event-stream') || !response.body) {
+    await response.body?.cancel()
+    throw new ApiError(502, 'STREAM_INVALID_RESPONSE')
+  }
+  return response
 }
 
 /**

@@ -3,7 +3,14 @@ import com.conglapdev.fashionecommerce.catalog.dto.*; import com.conglapdev.fash
 @RestController @RequestMapping("/v1/admin")
 public class AdminCatalogController {
  private final CatalogAdminService admin; private final ProductImageService images; public AdminCatalogController(CatalogAdminService a,ProductImageService i){admin=a;images=i;}
- @GetMapping("/products") public ApiResponse<PageResponse<ProductResponse>> products(@RequestParam(required=false) Product.Status status,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return ApiResponse.success(admin.products(status,PageRequest.of(Math.max(0,page),Math.min(Math.max(1,size),100))));}
+ @GetMapping("/products")
+ public ApiResponse<PageResponse<ProductResponse>> products(@RequestParam(required=false) Product.Status status,
+         @RequestParam(required=false) String search, @RequestParam(defaultValue="0") int page,
+         @RequestParam(required=false) Integer size) {
+     int pageSize = size == null ? (search == null || search.isBlank() ? 20 : 5) : size;
+     return ApiResponse.success(admin.products(status, search, PageRequest.of(Math.max(0, page), Math.min(Math.max(1, pageSize), 100))));
+ }
+ @GetMapping("/products/{id}") public ApiResponse<ProductResponse> product(@PathVariable UUID id){return ApiResponse.success(admin.product(id));}
  @PostMapping("/products") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<ProductResponse> createProduct(@Valid @RequestBody ProductRequest r){return ApiResponse.success(admin.createProduct(r));}
  @PutMapping("/products/{id}") public ApiResponse<ProductResponse> updateProduct(@PathVariable UUID id,@Valid @RequestBody ProductRequest r){return ApiResponse.success(admin.updateProduct(id,r));}
  @DeleteMapping("/products/{id}") public ApiResponse<Void> deleteProduct(@PathVariable UUID id){admin.deleteProduct(id);return ApiResponse.success(null);}

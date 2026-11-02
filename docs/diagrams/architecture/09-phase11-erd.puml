@@ -1,0 +1,181 @@
+@startuml 09-phase11-erd
+title ERD vật lý V22 — 11 bảng (22/10/2026)
+hide circle
+hide empty methods
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontSize 11
+entity coupon_return_receipts {
+  {field} return_id : uuid [PK]
+  {field} order_id : uuid
+  {field} coupon_id : uuid
+  {field} created_at : timestamp with time zone
+}
+entity coupons {
+  {field} id : uuid [PK]
+  {field} code : character varying(50)
+  {field} type : character varying(20)
+  {field} value : numeric(12,2)
+  {field} min_order_amount : numeric(12,2)
+  {field} max_discount_amount : numeric(12,2) [NULL]
+  {field} max_uses : integer [NULL]
+  {field} used_count : integer
+  {field} starts_at : timestamp with time zone
+  {field} expires_at : timestamp with time zone
+  {field} is_active : boolean
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
+  {field} version : bigint
+}
+entity inventory {
+  {field} id : uuid [PK]
+  {field} variant_id : uuid
+  {field} quantity : integer
+  {field} reserved_quantity : integer
+  {field} reorder_threshold : integer
+  {field} updated_at : timestamp with time zone
+  {field} version : bigint
+}
+entity inventory_return_receipts {
+  {field} return_id : uuid [PK]
+  {field} items_fingerprint : character varying(64)
+  {field} created_at : timestamp with time zone
+}
+entity order_items {
+  {field} id : uuid [PK]
+  {field} order_id : uuid
+  {field} variant_id : uuid [NULL]
+  {field} product_name_snapshot : character varying(300)
+  {field} variant_sku_snapshot : character varying(100)
+  {field} variant_size_snapshot : character varying(20) [NULL]
+  {field} variant_color_snapshot : character varying(50) [NULL]
+  {field} variant_image_snapshot : text [NULL]
+  {field} unit_price_snapshot : numeric(12,2)
+  {field} quantity : integer
+  {field} subtotal : numeric(12,2)
+  {field} product_id : uuid [NULL]
+  {field} category_id_snapshot : uuid [NULL]
+  {field} category_name_snapshot : character varying(150) [NULL]
+  {field} net_amount_snapshot : numeric(12,2) [NULL]
+}
+entity order_returns {
+  {field} id : uuid [PK]
+  {field} order_id : uuid
+  {field} user_id : uuid
+  {field} status : character varying(20)
+  {field} reason : character varying(1000)
+  {field} admin_note : character varying(1000) [NULL]
+  {field} requested_at : timestamp with time zone
+  {field} decided_at : timestamp with time zone [NULL]
+  {field} decided_by : uuid [NULL]
+  {field} version : bigint
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
+}
+entity orders {
+  {field} id : uuid [PK]
+  {field} order_number : character varying(20)
+  {field} user_id : uuid
+  {field} shipping_name : character varying(150)
+  {field} shipping_phone : character varying(20)
+  {field} shipping_province : character varying(100)
+  {field} shipping_district : character varying(100)
+  {field} shipping_ward : character varying(100) [NULL]
+  {field} shipping_street : character varying(255)
+  {field} shipping_method : character varying(10)
+  {field} subtotal : numeric(12,2)
+  {field} shipping_fee : numeric(12,2)
+  {field} discount_amount : numeric(12,2)
+  {field} total_amount : numeric(12,2)
+  {field} payment_method : character varying(30)
+  {field} payment_status : character varying(20)
+  {field} status : character varying(30)
+  {field} coupon_code : character varying(50) [NULL]
+  {field} notes : text [NULL]
+  {field} ordered_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
+  {field} paid_at : timestamp with time zone [NULL]
+}
+entity recommendation_telemetry {
+  {field} id : uuid [PK]
+  {field} response_id : uuid
+  {field} render_id : uuid
+  {field} user_id : uuid
+  {field} product_id : uuid
+  {field} placement : character varying(8)
+  {field} pool_source : character varying(24)
+  {field} fallback_reason : character varying(64) [NULL]
+  {field} item_origin : character varying(24)
+  {field} position : integer
+  {field} event_type : character varying(10)
+  {field} is_implicit : boolean
+  {field} impression_id : uuid [NULL]
+  {field} provenance : character varying(16)
+  {field} occurred_at : timestamp with time zone
+  {field} created_at : timestamp with time zone
+}
+entity user_preference_snapshots {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} category_scores : jsonb
+  {field} brand_scores : jsonb
+  {field} tag_scores : jsonb
+  {field} avg_price_min : numeric(12,2) [NULL]
+  {field} avg_price_max : numeric(12,2) [NULL]
+  {field} preferred_price_center : numeric(12,2) [NULL]
+  {field} style_preferences : jsonb [NULL]
+  {field} computed_at : timestamp with time zone
+  {field} price_preference : jsonb
+  {field} interaction_count : bigint
+  {field} last_computed_at : timestamp with time zone
+  {field} schema_version : integer
+}
+entity user_status_history {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} admin_id : uuid [NULL]
+  {field} previous_status : character varying(20)
+  {field} status : character varying(20)
+  {field} reason : character varying(1000)
+  {field} security_version : bigint
+  {field} created_at : timestamp with time zone
+}
+entity users {
+  {field} id : uuid [PK]
+  {field} email : character varying(255)
+  {field} username : character varying(50)
+  {field} password_hash : character varying(255)
+  {field} full_name : character varying(150)
+  {field} phone : character varying(20) [NULL]
+  {field} avatar_url : text [NULL]
+  {field} status : character varying(20)
+  {field} email_verified_at : timestamp with time zone [NULL]
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
+  {field} avatar_public_id : character varying(255) [NULL]
+  {field} security_version : bigint
+  {field} status_before_ban : character varying(20) [NULL]
+}
+coupons "1" -- "0..*" coupon_return_receipts : coupon_id
+orders "1" -- "0..1" coupon_return_receipts : order_id
+order_returns "1" -- "0..1" coupon_return_receipts : return_id
+order_returns "1" -- "0..1" inventory_return_receipts : return_id
+orders "1" -- "0..*" order_items : order_id
+users "0..1" -- "0..*" order_returns : decided_by
+orders "1" -- "0..1" order_returns : order_id
+users "1" -- "0..*" order_returns : user_id
+users "1" -- "0..*" orders : user_id
+recommendation_telemetry "0..1" -- "0..1" recommendation_telemetry : impression_id, user_id, render_id, product_id
+users "1" -- "0..*" recommendation_telemetry : user_id
+users "1" -- "0..1" user_preference_snapshots : user_id
+users "0..1" -- "0..*" user_status_history : admin_id
+users "1" -- "0..*" user_status_history : user_id
+legend bottom
+ Chỉ vẽ FK thực; coupon_code và category snapshot không phải FK.
+ Telemetry product_id không có FK Catalog; click dùng composite self-FK.
+ Cardinality là constraint DB, không suy ra mọi quan hệ đều đã có row.
+ 6 view là read projection, liệt kê ở dictionary; Redis không phải bảng PostgreSQL.
+ Nguồn: V1–V22 + metadata READ ONLY, không chứa dữ liệu khách hàng.
+endlegend
+@enduml

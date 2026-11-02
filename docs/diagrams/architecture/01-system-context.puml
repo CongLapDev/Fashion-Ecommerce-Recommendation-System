@@ -1,25 +1,27 @@
 @startuml 01-system-context
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
+title HCL Fashion — bối cảnh hệ thống hiện hành 22/10/2026
 skinparam shadowing false
 left to right direction
 actor Guest
 actor Customer
 actor Admin
-rectangle "Fashion E-Commerce\nReact SPA + Spring Boot API" as SYS
+rectangle "HCL Fashion\nReact SPA + Spring Boot API" as SYS
 cloud "Google Identity\nID token / JWKS" as GOOGLE
-cloud Cloudinary as CLOUD
+cloud "Cloudinary / CDN ảnh" as CLOUD
 cloud "ZaloPay sandbox" as ZP
-cloud "SMTP (Brevo local config)" as SMTP
-Guest --> SYS : Catalog/search/PDP\nLocal cart / auth / session rec
-Customer --> SYS : Profile / wishlist / checkout\nOrder / review / personalized rec
-Admin --> SYS : Catalog / inventory / coupons\nOrders / reviews / recompute API
-SYS --> GOOGLE : Verify token signature/claims
-SYS --> CLOUD : Upload/delete assets
+cloud "SMTP / Brevo" as SMTP
+Guest --> SYS : Catalog / tìm kiếm / PDP / giỏ local\nĐăng ký / login / gợi ý session-context
+Customer --> SYS : Tài khoản / mua hàng / review\nYêu cầu hoàn hàng / gợi ý cá nhân
+Admin --> SYS : Catalog / kho / coupon / đơn / review\nReturns / Users / recompute / Dashboard / CTR / CSV
+SYS --> GOOGLE : Xác minh ID token + claims
+SYS --> CLOUD : Upload/delete catalog/avatar
 SYS --> ZP : Create v2 / query
 ZP --> SYS : Signed callback / browser return
-SYS --> SMTP : EmailConsumer after RabbitMQ
+SYS --> SMTP : EmailConsumer sau RabbitMQ
 note bottom of SYS
-  No admin user-management/dashboard UI.
-  PostgreSQL/Redis/RabbitMQ are internal infrastructure.
+  PostgreSQL / Redis / RabbitMQ là hạ tầng bên trong.
+  Return APPROVED không xác nhận chuyển tiền.
+  Notification API có; chưa có notification-center UI / realtime push.
+  Sơ đồ source, không phải chứng nhận production deployment.
 end note
 @enduml

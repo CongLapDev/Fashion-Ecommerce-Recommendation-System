@@ -1,0 +1,28 @@
+@startuml
+title Review / eligibility / aggregate boundary
+hide empty members
+class Review {
+ userId / productId / orderItemId
+ rating :1..5
+ status : PENDING / APPROVED / REJECTED
+ +approve()
+ +reject()
+}
+class ReviewService
+class AdminReviewService {
+ +updateReviewStatus()
+}
+interface PurchaseEligibilityReader
+interface CatalogRatingUpdater
+interface UserReadPort
+ReviewService --> Review
+ReviewService --> PurchaseEligibilityReader
+ReviewService --> UserReadPort : batch authors
+AdminReviewService --> Review
+AdminReviewService --> CatalogRatingUpdater
+note bottom
+ Product → Review lock; aggregate approved cùng transaction.
+ RETURNED không cấp review mới; không xóa review đã viết.
+ Public DTO không lộ userId; tên/avatar qua read port.
+end note
+@enduml

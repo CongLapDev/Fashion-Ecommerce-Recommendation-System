@@ -35,7 +35,8 @@ public class CartCatalogReader {
         String image = variant.getImageUrl() == null ? primaryImage(product) : variant.getImageUrl();
         boolean active = variant.isActive() && product.getStatus() == Product.Status.ACTIVE;
         return new CartVariantItem(variant.getId(), product.getId(), product.getName(), product.getSlug(),
-                variant.getSku(), variant.getSize(), variant.getColor(), image, variant.getPrice(), active);
+                variant.getSku(), variant.getSize(), variant.getColor(), image, variant.getPrice(), active,
+                product.getCategory().getId(), product.getCategory().getName());
     }
 
     private WishlistProductItem productItem(Product product) {

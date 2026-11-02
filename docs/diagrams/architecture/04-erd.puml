@@ -1,316 +1,377 @@
 @startuml 04-erd
-' Generated from V1-V18 / read-only metadata 2026-10-17; 31 business tables
+title ERD vật lý V22 — 36 bảng (22/10/2026)
 hide circle
 hide empty methods
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam linetype ortho
-class addresses {
-  id : uuid [PK]
-  user_id : uuid
-  full_name : character varying(150)
-  phone : character varying(20)
-  province : character varying(100)
-  district : character varying(100)
-  ward : character varying(100) [NULL]
-  street : character varying(255)
-  is_default : boolean
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
+skinparam defaultFontSize 11
+entity addresses {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} full_name : character varying(150)
+  {field} phone : character varying(20)
+  {field} province : character varying(100)
+  {field} district : character varying(100)
+  {field} ward : character varying(100) [NULL]
+  {field} street : character varying(255)
+  {field} is_default : boolean
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class brands {
-  id : uuid [PK]
-  name : character varying(100)
-  slug : character varying(120)
-  description : text [NULL]
-  logo_url : text [NULL]
-  is_active : boolean
-  created_at : timestamp with time zone
+entity brands {
+  {field} id : uuid [PK]
+  {field} name : character varying(100)
+  {field} slug : character varying(120)
+  {field} description : text [NULL]
+  {field} logo_url : text [NULL]
+  {field} is_active : boolean
+  {field} created_at : timestamp with time zone
 }
-class cart_items {
-  id : uuid [PK]
-  cart_id : uuid
-  variant_id : uuid
-  quantity : integer
-  added_at : timestamp with time zone
-  updated_at : timestamp with time zone
+entity cart_items {
+  {field} id : uuid [PK]
+  {field} cart_id : uuid
+  {field} variant_id : uuid
+  {field} quantity : integer
+  {field} added_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class carts {
-  id : uuid [PK]
-  user_id : uuid
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
+entity carts {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class categories {
-  id : uuid [PK]
-  parent_id : uuid [NULL]
-  name : character varying(100)
-  slug : character varying(120)
-  description : text [NULL]
-  image_url : text [NULL]
-  sort_order : integer
-  is_active : boolean
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
+entity categories {
+  {field} id : uuid [PK]
+  {field} parent_id : uuid [NULL]
+  {field} name : character varying(100)
+  {field} slug : character varying(120)
+  {field} description : text [NULL]
+  {field} image_url : text [NULL]
+  {field} sort_order : integer
+  {field} is_active : boolean
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class coupon_categories {
-  coupon_id : uuid [PK]
-  category_id : uuid [PK]
+entity coupon_categories {
+  {field} coupon_id : uuid [PK]
+  {field} category_id : uuid [PK]
 }
-class coupons {
-  id : uuid [PK]
-  code : character varying(50)
-  type : character varying(20)
-  value : numeric(12,2)
-  min_order_amount : numeric(12,2)
-  max_discount_amount : numeric(12,2) [NULL]
-  max_uses : integer [NULL]
-  used_count : integer
-  starts_at : timestamp with time zone
-  expires_at : timestamp with time zone
-  is_active : boolean
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
-  version : bigint
+entity coupon_return_receipts {
+  {field} return_id : uuid [PK]
+  {field} order_id : uuid
+  {field} coupon_id : uuid
+  {field} created_at : timestamp with time zone
 }
-class email_verification_tokens {
-  id : uuid [PK]
-  user_id : uuid
-  token_hash : character varying(64)
-  is_used : boolean
-  expires_at : timestamp with time zone
-  created_at : timestamp with time zone
+entity coupons {
+  {field} id : uuid [PK]
+  {field} code : character varying(50)
+  {field} type : character varying(20)
+  {field} value : numeric(12,2)
+  {field} min_order_amount : numeric(12,2)
+  {field} max_discount_amount : numeric(12,2) [NULL]
+  {field} max_uses : integer [NULL]
+  {field} used_count : integer
+  {field} starts_at : timestamp with time zone
+  {field} expires_at : timestamp with time zone
+  {field} is_active : boolean
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
+  {field} version : bigint
 }
-class inventory {
-  id : uuid [PK]
-  variant_id : uuid
-  quantity : integer
-  reserved_quantity : integer
-  reorder_threshold : integer
-  updated_at : timestamp with time zone
-  version : bigint
+entity email_verification_tokens {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} token_hash : character varying(64)
+  {field} is_used : boolean
+  {field} expires_at : timestamp with time zone
+  {field} created_at : timestamp with time zone
 }
-class notifications {
-  id : uuid [PK]
-  user_id : uuid
-  type : character varying(30)
-  title : character varying(255)
-  content : text [NULL]
-  is_read : boolean
-  ref_type : character varying(30) [NULL]
-  ref_id : uuid [NULL]
-  created_at : timestamp with time zone
-  read_at : timestamp with time zone [NULL]
+entity inventory {
+  {field} id : uuid [PK]
+  {field} variant_id : uuid
+  {field} quantity : integer
+  {field} reserved_quantity : integer
+  {field} reorder_threshold : integer
+  {field} updated_at : timestamp with time zone
+  {field} version : bigint
 }
-class order_daily_counters {
-  order_date : date [PK]
-  last_value : integer
+entity inventory_return_receipts {
+  {field} return_id : uuid [PK]
+  {field} items_fingerprint : character varying(64)
+  {field} created_at : timestamp with time zone
 }
-class order_items {
-  id : uuid [PK]
-  order_id : uuid
-  variant_id : uuid [NULL]
-  product_name_snapshot : character varying(300)
-  variant_sku_snapshot : character varying(100)
-  variant_size_snapshot : character varying(20) [NULL]
-  variant_color_snapshot : character varying(50) [NULL]
-  variant_image_snapshot : text [NULL]
-  unit_price_snapshot : numeric(12,2)
-  quantity : integer
-  subtotal : numeric(12,2)
-  product_id : uuid [NULL]
+entity notifications {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} type : character varying(30)
+  {field} title : character varying(255)
+  {field} content : text [NULL]
+  {field} is_read : boolean
+  {field} ref_type : character varying(30) [NULL]
+  {field} ref_id : uuid [NULL]
+  {field} created_at : timestamp with time zone
+  {field} read_at : timestamp with time zone [NULL]
 }
-class order_status_history {
-  id : uuid [PK]
-  order_id : uuid
-  status : character varying(30)
-  note : text [NULL]
-  changed_by : uuid [NULL]
-  created_at : timestamp with time zone
+entity order_daily_counters {
+  {field} order_date : date [PK]
+  {field} last_value : integer
 }
-class orders {
-  id : uuid [PK]
-  order_number : character varying(20)
-  user_id : uuid
-  shipping_name : character varying(150)
-  shipping_phone : character varying(20)
-  shipping_province : character varying(100)
-  shipping_district : character varying(100)
-  shipping_ward : character varying(100) [NULL]
-  shipping_street : character varying(255)
-  shipping_method : character varying(10)
-  subtotal : numeric(12,2)
-  shipping_fee : numeric(12,2)
-  discount_amount : numeric(12,2)
-  total_amount : numeric(12,2)
-  payment_method : character varying(30)
-  payment_status : character varying(20)
-  status : character varying(30)
-  coupon_code : character varying(50) [NULL]
-  notes : text [NULL]
-  ordered_at : timestamp with time zone
-  updated_at : timestamp with time zone
+entity order_items {
+  {field} id : uuid [PK]
+  {field} order_id : uuid
+  {field} variant_id : uuid [NULL]
+  {field} product_name_snapshot : character varying(300)
+  {field} variant_sku_snapshot : character varying(100)
+  {field} variant_size_snapshot : character varying(20) [NULL]
+  {field} variant_color_snapshot : character varying(50) [NULL]
+  {field} variant_image_snapshot : text [NULL]
+  {field} unit_price_snapshot : numeric(12,2)
+  {field} quantity : integer
+  {field} subtotal : numeric(12,2)
+  {field} product_id : uuid [NULL]
+  {field} category_id_snapshot : uuid [NULL]
+  {field} category_name_snapshot : character varying(150) [NULL]
+  {field} net_amount_snapshot : numeric(12,2) [NULL]
 }
-class password_reset_tokens {
-  id : uuid [PK]
-  user_id : uuid
-  token_hash : character varying(255)
-  is_used : boolean
-  expires_at : timestamp with time zone
-  created_at : timestamp with time zone
+entity order_returns {
+  {field} id : uuid [PK]
+  {field} order_id : uuid
+  {field} user_id : uuid
+  {field} status : character varying(20)
+  {field} reason : character varying(1000)
+  {field} admin_note : character varying(1000) [NULL]
+  {field} requested_at : timestamp with time zone
+  {field} decided_at : timestamp with time zone [NULL]
+  {field} decided_by : uuid [NULL]
+  {field} version : bigint
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class payment_transactions {
-  id : uuid [PK]
-  order_id : uuid
-  app_trans_id : character varying(100)
-  method : character varying(30)
-  amount : numeric(12,2)
-  status : character varying(20)
-  zp_trans_id : character varying(100) [NULL]
-  raw_response : jsonb [NULL]
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
+entity order_status_history {
+  {field} id : uuid [PK]
+  {field} order_id : uuid
+  {field} status : character varying(30)
+  {field} note : text [NULL]
+  {field} changed_by : uuid [NULL]
+  {field} created_at : timestamp with time zone
 }
-class product_images {
-  id : uuid [PK]
-  product_id : uuid
-  image_url : text
-  sort_order : integer
-  is_primary : boolean
-  created_at : timestamp with time zone
-  cloudinary_public_id : character varying(255) [NULL]
+entity orders {
+  {field} id : uuid [PK]
+  {field} order_number : character varying(20)
+  {field} user_id : uuid
+  {field} shipping_name : character varying(150)
+  {field} shipping_phone : character varying(20)
+  {field} shipping_province : character varying(100)
+  {field} shipping_district : character varying(100)
+  {field} shipping_ward : character varying(100) [NULL]
+  {field} shipping_street : character varying(255)
+  {field} shipping_method : character varying(10)
+  {field} subtotal : numeric(12,2)
+  {field} shipping_fee : numeric(12,2)
+  {field} discount_amount : numeric(12,2)
+  {field} total_amount : numeric(12,2)
+  {field} payment_method : character varying(30)
+  {field} payment_status : character varying(20)
+  {field} status : character varying(30)
+  {field} coupon_code : character varying(50) [NULL]
+  {field} notes : text [NULL]
+  {field} ordered_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
+  {field} paid_at : timestamp with time zone [NULL]
 }
-class product_tags {
-  product_id : uuid [PK]
-  tag_id : uuid [PK]
+entity password_reset_tokens {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} token_hash : character varying(255)
+  {field} is_used : boolean
+  {field} expires_at : timestamp with time zone
+  {field} created_at : timestamp with time zone
 }
-class product_variants {
-  id : uuid [PK]
-  product_id : uuid
-  sku : character varying(100)
-  size : character varying(20) [NULL]
-  color : character varying(50) [NULL]
-  color_hex : character varying(7) [NULL]
-  price : numeric(12,2)
-  original_price : numeric(12,2) [NULL]
-  image_url : text [NULL]
-  is_active : boolean
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
+entity payment_transactions {
+  {field} id : uuid [PK]
+  {field} order_id : uuid
+  {field} app_trans_id : character varying(100)
+  {field} method : character varying(30)
+  {field} amount : numeric(12,2)
+  {field} status : character varying(20)
+  {field} zp_trans_id : character varying(100) [NULL]
+  {field} raw_response : jsonb [NULL]
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class products {
-  id : uuid [PK]
-  category_id : uuid
-  brand_id : uuid
-  name : character varying(300)
-  slug : character varying(350)
-  description : text [NULL]
-  status : character varying(20)
-  gender : character varying(20) [NULL]
-  style : character varying(50) [NULL]
-  material : character varying(100) [NULL]
-  base_price : numeric(12,2)
-  avg_rating : numeric(3,2)
-  review_count : integer
-  total_sold : integer
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
+entity product_images {
+  {field} id : uuid [PK]
+  {field} product_id : uuid
+  {field} image_url : text
+  {field} sort_order : integer
+  {field} is_primary : boolean
+  {field} created_at : timestamp with time zone
+  {field} cloudinary_public_id : character varying(255) [NULL]
 }
-class recommendation_logs {
-  id : uuid [PK]
-  user_id : uuid
-  type : character varying(20)
-  source : character varying(30) [NULL]
-  product_ids : jsonb [NULL]
-  clicked_product_id : uuid [NULL]
-  created_at : timestamp with time zone
+entity product_tags {
+  {field} product_id : uuid [PK]
+  {field} tag_id : uuid [PK]
 }
-class refresh_tokens {
-  id : uuid [PK]
-  user_id : uuid
-  token_hash : character varying(255)
-  device_info : character varying(255) [NULL]
-  expires_at : timestamp with time zone
-  is_revoked : boolean
-  created_at : timestamp with time zone
+entity product_variants {
+  {field} id : uuid [PK]
+  {field} product_id : uuid
+  {field} sku : character varying(100)
+  {field} size : character varying(20) [NULL]
+  {field} color : character varying(50) [NULL]
+  {field} color_hex : character varying(7) [NULL]
+  {field} price : numeric(12,2)
+  {field} original_price : numeric(12,2) [NULL]
+  {field} image_url : text [NULL]
+  {field} is_active : boolean
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class reviews {
-  id : uuid [PK]
-  user_id : uuid
-  product_id : uuid
-  order_item_id : uuid [NULL]
-  rating : smallint
-  content : text [NULL]
-  status : character varying(20)
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
+entity products {
+  {field} id : uuid [PK]
+  {field} category_id : uuid
+  {field} brand_id : uuid
+  {field} name : character varying(300)
+  {field} slug : character varying(350)
+  {field} description : text [NULL]
+  {field} status : character varying(20)
+  {field} gender : character varying(20) [NULL]
+  {field} style : character varying(50) [NULL]
+  {field} material : character varying(100) [NULL]
+  {field} base_price : numeric(12,2)
+  {field} avg_rating : numeric(3,2)
+  {field} review_count : integer
+  {field} total_sold : integer
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class roles {
-  id : uuid [PK]
-  name : character varying(50)
+entity recommendation_logs {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} type : character varying(20)
+  {field} source : character varying(30) [NULL]
+  {field} product_ids : jsonb [NULL]
+  {field} clicked_product_id : uuid [NULL]
+  {field} created_at : timestamp with time zone
 }
-class security_audit_logs {
-  id : uuid [PK]
-  user_id : uuid [NULL]
-  event_type : character varying(50)
-  ip_address : character varying(45) [NULL]
-  user_agent : text [NULL]
-  metadata : jsonb [NULL]
-  created_at : timestamp with time zone
+entity recommendation_telemetry {
+  {field} id : uuid [PK]
+  {field} response_id : uuid
+  {field} render_id : uuid
+  {field} user_id : uuid
+  {field} product_id : uuid
+  {field} placement : character varying(8)
+  {field} pool_source : character varying(24)
+  {field} fallback_reason : character varying(64) [NULL]
+  {field} item_origin : character varying(24)
+  {field} position : integer
+  {field} event_type : character varying(10)
+  {field} is_implicit : boolean
+  {field} impression_id : uuid [NULL]
+  {field} provenance : character varying(16)
+  {field} occurred_at : timestamp with time zone
+  {field} created_at : timestamp with time zone
 }
-class tags {
-  id : uuid [PK]
-  name : character varying(50)
-  slug : character varying(60)
+entity refresh_tokens {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} token_hash : character varying(255)
+  {field} device_info : character varying(255) [NULL]
+  {field} expires_at : timestamp with time zone
+  {field} is_revoked : boolean
+  {field} created_at : timestamp with time zone
 }
-class user_events {
-  id : uuid [PK]
-  user_id : uuid [NULL]
-  session_id : character varying(64) [NULL]
-  event_type : character varying(30)
-  product_id : uuid [NULL]
-  category_id : uuid [NULL]
-  metadata : jsonb [NULL]
-  created_at : timestamp with time zone
+entity reviews {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} product_id : uuid
+  {field} order_item_id : uuid [NULL]
+  {field} rating : smallint
+  {field} content : text [NULL]
+  {field} status : character varying(20)
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
 }
-class user_preference_snapshots {
-  id : uuid [PK]
-  user_id : uuid
-  category_scores : jsonb
-  brand_scores : jsonb
-  tag_scores : jsonb
-  avg_price_min : numeric(12,2) [NULL]
-  avg_price_max : numeric(12,2) [NULL]
-  preferred_price_center : numeric(12,2) [NULL]
-  style_preferences : jsonb [NULL]
-  computed_at : timestamp with time zone
-  price_preference : jsonb
-  interaction_count : bigint
-  last_computed_at : timestamp with time zone
+entity roles {
+  {field} id : uuid [PK]
+  {field} name : character varying(50)
 }
-class user_roles {
-  user_id : uuid [PK]
-  role_id : uuid [PK]
+entity security_audit_logs {
+  {field} id : uuid [PK]
+  {field} user_id : uuid [NULL]
+  {field} event_type : character varying(50)
+  {field} ip_address : character varying(45) [NULL]
+  {field} user_agent : text [NULL]
+  {field} metadata : jsonb [NULL]
+  {field} created_at : timestamp with time zone
 }
-class users {
-  id : uuid [PK]
-  email : character varying(255)
-  username : character varying(50)
-  password_hash : character varying(255)
-  full_name : character varying(150)
-  phone : character varying(20) [NULL]
-  avatar_url : text [NULL]
-  status : character varying(20)
-  email_verified_at : timestamp with time zone [NULL]
-  created_at : timestamp with time zone
-  updated_at : timestamp with time zone
-  avatar_public_id : character varying(255) [NULL]
+entity tags {
+  {field} id : uuid [PK]
+  {field} name : character varying(50)
+  {field} slug : character varying(60)
 }
-class wishlist_items {
-  id : uuid [PK]
-  user_id : uuid
-  product_id : uuid
-  added_at : timestamp with time zone
+entity user_events {
+  {field} id : uuid [PK]
+  {field} user_id : uuid [NULL]
+  {field} session_id : character varying(64) [NULL]
+  {field} event_type : character varying(30)
+  {field} product_id : uuid [NULL]
+  {field} category_id : uuid [NULL]
+  {field} metadata : jsonb [NULL]
+  {field} created_at : timestamp with time zone
+}
+entity user_preference_snapshots {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} category_scores : jsonb
+  {field} brand_scores : jsonb
+  {field} tag_scores : jsonb
+  {field} avg_price_min : numeric(12,2) [NULL]
+  {field} avg_price_max : numeric(12,2) [NULL]
+  {field} preferred_price_center : numeric(12,2) [NULL]
+  {field} style_preferences : jsonb [NULL]
+  {field} computed_at : timestamp with time zone
+  {field} price_preference : jsonb
+  {field} interaction_count : bigint
+  {field} last_computed_at : timestamp with time zone
+  {field} schema_version : integer
+}
+entity user_roles {
+  {field} user_id : uuid [PK]
+  {field} role_id : uuid [PK]
+}
+entity user_status_history {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} admin_id : uuid [NULL]
+  {field} previous_status : character varying(20)
+  {field} status : character varying(20)
+  {field} reason : character varying(1000)
+  {field} security_version : bigint
+  {field} created_at : timestamp with time zone
+}
+entity users {
+  {field} id : uuid [PK]
+  {field} email : character varying(255)
+  {field} username : character varying(50)
+  {field} password_hash : character varying(255)
+  {field} full_name : character varying(150)
+  {field} phone : character varying(20) [NULL]
+  {field} avatar_url : text [NULL]
+  {field} status : character varying(20)
+  {field} email_verified_at : timestamp with time zone [NULL]
+  {field} created_at : timestamp with time zone
+  {field} updated_at : timestamp with time zone
+  {field} avatar_public_id : character varying(255) [NULL]
+  {field} security_version : bigint
+  {field} status_before_ban : character varying(20) [NULL]
+}
+entity wishlist_items {
+  {field} id : uuid [PK]
+  {field} user_id : uuid
+  {field} product_id : uuid
+  {field} added_at : timestamp with time zone
 }
 users "1" -- "0..*" addresses : user_id
 carts "1" -- "0..*" cart_items : cart_id
@@ -319,12 +380,19 @@ users "1" -- "0..1" carts : user_id
 categories "0..1" -- "0..*" categories : parent_id
 categories "1" -- "0..*" coupon_categories : category_id
 coupons "1" -- "0..*" coupon_categories : coupon_id
+coupons "1" -- "0..*" coupon_return_receipts : coupon_id
+orders "1" -- "0..1" coupon_return_receipts : order_id
+order_returns "1" -- "0..1" coupon_return_receipts : return_id
 users "1" -- "0..*" email_verification_tokens : user_id
 product_variants "1" -- "0..1" inventory : variant_id
+order_returns "1" -- "0..1" inventory_return_receipts : return_id
 users "1" -- "0..*" notifications : user_id
 orders "1" -- "0..*" order_items : order_id
 products "0..1" -- "0..*" order_items : product_id
 product_variants "0..1" -- "0..*" order_items : variant_id
+users "0..1" -- "0..*" order_returns : decided_by
+orders "1" -- "0..1" order_returns : order_id
+users "1" -- "0..*" order_returns : user_id
 users "0..1" -- "0..*" order_status_history : changed_by
 orders "1" -- "0..*" order_status_history : order_id
 users "1" -- "0..*" orders : user_id
@@ -338,6 +406,8 @@ brands "1" -- "0..*" products : brand_id
 categories "1" -- "0..*" products : category_id
 products "0..1" -- "0..*" recommendation_logs : clicked_product_id
 users "1" -- "0..*" recommendation_logs : user_id
+recommendation_telemetry "0..1" -- "0..1" recommendation_telemetry : impression_id, user_id, render_id, product_id
+users "1" -- "0..*" recommendation_telemetry : user_id
 users "1" -- "0..*" refresh_tokens : user_id
 order_items "0..1" -- "0..1" reviews : order_item_id
 products "1" -- "0..*" reviews : product_id
@@ -349,12 +419,15 @@ users "0..1" -- "0..*" user_events : user_id
 users "1" -- "0..1" user_preference_snapshots : user_id
 roles "1" -- "0..*" user_roles : role_id
 users "1" -- "0..*" user_roles : user_id
+users "0..1" -- "0..*" user_status_history : admin_id
+users "1" -- "0..*" user_status_history : user_id
 products "1" -- "0..*" wishlist_items : product_id
 users "1" -- "0..*" wishlist_items : user_id
-note bottom
-  FK multiplicities describe constraints, not mandatory aggregate creation.
-  Composite PKs and DATE order_daily_counters are explicit.
-  All CHECK/unique expressions/defaults/indexes: docs/detailed_design.md.
-  recommendation_logs schema exists; no impression/click writer yet.
-end note
+legend bottom
+ Chỉ vẽ FK thực; coupon_code và category snapshot không phải FK.
+ Telemetry product_id không có FK Catalog; click dùng composite self-FK.
+ Cardinality là constraint DB, không suy ra mọi quan hệ đều đã có row.
+ 6 view là read projection, liệt kê ở dictionary; Redis không phải bảng PostgreSQL.
+ Nguồn: V1–V22 + metadata READ ONLY, không chứa dữ liệu khách hàng.
+endlegend
 @enduml

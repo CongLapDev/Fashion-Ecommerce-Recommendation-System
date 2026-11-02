@@ -590,7 +590,7 @@ describe('P0 Auth & Session Expiration Hardening', () => {
     })
   })
 
-  it('External return URL is rejected and falls back safely to /account/profile', async () => {
+  it('External return URL is rejected and falls back safely to home', async () => {
     tokens.clear('LOGOUT')
 
     global.fetch = vi.fn().mockImplementation(async (url: string) => {
@@ -625,7 +625,7 @@ describe('P0 Auth & Session Expiration Hardening', () => {
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/account/profile" element={<FallbackProfile />} />
+            <Route path="/" element={<FallbackProfile />} />
           </Routes>
         </AuthProvider>
       </MemoryRouter>
@@ -636,7 +636,7 @@ describe('P0 Auth & Session Expiration Hardening', () => {
     fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'password123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
 
-    // External URL rejected -> redirected to /account/profile
+    // External URL rejected -> redirected home
     await waitFor(() => {
       expect(screen.getByText('Fallback Profile An Toàn')).toBeInTheDocument()
     })

@@ -7,162 +7,25 @@ import { cartApi, wishlistApi } from '../api/commerce';
 import { useAuth } from '../auth/auth-context';
 import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
 import { announceCartAdded } from '../utils/cartFeedback';
-import type { Product, ProductImage, Variant } from '../types/catalog';
+import type { Product, Variant } from '../types/catalog';
 import { ProductReviewsSection } from '../components/ProductReviewsSection';
 import { RecommendationSection } from '../components/RecommendationSection';
 import { recordEvent } from '../api/events';
+import { sortProductSizes } from '../utils/productSizes';
+import { ProductDescription } from '../components/ProductDescription';
+import { ProductGallery } from '../components/ProductGallery';
+import { colorImage } from '../components/catalog/variantImageHelpers';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
 
-// ─── Gallery helpers ──────────────────────────────────────────────────────────
-/**
- * H&M rhythm: positions 0, 3, 6, 9… → full-width hero
- *             everything else          → half-width pair
- */
-function isFullWidth(index: number): boolean {
-  return index % 3 === 0;
-}
-
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-interface LightboxProps {
-  images: ProductImage[];
-  startIndex: number;
-  onClose: () => void;
-}
-
-function Lightbox({ images, startIndex, onClose }: LightboxProps) {
-  const [current, setCurrent] = useState(startIndex);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') setCurrent(i => Math.min(i + 1, images.length - 1));
-      if (e.key === 'ArrowLeft') setCurrent(i => Math.max(i - 1, 0));
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [images.length, onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
-      onClick={onClose}
-    >
-      {/* Main image */}
-      <img
-        src={images[current].imageUrl}
-        alt={`Ảnh ${current + 1}`}
-        className="max-h-[90vh] max-w-[90vw] object-contain"
-        onClick={e => e.stopPropagation()}
-      />
-
-      {/* Close */}
-      <button
-        className="absolute top-5 right-6 text-white/70 text-3xl leading-none hover:text-white transition-colors"
-        onClick={onClose}
-        aria-label="Đóng"
-      >
-        ✕
-      </button>
-
-      {/* Prev / Next */}
-      {current > 0 && (
-        <button
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white text-4xl transition-colors"
-          onClick={e => { e.stopPropagation(); setCurrent(i => i - 1); }}
-          aria-label="Ảnh trước"
-        >
-          ‹
-        </button>
-      )}
-      {current < images.length - 1 && (
-        <button
-          className="absolute right-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white text-4xl transition-colors"
-          onClick={e => { e.stopPropagation(); setCurrent(i => i + 1); }}
-          aria-label="Ảnh tiếp theo"
-        >
-          ›
-        </button>
-      )}
-
-      {/* Dot indicators */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-        {images.map((_, i) => (
-          <button
-            key={i}
-            onClick={e => { e.stopPropagation(); setCurrent(i); }}
-            className={`h-1.5 rounded-full transition-all ${i === current ? 'w-6 bg-white' : 'w-1.5 bg-white/40'}`}
-            aria-label={`Ảnh ${i + 1}`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-interface ImageGalleryProps {
-  images: ProductImage[];
-  productName: string;
-}
-
-function ImageGallery({ images, productName }: ImageGalleryProps) {
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-
-  if (images.length === 0) {
-    return (
-      <div className="aspect-[2/3] w-full bg-panel flex items-center justify-center text-muted text-sm">
-        Chưa có ảnh sản phẩm
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {/* Gallery grid — H&M rhythm: full → pair → pair → full → pair → pair */}
-      <div className="grid grid-cols-2 gap-[3px]">
-        {images.map((img, i) => (
-          <button
-            key={img.id}
-            className={`group relative overflow-hidden bg-panel ${isFullWidth(i) ? 'col-span-2' : 'col-span-1'}`}
-            onClick={() => setLightboxIndex(i)}
-            aria-label={`Xem ảnh ${i + 1}`}
-          >
-            <img
-              src={img.imageUrl}
-              alt={`${productName} — ảnh ${i + 1}`}
-              className="aspect-[2/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              loading={i === 0 ? 'eager' : 'lazy'}
-            />
-            {/* Zoom hint on hover */}
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center">
-              <span className="opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-semibold tracking-widest uppercase bg-black/50 px-3 py-1.5 rounded">
-                Phóng to
-              </span>
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {/* Lightbox */}
-      {lightboxIndex !== null && (
-        <Lightbox
-          images={images}
-          startIndex={lightboxIndex}
-          onClose={() => setLightboxIndex(null)}
-        />
-      )}
-    </>
-  );
-}
-
 interface VariantSelectorProps {
   variants: Variant[];
   onVariantChange: (variant: Variant | undefined) => void;
+  onColorImageChange: (url: string | undefined) => void;
 }
 
-function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
+function VariantSelector({ variants, onVariantChange, onColorImageChange }: VariantSelectorProps) {
   const hasColors = variants.some(v => v.color);
   const hasSizes = variants.some(v => v.size);
 
@@ -173,7 +36,7 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
 
   // Unique sizes from DB variants only
   const allUniqueSizes = hasSizes
-    ? [...new Set(variants.filter(v => v.size).map(v => v.size!))]
+    ? sortProductSizes(variants.filter(v => v.size).map(v => v.size!))
     : [];
 
   const [selectedColor, setSelectedColor] = useState<string | null>(
@@ -183,11 +46,11 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
 
   // Sizes available for the currently selected color
   const availableSizes = selectedColor
-    ? [...new Set(
+    ? sortProductSizes(
       variants
         .filter(v => v.color === selectedColor && v.size)
         .map(v => v.size!)
-    )]
+    )
     : allUniqueSizes;
 
   // Resolve the matching variant whenever color or size changes
@@ -199,6 +62,7 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
     });
     onVariantChange(match);
   }, [selectedColor, selectedSize, variants, hasColors, hasSizes, onVariantChange]);
+  useEffect(() => { onColorImageChange(colorImage(variants, selectedColor)) }, [variants, selectedColor, onColorImageChange]);
 
   // When color changes, reset size if it's not available for the new color
   function pickColor(color: string) {
@@ -247,10 +111,13 @@ function VariantSelector({ variants, onVariantChange }: VariantSelectorProps) {
                 title={v.color}
                 aria-label={v.color}
                 aria-pressed={selectedColor === v.color}
-                className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-110
-                  ${selectedColor === v.color ? 'border-primary scale-110' : 'border-line'}`}
-                style={{ background: v.colorHex ?? '#ccc' }}
-              />
+                className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm font-medium transition-colors
+                  ${selectedColor === v.color ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-white hover:border-primary/60'}`}
+              >
+                <span className="relative inline-flex h-10 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line" style={{ backgroundColor: v.colorHex ?? undefined }}>
+                  {colorImage(variants, v.color) && <img key={colorImage(variants, v.color)} src={colorImage(variants, v.color)} alt="" className="absolute inset-0 size-full object-cover" onError={event => { event.currentTarget.style.display = 'none' }} />}
+                </span><span>{v.color}</span>
+              </button>
             ))}
           </div>
         </div>
@@ -290,6 +157,7 @@ export function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState('');
   const [selectedVariant, setSelectedVariant] = useState<Variant | undefined>(undefined);
+  const [selectedColorImage, setSelectedColorImage] = useState<string>();
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
@@ -308,6 +176,7 @@ export function ProductDetailPage() {
     setProduct(null);
     setError('');
     setSelectedVariant(undefined);
+    setSelectedColorImage(undefined);
     catalogApi.detail(slug)
       .then(p => {
         if (!active) return;
@@ -457,7 +326,7 @@ export function ProductDetailPage() {
         <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] xl:grid-cols-[1.3fr_0.7fr]">
 
           {/* ── Left: Gallery ─────────────────────────────────────────────── */}
-          <ImageGallery images={product.images} productName={product.name} />
+          <ProductGallery key={product.id} selectedColor={selectedVariant?.color ?? product.variants.find(variant => variant.imageUrl === selectedColorImage)?.color} images={product.images} productName={product.name} selectedImageUrl={selectedVariant?.imageUrl ?? selectedColorImage} />
 
           {/* ── Right: Product info (sticky) ──────────────────────────────── */}
           <section className="lg:sticky lg:top-28 lg:self-start space-y-0">
@@ -517,6 +386,7 @@ export function ProductDetailPage() {
               <VariantSelector
                 variants={product.variants}
                 onVariantChange={setSelectedVariant}
+                onColorImageChange={setSelectedColorImage}
               />
             )}
 
@@ -564,9 +434,7 @@ export function ProductDetailPage() {
               <h2 className="font-bold text-base">Thông tin sản phẩm</h2>
 
               {product.description && (
-                <p className="leading-relaxed text-muted whitespace-pre-line">
-                  {product.description}
-                </p>
+                <ProductDescription key={product.id} description={product.description} />
               )}
 
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

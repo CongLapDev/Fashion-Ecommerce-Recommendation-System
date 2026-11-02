@@ -70,6 +70,11 @@ public class Inventory {
         reorderThreshold = newReorderThreshold;
     }
 
+    public void restockReturn(int amount) {
+        requirePositive(amount);
+        quantity = Math.addExact(quantity, amount);
+    }
+
     private void requireReserved(int amount) {
         requirePositive(amount);
         if (amount > reservedQuantity) throw new IllegalStateException("Reservation conflict");

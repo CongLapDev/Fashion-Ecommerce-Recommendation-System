@@ -1,0 +1,53 @@
+@startuml 09-order-return-flow
+title Customer request -> Admin decision -> hoàn kho/coupon atomic
+autonumber
+skinparam shadowing false
+actor Customer
+actor Admin
+participant "Customer/Admin React" as UI
+participant OrderReturnService as RET
+participant OrderReturn as DOMAIN
+participant InventoryReturnService as INV
+participant CouponReturnService as COUP
+database PostgreSQL as DB
+Customer -> UI : Gửi lý do hoàn toàn đơn
+UI -> RET : POST orders/{id}/return-request
+RET -> DB : BEGIN; lock owned Order
+alt Hồ sơ đã tồn tại
+ RET --> UI : Trả cùng hồ sơ (idempotent)
+else Chưa có
+ RET -> DB : First DELIVERED từ history + PAID + <=7 ngày
+ RET -> DB : INSERT REQUESTED (order_id UNIQUE); COMMIT
+ RET --> UI : Hồ sơ REQUESTED
+end
+Admin -> UI : Inbox / chi tiết, nhận hàng và kiểm tra bên ngoài
+UI -> RET : POST admin/returns/{id}/approve hoặc /reject\nexpectedVersion + note/reason
+RET -> DB : BEGIN; scalar orderId -> lock Order -> lock Return
+alt Quyết định retry cùng target + cùng note
+ RET --> UI : Hồ sơ đã quyết định; không mutate lần2
+else Guard version/quyết định thất bại
+ RET --> UI : 409 RETURN_VERSION_CONFLICT / ALREADY_DECIDED; UI reload
+else Approve hợp lệ
+ RET -> DOMAIN : approve(admin,note,now)
+ DOMAIN -> DB : APPROVED + Order RETURNED/history; payment giữ PAID
+ RET -> INV : restockReturn(returnId, items)
+ INV -> DB : Gộp items; lock Inventory theo UUID tăng dần
+ INV -> DB : Receipt guard; Q += qty, R giữ nguyên; receipt
+ RET -> COUP : revertCouponUsage(orderId,returnId)
+ COUP -> DB : Nếu có coupon: lock; receipt guard; used_count--, không âm
+ COUP -> DB : Ghi coupon receipt; không đổi hạn/is_active
+ alt Mọi bước thành công
+  RET -> DB : Flush + COMMIT tất cả
+  RET --> UI : APPROVED / RETURNED / PAID
+ else Lỗi kho/coupon/flush
+  RET -> DB : ROLLBACK Order/Return/kho/coupon/receipts
+  RET --> UI : Domain error
+ end
+else Reject hợp lệ, reason bắt buộc
+ RET -> DOMAIN : reject(admin,reason,now)
+ DOMAIN -> DB : REJECTED + reason; COMMIT, không đổi Order/kho/coupon
+ RET --> UI : REJECTED
+end
+Customer -> RET : GET orders/{id}/return-request
+RET --> Customer : Kết quả/ghi chú; không xác nhận chuyển tiền
+@enduml

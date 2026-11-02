@@ -103,6 +103,8 @@ public class OrderCheckoutTransaction {
         snapshots.forEach(order::addItem);
         order.addHistory(OrderStatus.PENDING, "Order placed", userId, now);
         orders.saveAndFlush(order);
+        order.captureLineAllocations();
+        orders.flush();
         carts.clearForCheckout(userId);
         events.publish(RabbitMQConfig.RK_ORDER_CREATED,
                 orderCreatedMessage(order, email, snapshots, now));
@@ -132,7 +134,8 @@ public class OrderCheckoutTransaction {
                         "Product variant is unavailable");
             }
             snapshots.add(new OrderItemSnapshot(variant.variantId(), variant.productId(), variant.productName(), variant.sku(),
-                    variant.size(), variant.color(), variant.imageUrl(), money(variant.price()), cartItem.quantity()));
+                    variant.size(), variant.color(), variant.imageUrl(), money(variant.price()), cartItem.quantity(),
+                    variant.categoryId(), variant.categoryName()));
         }
         return List.copyOf(snapshots);
     }

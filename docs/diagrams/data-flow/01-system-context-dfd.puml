@@ -1,0 +1,29 @@
+@startuml 01-system-context-dfd
+title DFD mức ngữ cảnh — HCL Fashion hiện hành
+left to right direction
+skinparam shadowing false
+rectangle "Guest / Customer" as CUSTOMER
+rectangle Admin as ADMIN
+rectangle "Google GIS" as GOOGLE
+rectangle "ZaloPay sandbox" as PAY
+rectangle "Cloudinary" as CLOUD
+rectangle "SMTP / mail recipient" as MAIL
+usecase "P0\nHCL Fashion\nE-Commerce" as SYSTEM
+CUSTOMER --> SYSTEM : Auth / tìm kiếm / giỏ / đơn / review\nreturn request / hành vi / signed telemetry
+SYSTEM --> CUSTOMER : Catalog / kết quả giao dịch / return status\ngợi ý + signed metadata / lỗi quyền truy cập
+ADMIN --> SYSTEM : CRUD / moderation / quyết định return\nban-restore / recompute / filter-report-export
+SYSTEM --> ADMIN : Chi tiết / badge polling / KPI / CSV / CTR
+CUSTOMER --> GOOGLE : Yêu cầu đăng nhập Google
+GOOGLE --> CUSTOMER : ID token
+GOOGLE --> SYSTEM : Public signing keys / verified identity claims
+SYSTEM --> PAY : Create / query payment có MAC
+PAY --> SYSTEM : Gateway response / callback có MAC
+SYSTEM --> CLOUD : Upload / delete image
+CLOUD --> SYSTEM : Asset id / URL / kết quả
+SYSTEM --> MAIL : Email xác minh / reset / nghiệp vụ qua SMTP
+note bottom of SYSTEM
+ DFD mô tả dữ liệu qua biên; không phải topology deployment.
+ Customer gửi Google ID token qua Auth; browser return không thay callback verification.
+ Admin badge dùng HTTP polling, chưa có push realtime/WebSocket.
+end note
+@enduml

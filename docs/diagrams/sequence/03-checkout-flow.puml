@@ -18,7 +18,7 @@ ORD -> TX : create(userId, request)
 TX -> DB : BEGIN; lock cart; read owned address
 TX -> PORT : Current catalog + reserve stock + consume coupon
 PORT -> DB : Lock/revalidate inventory/coupon
-TX -> DB : Counter + order/item/address/price snapshots\nHistory + clear cart
+TX -> DB : Counter + order/item/address/price/category snapshots\nNet allocation từng item; tổng bằng subtotal-discount\nHistory + clear cart
 TX -> DB : COMMIT core checkout
 TX -> MQ : order.created after core commit\nBefore provider request; retry may block this thread
 TX --> ORD : Order + payment command

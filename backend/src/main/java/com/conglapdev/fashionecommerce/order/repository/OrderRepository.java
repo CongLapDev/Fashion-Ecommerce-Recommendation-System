@@ -18,6 +18,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecificationExecutor<Order> {
+    Optional<Order> findFirstByOrderByOrderedAtDescIdDesc();
+
+    @Query("select o.status, o.paymentMethod, count(o) from Order o group by o.status, o.paymentMethod")
+    List<Object[]> countWorkQueue();
     Page<Order> findByUserId(UUID userId, Pageable pageable);
     Page<Order> findByUserIdAndStatus(UUID userId, OrderStatus status, Pageable pageable);
     Optional<Order> findByIdAndUserId(UUID id, UUID userId);

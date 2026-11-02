@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, executeSingleFlightRefresh, subscribeAuthEvents, tokens, type TokenPair } from '../api/client'
+import { api, executeSingleFlightRefresh, notifyLogoutStarted, subscribeAuthEvents, tokens, type TokenPair } from '../api/client'
 import { getErrorMessage } from '../utils/errors.js'
 import { AuthContext, decodeRoles, decodeUserId, type AuthState, type RequireAuthOptions } from './auth-context'
 import { SessionExpiredModal } from '../components/SessionExpiredModal'
@@ -102,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         tokens.set(pair)
       },
       async logout() {
+        notifyLogoutStarted()
         const refreshToken = tokens.refresh()
         try {
           if (refreshToken) {

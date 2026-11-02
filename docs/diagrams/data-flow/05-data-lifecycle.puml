@@ -1,0 +1,27 @@
+@startuml
+title Dữ liệu gốc, bản dẫn xuất và dịch vụ ngoài
+left to right direction
+skinparam shadowing false
+actor "Customer / Admin" as Actor
+component "Authenticated API\nownership / role / validation" as API
+database "PostgreSQL\naccount / commerce / receipts\nbehavior / snapshots / telemetry" as DB
+database "Redis\ncache / session projection\nTTL / coordination" as Cache
+queue "RabbitMQ\nasync messages" as Queue
+cloud "Cloudinary\nimage assets" as Images
+cloud "SMTP / ZaloPay / Google" as Providers
+artifact "Backup riêng tư\nDB + manifest" as Backup
+artifact "Báo cáo / evidence\nẩn danh, không credentials" as Report
+Actor --> API
+API --> DB : dữ liệu bền vững
+DB ..> Cache : projection / tăng tốc
+API --> Queue : sau commit qua producer
+API --> Images : asset lifecycle ngoài ACID
+API --> Providers : giao tiếp provider
+DB --> Backup : quy trình vận hành
+DB --> Report : lọc quyền / tổng hợp
+note bottom
+ TTL cache không tự xóa dữ liệu gốc.
+ Chưa có retention/deletion policy đầy đủ cho mọi bảng.
+ Backup PostgreSQL không chứa file ảnh Cloudinary hoặc toàn bộ queue.
+end note
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+title Event sau commit — retry và giới hạn, không exactly-once
+participant "Business service" as Service
+database PostgreSQL as DB
+participant RabbitMQProducer as Producer
+queue "fashionshop.events\nworker queues" as Broker
+participant "Email / Notification /\nRecommendation consumer" as Consumer
+participant "SMTP / DB side effect" as Effect
+queue "fashionshop.dead.queue" as DLQ
+Service -> DB : transaction mutation
+Service -> Producer : publish(routingKey, message)
+Producer -> Producer : register afterCommit
+alt transaction rollback
+ DB --> Service : rollback
+ note over Producer : không publish
+else commit
+ DB --> Service : commit
+ loop tối đa3 publish attempts
+  Producer -> Broker : convertAndSend
+ end
+ note over Producer,Broker : thất bại cuối: log; chưa có outbox replay
+ Broker -> Consumer : deliver message
+ loop tối đa3 listener attempts nếu lỗi
+  Consumer -> Effect : guard / xử lý
+ end
+ alt hết retry
+  Consumer --> Broker : reject, không requeue
+  Broker -> DLQ : dead-letter
+ else xử lý thành công
+  Consumer --> Broker : hoàn thành listener
+ end
+end
+legend bottom
+ Các loop biểu diễn giới hạn retry, dừng khi thành công.
+ Notification/email chưa có inbox/receipt chống mọi duplicate.
+ Queue .retry TTL60s có khai báo, chưa thấy đường tự động publish vào đó.
+ Public behavior ingestion không qua RabbitMQ.
+endlegend
+@enduml

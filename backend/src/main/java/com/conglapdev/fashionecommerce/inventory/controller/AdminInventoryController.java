@@ -1,6 +1,7 @@
 package com.conglapdev.fashionecommerce.inventory.controller;
 
 import com.conglapdev.fashionecommerce.inventory.dto.InventoryResponse;
+import com.conglapdev.fashionecommerce.inventory.domain.StockStatus;
 import com.conglapdev.fashionecommerce.inventory.dto.InventoryUpdateRequest;
 import com.conglapdev.fashionecommerce.inventory.service.InventoryService;
 import com.conglapdev.fashionecommerce.shared.api.ApiResponse;
@@ -31,8 +32,12 @@ public class AdminInventoryController {
             @RequestParam(required = false) UUID productId,
             @RequestParam(required = false) UUID variantId,
             @RequestParam(required = false) Boolean lowStock,
+            @RequestParam(required = false) StockStatus stockStatus,
+            @RequestParam(defaultValue = "false") boolean activeOnly,
             @RequestParam(required = false) String q) {
-        return ApiResponse.success(inventory.list(page, size, productId, variantId, lowStock, q));
+        return ApiResponse.success(stockStatus == null && !activeOnly
+                ? inventory.list(page, size, productId, variantId, lowStock, q)
+                : inventory.list(page, size, productId, variantId, lowStock, q, stockStatus, activeOnly));
     }
 
     @PutMapping("/{variantId}")

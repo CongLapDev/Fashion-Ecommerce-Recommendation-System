@@ -76,9 +76,8 @@ describe('P1 Navigation, Search & Profile Avatar Hardening', () => {
     const popularCta = screen.getByRole('link', { name: 'Sản phẩm bán chạy' })
     expect(popularCta).toHaveAttribute('href', '/products?sort=popular')
 
-    const marqueeControl = screen.getByRole('button', { name: 'Tạm dừng' })
-    fireEvent.click(marqueeControl)
-    expect(screen.getByRole('button', { name: 'Tiếp tục' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: 'Tạm dừng' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tiếp tục' })).not.toBeInTheDocument()
 
     // Ensure hero does NOT have a search input inside hero section (only 1 search exists in header)
     const allSearchInputs = screen.queryAllByRole('searchbox')
@@ -213,7 +212,7 @@ describe('P1 Navigation, Search & Profile Avatar Hardening', () => {
 
     // 2. Active keyword indicator displays search keyword and count
     expect(screen.getByText(/Từ khóa:/)).toBeInTheDocument()
-    expect(screen.getByText('(5 kết quả)')).toBeInTheDocument()
+    expect(await screen.findByText('(5 kết quả)')).toBeInTheDocument()
 
     // 3. Clear keyword button is present
     const clearBtn = screen.getByTitle('Xóa từ khóa tìm kiếm')
