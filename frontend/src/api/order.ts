@@ -40,14 +40,14 @@ type AdminOrderFilters = {
 }
 
 export const adminOrderApi = {
-  list: ({ status = '', paymentStatus = '', paymentMethod = '', search = '', page = 0, size = 20, oldestFirst = false }: AdminOrderFilters = {}) => {
+  list: ({ status = '', paymentStatus = '', paymentMethod = '', search = '', page = 0, size = 20, oldestFirst = false }: AdminOrderFilters = {}, signal?: AbortSignal) => {
     const query = new URLSearchParams({ page: String(page), size: String(size) })
     if (status) query.set('status', status)
     if (paymentStatus) query.set('paymentStatus', paymentStatus)
     if (paymentMethod) query.set('paymentMethod', paymentMethod)
     if (search) query.set('search', search)
     if (oldestFirst) query.set('oldestFirst', 'true')
-    return api<AdminOrderPage>(`/v1/admin/orders?${query}`)
+    return api<AdminOrderPage>(`/v1/admin/orders?${query}`, { signal })
   },
   workQueue: () => api<OrderWorkQueue>('/v1/admin/orders/work-queue'),
   get: (id: string) => api<OrderDetail>(`/v1/admin/orders/${id}`),

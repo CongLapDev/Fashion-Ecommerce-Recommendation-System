@@ -1,0 +1,23 @@
+@startuml
+title Hai transaction tranh stock — validate sau lock
+autonumber
+participant "Checkout A" as A
+participant "Checkout B" as B
+participant InventoryService as I
+database "Variant X: quantity=1, reserved=0" as DB
+A -> I : reserveAll([X:1])
+I -> I : gộp/sort UUID
+I -> DB : A SELECT FOR UPDATE
+B -> DB : B SELECT FOR UPDATE; chờ A
+I -> DB : available=1; reserved +=1
+A -> DB : commit outer transaction
+DB --> B : lock acquired; reserved=1
+B -> B : available=0; không dùng số đọc trước lock
+B --> B : INSUFFICIENT_STOCK; rollback
+note over I,DB
+ Batch: lock tất cả → validate tất cả → apply tất cả.
+ Release giảm reserved; DELIVERED consume giảm quantity và reserved.
+ Return chỉ tăng quantity; reserved giữ.
+ Thứ tự cố định giảm nguy cơ, không chứng minh không có mọi deadlock.
+end note
+@enduml

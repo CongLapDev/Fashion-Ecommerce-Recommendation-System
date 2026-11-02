@@ -1,0 +1,19 @@
+@startuml
+title Truy vết — ví dụ hoàn hàng; không phải kết quả PASS mới
+skinparam shadowing false
+rectangle "FR18 / UC18\nKhách gửi yêu cầu" as REQ
+rectangle "FR28 / UC28\nAdmin quyết định" as ADMIN
+rectangle "Return sequence / activity / state\nOrder → Return → Inventory → Coupon" as DESIGN
+component "OrderReturnService\nInventory / Promotion facade" as CODE
+rectangle "Unit: biên7 ngày / lock order\nController: quyền/body\nPostgreSQL: race/rollback/receipt\nUI + Chrome: workflow" as TEST
+artifact "Evidence theo commit/ngày\nExpected / Actual / môi trường / skip" as EVIDENCE
+REQ --> DESIGN
+ADMIN --> DESIGN
+DESIGN --> CODE
+CODE --> TEST : kiểm chứng invariant
+TEST --> EVIDENCE : chỉ ghi PASS sau lần chạy xác định
+note bottom
+ Truy vết đầy đủ FR01–35 xem requirements/08-traceability-matrix.md.
+ Test tồn tại không đồng nghĩa production đã nghiệm thu.
+end note
+@enduml

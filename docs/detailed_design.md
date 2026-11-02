@@ -7,6 +7,33 @@
 - [Đặc tả gợi ý](architecture/09-two-tier-recommendation-engine.md) giữ quyền sở hữu công thức; telemetry không ghi vào user_events hoặc thay thuật toán.
 - [Bằng chứng metadata](progress/evidence/system-diagrams-20261022/schema.json), [báo cáo đối chiếu](progress/2026-10-22-system-diagram-audit.md).
 
+## Admin Catalog — refactor 23/10/2026
+
+Đối chiếu nhánh `feature/admin-catalog-refactor`: refactor gốc `9f9725f`, bổ sung UX một trang/ảnh màu trong worktree sau `aea8ea4`, đóng gói trên nhánh feature theo yêu cầu. Không đổi entity/DTO/Flyway; dictionary DB phía dưới vẫn là snapshot22/10, không phải kết quả chụp lại. [Nghiệm thu UX mới](progress/2026-10-23-catalog-unified-create-color-images.md).
+
+| Màn hình | Trách nhiệm |
+|---|---|
+| `/admin/catalog` | Bảng phân trang, thumbnail ưu tiên ảnh chính, trạng thái tiếng Việt, cảnh báo thiếu ảnh/biến thể; mở edit bằng dòng hoặc Sửa |
+| `/admin/catalog/products/new` | Một trang gồm thông tin/ảnh/SKU/xuất bản; chọn Lưu bản nháp hoặc Lưu và mở bán; chỉ điều hướng `/:id/edit` sau khi hoàn tất |
+| `/admin/catalog/products/:id/edit` | GET `/api/v1/admin/products/{id}` với ROLE_ADMIN, `ProductResponse.forAdmin` gồm cả variant inactive/ảnh/tag; mở trực tiếp hoặc refresh độc lập danh sách |
+| `/admin/catalog/references?tab=categories\|brands\|tags` | ReferenceManager + drawer; danh sách không giới hạn chiều cao, xác nhận trước DELETE, lỗi tại field/section |
+
+ProductFields dùng chung create/edit, ProductImagesEditor và ProductVariantsEditor cập nhật assets qua GET mà giữ form cơ bản đang sửa. URL preview được revoke khi đổi file/đóng/upload; file tối đa8MB; ảnh đầu tiên mặc định primary. Header dính lấy chiều cao topbar từ AdminLayout; form dirty được bảo vệ khi điều hướng/Back/beforeunload.
+
+Create mới: DraftImagesEditor giữ File/object URL trên trình duyệt, ProductVariantsEditor chuẩn bị danh sách SKU cục bộ, không gọi API trước khi lưu. useProductCreation lần lượt POST DRAFT → upload ảnh → thay blob URL bằng URL server → lưu SKU → GET đối soát → PUT ACTIVE nếu chọn mở bán. SKU tự sinh được tính lại bằng6 ký tự ID thật; SKU tự chỉnh sửa giữ nguyên. Checkpoint ID sản phẩm/ảnh/SKU đã nhận phản hồi được giữ trong RAM để thử lại trên cùng trang; không POST lại phần đã xác nhận. SKU mất phản hồi được đối soát theo SKU và toàn bộ payload trên đúng product. Không có một transaction xuyên nhiều API/provider; reload/rời trang có thể mất File/checkpoint chưa lưu, nên có cảnh báo và link tới bản nháp đã tạo.
+
+Ảnh màu: dùng trường `variant.imageUrl` hiện có, mỗi màu dùng chung một URL cho các size, không thêm entity Color hay gallery theo màu. ColorImageManager cho chọn ảnh trực tiếp trong lưới thumbnail, đặt tên màu và chuẩn bị thẻ màu trước khi thêm SKU. Form SKU chọn thẻ ảnh+tên rồi chọn size; không còn dropdown ảnh hoặc palette làm lựa chọn chính. Gợi ý tên12 màu, picker/HEX tùy chọn nằm trong phần dự phòng. Màu chưa có SKU lưu ở state frontend, hiển thị chưa lưu và có thể sửa tên/ảnh hoặc bỏ; chặn trùng tên đã chuẩn hóa. Tên/HEX của màu đã gắn SKU được giữ nguyên; đổi ảnh áp dụng tuần tự PUT full VariantRequest cho mọi SKU cùng màu, kể cả inactive, giữ nguyên SKU/giá/thuộc tính. Lỗi một phần báo tiến độ và reload, retry dùng PUT nên không tạo SKU mới. Dữ liệu cũ không tự map; nhóm có nhiều URL hiện cảnh báo chọn ảnh thống nhất. Xóa ảnh đang được SKU hoặc màu chuẩn bị tham chiếu bị chặn ở UI; đây chưa phải FK/guard server. Màu chuẩn bị tham gia cảnh báo rời trang; chỉ màu có SKU được lưu lên server. PDP hiển thị thumbnail+tên màu, đổi ảnh đầu gallery ngay trước khi chọn size, hỗ trợ URL ngoài gallery; thiếu/hỏng ảnh quay về gallery và tên/chấm màu dự phòng. Không tự backfill/reupload ảnh cũ.
+
+**Publishing guard thuộc frontend:** chuyển từ trạng thái khác sang ACTIVE yêu cầu ít nhất1 ảnh được chọn primary và1 variant active. Backend `ProductRequest` chỉ validate status/fields, chưa enforce checklist hoặc transition matrix. Product vốn ACTIVE thiếu assets được cảnh báo màu earth nhưng vẫn lưu được; xóa ảnh/ẩn SKU không tự đổi product status. Public list/detail còn yêu cầu category và brand active. DISCONTINUED không phải trạng thái terminal ở form hiện tại.
+
+Chất lượng ảnh PDP: `ProductGallery`/`ProductPhoto` và `productImageSource` tách khỏi page. Chỉ URL resize nhỏ hơn1200px trên host `salt.tikicdn.com`, path `/cache/.../ts/product/`, được thử cùng asset tại `/cache/w1200/`; URL provider khác và ảnh lớn hơn được giữ nguyên. Ô màu vẫn dùng URL thumbnail gốc. Trình tự lỗi: ảnh lớn → URL gốc cùng màu → gallery chung nếu URL gốc hỏng. `naturalWidth < 600` giới hạn hiển thị trong popup theo kích thước gốc và báo ảnh chất lượng thấp. Gallery object-cover/aspect2:3 theo design ban đầu; popup object-contain; popup mở chủ động, portal có dialog/focus trap, khóa scroll, Escape/trái/phải, chuyển ảnh và phóng to1:1 trong vùng cuộn. Không thêm field/API/migration hoặc sửa dữ liệu nguồn.
+
+Category PUT gửi đủ name/slug/description/imageUrl/sortOrder/parentId/active; Brand gửi name/slug/description/active và giữ logoUrl hiện có; Tag chỉ name/slug. Category/Brand DELETE là deactivate, không từ chối chỉ vì đang có sản phẩm; Tag DELETE có thể bị FK từ product_tags từ chối. Các lỗi được dịch tiếng Việt, không hiển thị backend message thô.
+
+Catalog không có field nhập tồn, không gọi Inventory API. V11 trigger PostgreSQL tạo dòng inventory mặc định0 cho SKU mới; nhập kho tại `/admin/inventory`. Publish product không thay quantity/reserved. Không thêm dependency giữa hai module.
+
+Source sơ đồ: [use case Admin](diagrams/use-case/04-admin-use-cases.puml), [sequence sản phẩm](diagrams/sequence/14-admin-catalog-authoring-flow.puml), [sequence tham chiếu](diagrams/sequence/15-admin-catalog-reference-flow.puml), [activity xuất bản](diagrams/activity/05-admin-product-publishing.puml), [trạng thái](diagrams/state/07-product-publication-state.puml), [lớp/contract](diagrams/class/04-catalog-admin-contracts.puml). [Bằng chứng kiểm thử và giới hạn provider](progress/2026-10-23-admin-catalog-refactor.md).
+
 ## Quy tắc transaction và lịch sử
 
 Checkout commit core trước gateway; không có ACID xuyên provider/MQ và chưa có outbox. Consume reservation ở DELIVERED. Approve return khóa Order → Return → Inventory theo variant UUID tăng → Coupon; quantity tăng, reserved giữ nguyên, coupon used_count giảm một lần. RETURNED không đồng nghĩa đã chuyển tiền hoàn, paymentStatus vẫn PAID.

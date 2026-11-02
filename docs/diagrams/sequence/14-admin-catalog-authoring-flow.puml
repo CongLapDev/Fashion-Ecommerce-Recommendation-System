@@ -1,0 +1,86 @@
+@startuml 14-admin-catalog-authoring-flow
+title Catalog Admin — tạo DRAFT, đọc theo ID, ảnh/SKU và xuất bản
+autonumber
+skinparam shadowing false
+actor Admin
+participant "Create / Edit pages\nAdminRoute + AdminLayout" as UI
+participant "adminCatalogApi" as CLIENT
+participant AdminCatalogController as CTRL
+participant CatalogAdminService as SERVICE
+participant ProductImageService as IMAGE
+participant "ImageStorage / Cloudinary" as STORAGE
+database "PostgreSQL\nCatalog-owned tables" as DB
+Admin -> UI : /admin/catalog/products/new
+UI -> UI : Tên onBlur sinh slug nếu slug trống; validate form
+Admin -> UI : Chọn ảnh local -> tạo thẻ ảnh+tên màu -> chọn màu/size và SKU
+UI -> UI : Lưu File/object URL + danh sách SKU cục bộ; chưa gọi API
+Admin -> UI : Lưu bản nháp hoặc Lưu và mở bán
+UI -> CLIENT : saveProduct(payload, status=DRAFT)
+CLIENT -> CTRL : POST /api/v1/admin/products (ROLE_ADMIN)
+CTRL -> SERVICE : createProduct(ProductRequest)
+SERVICE -> DB : Kiểm slug/category/brand/tag; lưu product
+SERVICE --> UI : ProductResponse.forAdmin (có id)
+UI -> UI : Checkpoint id; cập nhật SKU gợi ý bằng ID thật, giữ SKU tự sửa
+UI -> CLIENT : product(id)
+CLIENT -> CTRL : GET /api/v1/admin/products/{id}
+CTRL -> SERVICE : product(id), readOnly transaction
+SERVICE -> DB : requireProduct(id); đọc ảnh/tag/tất cả variants
+SERVICE --> UI : ProductResponse.forAdmin, gồm variant inactive
+note over UI,DB
+ Refresh/direct link dùng GET theo ID, không phụ thuộc list state.
+ Public list/detail vẫn yêu cầu ACTIVE + category/brand active.
+end note
+UI -> UI : Tải lần lượt ảnh chưa có checkpoint; giữ preview đến khi bỏ/đóng trang
+UI -> CLIENT : uploadImage(file, nextSortOrder, primary nếu chưa có)
+CLIENT -> CTRL : POST /products/{id}/images, multipart
+CTRL -> IMAGE : upload(id,file,sortOrder,primary)
+IMAGE -> DB : Đọc product; bắt đầu transaction
+IMAGE -> STORAGE : validate MIME/size <=8MB rồi upload
+STORAGE --> IMAGE : url + publicId
+IMAGE -> DB : Nếu primary: demote ảnh chính cũ; saveAndFlush image
+alt Lưu DB thành công
+ IMAGE --> UI : ImageResponse
+ UI -> UI : Checkpoint image id / URL; không upload lại khi retry đã xác nhận
+else Lưu DB thất bại sau upload
+ IMAGE -> STORAGE : delete(publicId) để bù
+ IMAGE --> UI : Lỗi, dịch tiếng Việt trong section ảnh
+end
+UI -> CLIENT : product(id) để refresh assets
+CLIENT --> UI : Ảnh/SKU mới; giữ draft thông tin cơ bản đang sửa
+UI -> UI : Thay object URL trong SKU bằng URL ảnh server
+UI -> CLIENT : saveVariant(id,payload gồm imageUrl), không có quantity
+CLIENT -> CTRL : POST /products/{id}/variants
+CTRL -> SERVICE : createVariant(id,VariantRequest)
+SERVICE -> DB : Kiểm SKU unique; lưu variant
+SERVICE --> UI : VariantResponse
+UI -> UI : Checkpoint variant id; retry bỏ qua payload đã lưu, PUT nếu sửa
+UI -> CLIENT : product(id), cập nhật assets/checklist
+note over UI,DB
+ Không gọi Inventory API, không nhập tồn tại Catalog.
+ V11 trigger tạo inventory mặc định 0 trên PostgreSQL;
+ quản trị viên nhập số lượng ở /admin/inventory.
+end note
+UI -> UI : GET đối soát ảnh/SKU; hoàn tất nháp hoặc mở bán theo lựa chọn ban đầu
+alt Chọn lưu bản nháp
+ UI -> UI : Giữ DRAFT; hoàn tất và điều hướng edit
+else Chọn mở bán nhưng readback thiếu ảnh chính hoặc SKU active
+ UI --> Admin : Báo chưa đủ điều kiện; giữ DRAFT và dữ liệu tại trang tạo
+else Chọn mở bán và checklist đủ
+ UI -> CLIENT : saveProduct(full payload,id)
+ CLIENT -> CTRL : PUT /products/{id}
+ CTRL -> SERVICE : updateProduct(id,ProductRequest)
+ SERVICE -> DB : apply fields/status/tags; commit
+ SERVICE --> UI : ProductResponse.forAdmin
+ UI -> UI : Cập nhật baseline; xóa dirty; thông báo đã lưu
+end
+note over UI,SERVICE
+ Chỉ các nhánh hoàn tất mới navigate /products/{id}/edit và revoke previews.
+ Chuỗi nhiều HTTP/transaction, không atomic toàn bộ.
+ Lỗi giữ bản nháp/ảnh/SKU đã xác nhận và dữ liệu chưa lưu trên cùng trang.
+ Edit vẫn có các thao tác upload/SKU riêng sau khi sản phẩm đã tồn tại.
+ Publishing guard chỉ ở UI. Backend hiện nhận status hợp lệ trong DTO,
+ chưa enforce ảnh/SKU. ACTIVE cũ thiếu assets được cảnh báo nhưng vẫn lưu.
+ Lỗi duplicate slug cạnh field; lỗi ảnh/SKU tại section tương ứng.
+ Dirty form được bảo vệ khi điều hướng/Back/beforeunload.
+end note
+@enduml

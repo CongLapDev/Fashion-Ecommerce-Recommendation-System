@@ -29,6 +29,7 @@ export function AdminInventoryPage() {
   const [params, setParams] = useSearchParams()
   const rawPage = Number(params.get('page') ?? 0), page = Number.isInteger(rawPage) && rawPage >= 0 ? rawPage : 0
   const query = params.get('q') ?? ''
+  const variantId = params.get('variantId') ?? undefined
   const rawStatus = params.get('stockStatus'), stockStatus = rawStatus === 'LOW' || rawStatus === 'OUT_OF_STOCK' || rawStatus === 'HEALTHY' ? rawStatus : undefined
   const lowStock = !stockStatus && params.get('lowStock') === 'true', activeOnly = params.get('activeOnly') === 'true'
   const requestGeneration = useRef({ value: 0 })
@@ -53,6 +54,7 @@ export function AdminInventoryPage() {
         lowStock: lowStock || undefined,
         stockStatus,
         activeOnly: activeOnly || undefined,
+        variantId,
       })
       if (generation === requestGeneration.current.value) setInventoryPage(result)
     } catch (cause) {
@@ -60,7 +62,7 @@ export function AdminInventoryPage() {
     } finally {
       if (generation === requestGeneration.current.value) setLoading(false)
     }
-  }, [lowStock, page, query, stockStatus, activeOnly])
+  }, [lowStock, page, query, stockStatus, activeOnly, variantId])
 
   useEffect(() => { const state = requestGeneration.current; void load(); return () => { state.value++ } }, [load])
   useEffect(() => { setSearchInput(query) }, [query])
@@ -127,6 +129,8 @@ export function AdminInventoryPage() {
         </div>
         <p className="text-sm text-muted"><strong className="text-ink">{inventoryPage?.totalElements ?? 0}</strong> SKU</p>
       </header>
+      {variantId && <p className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted">Đang xem tồn kho của biến thể được chọn.
+        <button type="button" className="font-semibold text-primary underline" onClick={() => changeFilters({ variantId: undefined })}>Xem toàn bộ tồn kho</button></p>}
 
       <div className="mb-5 rounded-lg border border-line bg-panel p-4">
         <form className="flex flex-wrap items-end gap-3" onSubmit={submitSearch}>

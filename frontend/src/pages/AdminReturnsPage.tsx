@@ -1,7 +1,8 @@
 import { useCallback, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { getAdminReturns } from '../api/return'
 import { useAuth } from '../auth/auth-context'
+import { isNotificationReference } from '../utils/adminNotifications'
 import { ReturnStatusBadge } from '../components/ReturnStatusBadge'
 import { useReturnResource } from '../hooks/useReturnResource'
 import { isReturnStatus, type ReturnStatus } from '../types/return'
@@ -15,6 +16,9 @@ const filters: { value: ReturnStatus | ''; label: string }[] = [
 
 export function AdminReturnsPage() {
   const { userId } = useAuth()
+  const [params] = useSearchParams()
+  const id = params.get('returnId')
+  if (isNotificationReference(id)) return <Navigate to={`/admin/returns/${encodeURIComponent(id)}`} replace />
   return <ReturnList key={userId} />
 }
 

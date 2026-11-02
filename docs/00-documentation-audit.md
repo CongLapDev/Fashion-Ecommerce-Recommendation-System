@@ -1,6 +1,10 @@
 # Audit toàn bộ tài liệu — đồng bộ 17/10/2026
 
+> Bổ sung24/10: [bộ tài liệu luận văn](thesis/README.md), [82 sơ đồ nguồn/SVG](diagrams/README.md), [kiểm chứng mở rộng](progress/2026-10-24-thesis-documentation-expansion.md). Đợt này đã render cả các nguồn Catalog trước đây chưa sinh ảnh. Nội dung audit phía dưới giữ theo thời điểm gốc.
+
 > Đây là audit lịch sử17/10. Bộ sơ đồ và schema hiện hành22/10 nằm tại [báo cáo mới](progress/2026-10-22-system-diagram-audit.md) và [danh mục sơ đồ](diagrams/README.md). Giữ số liệu/evidence bên dưới theo thời điểm gốc.
+
+> Bổ sung theo nhánh Admin Catalog23/10: [ma trận tài liệu/sơ đồ bị ảnh hưởng](progress/2026-10-23-admin-catalog-docs-sync.md). Chỉ cập nhật source PlantUML; không thay/render lại SVG hoặc snapshot metadata cũ.
 
 ## 1. Kết quả và phạm vi
 

@@ -70,6 +70,71 @@ class CatalogControllerIntegrationTest {
     }
 
     @Test
+    void categoryUpdatePreservesFullPayloadIncludingInactiveParentAndOrder() throws Exception {
+        var parent = categories.saveAndFlush(new Category("Parent", "parent"));
+        var child = categories.saveAndFlush(new Category("Child", "child"));
+        mvc.perform(put("/v1/admin/categories/{id}", child.getId()).with(adminJwt())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"Child updated","slug":"child-updated","description":"Description",
+                 "imageUrl":"https://cdn/category.jpg","sortOrder":17,"active":false,"parentId":"%s"}
+                """.formatted(parent.getId())))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.sortOrder").value(17))
+            .andExpect(jsonPath("$.data.parentId").value(parent.getId().toString()))
+            .andExpect(jsonPath("$.data.active").value(false))
+            .andExpect(jsonPath("$.data.description").value("Description"))
+            .andExpect(jsonPath("$.data.imageUrl").value("https://cdn/category.jpg"));
+        assertThat(categories.findById(child.getId()).orElseThrow().getSortOrder()).isEqualTo(17);
+    }
+
+    @Test
+    void brandUpdatePreservesDescriptionLogoAndInactiveStatus() throws Exception {
+        var brand = brands.saveAndFlush(new Brand("HCL", "hcl"));
+        mvc.perform(put("/v1/admin/brands/{id}", brand.getId()).with(adminJwt())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"HCL updated","slug":"hcl-updated","description":"Description",
+                 "logoUrl":"https://cdn/logo.jpg","active":false}
+                """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.active").value(false))
+            .andExpect(jsonPath("$.data.logoUrl").value("https://cdn/logo.jpg"))
+            .andExpect(jsonPath("$.data.description").value("Description"));
+    }
+
+    @Test
+    void adminDetailIncludesDraftInactiveVariantsImagesAndTagsButPublicCannotReadDraft() throws Exception {
+        var product = product("Draft", "draft");
+        product.changeStatus(Product.Status.DRAFT);
+        var tag = tags.saveAndFlush(new Tag("Summer", "summer"));
+        product.getTags().add(tag);
+        products.saveAndFlush(product);
+        var inactive = new ProductVariant(product, "DRAFT-INACTIVE", BigDecimal.valueOf(99000));
+        inactive.deactivate();
+        variants.saveAndFlush(inactive);
+        variants.saveAndFlush(new ProductVariant(product, "DRAFT-ACTIVE", BigDecimal.valueOf(99000)));
+        images.saveAndFlush(new ProductImage(product, "https://cdn/detail.jpg", "catalog/detail", 0, true));
+        mvc.perform(get("/v1/admin/products/{id}", product.getId()).with(adminJwt()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("DRAFT"))
+            .andExpect(jsonPath("$.data.variants.length()").value(2))
+            .andExpect(jsonPath("$.data.variants[?(@.active == false)].sku").value(org.hamcrest.Matchers.hasItem("DRAFT-INACTIVE")))
+            .andExpect(jsonPath("$.data.images[0].primary").value(true))
+            .andExpect(jsonPath("$.data.tags[0].slug").value("summer"));
+        mvc.perform(get("/v1/products/{slug}", product.getSlug())).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/products")).andExpect(jsonPath("$.data.totalElements").value(0));
+    }
+
+    @Test
+    void adminDetailRequiresAdminAndMissingIdReturnsNotFound() throws Exception {
+        var id = java.util.UUID.randomUUID();
+        mvc.perform(get("/v1/admin/products/{id}", id)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/v1/admin/products/{id}", id).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/v1/admin/products/{id}", id).with(adminJwt()))
+            .andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("CATALOG_PRODUCT_NOT_FOUND"));
+    }
+
+    @Test
     void productsArePublic() throws Exception {
         mvc.perform(get("/v1/products"))
                 .andExpect(status().isOk())

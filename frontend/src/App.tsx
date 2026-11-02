@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
 import { ProtectedRoute } from './auth/ProtectedRoute'
@@ -11,26 +12,30 @@ import { PasswordPage } from './pages/PasswordPage'
 import { HomePage } from './pages/HomePage'
 import { ProductsPage } from './pages/ProductsPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
-import { AdminCatalogPage } from './pages/AdminCatalogPage'
-import { AdminInventoryPage } from './pages/AdminInventoryPage'
-import { AdminCouponsPage } from './pages/AdminCouponsPage'
 import { CartPage } from './pages/CartPage'
 import { WishlistPage } from './pages/WishlistPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
 import { PaymentReturnPage } from './pages/PaymentReturnPage'
-import { AdminOrdersPage } from './pages/AdminOrdersPage'
-import { AdminReviewsPage } from './pages/AdminReviewsPage'
-import { AdminReturnsPage } from './pages/AdminReturnsPage'
-import { AdminReturnDetailPage } from './pages/AdminReturnDetailPage'
 import { AdminLayout } from './components/AdminLayout'
-import { AdminUsersPage } from './pages/AdminUsersPage'
-import { AdminUserDetailPage } from './pages/AdminUserDetailPage'
-import { AdminDashboardPage } from './pages/AdminDashboardPage'
-import { AdminRecommendationsPage } from './pages/AdminRecommendationsPage'
 import { ScrollToTop } from './components/ScrollToTop'
 import './App.css'
+
+const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage').then(module => ({ default: module.AdminCatalogPage })))
+const AdminProductCreatePage = lazy(() => import('./pages/AdminProductCreatePage').then(module => ({ default: module.AdminProductCreatePage })))
+const AdminProductEditPage = lazy(() => import('./pages/AdminProductEditPage').then(module => ({ default: module.AdminProductEditPage })))
+const AdminCatalogReferencesPage = lazy(() => import('./pages/AdminCatalogReferencesPage').then(module => ({ default: module.AdminCatalogReferencesPage })))
+const AdminInventoryPage = lazy(() => import('./pages/AdminInventoryPage').then(module => ({ default: module.AdminInventoryPage })))
+const AdminCouponsPage = lazy(() => import('./pages/AdminCouponsPage').then(module => ({ default: module.AdminCouponsPage })))
+const AdminOrdersPage = lazy(() => import('./pages/AdminOrdersPage').then(module => ({ default: module.AdminOrdersPage })))
+const AdminReviewsPage = lazy(() => import('./pages/AdminReviewsPage').then(module => ({ default: module.AdminReviewsPage })))
+const AdminReturnsPage = lazy(() => import('./pages/AdminReturnsPage').then(module => ({ default: module.AdminReturnsPage })))
+const AdminReturnDetailPage = lazy(() => import('./pages/AdminReturnDetailPage').then(module => ({ default: module.AdminReturnDetailPage })))
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage').then(module => ({ default: module.AdminUsersPage })))
+const AdminUserDetailPage = lazy(() => import('./pages/AdminUserDetailPage').then(module => ({ default: module.AdminUserDetailPage })))
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage').then(module => ({ default: module.AdminDashboardPage })))
+const AdminRecommendationsPage = lazy(() => import('./pages/AdminRecommendationsPage').then(module => ({ default: module.AdminRecommendationsPage })))
 
 export default function App() {
   return (
@@ -61,34 +66,25 @@ export default function App() {
             <Route path="/account/orders" element={<OrdersPage />} />
             <Route path="/account/orders/:id" element={<OrderDetailPage />} />
 
-            {/* ── Admin only — wrapped in AdminLayout ─────────── */}
+            {/* Persistent admin shell: profile and polling survive child navigation. */}
             <Route element={<AdminRoute />}>
-              <Route path="/admin" element={<AdminLayout><AdminDashboardPage /></AdminLayout>} />
-              <Route path="/admin/recommendations" element={<AdminLayout><AdminRecommendationsPage /></AdminLayout>} />
-              <Route path="/admin/users" element={<AdminLayout><AdminUsersPage /></AdminLayout>} />
-              <Route path="/admin/users/:id" element={<AdminLayout><AdminUserDetailPage /></AdminLayout>} />
-              <Route path="/admin/returns" element={<AdminLayout><AdminReturnsPage /></AdminLayout>} />
-              <Route path="/admin/returns/:id" element={<AdminLayout><AdminReturnDetailPage /></AdminLayout>} />
-              <Route
-                path="/admin/catalog"
-                element={<AdminLayout><AdminCatalogPage /></AdminLayout>}
-              />
-              <Route
-                path="/admin/inventory"
-                element={<AdminLayout><AdminInventoryPage /></AdminLayout>}
-              />
-              <Route
-                path="/admin/coupons"
-                element={<AdminLayout><AdminCouponsPage /></AdminLayout>}
-              />
-              <Route
-                path="/admin/orders"
-                element={<AdminLayout><AdminOrdersPage /></AdminLayout>}
-              />
-              <Route
-                path="/admin/reviews"
-                element={<AdminLayout><AdminReviewsPage /></AdminLayout>}
-              />
+              <Route element={<AdminLayout />}>
+                <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route path="/admin/recommendations" element={<AdminRecommendationsPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
+                <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
+                <Route path="/admin/returns" element={<AdminReturnsPage />} />
+                <Route path="/admin/returns/:id" element={<AdminReturnDetailPage />} />
+                <Route path="/admin/catalog" element={<AdminCatalogPage />} />
+                <Route path="/admin/catalog/products" element={<AdminCatalogPage />} />
+                <Route path="/admin/catalog/products/new" element={<AdminProductCreatePage />} />
+                <Route path="/admin/catalog/products/:id/edit" element={<AdminProductEditPage />} />
+                <Route path="/admin/catalog/references" element={<AdminCatalogReferencesPage />} />
+                <Route path="/admin/inventory" element={<AdminInventoryPage />} />
+                <Route path="/admin/coupons" element={<AdminCouponsPage />} />
+                <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+              </Route>
             </Route>
           </Route>
 

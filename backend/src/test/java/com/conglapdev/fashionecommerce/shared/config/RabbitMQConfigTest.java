@@ -77,6 +77,19 @@ class RabbitMQConfigTest {
         assertThat(attempts).hasValue(3);
     }
 
+    @Test
+    void adminQueueIsIndependentDurableAndBoundToAllFiveSourceKeysWithDeadLettering() {
+        assertThat(config.adminNotificationQueue().getName()).isNotEqualTo(RabbitMQConfig.NOTIFICATION_QUEUE);
+        assertThat(config.adminNotificationQueue().isDurable()).isTrue();
+        assertThat(config.adminNotificationQueue().getArguments())
+                .containsEntry("x-dead-letter-exchange", RabbitMQConfig.DLX_EXCHANGE)
+                .containsEntry("x-dead-letter-routing-key", RabbitMQConfig.DEAD_LETTER_QUEUE);
+        assertThat(config.adminNotificationBindings().getDeclarablesByType(Binding.class))
+                .extracting(Binding::getRoutingKey).containsExactlyInAnyOrder(
+                        RabbitMQConfig.RK_ORDER_CREATED, RabbitMQConfig.RK_PAYMENT_COMPLETED,
+                        RabbitMQConfig.RK_RETURN_REQUESTED, RabbitMQConfig.RK_REVIEW_CREATED, RabbitMQConfig.RK_LOW_STOCK_ALERT);
+    }
+
     private interface RetryingListener {
         void onMessage(Object payload, Message message);
     }

@@ -212,7 +212,7 @@ describe('P1 Navigation, Search & Profile Avatar Hardening', () => {
 
     // 2. Active keyword indicator displays search keyword and count
     expect(screen.getByText(/Từ khóa:/)).toBeInTheDocument()
-    expect(screen.getByText('(5 kết quả)')).toBeInTheDocument()
+    expect(await screen.findByText('(5 kết quả)')).toBeInTheDocument()
 
     // 3. Clear keyword button is present
     const clearBtn = screen.getByTitle('Xóa từ khóa tìm kiếm')

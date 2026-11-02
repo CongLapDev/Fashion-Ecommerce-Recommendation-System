@@ -132,6 +132,8 @@ class OrderReturnPostgresIntegrationTest {
                 () -> returns.request(user, order, new CreateReturnRequest("reason")).id());
         assertThat(ids.get(0)).isEqualTo(ids.get(1));
         assertThat(count("order_returns")).isEqualTo(1);
+        verify(events, times(1)).publish(eq(com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig.RK_RETURN_REQUESTED),
+                any(com.conglapdev.fashionecommerce.shared.messaging.ReturnRequestedMessage.class));
         assertThatThrownBy(() -> returns.request(admin, order, new CreateReturnRequest("reason"))).isInstanceOf(AppException.class);
         assertResources(10, 1);
     }

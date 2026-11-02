@@ -1,0 +1,24 @@
+@startuml
+title Restore drill đề xuất — chưa là kết quả đã thực hiện
+start
+:Chốt release / schema / DB identity;
+:Quiesce writer khi cần snapshot nhất quán;
+:Backup PostgreSQL + Flyway history;
+:Manifest counts / hash / image version\nkhông chứa secrets hoặc business rows;
+:Bảo toàn Cloudinary riêng\nRabbit pending không nằm trong PG dump;
+:Chọn DB/volume cách ly đã xác minh;
+if (Đích là DB đang phục vụ?) then (có)
+ :Dừng drill; cần quy trình recovery riêng;
+ stop
+endif
+:Restore bản sao;
+:Kiểm schema/checksum/count/FK;
+:Login + protected API + order/stock/receipt smoke;
+if (Đối soát đạt?) then (có)
+ :Ghi thời gian thực tế / RPO / RTO;
+else (không)
+ :Ghi lỗi, giữ source và backup nguyên vẹn;
+endif
+:Không tự replace DB hiện hành;
+stop
+@enduml

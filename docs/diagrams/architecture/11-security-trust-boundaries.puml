@@ -1,0 +1,31 @@
+@startuml
+title Ranh giới tin cậy và bảo vệ credential — source d123adf
+skinparam shadowing false
+rectangle "Browser — input không tin cậy" {
+ component "React UI\naccess: memory/sessionStorage\nrefresh: localStorage" as UI
+}
+rectangle "API boundary" {
+ component "JWT signature/issuer/expiry\nUser ACTIVE + securityVersion" as JWT
+ component "Role / ownership / DTO validation" as GUARD
+ component "Business guards\nstock, price, version, state" as BIZ
+ component "Public callback/return\nHMAC + amount/checksum" as CALLBACK
+}
+rectangle "Data boundary" {
+ database "PostgreSQL\nUser / token hashes / snapshots" as DB
+ database "Redis\nlimiter / lease / session" as R
+}
+cloud "Provider không tin browser tự khai paid" as PROVIDER
+UI --> JWT : Bearer
+JWT --> DB : status/version hiện tại
+JWT --> GUARD
+GUARD --> BIZ
+BIZ --> DB
+BIZ --> R
+PROVIDER --> CALLBACK : server result
+CALLBACK --> BIZ
+note bottom
+ CORS không thay authentication. Client role không là nguồn tin cậy.
+ Ban tăng securityVersion; đổi/reset password hiện chỉ revoke refresh.
+ JS storage còn rủi ro XSS; không vẽ HttpOnly cookie như đã triển khai.
+end note
+@enduml

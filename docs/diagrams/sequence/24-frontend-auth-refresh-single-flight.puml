@@ -1,0 +1,33 @@
+@startuml
+title Browser refresh single-flight — retry tối đa một lần
+autonumber
+participant "Request A" as A
+participant "Request B" as B
+participant "client.ts / activeRefreshPromise" as CLIENT
+participant API
+A -> API : protected request
+B -> API : protected request
+API --> A : 401
+API --> B : 401
+A -> CLIENT : executeSingleFlightRefresh
+CLIENT -> API : một POST /auth/refresh
+B -> CLIENT : đợi cùng promise
+alt refresh OK
+ API --> CLIENT : token pair
+ CLIENT -> CLIENT : persist; TOKENS_CHANGED
+ CLIENT --> A : retry tối đa1
+ CLIENT --> B : retry tối đa1
+else 400/401/403
+ CLIENT -> CLIENT : clear; SESSION_EXPIRED một lần
+ CLIENT --> A : cần login
+ CLIENT --> B : cần login
+else network /5xx
+ CLIENT -> CLIENT : giữ tokens
+ CLIENT --> A : tạm không sẵn
+ CLIENT --> B : tạm không sẵn
+end
+legend bottom
+ Auth endpoints không refresh-intercept chính nó.
+ Single-flight trong context browser, không distributed giữa mọi tab.
+endlegend
+@enduml

@@ -1,0 +1,21 @@
+@startuml
+title State frontend auth — mô hình hành vi, không enum DB
+[*] --> Restoring : có refresh, thiếu access
+[*] --> Guest : không token
+Restoring --> Authenticated : refresh OK
+Restoring --> Guest : terminal refresh failure
+Restoring --> Guest : transient error; giữ refresh để thử sau
+Guest --> AuthRequired : protected intent
+AuthRequired --> Guest : hủy
+AuthRequired --> Authenticated : login OK
+Authenticated --> Refreshing : protected401
+Refreshing --> Authenticated : rotate OK / retry1
+Refreshing --> Expired :400/401/403
+Refreshing --> Authenticated : network/5xx; không xóa token\ntrạng thái UI không chứng minh server còn chấp nhận
+Expired --> Authenticated : login mới
+Authenticated --> Guest : logout + rotate session
+legend bottom
+ Ban được server validator phát hiện; không chờ UI polling.
+ Single-flight chỉ trong context; không tự đồng bộ mọi tab.
+endlegend
+@enduml

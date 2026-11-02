@@ -31,8 +31,9 @@ class OrderReturnServiceTest {
     final InventoryFacade inventory = mock(InventoryFacade.class);
     final PromotionFacade promotion = mock(PromotionFacade.class);
     final OrderService details = mock(OrderService.class);
+    final com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducer events = mock(com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducer.class);
     final OrderReturnService service = new OrderReturnService(orders, returns, history, items, inventory, promotion,
-            details, mock(UserReadPort.class), Clock.fixed(NOW, ZoneOffset.UTC));
+            details, mock(UserReadPort.class), Clock.fixed(NOW, ZoneOffset.UTC), events);
     Order order;
 
     @BeforeEach
@@ -92,7 +93,20 @@ class OrderReturnServiceTest {
         when(returns.findByOrderId(orderId)).thenReturn(Optional.of(request));
         assertThat(service.request(userId, orderId, new CreateReturnRequest("another reason")).id()).isEqualTo(returnId);
         verify(returns, never()).saveAndFlush(any());
+        verifyNoInteractions(events);
         verifyNoInteractions(inventory, promotion);
+    }
+
+    @Test void newReturnPublishesItsPersistedReferenceExactlyOnce() {
+        when(returns.saveAndFlush(any())).thenAnswer(invocation -> {
+            var saved = invocation.<OrderReturn>getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", returnId);
+            return saved;
+        });
+        var result = service.request(userId, orderId, new CreateReturnRequest("Does not fit"));
+        assertThat(result.id()).isEqualTo(returnId);
+        verify(events).publish(eq(com.conglapdev.fashionecommerce.shared.config.RabbitMQConfig.RK_RETURN_REQUESTED),
+                eq(new com.conglapdev.fashionecommerce.shared.messaging.ReturnRequestedMessage(returnId, orderId, order.getOrderNumber(), NOW)));
     }
 
     @Test void approveLocksOrderThenReturnThenRestocksThenCouponAndKeepsPaid() {

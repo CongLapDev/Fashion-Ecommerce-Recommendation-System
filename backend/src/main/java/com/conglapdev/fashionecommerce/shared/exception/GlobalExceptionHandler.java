@@ -87,6 +87,13 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "Request method is not supported", request);
     }
 
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    public void handleDisconnectedAsyncResponse() {
+        // Async dispatch can lose its controller mapping after a very early client disconnect.
+        // The response is unusable; writing an error envelope would fail again.
+        log.debug("Async client connection closed");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(
             Exception exception, HttpServletRequest request) {

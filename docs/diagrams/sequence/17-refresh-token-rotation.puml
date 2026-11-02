@@ -1,0 +1,26 @@
+@startuml
+title Refresh rotation và ban concurrency — hiện trạng
+autonumber
+actor Client
+participant AuthController as API
+participant AuthService as AUTH
+database RefreshTokenRepository as TOKENS
+database "User row" as USER
+Client -> API : POST /auth/refresh {raw refresh}
+API -> AUTH : refresh(raw, device)
+AUTH -> TOKENS : SHA256(raw) → userId
+AUTH -> USER : SELECT FOR UPDATE
+AUTH -> TOKENS : Đọc lại token theo hash
+alt token usable và User ACTIVE
+ AUTH -> TOKENS : revoke old + save new hash
+ AUTH -> AUTH : JWT với securityVersion hiện tại
+ AUTH --> Client : token pair sau transaction
+else invalid/expired/revoked/banned
+ AUTH --> Client : 401 INVALID_REFRESH_TOKEN
+end
+note over AUTH,USER
+ Ban cùng khóa User và xóa refresh; recheck sau lock.
+ DB chỉ giữ hash; browser vẫn giữ raw trong localStorage.
+ Unban không phục hồi phiên cũ vì version không giảm.
+end note
+@enduml

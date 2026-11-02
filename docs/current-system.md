@@ -1,8 +1,12 @@
 # Hiện trạng hệ thống — 23/10/2026
 
-Source hiện hành hợp nhất trên `dev` ngày23/10/2026:111 mappings nghiệp vụ,29 routes và migrations V1–V22, gồm [order workbench](progress/2026-10-23-admin-order-workbench.md). API có context path /api; controller dùng /v1/.... [Gate11F](progress/2026-10-21-phase-11f-acceptance.md) và các mốc17/10,11B–11E bên dưới là bằng chứng lịch sử. Hợp nhất Git không phải deploy hoặc xác nhận migration staging/production; metadata localV22 đã được đối chiếu READ ONLY trong audit sơ đồ22–23/10.
+> Tài liệu bổ sung24/10 theo source `d123adf`: [bộ luận văn](thesis/README.md), [82 sơ đồ](diagrams/README.md), [transaction/security/data/event](architecture/13-event-catalog-and-delivery.md), [hướng dẫn demo](user-guide/03-demo-and-troubleshooting.md). Không thay đổi ứng dụng hoặc chạy nghiệm thu runtime mới trong lượt docs.
+
+Source đối chiếu hiện tại là nhánh `feature/admin-catalog-refactor`, dựa trên `dev@09904c1`: **112 mappings nghiệp vụ, 32 routes**, migrations giữ V1–V22. Dev trước refactor có111 mappings/29 routes, gồm [order workbench](progress/2026-10-23-admin-order-workbench.md); thay đổi Catalog này chưa merge dev. [Nghiệm thu Catalog](progress/2026-10-23-admin-catalog-refactor.md), [đối chiếu thiết kế/sơ đồ](progress/2026-10-23-admin-catalog-docs-sync.md). API có context path /api; controller dùng /v1/.... [Gate11F](progress/2026-10-21-phase-11f-acceptance.md) và các mốc17/10,11B–11E bên dưới là bằng chứng lịch sử. Không xác nhận deploy/migration staging/production; metadata localV22 đã được đối chiếu READ ONLY trong audit sơ đồ22–23/10, không chụp lại DB trong lượt refactor.
 
 **Đang nghiệm thu giao diện:** dashboard đã chuyển sang Recharts, payment donut và daily/cumulative registration growth; alert SKU dẫn tới bộ lọc kho thật qua URL/API. [Bản tối ưu và bằng chứng mới](progress/2026-10-21-dashboard-ux-refinement.md). Chưa đóng task theo yêu cầu người dùng; gate11F trước đó là kết quả kỹ thuật lịch sử.
+
+**Catalog UX bổ sung trên nhánh feature:** form tạo sản phẩm hiển thị đủ thông tin/ảnh/SKU/xuất bản, lưu tuần tự có checkpoint thay vì bắt chuyển trang sau thông tin cơ bản. Thiết lập màu bằng lưới thumbnail và tên trước, chọn lại thẻ màu khi thêm từng size; HEX là tùy chọn dự phòng. Màu chưa có SKU được đánh dấu chưa lưu, không có bảng Color riêng. Tận dụng `variant.imageUrl` để gán một ảnh cho mọi size của màu; PDP chọn màu bằng thumbnail+tên và đổi ảnh ngay. Không đổi backend/DTO/schema, không sửa ảnh cũ tự động; [nghiệm thu và giới hạn retry/provider](progress/2026-10-23-catalog-unified-create-color-images.md).
 
 **Bổ sung source 21/10/2026:** nhánh feature/phase-11b-1-order-returns có backend return đơn giản (8 mappings) và V19 tạo order_returns/inventory_return_receipts/coupon_return_receipts. Chấp nhận qua Return domain, giữ paymentStatus PAID, hoàn quantity và coupon usage một lần; không có UI/hoàn tiền tự động. [Báo cáo và kiểm chứng](progress/2026-10-21-phase-11b-1-order-returns.md). Các số schema/database và baseline bên dưới là snapshot 17/10, không phải bằng chứng V19 đã áp dụng lên DB dev.
 
@@ -26,7 +30,7 @@ Một SPA React/Vite gọi một ứng dụng Spring Boot Java21. PostgreSQL gi�
 |---|---|---|
 | Auth | Register/verify/resend, password/Google login, refresh/logout, forgot/reset | Google ID-token popup, không có OAuth authorization-code callback backend |
 | User | Profile/avatar/password/address CRUD; 11C Admin list/detail/ban/restore, history, token invalidation | Không cấp role/xác minh email từ Admin; legacy ban thiếu trạng thái trước đó phục hồi INACTIVE |
-| Catalog | Category/brand/tag/product, search/filter, PDP, Admin variants/ảnh | List và search endpoint riêng, Cloudinary cần cấu hình |
+| Catalog | Category/brand/tag/product, search/filter, PDP, Admin danh sách/tạo DRAFT/chỉnh sửa/tham chiếu | Admin GET chi tiết theo ID gồm variant inactive; ảnh/SKU trước xuất bản; Cloudinary cần cấu hình |
 | Cart | Guest localStorage v2, Customer DB, merge request v1 sau login | Guest không có server cart; backend tái kiểm giá/stock |
 | Wishlist | GET/POST/DELETE theo product, trang /wishlist | Cần login, không có endpoint move-to-cart riêng |
 | Inventory | Admin list/PUT theo variant, version conflict, reserve/release/commit | Lock DB, không distributed stock lock |
@@ -73,6 +77,8 @@ Eligibility qua purchase read port. Tạo PENDING; approve/reject có state mach
 Công thức, TTL, lock, contract và test vectors ở [spec09](architecture/09-two-tier-recommendation-engine.md). Fixture0/12 →4/12 không chứng minh CTR/Precision trên người thật.
 
 ## Dữ liệu và ranh giới
+
+PDP giữ thumbnail cho ô màu, thử ảnh1200px của cùng asset với URL resize nhỏ của `salt.tikicdn.com` khi xem gallery/popup; fallback về URL gốc nếu lỗi, không đổi dữ liệu. Gallery khôi phục design ban đầu (object-cover/aspect2:3), có popup phóng to1:1 và thông báo khi ảnh nguồn nhỏ. Không tự upscale, backfill hay thay bằng ảnh màu khác. [Bằng chứng và giới hạn](progress/2026-10-23-catalog-unified-create-color-images.md).
 
 Baseline 17/10 có31 bảng nghiệp vụ qua V1–V18. V19 thêm returns/2 receipts, V20 thêm user status history/security version, V21 thêm snapshots/reporting views, V22 thêm telemetry/eligible-customer view. Wishlist là package riêng. User sở hữu user_events, Recommendation dùng boundary. InventoryAvailabilityReader/OrderPurchaseReader nằm shared, owner implement; Recommendation không import repository Catalog/Order/Inventory.
 

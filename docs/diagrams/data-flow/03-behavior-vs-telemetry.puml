@@ -1,0 +1,33 @@
+@startuml
+title Hai pipeline dữ liệu khác mục tiêu — không trộn click vào scoring
+skinparam shadowing false
+actor Customer
+actor Guest
+actor Admin
+component "UI hành động thành công" as UI
+component "BehaviorEventService\nVIEW / CART / WISHLIST" as B
+component "System consumer\nPURCHASE / REVIEW" as SYSTEM
+database "user_events\nowner User" as EVENTS
+component "Snapshot /5 factor scoring\nCandidates / online serving" as SCORE
+component "Card loaded + viewport50%/1s\nfast click implicit" as VIEW
+component "Telemetry ingestion\nJWT / HMAC / audience / idempotency" as TEL
+database "recommendation_telemetry" as EXP
+component "Cohort / CTR / Top / coverage" as METRIC
+Customer --> UI
+Guest --> UI
+UI --> B
+SYSTEM --> EVENTS
+B --> EVENTS
+EVENTS --> SCORE
+SCORE --> VIEW : server-signed metadata chỉ audience đủ điều kiện
+Customer --> VIEW
+VIEW --> TEL
+TEL --> EXP
+EXP --> METRIC
+Admin --> METRIC : read-only
+note bottom
+ Guest/Admin không vào audience đo exposure Customer-only.
+ GET serving không tự ghi VIEW; telemetry không feed5-factor.
+ recommendation_logs là legacy, không tự backfill exposure giả.
+end note
+@enduml

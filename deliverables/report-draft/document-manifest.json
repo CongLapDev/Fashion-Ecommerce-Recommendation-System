@@ -1,0 +1,240 @@
+{
+  "output": "D:\\hcl-fashion-ecommerce\\deliverables\\Bao_cao_do_an_HCL_Fashion_Ban_nhap.docx",
+  "font": "Times New Roman",
+  "fontSizePt": 13,
+  "lineMultiple": 1.3,
+  "page": "A4",
+  "marginsCm": {
+    "top": 2.5,
+    "bottom": 2.5,
+    "left": 3,
+    "right": 2
+  },
+  "pageNumber": "PAGE field bottom-right, every page",
+  "headings": [
+    "CHƯƠNG 1: CƠ SỞ LÝ THUYẾT",
+    "1.1. Tổng quan đề tài",
+    "1.1.1. Lý do chọn đề tài",
+    "1.1.2. Mục tiêu nghiên cứu",
+    "1.1.3. Phạm vi nghiên cứu",
+    "1.1.4. Đối tượng nghiên cứu",
+    "1.1.5. Bố cục đề tài",
+    "1.2. Cơ sở lý thuyết",
+    "1.2.1. Kiến trúc web và modular monolith",
+    "1.2.2. Công nghệ phát triển",
+    "1.2.3. Xác thực, phân quyền và tính nhất quán",
+    "1.2.4. Gợi ý theo trọng số và kiến trúc hai tầng",
+    "1.3. Tổng kết chương",
+    "CHƯƠNG 2: PHÂN TÍCH THIẾT KẾ HỆ THỐNG",
+    "2.1. Phân tích yêu cầu của hệ thống",
+    "2.1.1. Yêu cầu về chức năng",
+    "2.1.2. Yêu cầu về giao diện",
+    "2.2. Thiết kế hệ thống",
+    "2.2.1. Xác định tác nhân và chức năng tác nhân",
+    "2.2.2. Biểu đồ Use case",
+    "2.2.3. Biểu đồ hoạt động",
+    "2.2.4. Biểu đồ trình tự",
+    "2.2.5. Thiết kế cơ sở dữ liệu",
+    "2.2.6. Xây dựng module cá nhân hóa",
+    "2.3. Tổng kết chương",
+    "CHƯƠNG 3: TRIỂN KHAI VÀ KIỂM THỬ",
+    "3.1. Môi trường cài đặt",
+    "3.2. Cấu trúc dự án",
+    "3.3. Xây dựng giao diện",
+    "3.3.1. Giao diện ứng dụng khách hàng",
+    "3.3.2. Giao diện cửa hàng và quản trị",
+    "3.4. Kiểm thử",
+    "3.4.1. Kiểm thử chức năng đăng nhập và xác thực",
+    "3.4.2. Kiểm thử chức năng tạo đơn hàng và thanh toán",
+    "3.4.3. Kiểm thử chức năng cá nhân hóa",
+    "3.4.4. Tổng hợp bằng chứng và giới hạn kiểm thử",
+    "3.5. Tổng kết chương",
+    "KẾT LUẬN",
+    "TÀI LIỆU THAM KHẢO"
+  ],
+  "imageCount": 16,
+  "images": [
+    {
+      "caption": "Hình 2.1. Bối cảnh hệ thống và các tích hợp ngoài",
+      "source": "deliverables/report-draft/assets/01-system-context.png",
+      "pixels": [
+        1261,
+        389
+      ],
+      "sha256": "8f2f8287902f026f2ae58c4b568ed9784e953393756b50cdb617c51108e3aec8"
+    },
+    {
+      "caption": "Hình 2.2. Các use case của khách vãng lai",
+      "source": "deliverables/report-draft/assets/02-guest-use-cases.png",
+      "pixels": [
+        897,
+        887
+      ],
+      "sha256": "8ad66c06897e9604c3799b098e7e14458e8473e143507264d830687e6acdd44d"
+    },
+    {
+      "caption": "Hình 2.3. Các use case của khách hàng",
+      "source": "deliverables/report-draft/assets/03-customer-use-cases.png",
+      "pixels": [
+        1244,
+        903
+      ],
+      "sha256": "85978aa76d1940009e308539e6193cd09c974af84bf772f0e56420b9fc64311f"
+    },
+    {
+      "caption": "Hình 2.4. Các use case quản trị cửa hàng, bản rút gọn",
+      "source": "deliverables/report-draft/assets/report-admin-usecases.png",
+      "pixels": [
+        401,
+        862
+      ],
+      "sha256": "b64ee020fc1b34173f312743025ed7a1f4e878cb943749bf9ea7a1dc1c68417b"
+    },
+    {
+      "caption": "Hình 2.5. Hoạt động khôi phục tài khoản",
+      "source": "deliverables/report-draft/assets/08-account-recovery.png",
+      "pixels": [
+        777,
+        601
+      ],
+      "sha256": "94a6e9f645894807ee83d92afcd57035a5437435ef917d4cf0f1b26fb8447b36"
+    },
+    {
+      "caption": "Hình 2.6. Hoạt động gửi và xử lý yêu cầu hoàn hàng",
+      "source": "deliverables/report-draft/assets/03-simple-order-return.png",
+      "pixels": [
+        1670,
+        1006
+      ],
+      "sha256": "8ad48468aad8bdf1beed702ef00317c9912743dab28bac94bcbbaf0345b4e375"
+    },
+    {
+      "caption": "Hình 2.7. Trình tự refresh token và kiểm tra phiên",
+      "source": "deliverables/report-draft/assets/17-refresh-token-rotation.png",
+      "pixels": [
+        789,
+        625
+      ],
+      "sha256": "53dfee4f6c7d1f91114188f10427cd8dea25ddb19049f962bc1148ea5f09b38c"
+    },
+    {
+      "caption": "Hình 2.8. Trình tự checkout và khởi tạo thanh toán, bản rút gọn",
+      "source": "deliverables/report-draft/assets/report-checkout-sequence.png",
+      "pixels": [
+        1069,
+        917
+      ],
+      "sha256": "36e5ab87e5ae6379b9216614d2de0ff0bf427a574968f62cc3e2cb27e387514b"
+    },
+    {
+      "caption": "Hình 2.9. Trình tự approve/reject yêu cầu hoàn hàng, bản rút gọn",
+      "source": "deliverables/report-draft/assets/report-return-sequence.png",
+      "pixels": [
+        1054,
+        796
+      ],
+      "sha256": "24d5981c468f1f0e3b15a99efa3bbdecdd1740e8cfed00332dda06c920f331e3"
+    },
+    {
+      "caption": "Hình 2.10. Quan hệ dữ liệu commerce cốt lõi, rút gọn từ schema V22",
+      "source": "deliverables/report-draft/assets/report-core-erd.png",
+      "pixels": [
+        861,
+        563
+      ],
+      "sha256": "9e8083b0e1f95e1495dc71e4dfb0c14587575f915e58b94f4ada4c06f976d354"
+    },
+    {
+      "caption": "Hình 2.11. Pipeline cá nhân hóa hai tầng, tóm tắt từ source",
+      "source": "deliverables/report-draft/assets/report-recommendation-two-tier.png",
+      "pixels": [
+        700,
+        631
+      ],
+      "sha256": "e0161a75e76737f9652da6d5be860fcd34e19ba364110ef556df536fa158b21c"
+    },
+    {
+      "caption": "Hình 3.1. Mô hình triển khai và các thành phần hạ tầng",
+      "source": "deliverables/report-draft/assets/05-deployment.png",
+      "pixels": [
+        1025,
+        538
+      ],
+      "sha256": "8a96d50d172e309344edb04c4a5cc6ed3cb91998cff4fe788302f1220474cb07"
+    },
+    {
+      "caption": "Hình 3.2. PDP với ảnh đại diện màu và kích cỡ; ảnh nghiệm thu Catalog",
+      "source": "deliverables/report-draft/assets/ui-product-gallery.png",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "sha256": "baf2a3ac95525ab8950deb18125c253d16a1090272542714f74fd13586ca59a2"
+    },
+    {
+      "caption": "Hình 3.3. Danh sách sản phẩm trong khu vực quản trị; dữ liệu nghiệm thu",
+      "source": "deliverables/report-draft/assets/ui-product-list.png",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "sha256": "b0d2a06aa9e8d02f24cf83ded79f7f423948deaee7454a7cf8ce9cb014c5cf64"
+    },
+    {
+      "caption": "Hình 3.4. Biểu đồ doanh thu và đơn giao theo ngày; dữ liệu nghiệm thu tổng hợp",
+      "source": "deliverables/report-draft/assets/ui-revenue-chart.png",
+      "pixels": [
+        1184,
+        571
+      ],
+      "sha256": "a40d98c2b66c3dc04f5b88d2dbe6a6c7e72fa295b572c028b3a21de01453bd72"
+    },
+    {
+      "caption": "Hình 3.5. Cơ cấu phương thức thanh toán dạng donut",
+      "source": "deliverables/report-draft/assets/ui-payment-donut.png",
+      "pixels": [
+        582,
+        455
+      ],
+      "sha256": "4c486074bc1f068573cb5ecc1d6f0e0ae41f5eafa04db0493440488e583e2bf9"
+    }
+  ],
+  "zipXml": "PASS",
+  "wordOpen": "PASS",
+  "wordVersion": "16.0",
+  "pageCount": 42,
+  "tocCount": 1,
+  "tableCount": 11,
+  "inlineImageCount": 16,
+  "formatCheck": {
+    "font": "",
+    "sizePt": 9999999.0,
+    "marginsPoints": {
+      "top": 70.8499984741211,
+      "bottom": 70.8499984741211,
+      "left": 85.05000305175781,
+      "right": 56.70000076293945
+    },
+    "lineSpacingRuleNormal": 5,
+    "lineSpacingNormal": 15.600000381469727,
+    "rangeFormattingNote": "Word reports mixed formatting across text, field and image objects. Actual text verified from DOCX defaults/styles and PDF text spans.",
+    "docxDefaultFont": "Times New Roman",
+    "docxDefaultSizePt": 13,
+    "lineMultipleVerified": 1.3,
+    "allVisibleText13Pt": true,
+    "pdfFontSizesPt": [
+      12.96
+    ],
+    "pdfFontSizeTolerancePt": 0.06
+  },
+  "pdfPreview": {
+    "pages": 42,
+    "fonts": [
+      "TimesNewRomanPS-BoldMT",
+      "TimesNewRomanPS-ItalicMT",
+      "TimesNewRomanPSMT"
+    ],
+    "nearlyEmptyPages": []
+  },
+  "finalPackageValidation": "PASS"
+}

@@ -2,9 +2,17 @@
 
 **Bổ sung 23/10/2026 — Admin order workbench:** tổng **111 mappings nghiệp vụ**. `GET /api/v1/admin/orders/work-queue` (ROLE_ADMIN) trả codPending/confirmed/processing/shipped/total/latestOrderId; số đếm toàn hệ thống, COD pending không gồm ZaloPay pending. List `/api/v1/admin/orders` thêm `oldestFirst=false` mặc định, trả thêm recipientName/recipientPhone/itemQuantity, sort ổn định theo orderedAt/id; Customer list giữ contract cũ. PATCH status thêm optional `expectedStatus`: so dưới row lock, lệch trả409 ORDER_STATUS_CONFLICT trước side effects; UI luôn gửi. ZaloPay chưa PAID không được advance fulfillment (409 ORDER_PAYMENT_NOT_PAID), vẫn được hủy theo state machine. Không thêm migration. [Contract UX/API](../requirements/06-admin-order-workbench.md), [kiểm chứng](../progress/2026-10-23-admin-order-workbench.md).
 
-Đối chiếu annotations của controller và SecurityConfig hợp nhất trên `dev`: **111 method mappings** nghiệp vụ, chưa tính Actuator/OPTIONS (baseline17/10:86;11E:110). Context path /api xuất hiện đúng một lần trong URL. [Gate tích hợp11F](../progress/2026-10-21-phase-11f-acceptance.md) và [workbench23/10](../progress/2026-10-23-admin-order-workbench.md) lưu bằng chứng các chu trình đã kiểm chứng; không thay thế kiểm thử mọi mapping. Params/body/status/error chi tiết lấy từ DTO/controller/service được liên kết.
+Đối chiếu annotations sau refactor Admin Catalog: **112 method mappings** nghiệp vụ, chưa tính Actuator/OPTIONS (baseline17/10:86;11E:110;workbench:111). Bổ sung `GET /api/v1/admin/products/{id}` cho admin mở trực tiếp màn chỉnh sửa, bao gồm variant inactive, ảnh và tag. Không thay entity/DTO/migration. Context path /api xuất hiện đúng một lần trong URL. [Gate tích hợp11F](../progress/2026-10-21-phase-11f-acceptance.md) và [workbench23/10](../progress/2026-10-23-admin-order-workbench.md) lưu bằng chứng các chu trình đã kiểm chứng; không thay thế kiểm thử mọi mapping. Params/body/status/error chi tiết lấy từ DTO/controller/service được liên kết.
 
 **Bổ sung source 21/10/2026 — 11B-1:** thêm 8 mappings Return bên dưới, tổng source là **94**; con số 86 và baseline phía trên là snapshot 17/10. Chưa có UI hoặc chứng nhận DB dev đã migrate V19.
+
+## Contract Catalog sau refactor Admin23/10
+
+`GET /api/v1/admin/products/{id}` trả `ProductResponse.forAdmin`: ảnh, tag, mọi variant kể cả inactive; ROLE_ADMIN, 401/403 nếu không đủ quyền, 404 `CATALOG_PRODUCT_NOT_FOUND` khi ID không tồn tại. [Bốn màn hình](../design/sitemap.md) dùng endpoint này để mở trực tiếp/refresh edit.
+
+Create page gửi `status=DRAFT`, rồi upload ảnh/thêm SKU và PUT product đầy đủ payload. Điều kiện ảnh chính/SKU active trước ACTIVE chỉ ở frontend; API create/update hiện chưa enforce checklist hoặc transition matrix. Category PUT giữ đủ sortOrder/parentId/active; Brand giữ logoUrl; Category/Brand DELETE là deactivate, Tag DELETE theo FK. Không thêm field/schema hoặc gọi API kho từ Catalog. [Thiết kế và source sơ đồ](../detailed_design.md#admin-catalog--refactor-23102026).
+
+UX mới không thêm endpoint: create chuẩn bị đủ dữ liệu cục bộ, khi lưu mới thực hiện chuỗi API trên; checkpoint các ID đã nhận để retry. `VariantRequest.imageUrl` vốn có được dùng khi POST/PUT SKU để gán ảnh màu; đổi ảnh chung cho nhiều size là nhiều PUT tuần tự, không phải batch atomic. Chặn xóa ảnh đang được dùng chỉ ở frontend; không thêm FK hoặc guard backend. [Kiểm chứng và giới hạn](../progress/2026-10-23-catalog-unified-create-color-images.md).
 
 ## Bộ lọc kho từ dashboard trong nghiệm thu
 
@@ -109,28 +117,29 @@ Thiếu stock reference/coupon hoặc usage không thể hoàn trả 409 RETURN_
 | DELETE | `/api/v1/cart/items/{itemId}` | Authenticated; kiểm ownership tại service | [CartController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/cart/controller/CartController.java#L49) |
 | POST | `/api/v1/cart/merge` | Authenticated; kiểm ownership tại service | [CartController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/cart/controller/CartController.java#L55) |
 | GET | `/api/v1/admin/products` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L6) |
-| POST | `/api/v1/admin/products` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L7) |
-| PUT | `/api/v1/admin/products/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L8) |
-| DELETE | `/api/v1/admin/products/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L9) |
-| POST | `/api/v1/admin/products/{id}/variants` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L10) |
-| PUT | `/api/v1/admin/products/{id}/variants/{variantId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L11) |
-| DELETE | `/api/v1/admin/products/{id}/variants/{variantId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L12) |
-| PATCH | `/api/v1/admin/products/{id}/variants/{variantId}/activate` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L13) |
-| POST | `/api/v1/admin/products/{id}/images` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L14) |
-| PUT | `/api/v1/admin/products/{id}/images/{imageId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L15) |
-| DELETE | `/api/v1/admin/products/{id}/images/{imageId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L16) |
-| GET | `/api/v1/admin/categories` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L17) |
-| POST | `/api/v1/admin/categories` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L18) |
-| PUT | `/api/v1/admin/categories/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L19) |
-| DELETE | `/api/v1/admin/categories/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L20) |
-| GET | `/api/v1/admin/brands` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L21) |
-| POST | `/api/v1/admin/brands` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L22) |
-| PUT | `/api/v1/admin/brands/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L23) |
-| DELETE | `/api/v1/admin/brands/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L24) |
-| GET | `/api/v1/admin/tags` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L25) |
-| POST | `/api/v1/admin/tags` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L26) |
-| PUT | `/api/v1/admin/tags/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L27) |
-| DELETE | `/api/v1/admin/tags/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L28) |
+| GET | `/api/v1/admin/products/{id}` | ROLE_ADMIN; đầy đủ ảnh/tag/variant active và inactive; không có ID trả 404 | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L7) |
+| POST | `/api/v1/admin/products` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L8) |
+| PUT | `/api/v1/admin/products/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L9) |
+| DELETE | `/api/v1/admin/products/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L10) |
+| POST | `/api/v1/admin/products/{id}/variants` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L11) |
+| PUT | `/api/v1/admin/products/{id}/variants/{variantId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L12) |
+| DELETE | `/api/v1/admin/products/{id}/variants/{variantId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L13) |
+| PATCH | `/api/v1/admin/products/{id}/variants/{variantId}/activate` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L14) |
+| POST | `/api/v1/admin/products/{id}/images` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L15) |
+| PUT | `/api/v1/admin/products/{id}/images/{imageId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L16) |
+| DELETE | `/api/v1/admin/products/{id}/images/{imageId}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L17) |
+| GET | `/api/v1/admin/categories` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L18) |
+| POST | `/api/v1/admin/categories` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L19) |
+| PUT | `/api/v1/admin/categories/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L20) |
+| DELETE | `/api/v1/admin/categories/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L21) |
+| GET | `/api/v1/admin/brands` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L22) |
+| POST | `/api/v1/admin/brands` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L23) |
+| PUT | `/api/v1/admin/brands/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L24) |
+| DELETE | `/api/v1/admin/brands/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L25) |
+| GET | `/api/v1/admin/tags` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L26) |
+| POST | `/api/v1/admin/tags` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L27) |
+| PUT | `/api/v1/admin/tags/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L28) |
+| DELETE | `/api/v1/admin/tags/{id}` | ROLE_ADMIN | [AdminCatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/AdminCatalogController.java#L29) |
 | GET | `/api/v1/categories` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L21) |
 | GET | `/api/v1/categories/{slug}` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L26) |
 | GET | `/api/v1/brands` | Public (JWT optional) | [CatalogController.java](../../backend/src/main/java/com/conglapdev/fashionecommerce/catalog/controller/CatalogController.java#L31) |

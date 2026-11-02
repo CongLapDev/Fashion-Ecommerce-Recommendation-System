@@ -1,0 +1,35 @@
+@startuml
+title Workbench — quick action và stale conflict
+autonumber
+actor Admin
+participant "AdminOrdersPage / drawer" as FE
+participant AdminOrderController as API
+participant OrderService as SERVICE
+database PostgreSQL as DB
+FE -> API : GET work-queue + list theo URL filter
+API --> FE : counts / marker + paged summaries
+Admin -> FE : quick action hoặc drawer
+FE -> API : PATCH status,note,expectedStatus
+API -> SERVICE : updateStatus
+SERVICE -> DB : lock Order; check status/payment
+alt expectedStatus cũ
+ SERVICE --> FE : 409; không mutate
+ FE -> API : reload list/detail
+ FE --> Admin : kiểm trạng thái mới trước quyết định
+else transition hợp lệ
+ opt DELIVERED và COD
+  SERVICE -> DB : consume reservation; mark PAID
+ end
+ SERVICE -> DB : commit status/history
+ SERVICE --> FE : order mới
+end
+loop mỗi30s khi visible
+ FE -> API : GET work-queue
+ API --> FE : marker / counts
+ FE --> Admin : notice, không tự thay bảng/search
+end
+legend bottom
+ Delivery dialog xác nhận đã nhận/thu đủ COD trước PATCH.
+ Generic RETURNED bị cấm; return đi workflow riêng.
+endlegend
+@enduml

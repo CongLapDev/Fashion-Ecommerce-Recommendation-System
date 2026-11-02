@@ -1,0 +1,81 @@
+@startuml 04-catalog-admin-contracts
+title Catalog Admin — controller/service/DTO và quan hệ dữ liệu
+skinparam shadowing false
+hide empty members
+class AdminCatalogController {
+ +product(id: UUID): ApiResponse<ProductResponse>
+ +createProduct(request: ProductRequest)
+ +updateProduct(id: UUID, request: ProductRequest)
+}
+class CatalogAdminService {
+ +product(id: UUID): ProductResponse
+ -requireProduct(id: UUID): Product
+ +createProduct(request: ProductRequest)
+ +updateProduct(id: UUID, request: ProductRequest)
+ +createVariant(productId: UUID, request: VariantRequest)
+ +updateCategory(id: UUID, request: CategoryRequest)
+ +updateBrand(id: UUID, request: BrandRequest)
+ +updateTag(id: UUID, request: TagRequest)
+}
+class ProductImageService {
+ +upload(productId, file, sortOrder, primary)
+ +update(productId, imageId, request)
+ +delete(productId, imageId)
+}
+interface ImageStorage {
+ +upload(file): StoredImage
+ +delete(publicId)
+}
+class ProductResponse {
+ +forAdmin(product: Product): ProductResponse
+}
+class Product {
+ status: ACTIVE | INACTIVE | DRAFT | DISCONTINUED
+ name / slug / description / basePrice
+ gender / style / material
+}
+class ProductVariant {
+ sku / size / color / colorHex
+ price / originalPrice / imageUrl / active
+}
+class ProductImage {
+ imageUrl / cloudinaryPublicId / sortOrder / primary
+}
+class Category {
+ name / slug / description / imageUrl
+ sortOrder / active
+}
+class Brand {
+ name / slug / description / logoUrl / active
+}
+class Tag {
+ name / slug
+}
+AdminCatalogController --> CatalogAdminService
+AdminCatalogController --> ProductImageService
+CatalogAdminService ..> ProductResponse : forAdmin
+CatalogAdminService --> Product : repository lookup / update
+ProductImageService --> ImageStorage
+ProductImageService --> ProductImage
+Product "1" *-- "0..*" ProductVariant
+Product "1" *-- "0..*" ProductImage
+Product "0..*" --> "1" Category
+Product "0..*" --> "1" Brand
+Product "0..*" -- "0..*" Tag
+Category "0..* children" --> "0..1 parent" Category
+note right of ProductResponse
+ GET admin detail gồm tất cả variants kể cả inactive,
+ images và tags; không dùng public DTO projection.
+ product(id) readOnly, không thêm DTO field/schema.
+end note
+note bottom
+ Catalog không gọi Inventory để nhập số lượng.
+ Inventory quantity/reserved không phải field ProductVariant.
+ Category/Brand delete deactivate; Tag delete theo FK.
+ Frontend gửi đủ Category fields và giữ Brand.logoUrl khi sửa.
+ Bốn màn hình tái sử dụng ProductFields, ReferenceManager và CatalogDrawer.
+ Create có DraftImagesEditor/useProductCreation: stage local, lưu tuần tự/checkpoint.
+ ColorImageManager dùng variant.imageUrl hiện có, không có bảng Color mới.
+ ColorChoice frontend giữ tên/HEX/ảnh; màu chưa có SKU chỉ ở RAM, đánh dấu chưa lưu.
+end note
+@enduml

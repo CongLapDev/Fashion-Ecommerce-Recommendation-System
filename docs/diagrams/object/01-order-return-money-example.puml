@@ -1,0 +1,38 @@
+@startuml
+title Object snapshot MINH HỌA tiền/kho — không phải dữ liệu người dùng
+object "order : Order" as O {
+ subtotal =300000
+ discount =30000
+ shipping =30000
+ total =300000
+ status =RETURNED
+ paymentStatus =PAID
+}
+object "return : OrderReturn" as R {
+ status =APPROVED
+ version =1
+}
+object "variant A : Inventory" as A {
+ quantity trước =98
+ quantity sau =100
+ reserved trước/sau =0
+}
+object "coupon : Coupon" as C {
+ usedCount trước =1
+ usedCount sau =0
+ expiresAt giữ nguyên
+}
+object "reporting events" as E {
+ SALE merchandise =270000 tại delivery
+ RETURN merchandise =270000 tại decidedAt
+ ship không vào merchandise revenue
+}
+O -- R
+R --> A : restock2
+R --> C : revert1 / receipt
+O --> E
+note bottom
+ Ví dụ cùng số của acceptance Phase11; chỉ mô hình giải thích.
+ APPROVED/PAID không chứng minh đã chuyển tiền hoàn cho khách.
+end note
+@enduml

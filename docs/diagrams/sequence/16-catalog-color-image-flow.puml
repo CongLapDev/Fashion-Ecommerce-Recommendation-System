@@ -1,0 +1,79 @@
+@startuml 16-catalog-color-image-flow
+title Catalog — ảnh đại diện màu dùng chung các size và lựa chọn PDP
+autonumber
+skinparam shadowing false
+actor Admin
+participant "ColorImageManager\nProductVariantsEditor" as UI
+participant adminCatalogApi as CLIENT
+participant AdminCatalogController as CTRL
+participant CatalogAdminService as SERVICE
+database "ProductVariant / ProductImage" as DB
+actor Customer
+participant "PDP VariantSelector / ImageGallery" as PDP
+Admin -> UI : Thêm màu -> chọn thumbnail từ lưới gallery -> đặt tên
+UI -> UI : Chặn tên màu trùng (hoa/thường/khoảng trắng); HEX tùy chọn dự phòng
+alt Màu chưa có SKU
+ UI -> UI : Chuẩn bị thẻ ảnh+tên trong RAM, chưa gọi API
+ UI --> Admin : Chưa thêm kích cỡ/biến thể - chưa lưu
+ Admin -> UI : Chọn thẻ màu -> chọn size -> thêm SKU
+ UI -> UI : Kế thừa tên/HEX/ảnh vào payload, sinh SKU; giữ màu/giá cho size tiếp
+ note right of UI
+  Có thể sửa tên/ảnh hoặc bỏ màu chưa dùng.
+  Chỉ màu có SKU được lưu lên server.
+  Có lựa chọn Không phân màu và Không phân kích cỡ.
+ end note
+else Màu đã có SKU
+ Admin -> UI : Đổi ảnh -> chọn thumbnail -> Áp dụng màu
+ UI -> UI : Giữ tên/HEX đã dùng; không tự đổi ảnh dữ liệu cũ
+end
+alt Đang soạn sản phẩm chưa lưu trên create page
+ UI -> UI : Cập nhật imageUrl=object URL cho mọi SKU cùng màu trong local state
+ UI --> Admin : Ảnh sẽ được áp dụng khi lưu sản phẩm
+else Chỉnh sửa sản phẩm đã tồn tại
+ loop Mọi SKU cùng màu, kể cả inactive
+  UI -> CLIENT : saveVariant(productId, full payload + imageUrl, variantId)
+  CLIENT -> CTRL : PUT /products/{id}/variants/{variantId}
+  CTRL -> SERVICE : updateVariant(id,variantId,request)
+  SERVICE -> DB : Giữ SKU/giá/size/color/active; đổi imageUrl
+  SERVICE --> UI : VariantResponse
+ end
+ UI -> CLIENT : GET product detail để reload
+ alt Tất cả thành công
+  UI --> Admin : Thông báo đã áp dụng cho mọi size
+ else Lỗi một phần
+  UI --> Admin : Tiến độ x/y + lỗi tiếng Việt; chọn lại để retry PUT
+ end
+end
+note over UI,DB
+ Không có batch transaction cho cả màu; mỗi PUT là transaction riêng.
+ Dữ liệu cũ có nhiều URL không tự sửa; UI yêu cầu chọn ảnh thống nhất.
+ Xóa ảnh đang được SKU hoặc màu chuẩn bị dùng bị chặn ở UI.
+ Đây không phải FK/server guard; màu chuẩn bị tham gia cảnh báo rời trang.
+ SKU mới của màu đã có dùng chung URL hiện tại; không tự nhân bản asset.
+end note
+Customer -> PDP : Mở sản phẩm
+PDP -> PDP : Nhóm color từ active variants; tìm imageUrl có sẵn của màu
+PDP --> Customer : Nút thumbnail + tên màu; thiếu ảnh dùng chấm màu/tên
+Customer -> PDP : Chọn màu (chưa cần chọn size)
+PDP -> PDP : Đưa ảnh đại diện lên đầu gallery; giữ các ảnh chung khác
+PDP -> PDP : Với resize nhỏ của salt.tikicdn.com: thử cùng asset /cache/w1200/
+alt Ảnh lớn lỗi
+ PDP -> PDP : Thử URL gốc đúng màu
+ alt URL gốc cũng lỗi
+  PDP -> PDP : Quay về gallery chung
+ end
+end
+PDP -> PDP : Gallery object-cover/aspect2:3 như design gốc; popup contain và giới hạn ảnh <600px
+Customer -> PDP : Bấm ảnh (hover Phóng to như design gốc)
+PDP --> Customer : Popup: vừa màn hình / 1:1, cuộn mobile, trước/sau
+Customer -> PDP : Escape / Đóng
+PDP -> PDP : Khôi phục focus và scroll
+note right of PDP
+ Hỗ trợ imageUrl cũ nằm ngoài product.images.
+ Ảnh hỏng -> gallery chung; thumbnail còn tên/chấm màu.
+ Không suy tên màu từ nội dung ảnh và không tạo gallery nhiều ảnh/màu.
+ Chỉ đổi URL request frontend của đúng asset; không sửa DB hoặc tự upscale ảnh.
+end note
+Customer -> PDP : Chọn size hợp lệ của màu
+PDP -> PDP : Resolve đúng variantId, giá và ảnh SKU cho cart
+@enduml
