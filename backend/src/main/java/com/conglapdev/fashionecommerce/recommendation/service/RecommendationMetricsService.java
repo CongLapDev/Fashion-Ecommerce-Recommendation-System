@@ -41,8 +41,8 @@ public class RecommendationMetricsService {
             case "30days"->{from=today.minusDays(29);to=today;}case "custom"->{from=q.from();to=q.to();}default->throw invalid();
         }
         if(from==null||to==null||from.getYear()<1||from.isAfter(to)||to.isAfter(today)||ChronoUnit.DAYS.between(from,to)>=366)throw invalid();
-        if(q.placement()!=null&&!Set.of("HOME","PDP").contains(q.placement()))throw invalid();
-        if(q.poolSource()!=null&&!Set.of("PERSONALIZED","TRENDING","CATALOG_FALLBACK").contains(q.poolSource()))throw invalid();
+        if(q.placement()!=null&&!TelemetryMetadata.PLACEMENTS.contains(q.placement()))throw invalid();
+        if(q.poolSource()!=null&&!TelemetryMetadata.POOLS.contains(q.poolSource()))throw invalid();
         if(q.minImpressions()!=null&&(q.minImpressions()<1||q.minImpressions()>1_000_000))throw invalid();
         return new ReportWindow(from,to,from.atStartOfDay(ReportWindow.ZONE).toInstant(),to.plusDays(1).atStartOfDay(ReportWindow.ZONE).toInstant(),asOf);
     }

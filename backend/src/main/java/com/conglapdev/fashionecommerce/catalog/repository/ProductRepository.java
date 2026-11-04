@@ -14,6 +14,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpecificationExecutor<Product> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"category", "brand", "images"})
+    @Query("select distinct p from Product p where p.id in :ids and p.status = com.conglapdev.fashionecommerce.catalog.entity.Product.Status.ACTIVE and p.category.active = true and p.brand.active = true")
+    java.util.List<Product> findPublicCards(@Param("ids") java.util.Collection<UUID> ids);
     Optional<Product> findBySlug(String slug);
     boolean existsBySlugIgnoreCase(String slug);
     boolean existsBySlugIgnoreCaseAndIdNot(String slug, UUID id);

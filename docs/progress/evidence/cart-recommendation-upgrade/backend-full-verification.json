@@ -1,0 +1,887 @@
+{
+  "command": "mvnw.cmd test with WARN logging overrides",
+  "finishedAt": "2026-11-05T01:36:23+07:00",
+  "exitCode": 0,
+  "totals": {
+    "tests": 518,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 7
+  },
+  "suites": [
+    {
+      "suite": "com.conglapdev.fashionecommerce.admin.DashboardPostgresIntegrationTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.auth.controller.AuthFlowIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.auth.controller.AuthMergePostgresIntegrationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.auth.dto.SensitiveRequestToStringTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.auth.service.AuthEventMergeServiceTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.auth.service.AuthServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.auth.service.SecureTokenServiceTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.auth.service.UnverifiedAccountCleanupTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.cart.controller.CartControllerTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.cart.service.CartMutationPostgresIntegrationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.cart.service.CartServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.catalog.controller.CatalogBrowserSmokeTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skippedTests": [
+        {
+          "name": "completeCatalogWorkflowInChrome",
+          "reason": "System property [catalog.browserSmoke] does not exist"
+        }
+      ]
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.catalog.controller.CatalogControllerIntegrationTest",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.catalog.service.AdminSearchPostgresIntegrationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skippedTests": [
+        {
+          "name": "realChromeFindsProductsOrdersAndUsersViaRealBackend",
+          "reason": "System property [adminSearch.browserSmoke] does not exist"
+        }
+      ]
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.catalog.service.CatalogQueryServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.catalog.service.ProductImageServiceTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.catalog.service.SearchPostgresIntegrationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.FashionEcommerceApplicationTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.inventory.controller.AdminInventoryControllerTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.inventory.entity.InventoryTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.inventory.service.InventoryNotificationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.inventory.service.InventoryPostgresIntegrationTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.inventory.service.InventoryReturnServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.AdminNotificationPostgresIntegrationTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skippedTests": [
+        {
+          "name": "realChromeConsumesBackendSseAndRecoversMissedNotifications",
+          "reason": "System property [notifications.browserSmoke] does not exist"
+        }
+      ]
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.AdminNotificationSseHubTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.consumer.AdminNotificationConsumerTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.consumer.EmailConsumerTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.consumer.NotificationConsumerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.controller.NotificationControllerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.email.BrevoEmailServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.entity.NotificationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.notification.service.NotificationServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.controller.AdminOrderControllerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.controller.OrderControllerTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.controller.OrderReturnControllerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.domain.OrderStateMachineTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.entity.OrderAllocationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.service.OrderCheckoutPostgresIntegrationTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.service.OrderEventTransactionIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.service.OrderExpirationPostgresIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.service.OrderPostgresIntegrationTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.service.OrderReturnPostgresIntegrationTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.order.service.OrderReturnServiceTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.controller.ZaloPayReturnControllerTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.entity.PaymentTransactionTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.service.PaymentPostgresIntegrationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.service.PaymentReconcilerTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.service.PaymentServiceTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.service.ZaloPayReturnServiceTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.service.ZaloPaySandboxSmokeTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "skippedTests": [
+        {
+          "name": "queriesRealCompletedSandboxPayment",
+          "reason": "System property [zalopay.sandbox.tests] does not exist"
+        },
+        {
+          "name": "createsRealSandboxPaymentForManualCompletion",
+          "reason": "System property [zalopay.sandbox.tests] does not exist"
+        }
+      ]
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.zalopay.HttpZaloPayGatewayTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.zalopay.ZaloPayPropertiesTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.payment.zalopay.ZaloPaySignerTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.promotion.controller.CouponControllerTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.promotion.service.PromotionPostgresIntegrationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.promotion.service.PromotionServiceTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.CartExperiencePostgresIntegrationTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skippedTests": [
+        {
+          "name": "storefrontCartWorkflowInChromeWithRealPostgresRedisAndHttp",
+          "reason": "System property [cart.browserSmoke] does not exist"
+        }
+      ]
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.CartTelemetryMigrationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.consumer.RecommendationBindingMigrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.consumer.RecommendationEventConsumerTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.controller.BehaviorEventControllerTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.RecommendationComputeBenchmarkTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skippedTests": [
+        {
+          "name": "measureWarmComputeTrendingAndActualBatchCompletion",
+          "reason": "System property [rec.benchmark.enabled] does not exist"
+        }
+      ]
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.RecommendationOnlineIntegrationTest",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.BehaviorEventServiceTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.CandidateScoringServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.CartRecommendationPolicyTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.CartRecommendationServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.ClientIpResolverTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.EventRateLimiterTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.HybridScoringTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.OnlineRankingTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.PdpInterleavingTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.PreferenceComputationServiceTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.PreferenceSnapshotPostgresIntegrationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.RecommendationPrecomputeCoordinatorTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.RecommendationServingServiceTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.RedisCandidateCacheIntegrationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.RedisCandidateFallbackTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.RedisSessionEventStoreIntegrationTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.SystemBehaviorEventServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.TelemetryPostgresIntegrationTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.recommendation.service.UserFreshnessTrackerTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.review.controller.AdminReviewControllerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.review.controller.ReviewControllerTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.review.entity.ReviewStateMachineTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.review.ReviewRuntimeSmokeTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.review.service.AdminReviewServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.review.service.ReviewPostgresIntegrationTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.review.service.ReviewServiceTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.shared.api.ApiResponseTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.shared.api.PageResponseTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.shared.config.RabbitMQConfigTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.shared.config.SecurityConfigTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.shared.exception.GlobalExceptionHandlerTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.shared.messaging.RabbitMQProducerTransactionIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.shared.security.AuthProtectionServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.shared.security.UserSecurityTokenValidatorTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.user.controller.UserAvatarIntegrationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.user.controller.UserFlowIntegrationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.user.entity.UserEventTypeTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.user.repository.UserEventIndexPostgresIntegrationTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.user.service.AdminUserPostgresIntegrationTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.user.service.UserAvatarStorageServiceTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.user.service.UserServiceAvatarTransactionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "suite": "com.conglapdev.fashionecommerce.wishlist.controller.WishlistControllerTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skippedTests": []
+    }
+  ]
+}

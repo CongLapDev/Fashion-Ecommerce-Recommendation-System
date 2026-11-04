@@ -30,7 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class CartService {
+public class CartService implements com.conglapdev.fashionecommerce.shared.read.CartContextReader {
     public static final int MAX_QUANTITY_PER_VARIANT = 10;
 
     private final CartRepository carts;
@@ -46,6 +46,15 @@ public class CartService {
     @Transactional(readOnly = true)
     public CartResponse get(UUID userId) {
         return carts.findByUserId(userId).map(this::response).orElseGet(CartService::emptyCart);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.conglapdev.fashionecommerce.shared.read.CartContextReader.Line> findCartVariants(UUID userId) {
+        return carts.findByUserId(userId).map(cart -> cart.getItems().stream()
+                .sorted(Comparator.comparing(CartItem::getAddedAt).reversed().thenComparing(CartItem::getVariantId))
+                .map(item -> new com.conglapdev.fashionecommerce.shared.read.CartContextReader.Line(item.getVariantId(), item.getAddedAt()))
+                .toList()).orElseGet(List::of);
     }
 
     @Transactional
@@ -154,11 +163,12 @@ public class CartService {
     }
 
     private Cart findOrCreate(UUID userId) {
-        return carts.findByUserId(userId).orElseGet(() -> carts.save(new Cart(userId)));
+        carts.initializeForMutation(userId);
+        return cart(userId);
     }
 
     private Cart cart(UUID userId) {
-        return carts.findByUserId(userId).orElseThrow(CartService::itemNotFound);
+        return carts.findForMutation(userId).orElseThrow(CartService::itemNotFound);
     }
 
     private CartVariantItem activeVariant(UUID variantId) {

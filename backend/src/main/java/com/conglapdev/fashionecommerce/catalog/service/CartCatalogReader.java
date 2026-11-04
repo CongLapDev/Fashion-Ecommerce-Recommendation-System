@@ -26,6 +26,11 @@ public class CartCatalogReader {
         return variants.findById(variantId).map(this::variantItem);
     }
 
+    public java.util.List<CartVariantItem> findPublicVariants(java.util.Collection<UUID> variantIds) {
+        if (variantIds.isEmpty()) return java.util.List.of();
+        return variants.findPublicCartMetadata(variantIds).stream().map(this::variantItem).toList();
+    }
+
     public Optional<WishlistProductItem> findProduct(UUID productId) {
         return products.findById(productId).map(this::productItem);
     }

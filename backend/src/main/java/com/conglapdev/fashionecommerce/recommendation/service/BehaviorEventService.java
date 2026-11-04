@@ -28,7 +28,7 @@ public class BehaviorEventService {
     private static final Set<UserEventType> PUBLIC_TYPES = Set.of(
             UserEventType.VIEW_PRODUCT, UserEventType.ADD_TO_CART, UserEventType.ADD_TO_WISHLIST);
     private static final Set<String> SOURCES = Set.of(
-            "homepage", "product-detail", "catalog", "search", "recommendation");
+            "homepage", "product-detail", "catalog", "search", "recommendation", "cart-recommendation", "cart-bestseller");
     private static final Set<String> CLIENT_KEYS = Set.of("source", "variantId");
 
     private final UserEventWriter writer;

@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useAuth } from '../auth/auth-context'
-import type { RecommendationResult } from '../api/recommendation'
+import type { TelemetryPresentation } from '../api/recommendation'
 import { sendTelemetry, type TelemetryEvent } from '../api/recommendationTelemetry'
 
 type Card = { element: HTMLElement; ratio: number; timer?: ReturnType<typeof setTimeout>; ready: () => void }
 type Runtime = { cards: Map<string, Card>; impressions: Set<string>; clicks: Set<string>; queue: TelemetryEvent[]; flushTimer?: ReturnType<typeof setTimeout>; observer?: IntersectionObserver; active: boolean }
 function runtime(): Runtime { return { cards: new Map(), impressions: new Set(), clicks: new Set(), queue: [], active: false } }
-export function useRecommendationTelemetry(response: RecommendationResult | null) {
+function uncovered(element: HTMLElement) {
+  const dialogs = [...document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"][aria-modal="true"]')]
+    .filter(dialog => !dialog.hidden && dialog.getAttribute('aria-hidden') !== 'true' && getComputedStyle(dialog).display !== 'none' && getComputedStyle(dialog).visibility !== 'hidden')
+  const top = dialogs[dialogs.length - 1]
+  return !top || top.contains(element)
+}
+export function useRecommendationTelemetry(response: TelemetryPresentation | null) {
   const { userId, roles, ready } = useAuth()
   const enabled = ready && userId !== null && roles.includes('ROLE_CUSTOMER') && !roles.includes('ROLE_ADMIN')
   const key = `${enabled ? userId : ''}:${response?.renderId ?? ''}`
@@ -40,11 +46,14 @@ export function useRecommendationTelemetry(response: RecommendationResult | null
     const style = getComputedStyle(visible)
     const loaded = image !== null && image.complete && image.naturalWidth > 0
     const shown = style.display !== 'none' && style.visibility !== 'hidden' && (style.opacity === '' || Number(style.opacity) >= 0.99)
-    if (!value.active || document.hidden || card.ratio < 0.5 || !loaded || !shown) {
+    if (!value.active || document.hidden || card.ratio < 0.5 || !loaded || !shown || !uncovered(card.element)) {
       if (card.timer) clearTimeout(card.timer)
       card.timer = undefined; return
     }
-    if (!card.timer && !value.impressions.has(id)) card.timer = setTimeout(() => { card.timer = undefined; if (!document.hidden) emit(id, 'IMPRESSION') }, 1000)
+    if (!card.timer && !value.impressions.has(id)) card.timer = setTimeout(() => {
+      card.timer = undefined
+      if (!document.hidden && card.ratio >= 0.5 && uncovered(card.element)) emit(id, 'IMPRESSION')
+    }, 1000)
   }, [value, emit])
   const observe = useCallback((id: string, element: HTMLElement | null) => {
     const old = value.cards.get(id)
@@ -65,9 +74,12 @@ export function useRecommendationTelemetry(response: RecommendationResult | null
       for (const card of value.cards.values()) value.observer.observe(card.element)
     }
     const visibility = () => { for (const id of value.cards.keys()) evaluate(id); if (document.hidden) flush() }
+    const modals = new MutationObserver(() => { for (const id of value.cards.keys()) evaluate(id) })
+    modals.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'aria-modal', 'aria-hidden', 'hidden', 'class', 'style'] })
     document.addEventListener('visibilitychange', visibility); window.addEventListener('pagehide', flush)
     return () => {
       value.active = false; value.observer?.disconnect(); value.observer = undefined
+      modals.disconnect()
       for (const card of value.cards.values()) { if (card.timer) clearTimeout(card.timer); card.timer = undefined }
       flush(); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('pagehide', flush)
     }

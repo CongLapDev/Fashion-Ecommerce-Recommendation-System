@@ -1,4 +1,8 @@
-# Flyway migrations — source 21/10/2026
+# Flyway migrations
+
+**Source 05/11/2026:** liên tục V1–V24. V23 tạo admin notifications đã có ở baseline; V24__cart_recommendation_telemetry.sql mở placement lên VARCHAR(32), thêm ADD_TO_CART/CART/CART_BESTSELLER, BESTSELLER và SALES_RANKING vào CHECK. Không sửa V1–V23. Kiểm thử PostgreSQL nâng V23 có HOME/PDP rows lên V24 giữ dữ liệu; integration test Flyway/JPA validate schema mới. DB dev chỉ SELECT xác nhận V1–V23, không apply V24 trong lượt này. [Bàn giao và lệnh kiểm thử](../../../../../../docs/progress/2026-11-05-cart-recommendation-upgrade.md).
+
+## Snapshot 21/10/2026
 
 Source liên tục V1–V22. Gate 11F so sánh V1–V18 với HEAD và chạy Flyway/JPA validate trên PostgreSQL16 cô lập; không sửa checksum/repair/reset. V21 bổ sung paid/category/net snapshots và reporting views; V22 bổ sung telemetry, schema_version profile và eligible-customer view. Xem [bàn giao migrate](../../../../../../docs/progress/2026-10-21-phase-11f-acceptance.md). Các số database 17/10 bên dưới là snapshot lịch sử, không chứng nhận dev/production đã migrate.
 

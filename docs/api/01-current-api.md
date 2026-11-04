@@ -1,4 +1,20 @@
-# API hiện hành — 23/10/2026, Phase 11 và order workbench
+# API hiện hành
+
+## Bổ sung 05/11/2026 — Cart recommendation và lịch sử xem
+
+Năm mappings mới dưới đây thuộc nhánh `feature/cart-recommendation-upgrade`, baseline `80ebe27`. Các tổng mapping bên dưới là snapshot lịch sử, chưa đếm lại toàn repository. Context path `/api` xuất hiện đúng một lần. Response bọc `ApiResponse.data`. [As built](../requirements/10-cart-recommendation-upgrade.md), [bàn giao](../progress/2026-11-05-cart-recommendation-upgrade.md).
+
+| Method | URL | Contract |
+|---|---|---|
+| POST | /api/v1/recommendations/cart | Public; placement=ADD_TO_CART hoặc CART, anchorVariantId optional, guestVariantIds tối đa100, guestExclusionVariantIds tối đa1000, limit1–20 mặc định8. Account JWT đọc toàn bộ giỏ chính subject, bỏ qua arrays guest. Guest context phải thuộc exclusion; anchor phải thuộc giỏ. Optional X-Session-Id UUID. Trả presentation signed metadata, products batch, contextLimited/totalVariantCount/contextVariantCount |
+| POST | /api/v1/recommendations/cart/bestsellers | Public; guestVariantIds tối đa1000 (full guest cart), excludeProductIds tối đa20, limit1–20 mặc định8. Account đọc giỏ server. Loại giỏ + exclusions trước top N; totalSold dương DESC/id ASC, public/active/có tồn. Trả title, products, presentation source=bestseller hoặc discovery. Fallback “Khám phá sản phẩm” |
+| POST | /api/v1/products/cards | Public; productIds bắt buộc, tối đa100 UUID. Trả products public theo thứ tự yêu cầu, bỏ ID không public/không tồn tại; availableProductIds từ Inventory. Không thay API detail |
+| POST | /api/v1/products/variants/metadata | Public; variantIds bắt buộc, tối đa1000 UUID. Metadata public cho giỏ v2: product/slug/size/color/sku/ảnh/giá; không đọc giỏ người khác |
+| GET | /api/v1/users/me/recently-viewed?limit=20 | JWT; limit1–20. Trả productId/viewedAt từ VIEW_PRODUCT group MAX(createdAt), mới nhất trước/productId tie-break; lọc public và bổ sung trang tiếp theo. Không ghi event, không nhận userId/sessionId để đọc người khác |
+
+Malformed JSON/UUID/bounds →400 VALIDATION_ERROR; X-Session-Id sai →400 INVALID_SESSION_ID. Giữ GET HOME/PDP k12–20. Cart DTO/merge max giữ nguyên; client không tự refresh/replay mutation khi 401/timeout. V24 mở rộng telemetry ADD_TO_CART/CART/CART_BESTSELLER, BESTSELLER/SALES_RANKING đồng bộ token/ingestion/metrics/admin; Guest/Admin không có token. V24 chưa apply DB dev trong task.
+
+## Snapshot API 23/10/2026 — Phase 11 và order workbench
 
 **Bổ sung 23/10/2026 — Admin order workbench:** tổng **111 mappings nghiệp vụ**. `GET /api/v1/admin/orders/work-queue` (ROLE_ADMIN) trả codPending/confirmed/processing/shipped/total/latestOrderId; số đếm toàn hệ thống, COD pending không gồm ZaloPay pending. List `/api/v1/admin/orders` thêm `oldestFirst=false` mặc định, trả thêm recipientName/recipientPhone/itemQuantity, sort ổn định theo orderedAt/id; Customer list giữ contract cũ. PATCH status thêm optional `expectedStatus`: so dưới row lock, lệch trả409 ORDER_STATUS_CONFLICT trước side effects; UI luôn gửi. ZaloPay chưa PAID không được advance fulfillment (409 ORDER_PAYMENT_NOT_PAID), vẫn được hủy theo state machine. Không thêm migration. [Contract UX/API](../requirements/06-admin-order-workbench.md), [kiểm chứng](../progress/2026-10-23-admin-order-workbench.md).
 

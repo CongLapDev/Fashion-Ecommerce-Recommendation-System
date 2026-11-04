@@ -13,6 +13,7 @@ export function LoginPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [mergePending, setMergePending] = useState(false)
+  const [skippedCount, setSkippedCount] = useState(0)
   const googleRef = useRef<HTMLDivElement>(null)
   const flowInProgress = useRef(false)
   const auth = useAuth()
@@ -24,17 +25,23 @@ export function LoginPage() {
   const sourceMessage = location.state?.message
 
   useEffect(() => {
-    if (auth.ready && auth.authenticated && !flowInProgress.current && !mergePending) {
+    if (auth.ready && auth.authenticated && !flowInProgress.current && !mergePending && !skippedCount) {
       navigate(redirectTo, { replace: true })
     }
-  }, [auth.ready, auth.authenticated, mergePending, navigate, redirectTo])
+  }, [auth.ready, auth.authenticated, mergePending, skippedCount, navigate, redirectTo])
 
   const mergeAndContinue = useCallback(async () => {
     try {
       const cart = readGuestCart()
       if (cart.items.length) {
-        await cartApi.merge(toCartMergePayload(cart))
+        const result = await cartApi.merge(toCartMergePayload(cart))
         clearGuestCart()
+        if (result.skippedItems?.length) {
+          setSkippedCount(result.skippedItems.length)
+          setMergePending(false)
+          notifyCartChanged()
+          return
+        }
       }
       notifyCartChanged()
       setMergePending(false)
@@ -106,7 +113,11 @@ export function LoginPage() {
       <div className="form-row"><Link to="/resend-verification">Gửi lại xác minh</Link><Link to="/forgot-password">Quên mật khẩu?</Link></div>
       {mergePending && <Notice>Đăng nhập thành công. Giỏ hàng chưa đồng bộ; bạn có thể thử lại hoặc tiếp tục xem sản phẩm. Giỏ hàng khách vẫn được giữ trên thiết bị.</Notice>}
       {error && <Notice error>{error}</Notice>}
-      {mergePending ? <>
+      {skippedCount > 0 ? <>
+        <Notice>{skippedCount} biến thể không thể chuyển vào giỏ vì không còn bán hoặc hết hàng. Các món hợp lệ đã được đồng bộ.</Notice>
+        <button type="button" className="primary" onClick={() => navigate('/cart', { replace: true })}>Kiểm tra giỏ hàng</button>
+        <button type="button" className="text-button" onClick={() => navigate(redirectTo, { replace: true })}>Tiếp tục</button>
+      </> : mergePending ? <>
         <button type="button" className="primary" disabled={busy} onClick={() => void retryMerge()}>
           {busy ? 'Đang đồng bộ…' : 'Thử đồng bộ giỏ hàng lại'}
         </button>

@@ -8,6 +8,7 @@ import java.util.UUID;
 public interface EventCatalogReader {
     Optional<EventProductSnapshot> findEventProduct(UUID productId, UUID variantId);
     java.util.Map<UUID, EventProductSnapshot> findEventProducts(java.util.Collection<UUID> productIds);
+    java.util.Map<UUID, EventProductSnapshot> findVariantProducts(java.util.Collection<UUID> variantIds);
     List<ScoringProductSnapshot> findScoringProducts();
     List<ScoringProductSnapshot> findBootstrapTrendingProducts();
     List<ScoringProductSnapshot> findContextCandidates(UUID categoryId, UUID brandId, int limit);

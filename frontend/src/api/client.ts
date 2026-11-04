@@ -105,8 +105,10 @@ export async function executeSingleFlightRefresh(): Promise<TokenPair | null> {
       throw new ApiError(0, 'NETWORK_UNAVAILABLE')
     }
 
+    if (tokens.refresh() !== refreshToken) return null
     if (response.ok) {
       const refreshed = (await response.json()) as ApiEnvelope<TokenPair>
+      if (tokens.refresh() !== refreshToken) return null
       tokens.set(refreshed.data)
       return refreshed.data
     }
@@ -151,7 +153,7 @@ async function request(path: string, init: RequestInit) {
   const token = tokens.access()
   if (token) headers.set('Authorization', `Bearer ${token}`)
   const endpoint = path.split('?', 1)[0]
-  if (endpoint === '/v1/events' || endpoint === '/v1/recommendations' || endpoint === '/v1/auth/login' || endpoint === '/v1/auth/google') {
+  if (endpoint === '/v1/events' || endpoint === '/v1/recommendations' || endpoint === '/v1/recommendations/cart' || endpoint === '/v1/auth/login' || endpoint === '/v1/auth/google') {
     headers.set('X-Session-Id', getSessionId())
   }
   return fetch(`${API_URL}${path}`, { ...init, headers })

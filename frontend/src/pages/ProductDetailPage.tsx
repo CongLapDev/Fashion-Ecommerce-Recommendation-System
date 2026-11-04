@@ -3,155 +3,37 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { StoreLayout } from '../components/StoreLayout';
 import { getErrorMessage } from '../utils/errors.js';
-import { cartApi, wishlistApi } from '../api/commerce';
+import { wishlistApi } from '../api/commerce';
 import { useAuth } from '../auth/auth-context';
-import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
-import { announceCartAdded } from '../utils/cartFeedback';
+import { useCart } from '../cart/cart-context';
+import { VariantSelector } from '../components/VariantSelector';
+import { QuantitySelector } from '../components/QuantitySelector';
+import { recordRecentlyViewed } from '../utils/recentlyViewed';
 import type { Product, Variant } from '../types/catalog';
 import { ProductReviewsSection } from '../components/ProductReviewsSection';
 import { RecommendationSection } from '../components/RecommendationSection';
 import { recordEvent } from '../api/events';
-import { sortProductSizes } from '../utils/productSizes';
 import { ProductDescription } from '../components/ProductDescription';
 import { ProductGallery } from '../components/ProductGallery';
-import { colorImage } from '../components/catalog/variantImageHelpers';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-
-interface VariantSelectorProps {
-  variants: Variant[];
-  onVariantChange: (variant: Variant | undefined) => void;
-  onColorImageChange: (url: string | undefined) => void;
-}
-
-function VariantSelector({ variants, onVariantChange, onColorImageChange }: VariantSelectorProps) {
-  const hasColors = variants.some(v => v.color);
-  const hasSizes = variants.some(v => v.size);
-
-  // Unique colors from DB variants only (preserve insertion order)
-  const uniqueColors = hasColors
-    ? [...new Map(variants.filter(v => v.color).map(v => [v.color!, v])).values()]
-    : [];
-
-  // Unique sizes from DB variants only
-  const allUniqueSizes = hasSizes
-    ? sortProductSizes(variants.filter(v => v.size).map(v => v.size!))
-    : [];
-
-  const [selectedColor, setSelectedColor] = useState<string | null>(
-    uniqueColors[0]?.color ?? null
-  );
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
-
-  // Sizes available for the currently selected color
-  const availableSizes = selectedColor
-    ? sortProductSizes(
-      variants
-        .filter(v => v.color === selectedColor && v.size)
-        .map(v => v.size!)
-    )
-    : allUniqueSizes;
-
-  // Resolve the matching variant whenever color or size changes
-  useEffect(() => {
-    const match = variants.find(v => {
-      const colorOk = !hasColors || v.color === selectedColor;
-      const sizeOk = !hasSizes || v.size === selectedSize;
-      return colorOk && sizeOk;
-    });
-    onVariantChange(match);
-  }, [selectedColor, selectedSize, variants, hasColors, hasSizes, onVariantChange]);
-  useEffect(() => { onColorImageChange(colorImage(variants, selectedColor)) }, [variants, selectedColor, onColorImageChange]);
-
-  // When color changes, reset size if it's not available for the new color
-  function pickColor(color: string) {
-    setSelectedColor(color);
-    const sizesForNewColor = variants
-      .filter(v => v.color === color && v.size)
-      .map(v => v.size!);
-    if (selectedSize && !sizesForNewColor.includes(selectedSize)) {
-      setSelectedSize(null);
-    }
-  }
-
-  // Flat list (no color, no size — just SKU buttons)
-  if (!hasColors && !hasSizes) {
-    return (
-      <div className="flex flex-wrap gap-2">
-        {variants.map(v => (
-          <button
-            key={v.id}
-            onClick={() => onVariantChange(v)}
-            className="min-w-[3.5rem] rounded border px-4 py-2.5 text-sm font-medium
-                       border-line bg-white hover:border-primary/60 transition-colors"
-          >
-            {v.sku}
-          </button>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-
-      {/* Color swatches — unique colors from DB */}
-      {hasColors && uniqueColors.length > 0 && (
-        <div>
-          <p className="mb-3 text-sm font-semibold">
-            Màu sắc:{' '}
-            <span className="font-normal text-muted">{selectedColor ?? 'Chưa chọn'}</span>
-          </p>
-          <div className="flex flex-wrap gap-2.5">
-            {uniqueColors.map(v => (
-              <button
-                key={v.color}
-                onClick={() => pickColor(v.color!)}
-                title={v.color}
-                aria-label={v.color}
-                aria-pressed={selectedColor === v.color}
-                className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm font-medium transition-colors
-                  ${selectedColor === v.color ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-white hover:border-primary/60'}`}
-              >
-                <span className="relative inline-flex h-10 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line" style={{ backgroundColor: v.colorHex ?? undefined }}>
-                  {colorImage(variants, v.color) && <img key={colorImage(variants, v.color)} src={colorImage(variants, v.color)} alt="" className="absolute inset-0 size-full object-cover" onError={event => { event.currentTarget.style.display = 'none' }} />}
-                </span><span>{v.color}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Size buttons — only sizes that exist for selected color */}
-      {hasSizes && availableSizes.length > 0 && (
-        <div>
-          <p className="mb-3 text-sm font-semibold">Kích cỡ</p>
-          <div className="flex flex-wrap gap-2">
-            {availableSizes.map(size => (
-              <button
-                key={size}
-                onClick={() => setSelectedSize(size)}
-                aria-pressed={selectedSize === size}
-                className={`min-w-[3.5rem] rounded border px-3.5 py-2 text-sm font-medium transition-colors
-                  ${selectedSize === size
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-line bg-white hover:border-primary/60'}`}
-              >
-                {size}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export function ProductDetailPage() {
   const auth = useAuth();
+  const cart = useCart();
+  const historyIdentity = useRef({ ready: auth.ready, userId: auth.authenticated ? auth.userId : null });
+  historyIdentity.current = { ready: auth.ready, userId: auth.authenticated ? auth.userId : null };
+  const pendingHistory = useRef<{ productId: string; viewedAt: number }[]>([]);
+  useEffect(() => {
+    if (!auth.ready) return;
+    const pending = pendingHistory.current;
+    pendingHistory.current = [];
+    pending.forEach(view => recordRecentlyViewed(view.productId, auth.authenticated ? auth.userId : null, view.viewedAt, Date.now()));
+  }, [auth.ready, auth.authenticated, auth.userId]);
+  const [quantity, setQuantity] = useState(1);
   const location = useLocation();
   const { slug = '' } = useParams();
   const [product, setProduct] = useState<Product | null>(null);
@@ -161,19 +43,18 @@ export function ProductDetailPage() {
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
-  const [cartAdded, setCartAdded] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
   const [wishlistBusy, setWishlistBusy] = useState(false);
   const [wishlistSuccess, setWishlistSuccess] = useState(false);
   const actionLockRef = useRef(false);
   const wishlistLockRef = useRef(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  const successTimerRef = useRef(0);
   const wishlistTimerRef = useRef(0);
 
   useEffect(() => {
     let active = true;
     setProduct(null);
+    setQuantity(1);
     setError('');
     setSelectedVariant(undefined);
     setSelectedColorImage(undefined);
@@ -181,6 +62,9 @@ export function ProductDetailPage() {
       .then(p => {
         if (!active) return;
         setProduct(p);
+        const viewedAt = Date.now();
+        if (historyIdentity.current.ready) recordRecentlyViewed(p.id, historyIdentity.current.userId, viewedAt);
+        else pendingHistory.current = [...pendingHistory.current, { productId: p.id, viewedAt }].slice(-20);
         recordEvent('VIEW_PRODUCT', p.id, { source: 'product-detail' });
       })
       .catch(e => { if (active) setError(getErrorMessage(e)); });
@@ -204,7 +88,6 @@ export function ProductDetailPage() {
   }, [auth.authenticated, product]);
 
   useEffect(() => () => {
-    window.clearTimeout(successTimerRef.current);
     window.clearTimeout(wishlistTimerRef.current);
   }, []);
 
@@ -255,24 +138,8 @@ export function ProductDetailPage() {
     if (!selectedVariant || !product || actionLockRef.current) return;
     actionLockRef.current = true;
     setActionBusy(true); setActionError(''); setActionMessage('');
-    const thumbnailUrl = selectedVariant.imageUrl
-      ?? product.images.find(image => image.primary)?.imageUrl
-      ?? product.images[0]?.imageUrl
-      ?? null;
     try {
-      if (auth.authenticated) await cartApi.add(selectedVariant.id, 1);
-      else addGuestCartItem({
-        variantId: selectedVariant.id,
-        productName: product.name,
-        thumbnailUrl,
-        price: selectedVariant.price,
-      }, 1);
-      recordEvent('ADD_TO_CART', product.id, { source: 'product-detail', variantId: selectedVariant.id });
-      notifyCartChanged();
-      setCartAdded(true);
-      announceCartAdded(addButtonRef.current, thumbnailUrl);
-      window.clearTimeout(successTimerRef.current);
-      successTimerRef.current = window.setTimeout(() => setCartAdded(false), 1200);
+      await cart.add(product, selectedVariant, quantity, 'product-detail', addButtonRef.current);
     } catch (cause) { setActionError(getErrorMessage(cause)); }
     finally { actionLockRef.current = false; setActionBusy(false); }
   }
@@ -390,18 +257,20 @@ export function ProductDetailPage() {
               />
             )}
 
+            <div className="mt-6"><QuantitySelector value={quantity} onChange={setQuantity} disabled={actionBusy || cart.pending} /></div>
+            {!selectedVariant && <p className="mt-3 text-sm text-muted">Vui lòng chọn kích cỡ/màu sắc.</p>}
             {/* Add to cart */}
             <button
               ref={addButtonRef}
               type="button"
               onClick={() => void addToCart()}
-              disabled={!selectedVariant || !selectedVariant.active || actionBusy}
+              disabled={!selectedVariant || !selectedVariant.active || actionBusy || cart.pending}
               className="mt-8 inline-flex w-full items-center justify-center gap-2 bg-primary text-white font-bold py-4 px-6 rounded-sm
                          hover:bg-primary-dark active:scale-[.98] transition-all duration-150
                          disabled:opacity-40 disabled:cursor-not-allowed
                          tracking-wide uppercase text-sm"
             >
-              {actionBusy ? <><span className="cart-button-spinner" aria-hidden="true" />Đang thêm…</> : cartAdded ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ hàng'}
+              {actionBusy ? <><span className="cart-button-spinner" aria-hidden="true" />Đang thêm…</> : 'Thêm vào giỏ hàng'}
             </button>
 
             <button

@@ -1,3 +1,7 @@
+# Cập nhật source 05/11/2026 — Cart upgrade
+
+Nhánh `feature/cart-recommendation-upgrade`, baseline `dev` `80ebe2772c2e4fdec203be94aec69b601ddd27d9`: shared cart/guest v3, chọn biến thể và confirmation, cart layout, recommendation theo giỏ, sales-ranked cards, local/server history, batch hydration và telemetry mở rộng. [As built](requirements/10-cart-recommendation-upgrade.md), [API](api/01-current-api.md), [test và giới hạn](progress/2026-11-05-cart-recommendation-upgrade.md). Source migration V1–V24; V24 chỉ chạy DB test cô lập. DB dev V1–V23 được đọc kiểm tra, không seed/reset/migrate/.env/push/merge/deploy. Nội dung ngày cũ dưới đây là snapshot lịch sử, không phải kết quả mới của task này.
+
 # Hiện trạng hệ thống — 23/10/2026
 
 > Tài liệu bổ sung24/10 theo source `d123adf`: [bộ luận văn](thesis/README.md), [82 sơ đồ](diagrams/README.md), [transaction/security/data/event](architecture/13-event-catalog-and-delivery.md), [hướng dẫn demo](user-guide/03-demo-and-troubleshooting.md). Không thay đổi ứng dụng hoặc chạy nghiệm thu runtime mới trong lượt docs.

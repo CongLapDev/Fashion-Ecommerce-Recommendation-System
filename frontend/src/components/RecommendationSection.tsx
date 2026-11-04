@@ -25,8 +25,7 @@ export function RecommendationSection({ excludeProductId, contextProductId, titl
       const ids: string[] = JSON.parse(key)
       request.current = {
         key,
-        promise: Promise.allSettled(ids.map(id => catalogApi.detail(id))).then(results => results
-          .flatMap(result => result.status === 'fulfilled' ? [result.value] : [])),
+        promise: catalogApi.cards(ids).then(result => result.products).catch(() => []),
       }
     }
     request.current.promise.then(products => { if (active) setHydrated({ key, products }) })
