@@ -1,29 +1,41 @@
 @startuml
-title Navigation Customer — map màn hình, không thêm route giả
+title Storefront — cart upgrade, không thêm route giả
 skinparam shadowing false
 rectangle Home
 rectangle "/products\nSearch/filter" as LIST
-rectangle "/products/:slug\nPDP / color-size / gallery / review" as PDP
-rectangle "/cart\nGuest hoặc server" as CART
+rectangle "/products/:slug\nPDP / màu-size / quantity / review" as PDP
+rectangle "Dialog chọn variant\nkhông route" as SELECT
+rectangle "Popup xác nhận\n4 gợi ý readonly +2 CTA" as POP
+rectangle "/cart\nBanner -> cart/tạm tính -> đã xem\n-> gợi ý theo giỏ -> bán chạy -> tiếp tục" as CART
 rectangle "/login / register / verify\nforgot/reset" as AUTH
 rectangle "/checkout\nprotected" as CHECKOUT
-rectangle "/payment/return\npublic verify" as PAY
-rectangle "/account/orders\n/:id" as ORDERS
-rectangle "Return UI nằm trong detail\nkhông route Customer riêng" as RETURN
+rectangle "/payment/return" as PAY
+rectangle "/account/orders / :id\nReturn UI trong detail" as ORDERS
 rectangle "/account/profile\naddresses / password" as ACCOUNT
 rectangle "/wishlist" as WISH
 Home --> LIST
 LIST --> PDP
-PDP --> CART
+LIST --> SELECT : nhiều variants
+SELECT --> POP : mutation success
+PDP --> POP : variant đã chọn
+POP --> CART : xem giỏ
+POP --> PDP : link card, đóng trước điều hướng
+Home --> CART : header đi thẳng /cart
+CART --> POP : thêm từ rail
+CART --> PDP : history / link card
+CART --> LIST : CTA cuối
 CART --> AUTH : cần login
-AUTH --> CHECKOUT : returnTo hợp lệ
-CART --> CHECKOUT : đã login
-CHECKOUT --> PAY : online provider return
+AUTH --> CHECKOUT : returnTo hợp lệ / xử lý merge
+CART --> CHECKOUT : account, valid, không pending
+CHECKOUT --> PAY : online return
 CHECKOUT --> ORDERS
-ORDERS --> RETURN
 Home --> ACCOUNT
 Home --> WISH
 note bottom
- Server ownership/role vẫn bắt buộc; UI navigation không tạo quyền.
+ Guest vẫn có context + trending/fallback, bestseller và local history.
+ Không drawer, không quick-add trong popup/history.
+ Tiếp tục trong popup chỉ đóng, giữ route và lựa chọn trang nền.
+ Banner tĩnh không CTA; không đổi COD/ZaloPay.
+ Server ownership/role và checkout validation vẫn bắt buộc.
 end note
 @enduml

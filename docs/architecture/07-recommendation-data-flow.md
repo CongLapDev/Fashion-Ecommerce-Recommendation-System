@@ -2,6 +2,14 @@
 
 Đối chiếu source22/10/2026, HEAD614616f. Công thức/TTL/contract/test vectors tại [spec09](09-two-tier-recommendation-engine.md); [sơ đồ](../diagrams/architecture/07-recommendation-data-flow.puml).
 
+## Bổ sung Cart upgrade — đối chiếu commit 5548359, 05/11/2026
+
+Phần Tier2 bên dưới mô tả endpoint GET HOME/PDP legacy, vẫn giữ k12..20. Hai POST mới phục vụ ADD_TO_CART/CART và CART_BESTSELLER, dùng lại pool/session/filter qua owner read ports, không đổi five-factor/batch. [Contract và trade-off](../requirements/10-cart-recommendation-upgrade.md), [sequence cart/sales](../diagrams/sequence/27-cart-recommendation-serving.puml), [history](../diagrams/sequence/28-recently-viewed-history.puml).
+
+Account đọc giỏ JWT qua CartContextReader; Guest context<=100 và full exclusion<=1000, superset/fallback được mô tả trong [API](../api/01-current-api.md#request-contextexclusion-của-guest). Resolve toàn membership trước loại product trong giỏ; tổng augmentation40 chia đều nhóm category+brand. Normalize trong hợp augment sau dedup, giữ điểm pool gốc khi union. Interleave1:2/diversity prefix không bảo đảm calibration giữa hai nguồn; không persist synthetic cart context.
+
+Bestseller là nguồn sales riêng từ totalSold catalog/seed dương, stock/public/exclusions trước topN; thiếu sales dùng discovery đúng nhãn. Server hydrate cards và ký danh sách cuối; reconcile gọi lại để có token/vị trí mới. Các rows dùng batch, không N HTTP detail. Local/server recently-viewed giữ thứ tự thời gian và namespace, không vào scoring/CTR hoặc replay VIEW. Telemetry có V24 placements/pool/origin, suspend thẻ nền khi có mọi modal và reset dwell ở overflow chưa visible. Chỉ đọc source trong lượt docs, không tái nghiệm thu runtime hoặc apply V24 lên DB.
+
 ## Ingestion
 
 UI VIEW sau load PDP; CART/WISHLIST sau thêm thành công. Public Event API identity60/phút và IP300/phút, ghi user_events trực tiếp PostgreSQL rồi Redis session best effort. Không đi RabbitMQ, không cho client synthetic metadata/PURCHASE/REVIEW. Dedup5 phút và daily UTC cap là hai cơ chế khác nhau; dedup concurrent read-before-write chưa được bảo đảm transaction.

@@ -1,0 +1,29 @@
+@startuml
+title Cart mutation R1 — khóa parent trước tải collection
+autonumber
+participant "Transaction A" as A
+participant "Transaction B" as B
+database "PostgreSQL carts/cart_items" as DB
+A -> DB : add/merge: INSERT carts ON CONFLICT DO NOTHING
+B -> DB : initialize cùng user, chờ nếu cần
+A -> DB : findForMutation PESSIMISTIC_WRITE\nChỉ parent, không EntityGraph(items)
+DB --> A : Parent đã khóa
+B -> DB : findForMutation cùng cart, chờ lock A
+A -> DB : Lazy-load items trong service @Transactional
+DB --> A : Collection hiện tại
+A -> A : add current+request, validate cap/stock\nmerge max(server,guest),cap/stock
+A -> DB : Flush/COMMIT, nhả lock
+DB --> B : Cấp parent lock cho B
+B -> DB : Tải items sau lock
+DB --> B : Thấy collection sau commit A
+B -> B : Validate trên dữ liệu mới; accept/reject
+B -> DB : COMMIT hoặc ROLLBACK
+legend bottom
+ update/delete khóa cart có sẵn, không initialize.
+ add kiểm tra active/availability trước findOrCreate; hình tập trung lock/items.
+ Không thêm EntityGraph chỉ để giống checkout: graph-loading lock
+ từng làm race merge/add thất bại (nhật ký triển khai).
+ Checkout giữ đường findByUserIdForUpdate cũ.
+ Add không reserve stock; browser không auto replay mutation.
+endlegend
+@enduml

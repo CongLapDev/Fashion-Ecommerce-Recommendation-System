@@ -57,4 +57,42 @@ note bottom of TEL
  Telemetry không ghi user_events và không feed năm tín hiệu scoring.
  Legacy recommendation_logs giữ nguyên, không fake backfill.
 end note
+package "Cart / Sales serving và owner read contracts" {
+class CartRecommendationService
+class CartRecommendationController
+class BestsellerController
+class CartRecommendationPolicy
+class BestsellerService
+interface CartContextReader
+interface CatalogCardReader
+interface SalesRankingReader
+interface EventCatalogReader
+interface InventoryAvailabilityReader
+}
+CartRecommendationController --> CartRecommendationService
+CartRecommendationController --> CatalogCardReader
+CartRecommendationController --> RecommendationPresentationService
+BestsellerController --> BestsellerService
+BestsellerController --> CatalogCardReader
+BestsellerController --> RecommendationPresentationService
+CartRecommendationService --> CartContextReader : JWT cart/full exclusion
+CartRecommendationService --> EventCatalogReader : variants/context candidates
+CartRecommendationService --> InventoryAvailabilityReader
+CartRecommendationService --> UserBehaviorReader : purchased
+CartRecommendationService --> RecommendationServingService : readCartPool
+CartRecommendationService ..> CartRecommendationPolicy : augment/select
+BestsellerService --> CartContextReader
+BestsellerService --> EventCatalogReader : full cart products
+BestsellerService --> SalesRankingReader : totalSold ranking
+BestsellerService --> InventoryAvailabilityReader
+RecommendationPresentationService ..> BestsellerService : consumes final sales result
+note bottom of CatalogCardReader
+ Controllers hydrate public cards theo batch trước ký.
+ Catalog owns implementation, không repository ngoại module.
+end note
+note bottom of CartRecommendationPolicy
+ Context100/full guest exclusion1000,tổng augmentation40.
+ Normalize union augment riêng, giữ score pool gốc.
+ Không đổi five-factor/legacy HOME/PDP.
+end note
 @enduml

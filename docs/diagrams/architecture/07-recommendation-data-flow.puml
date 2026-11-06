@@ -49,4 +49,22 @@ note bottom
   Signed telemetry ghi recommendation_telemetry riêng; không feed scoring.
   Specification 09 owns formulas, cache contracts and vectors.
 end note
+component "CartRecommendationService/Policy\ncontext100 / augment40 / full exclusion" as CARTREC
+component "CartContextReader / CatalogCardReader\nowner adapters" as CARTREAD
+component "BestsellerService / SalesRankingReader\ntotalSold DESC, stock/public/exclusions" as SALES
+U --> CARTREC : POST cart; ADD_TO_CART/CART
+CARTREC --> CACHE : readCartPool
+CARTREC --> SESSION
+CARTREC --> CARTREAD
+CARTREC --> READ : bulk eligibility/purchased
+CARTREC --> PRESENT : final cards + signed positions
+U --> SALES : POST cart/bestsellers
+SALES --> CARTREAD
+SALES --> READ
+SALES --> PRESENT : BESTSELLER/SALES_RANKING hoặc discovery
+note bottom of CARTREC
+ Full guest exclusion<=1000, không cắt theo context100.
+ Normalize augment riêng, giữ cache scores; không persist synthetic events.
+ Legacy HOME/PDP/batch không đổi.
+end note
 @enduml

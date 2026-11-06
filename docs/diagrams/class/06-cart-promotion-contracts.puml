@@ -36,4 +36,23 @@ note bottom
  Coupon preview không giữ quota; consume khóa coupon.
  Diagram không thay ERD/FK hoặc mọi signature DTO.
 end note
+class CartRepository {
+ +initializeForMutation(userId)
+ +findForMutation(userId)
+ +findByUserIdForUpdate(userId)
+}
+interface CartContextReader {
+ +findCartVariants(userId)
+}
+CartContextReader <|.. CartService
+CartService --> CartRepository
+note right of CartRepository
+ Mutation: parent PESSIMISTIC_WRITE trước tải items,
+ không EntityGraph; service @Transactional giữ persistence context.
+ Checkout giữ query/graph riêng hiện có.
+end note
+note right of CartContextReader
+ Recommendation đọc toàn bộ membership qua port.
+ Context sampling không giới hạn full exclusion.
+end note
 @enduml

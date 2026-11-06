@@ -1,3 +1,7 @@
+# Phạm vi bổ sung Cart upgrade — 05/11/2026
+
+Đối chiếu commit `5548359`: công thức và GET HOME/PDP trong đặc tả bên dưới giữ nguyên. Contract mới ADD_TO_CART/CART/sales và history được mô tả ở [as built](../requirements/10-cart-recommendation-upgrade.md), [luồng dữ liệu cập nhật](07-recommendation-data-flow.md) và [sequence cart/sales](../diagrams/sequence/27-cart-recommendation-serving.puml). Augment mới có budget40 tổng, context100 và full exclusions độc lập. “Union normalize” chỉ là union các ứng viên **augment** sau dedup; pool cache giữ điểm gốc, không normalize chung với augment. Session multiplier/diversity không bảo đảm cân bằng hai thang điểm. Không đổi CandidateScoringService/OnlineRanking hoặc tuyên bố chất lượng/A-B mới từ lượt docs.
+
 # 09 — Đặc tả Engine Gợi ý Hai tầng (Hybrid Scoring v2)
 
 > **Trạng thái:** Accepted toàn bộ cho Phase 10A.1; các quyết định vận hành tại §16 đã được phê duyệt.

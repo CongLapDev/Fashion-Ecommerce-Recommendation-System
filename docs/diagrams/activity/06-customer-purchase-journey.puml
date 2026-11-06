@@ -2,8 +2,14 @@
 title Customer journey — đường chính và nơi có thể phục hồi
 start
 :Duyệt / tìm / PDP;
-:Chọn màu và size;
-:Thêm giỏ;
+:Chọn màu,size và quantity;
+:Mutation thành công, cập nhật snapshot/badge;
+:Popup xác nhận +4 gợi ý readonly độc lập;
+if (Xem giỏ?) then (có)
+ :Banner -> cart/tạm tính -> đã xem -> gợi ý theo giỏ -> bán chạy;
+else (tiếp tục)
+ :Đóng popup, giữ trang nền; vào /cart khi cần checkout;
+endif
 if (Authenticated?) then (không)
  :Dialog login / register / verify;
  :Login và merge Guest;

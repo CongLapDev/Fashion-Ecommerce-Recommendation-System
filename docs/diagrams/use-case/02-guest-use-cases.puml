@@ -10,7 +10,8 @@ rectangle "Public experience" {
   usecase "G4 Password / Google ID-token login" as L
   usecase "G5 Reset password" as P
   usecase "G6 Guest local cart" as C
-  usecase "G7 Fallback rec + session/PDP context" as REC
+  usecase "G7 Fallback rec + session/PDP/cart context" as REC
+  usecase "G8 Lịch sử xem local / bán chạy catalog" as HISTORY
   usecase "Record VIEW / successful CART" as E
   usecase "Merge guest events (best effort)" as M
 }
@@ -21,6 +22,7 @@ Guest --> L
 Guest --> P
 Guest --> C
 Guest --> REC
+Guest --> HISTORY
 E ..> D : <<extend>>\nPDP loaded
 E ..> C : <<extend>>\nadd succeeded
 M ..> L : <<extend>>\nvalid session header

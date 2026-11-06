@@ -1,0 +1,39 @@
+@startuml
+title Đã xem gần đây — local-first, JWT history, không replay analytics
+autonumber
+actor Shopper
+participant ProductDetailPage as PDP
+participant "recentlyViewed / AuthProvider" as LOCAL
+database "localStorage guest/userId" as STORE
+participant "Behavior Event API" as EVT
+participant useRecentlyViewed as HOOK
+participant "GET /users/me/recently-viewed" as API
+database user_events as DB
+participant "Catalog cards API / reader" as CAT
+Shopper -> PDP : A -> B -> A, detail load thành công
+PDP -> LOCAL : ID/viewedAt, chờ auth ready nếu restore
+LOCAL -> STORE : Đúng namespace,20/30 ngày,dedup/mới nhất
+PDP -> EVT : VIEW best effort, dedup server5 phút giữ nguyên
+Shopper -> HOOK : /cart, tối đa8 history cards readonly
+HOOK -> STORE : Local của identity hiện tại
+HOOK -> CAT : POST /products/cards theo lô
+CAT --> HOOK : Public cards + available IDs; render local trước
+opt Account JWT
+ HOOK -> API : limit20, không nhận userId/sessionId client
+ API -> DB : Lọc user JWT + VIEW_PRODUCT trước GROUP/MAX\ntime DESC/productId tie-break,asOf,trang100
+ DB --> API : History grouped
+ API -> CAT : Lọc public, bổ sung trang nếu thiếu
+ API --> HOOK : IDs + timestamp server
+ HOOK -> HOOK : Merge ID lấy timestamp mới hơn, hydrate batch
+end
+Shopper -> LOCAL : Login / logout / đổi account
+LOCAL -> STORE : Login transfer guest cache, không replay VIEW
+HOOK -> HOOK : Abort request cũ, ẩn state account trước
+legend bottom
+ Logout không copy account history sang guest; storage history best effort.
+ Render/prefetch/history hydrate không tạo VIEW.
+ Server chưa có prune job: có thể trả view >30 ngày local.
+ Dedup5 phút làm thứ tự server khác local, không sync tuyệt đối đa thiết bị.
+ Không bảng history mới, không recommendation CTR cho history.
+endlegend
+@enduml

@@ -14,6 +14,13 @@ Năm mappings mới dưới đây thuộc nhánh `feature/cart-recommendation-up
 
 Malformed JSON/UUID/bounds →400 VALIDATION_ERROR; X-Session-Id sai →400 INVALID_SESSION_ID. Giữ GET HOME/PDP k12–20. Cart DTO/merge max giữ nguyên; client không tự refresh/replay mutation khi 401/timeout. V24 mở rộng telemetry ADD_TO_CART/CART/CART_BESTSELLER, BESTSELLER/SALES_RANKING đồng bộ token/ingestion/metrics/admin; Guest/Admin không có token. V24 chưa apply DB dev trong task.
 
+### Request context/exclusion của guest
+
+- `guestVariantIds`: tập context, tối đa 100 UUID; mọi ID phải thuộc tập exclusion hiệu lực. Tập này cũng được dùng để loại trừ khi không có tập riêng.
+- `guestExclusionVariantIds`: tập đầy đủ để loại sản phẩm đã có trong giỏ, tối đa 1000 UUID; nếu có dữ liệu thì phải là superset của `guestVariantIds`. Khi không gửi, null hoặc rỗng, server dùng `guestVariantIds` cho cả context và exclusion.
+- Giỏ guest trên 100 variant: gửi tối đa 100 ID theo thứ tự ổn định cho context và toàn bộ membership vào exclusion; popup giữ anchor trong context. Vượt payload trả 400, không cắt exclusion ngầm. Các variant cùng product được gộp để loại toàn bộ sản phẩm đó.
+- Account dùng JWT đọc giỏ server, không lấy giỏ từ arrays guest. Response báo `contextLimited`, `totalVariantCount`, `contextVariantCount`; context count là số variant được chọn trước gộp product.
+
 ## Snapshot API 23/10/2026 — Phase 11 và order workbench
 
 **Bổ sung 23/10/2026 — Admin order workbench:** tổng **111 mappings nghiệp vụ**. `GET /api/v1/admin/orders/work-queue` (ROLE_ADMIN) trả codPending/confirmed/processing/shipped/total/latestOrderId; số đếm toàn hệ thống, COD pending không gồm ZaloPay pending. List `/api/v1/admin/orders` thêm `oldestFirst=false` mặc định, trả thêm recipientName/recipientPhone/itemQuantity, sort ổn định theo orderedAt/id; Customer list giữ contract cũ. PATCH status thêm optional `expectedStatus`: so dưới row lock, lệch trả409 ORDER_STATUS_CONFLICT trước side effects; UI luôn gửi. ZaloPay chưa PAID không được advance fulfillment (409 ORDER_PAYMENT_NOT_PAID), vẫn được hủy theo state machine. Không thêm migration. [Contract UX/API](../requirements/06-admin-order-workbench.md), [kiểm chứng](../progress/2026-10-23-admin-order-workbench.md).

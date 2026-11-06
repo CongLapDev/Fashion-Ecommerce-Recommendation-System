@@ -1,35 +1,47 @@
 @startuml
-title Frontend React — ranh giới UI, auth, API và trạng thái
-left to right direction
+title Frontend — shared cart, history và telemetry (5548359)
+top to bottom direction
 skinparam shadowing false
-component "BrowserRouter / Routes\nScrollToTop" as Router
-component "AuthProvider\nidentity / ready / dialogs" as Auth
+component "BrowserRouter / Routes" as Router
+component "AuthProvider\nidentity / ready / auth dialogs" as Auth
+component "CartProvider\nsnapshot / revision / identity epoch" as Cart
 component "ProtectedRoute / AdminRoute" as Guard
-component "Storefront pages" as Shop
+component "StoreLayout / PDP / Cards / CartPage" as Shop
+component "CartDialogs\nvariant -> confirmation" as Dialog
+component "VariantSelector / QuantitySelector\nProductCard / ProductRail" as Shared
+component "Cart rec / bestsellers\ncancel / signed reconcile" as Rec
+component "RecentlyViewed hook\nlocal-first + JWT server merge" as Hist
+component "Telemetry hook\nmodal suspend / viewport / image" as Tel
 component "AdminLayout + pages" as Admin
-component "Catalog editors / helpers\nstaging + checkpoints" as Catalog
-component "Recommendation hooks\nrequest identity / telemetry dwell" as Rec
-component "API modules" as API
-component "client.ts\nBearer / refresh single-flight" as Client
-database "sessionStorage access\nlocalStorage refresh / guest cart" as Storage
+component "API modules / client.ts\nBearer / read refresh single-flight" as API
+database "sessionStorage access\nlocalStorage refresh / guest v3 / history" as Storage
 cloud "Spring API /api" as Backend
 Router --> Auth
+Auth --> Cart : provider bao Routes
 Router --> Guard
-Guard --> Auth : đọc state
-Router --> Shop
+Guard --> Auth
 Guard --> Admin
-Admin --> Catalog
+Cart --> Shop : state/actions qua điều hướng
+Cart --> Dialog
+Shop --> Shared
+Dialog --> Shared
 Shop --> Rec
-Shop --> API
-Admin --> API
+Dialog --> Rec : chỉ mount khi mở
+Shop --> Hist
+Rec --> Tel
+Cart --> API
 Rec --> API
-API --> Client
-Client --> Storage
-Client --> Backend
-Auth --> Client : subscribe / login / refresh
+Hist --> API
+Admin --> API
+Auth --> API
+Cart --> Storage : guest / cross-tab storage event
+Hist --> Storage : guest/userId,20/30 ngày
+API --> Storage
+API --> Backend
 note bottom
- UI guard không thay kiểm quyền server.
- Không có Redux hoặc BFF độc lập trong mô hình hiện hành.
- Single-flight là trong cùng browser context; không bảo đảm sync mọi tab.
+ Cart mutation không auto refresh/replay POST/PUT/DELETE.
+ Account server lock serialize; guest storage không có CAS đa tab.
+ Logout ẩn state ngay; late response không khôi phục identity.
+ Không Redux/BFF mới; UI guard không thay quyền server.
 end note
 @enduml

@@ -1,5 +1,13 @@
 # Sơ đồ phân tích và thiết kế hiện hành
 
+## Cart upgrade — source5548359,05/11/2026
+
+Bộ hiện tại có **85 source PlantUML và85 SVG**. Lượt này thêm3 sequence (27 cart-context/sales,28 history,29 mutation locking), cập nhật14 hình hiện có và render lại17 hình tương ứng; các hình ngoài phạm vi giữ snapshot trước đó. [Biên bản đối chiếu/render/link](../progress/2026-11-05-cart-upgrade-docs-sync.md), [contract as built](../requirements/10-cart-recommendation-upgrade.md). Chỉ sửa docs/sơ đồ, không sửa Java/React/test/migration hoặc DB; kiểm cú pháp/render không là kiểm chứng runtime mới.
+
+Đọc [add-to-cart](sequence/02-add-to-cart-flow.puml) → [khóa giỏ](sequence/29-cart-mutation-locking.puml) → [serving cart/sales](sequence/27-cart-recommendation-serving.puml) → [history](sequence/28-recently-viewed-history.puml) và [telemetry](sequence/12-telemetry-metrics-flow.puml). Sơ đồ frontend/navigation/actor/class/dwell đã cập nhật. ERD V22 giữ nhãn snapshot; V24 chỉ mở telemetry constraints, không suy metadata DB mới từ source.
+
+## Snapshot bộ sơ đồ 24/10/2026
+
 Cập nhật24/10/2026, source `d123adf`, nhánh `feature/admin-catalog-refactor`. Có **82 source PlantUML và82 SVG**, gồm48 source kế thừa và34 source bổ sung. Lượt này render toàn bộ để SVG khớp nguồn, bao gồm6 Catalog trước đây chỉ có source và use case Admin đã thay đổi. Không commit/push, không sửa ứng dụng/migration/DB.
 
 Đây là bộ hình phục vụ luận văn và phản biện, không phải nghiệm thu runtime mới.48 source cũ kế thừa audit22–23/10;34 source mới được đối chiếu các đường code liên quan24/10. Render thành công không tự chứng minh đúng nghiệp vụ. Schema36 bảng/V22 là metadata22/10, không query lại DB trong lượt này.
@@ -88,7 +96,7 @@ Cập nhật24/10/2026, source `d123adf`, nhánh `feature/admin-catalog-refactor
 | [01-order-return-money-example](object/01-order-return-money-example.puml) | [SVG](rendered/object/01-order-return-money-example.svg) | Object snapshot MINH HỌA tiền/kho — không phải dữ liệu người dùng |
 
 
-## Trình tự tương tác (26)
+## Trình tự tương tác (29)
 
 | Nguồn | Hình | Nội dung |
 |---|---|---|
@@ -118,6 +126,9 @@ Cập nhật24/10/2026, source `d123adf`, nhánh `feature/admin-catalog-refactor
 | [24-frontend-auth-refresh-single-flight](sequence/24-frontend-auth-refresh-single-flight.puml) | [SVG](rendered/sequence/24-frontend-auth-refresh-single-flight.svg) | Browser refresh single-flight — retry tối đa một lần |
 | [25-recommendation-cold-cache](sequence/25-recommendation-cold-cache.puml) | [SVG](rendered/sequence/25-recommendation-cold-cache.svg) | Cold cache — fallback và worker tách rời |
 | [26-async-event-delivery](sequence/26-async-event-delivery.puml) | [SVG](rendered/sequence/26-async-event-delivery.svg) | Event sau commit — retry và giới hạn, không exactly-once |
+| [27-cart-recommendation-serving](sequence/27-cart-recommendation-serving.puml) | [SVG](rendered/sequence/27-cart-recommendation-serving.svg) | Context100/full exclusion, augment40, sales độc lập và signed reconcile |
+| [28-recently-viewed-history](sequence/28-recently-viewed-history.puml) | [SVG](rendered/sequence/28-recently-viewed-history.svg) | Local-first/JWT history, namespace, không replay VIEW |
+| [29-cart-mutation-locking](sequence/29-cart-mutation-locking.puml) | [SVG](rendered/sequence/29-cart-mutation-locking.svg) | Parent lock trước items, lý do không thêm EntityGraph |
 
 
 ## Trạng thái (9)

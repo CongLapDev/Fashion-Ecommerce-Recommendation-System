@@ -1,6 +1,6 @@
 # Lớp và hợp đồng — cập nhật24/10/2026
 
-[Toàn bộ82 hình](../README.md) · [Bản đồ phản biện](../defense/README.md)
+[Toàn bộ85 hình](../README.md) · [Bản đồ phản biện](../defense/README.md)
 
 Nguồn PlantUML và SVG đồng bộ trong lượt docs. Xem index tổng để phân biệt hiện trạng, minh họa và đề xuất. Không phải runtime test mới.
 

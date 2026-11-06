@@ -1,32 +1,48 @@
-@startuml 02-add-to-cart-flow
-' As-built 2026-10-17, baseline 62a0c5a; docs-only sync
-skinparam shadowing false
+@startuml
+title Thêm giỏ — biến thể, snapshot chung và xác nhận (5548359)
 autonumber
-actor User
-participant "ProductDetailPage / ProductCard" as FE
-participant "CartController / CartService" as CART
-participant "Catalog / Inventory boundaries" as READ
-database PostgreSQL as DB
-participant "recordEvent / Event API" as EVT
-User -> FE : Resolve active variant; add quantity
+actor Shopper
+participant "PDP / ProductCard" as UI
+participant CartProvider as FE
+participant "Catalog detail" as CAT
+participant CartService as CART
+database "localStorage guest v2/v3" as LOCAL
+participant "Behavior Event API" as EVT
+participant "Cart recommendation API" as REC
+Shopper -> UI : Yêu cầu thêm
+opt Card summary chưa có variants
+ UI -> CAT : Resolve detail một lần
+ CAT --> UI : Variants active / màu-size / giá
+end
+alt Card có nhiều variants active
+ UI -> FE : Dialog chọn tường minh màu/size/quantity
+else Một variant active / PDP đã chọn
+ UI -> FE : Variant xác định; quantity1..10 (card mặc định1)
+end
+FE -> FE : Khóa mutation, invalidate GET cũ / identity epoch
 alt Guest
-  FE -> FE : addGuestCartItem in localStorage
-else Authenticated
-  FE -> CART : POST /api/v1/cart/items\n{variantId, quantity}
-  CART -> DB : Transaction / cart locking
-  CART -> READ : Validate active variant and available stock
-  READ --> CART : Current data
-  CART -> DB : Insert/update item; validate resulting quantity
-  CART --> FE : ApiResponse with CartResponse
+ FE -> LOCAL : Strict read v2/v3, ghi v3 trước success
+ LOCAL --> FE : quantityAdded thực tế / reachedLimit hoặc lỗi
+else Account
+ FE -> CART : POST /api/v1/cart/items, JWT
+ ref over CART : Sequence29: khóa parent trước tải items
+ CART --> FE : CartResponse authoritative hoặc lỗi
 end
-alt Add succeeded
-  FE -> FE : Update badge/state + success feedback
-  FE -> EVT : ADD_TO_CART with real product/variant\nBest effort, not awaited by commerce UI
-else Add failed
-  FE --> User : Show commerce error; no event
+alt Lượng được chấp nhận >0, identity còn đúng
+ FE -> FE : Commit snapshot/tổng/badge/revision
+ FE -> EVT : Một ADD_TO_CART best effort sau success
+ FE -> FE : Đóng dialog chọn -> mở xác nhận, không chồng modal
+ FE --> Shopper : Ảnh/màu/size, lượng thực thêm, đơn giá, tổng/tạm tính
+ FE -> REC : ADD_TO_CART, anchor, limit4, full exclusions
+ REC --> FE : Cards độc lập; lỗi không chặn xác nhận/CTA
+ Shopper -> FE : Xem giỏ -> /cart; tiếp tục/Escape/X -> đóng
+else Lỗi / cap10 / identity đổi
+ FE --> Shopper : Không success giả, không ADD_TO_CART
 end
-note over CART,DB
-  Add-to-cart does not reserve stock.
-  Checkout revalidates under inventory locks.
-end note
+legend bottom
+ Account quantityAdded=request được chấp nhận, không lấy delta snapshot.
+ Guest storage fail báo lỗi; không tự retry mutation.
+ Popup đóng unmount/abort gợi ý, response cũ không mở lại.
+ Không toast/flight/drawer; thêm giỏ không reserve stock.
+endlegend
 @enduml

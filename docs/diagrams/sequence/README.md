@@ -1,6 +1,6 @@
-# Trình tự tương tác — cập nhật24/10/2026
+# Trình tự tương tác — cập nhật05/11/2026,source5548359
 
-[Toàn bộ82 hình](../README.md) · [Bản đồ phản biện](../defense/README.md)
+[Toàn bộ85 hình](../README.md) · [Bản đồ phản biện](../defense/README.md)
 
 Nguồn PlantUML và SVG đồng bộ trong lượt docs. Xem index tổng để phân biệt hiện trạng, minh họa và đề xuất. Không phải runtime test mới.
 
@@ -32,5 +32,8 @@ Nguồn PlantUML và SVG đồng bộ trong lượt docs. Xem index tổng để
 | [24-frontend-auth-refresh-single-flight](24-frontend-auth-refresh-single-flight.puml) | [SVG](../rendered/sequence/24-frontend-auth-refresh-single-flight.svg) | Browser refresh single-flight — retry tối đa một lần |
 | [25-recommendation-cold-cache](25-recommendation-cold-cache.puml) | [SVG](../rendered/sequence/25-recommendation-cold-cache.svg) | Cold cache — fallback và worker tách rời |
 | [26-async-event-delivery](26-async-event-delivery.puml) | [SVG](../rendered/sequence/26-async-event-delivery.svg) | Event sau commit — retry và giới hạn, không exactly-once |
+| [27-cart-recommendation-serving](27-cart-recommendation-serving.puml) | [SVG](../rendered/sequence/27-cart-recommendation-serving.svg) | Cart-context/full exclusion, sales và signed final list |
+| [28-recently-viewed-history](28-recently-viewed-history.puml) | [SVG](../rendered/sequence/28-recently-viewed-history.svg) | Local-first/server history và identity |
+| [29-cart-mutation-locking](29-cart-mutation-locking.puml) | [SVG](../rendered/sequence/29-cart-mutation-locking.svg) | Parent row lock trước tải items |
 
 Catalog create là một trang gồm nhiều request; guard publishing/ảnh thuộc UI. Return không chuyển tiền; sweeper60s không là SLA compute.

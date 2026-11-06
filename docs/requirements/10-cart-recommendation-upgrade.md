@@ -26,6 +26,14 @@ Sales dùng totalSold > 0 DESC, productId ASC, public/active và có tồn; lo�
 
 Response đã kèm card batch; lịch sử và legacy recommendation cũng hydrate bằng batch, không N detail HTTP. Đổi membership refresh gợi ý/bán chạy; đổi quantity giữ gợi ý ổn định. Popup thêm lại cùng món vẫn có revision mới. Recommendation lỗi không rollback giỏ hoặc chặn CTA/checkout. Bestseller reconcile bằng response/token mới từ server; không đánh lại position phía client và không xóa impression đã ghi.
 
+### Ghi chú kỹ thuật: phạm vi normalize và khóa mutation
+
+> `CartRecommendationPolicy.augment()` dedup hợp ứng viên từ mọi context rồi chuẩn hóa popularity với maxSold của **tập augment**, không phải augment cộng pool gốc. Item trùng pool giữ score pool nhờ putIfAbsent.
+> Pool gốc từ readCartPool giữ điểm đã tính; base của augment là popularity fallback, không phải hybrid cá nhân hóa. Hai nguồn có thể khác thang điểm; session multiplier và diversity không bảo đảm khử chênh lệch này.
+> Giữ chính sách hiện có trong phạm vi này. Calibration giữa hai nguồn là hướng đánh giá bằng dữ liệu/fixture hoặc A/B sau này, chưa có bằng chứng rằng rerank tự cân bằng hay tiết kiệm một round-trip DB cụ thể.
+
+`findForMutation` không dùng EntityGraph có chủ đích: service transaction lấy khóa cart cha trước rồi mới tải items. Đây là ranh giới concurrency, không phụ thuộc Open Session in View. Không thêm eager graph chỉ để giống checkout; [sequence khóa giỏ](../diagrams/sequence/29-cart-mutation-locking.puml) mô tả thứ tự. Các số test ở báo cáo 05/11 là bằng chứng của lượt triển khai; lượt đồng bộ docs không tái chạy test ứng dụng.
+
 ## Lịch sử và telemetry
 
 Local lịch sử chỉ lưu ID/thời điểm, tối đa 20/30 ngày, mới nhất trước; A→B→A đưa A lên đầu dù analytics dedup. Namespace guest/userId, chuyển guest cache một lần khi login thành công; không replay VIEW. Khi auth đang restore, PDP giữ view trong bộ nhớ tới khi identity sẵn sàng, giữ timestamp ban đầu và các view mới hơn trong cache, không ghi tạm vào Guest. AuthController vốn đã merge behavior khi password/Google login. Logout xóa hiển thị account ngay; refresh cũ không khôi phục identity.

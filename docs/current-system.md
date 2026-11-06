@@ -1,5 +1,7 @@
 # Cập nhật source 05/11/2026 — Cart upgrade
 
+**Đối chiếu tài liệu tại commit5548359:** [85 sơ đồ nguồn/SVG](diagrams/README.md) đã bổ sung cart-context/sales, history và mutation lock; [API](api/01-current-api.md) làm rõ exclusion superset/fallback; [as built](requirements/10-cart-recommendation-upgrade.md) làm rõ normalize augment riêng và không EntityGraph ở mutation. [Biên bản đồng bộ](progress/2026-11-05-cart-upgrade-docs-sync.md). Lượt này chỉ đọc source và kiểm docs/render, không tái chạy test ứng dụng hoặc kiểm tra DB/provider runtime; các bằng chứng dưới đây giữ ngày chạy gốc.
+
 Nhánh `feature/cart-recommendation-upgrade`, baseline `dev` `80ebe2772c2e4fdec203be94aec69b601ddd27d9`: shared cart/guest v3, chọn biến thể và confirmation, cart layout, recommendation theo giỏ, sales-ranked cards, local/server history, batch hydration và telemetry mở rộng. [As built](requirements/10-cart-recommendation-upgrade.md), [API](api/01-current-api.md), [test và giới hạn](progress/2026-11-05-cart-recommendation-upgrade.md). Source migration V1–V24; V24 chỉ chạy DB test cô lập. DB dev V1–V23 được đọc kiểm tra, không seed/reset/migrate/.env/push/merge/deploy. Nội dung ngày cũ dưới đây là snapshot lịch sử, không phải kết quả mới của task này.
 
 # Hiện trạng hệ thống — 23/10/2026
