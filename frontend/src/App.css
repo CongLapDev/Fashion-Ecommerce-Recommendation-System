@@ -835,11 +835,23 @@ section.reveal-item {
 ───────────────────────────────────────────────────────────── */
 
 @layer components {
+  .brand-logo { @apply inline-flex max-w-full items-center gap-3 align-middle; }
+  .brand-logo__image { @apply block h-12 w-12 shrink-0 object-contain; }
+  .wordmark .brand-logo__image, .admin-wordmark .brand-logo__image { filter: brightness(0) invert(1); }
+  .brand-logo__text { @apply flex min-w-0 flex-col gap-0.5; }
+  .brand-logo__name { @apply font-display text-lg font-bold leading-tight tracking-tight; }
+  .brand-logo__subtitle { @apply text-[10px] font-medium tracking-normal text-primary-soft; }
+  .store-brand .brand-logo { @apply gap-2; }
+  .store-brand .brand-logo__image { @apply h-10 w-10 sm:h-12 sm:w-12; }
+  .store-brand .brand-logo__name { @apply max-w-20 text-sm sm:max-w-none sm:text-lg; }
+  .footer-brand .brand-logo__image { @apply h-16 w-16; }
+  .brand-panel .brand-logo__image { @apply h-16 w-16 lg:h-20 lg:w-20; }
+  .brand-panel .brand-logo__name { @apply text-xl lg:text-2xl; }
   .wordmark { @apply font-display text-2xl font-extrabold tracking-tight text-white no-underline lg:text-3xl; }
   .eyebrow, .kicker { @apply mb-3 text-xs font-bold uppercase tracking-[0.10em] text-accent; }
 
   /* Auth */
-  .auth-shell { @apply grid min-h-screen lg:grid-cols-[45%_1fr]; }
+  .auth-shell { @apply grid min-h-screen grid-cols-1 lg:grid-cols-[45%_minmax(0,1fr)]; }
   .brand-panel {
     @apply flex min-h-52 flex-col justify-between gap-6 p-6 text-white sm:min-h-60 sm:p-8 lg:min-h-screen lg:gap-8 lg:p-14;
     background: linear-gradient(180deg, rgba(35, 52, 33, 0.82) 0%, rgba(20, 34, 19, 0.92) 100%), url('/generated/auth-fashion-panel.webp') center / cover no-repeat;
@@ -848,7 +860,7 @@ section.reveal-item {
   .brand-panel p { @apply max-w-md text-sm text-primary-soft lg:text-base; }
   .brand-panel small { @apply text-xs font-medium text-primary-soft tracking-wide; }
   .form-panel { @apply grid place-items-center p-6 lg:p-12; }
-  .form-card { @apply w-full max-w-md; }
+  .form-card { @apply w-full min-w-0 max-w-md; }
   .form-card h1, .account-content h1 { @apply mb-8 text-3xl font-bold lg:text-4xl; }
 
   /* Form fields */
@@ -921,9 +933,11 @@ section.reveal-item {
   .admin-workspace { @apply ml-60 flex min-h-dvh min-w-0 flex-col; }
   .admin-topbar { @apply sticky top-0 z-30 flex h-16 shrink-0 items-center gap-6 border-b border-line bg-white px-6 text-ink; }
   .admin-sidebar { @apply fixed inset-y-0 left-0 z-20 flex w-60 flex-col border-r border-primary-dark/30 bg-primary text-white; height: 100dvh; }
-  .admin-brand-row { @apply flex h-16 shrink-0 items-center justify-between border-b border-white/15 px-6; }
-  .admin-wordmark { @apply flex flex-col gap-0.5 font-display text-base font-bold tracking-wide text-white no-underline; }
-  .admin-wordmark span { @apply text-[10px] font-medium tracking-normal text-primary-soft; }
+  .admin-brand-row { @apply flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/15 px-4; }
+  .admin-wordmark { @apply min-w-0 text-white no-underline; }
+  .admin-wordmark .brand-logo { @apply gap-2; }
+  .admin-wordmark .brand-logo__image { @apply h-10 w-10; }
+  .admin-wordmark .brand-logo__name { @apply whitespace-nowrap text-sm; }
   .admin-navigation { @apply min-h-0 flex-1 overflow-y-auto overscroll-contain p-3; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; }
   .admin-nav-group + .admin-nav-group { @apply mt-4 border-t border-white/15 pt-4; }
   .admin-nav-label { @apply mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-white/65; }

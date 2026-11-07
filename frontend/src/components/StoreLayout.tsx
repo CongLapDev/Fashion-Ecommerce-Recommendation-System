@@ -5,6 +5,7 @@ import { getErrorMessage } from '../utils/errors.js';
 import { api } from '../api/client';
 import { CartContext } from '../cart/cart-context';
 import { useContext } from 'react';
+import { BrandLogo } from './BrandLogo';
 
 /* ── Nội dung announcement bar ────────────────────────────── */
 const MESSAGES = [
@@ -187,10 +188,10 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
         <div className={`store-header__inner mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 md:gap-6 lg:px-6 ${searchOpen ? 'store-header__inner--searching' : ''}`}>
           <Link
-            className="font-display text-xl font-bold tracking-tight text-primary no-underline"
+            className="store-brand shrink-0 text-primary no-underline"
             to="/"
           >
-            HCL FASHION
+            <BrandLogo />
           </Link>
 
           <nav
@@ -346,7 +347,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         {/* Footer links */}
         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 md:grid-cols-3">
           <div>
-            <p className="font-display text-lg font-bold text-primary">HCL FASHION</p>
+            <Link to="/" className="footer-brand inline-flex text-primary no-underline"><BrandLogo /></Link>
             <p className="mt-3 max-w-sm text-sm leading-6 text-muted">
               Thời trang được tuyển chọn cho nhịp sống Việt Nam hiện đại.
             </p>

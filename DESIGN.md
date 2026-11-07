@@ -220,6 +220,13 @@ Không load src ảnh phụ khi render. Gán src lần đầu khi `onMouseEnter`
 
 ## Components
 
+### Logo thương hiệu
+
+- Logo hiển thị: `frontend/public/brand/hcl-fashion-logo.png`, nền trong suốt, giữ biểu tượng xanh đã duyệt. Bản JPG nền kem được giữ làm ảnh gốc.
+- Dùng `BrandLogo` cho header/footer storefront, khung xác thực, tài khoản và sidebar quản trị; giữ tên HCL FASHION cạnh ảnh để nhận diện rõ và cung cấp tên truy cập cho liên kết.
+- Kích thước ảnh: header 40–48px, footer 64px, xác thực 64–80px, quản trị 40px. Giữ tỷ lệ vuông; không kéo giãn hoặc cắt hình. Trên nền tối của khung xác thực, tài khoản và quản trị, dùng CSS filter để hiển thị cùng biểu tượng màu trắng; không thêm ô nền hoặc viền.
+- Favicon dùng `frontend/public/brand/hcl-fashion-icon-32.png`; biểu tượng màn hình chính dùng `hcl-fashion-icon-180.png`, xuất từ `hcl-fashion-favicon.png`: biểu tượng sáng trên nền xanh, cắt sát để dễ đọc ở 16–32px. Logo trong giao diện giữ nền trong suốt. Các câu văn, bản quyền và nội dung sản phẩm giữ dạng văn bản.
+
 ### Product Card
 
 - Ảnh: `aspect-[3/4]`, `object-fit: cover`, `border-radius: 0`, không shadow.
