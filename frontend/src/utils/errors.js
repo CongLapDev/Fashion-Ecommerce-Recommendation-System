@@ -1,4 +1,8 @@
 export const ERROR_MESSAGES = Object.freeze({
+  CART_STORAGE_FAILED: 'Không lưu được giỏ hàng. Vui lòng kiểm tra quyền lưu trữ của trình duyệt và thử lại.',
+  CART_QUANTITY_LIMIT: 'Biến thể này đã đạt giới hạn 10 sản phẩm trong giỏ hàng.',
+  CART_MUTATION_PENDING: 'Giỏ hàng đang được cập nhật. Vui lòng chờ thao tác hoàn tất.',
+  CART_IDENTITY_CHANGED: 'Tài khoản đã thay đổi. Vui lòng kiểm tra lại giỏ hàng.',
   RETURN_NOT_FOUND: 'Không tìm thấy yêu cầu hoàn hàng.',
   RETURN_NOT_ELIGIBLE: 'Đơn hàng chưa đủ điều kiện hoàn hàng. Đơn phải được giao và thanh toán.',
   RETURN_ALREADY_EXISTS: 'Đơn hàng đã có yêu cầu hoàn hàng. Vui lòng xem trạng thái xử lý.',

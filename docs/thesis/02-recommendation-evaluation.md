@@ -2,6 +2,8 @@
 
 Đối chiếu source24/10/2026. Đây là **phương pháp đánh giá và kế hoạch thực nghiệm**, kèm chỉ dẫn tới bằng chứng đã có. Không phải kết quả Recall/NDCG hoặc A/B test mới.
 
+**Phạm vi Cart upgrade, source5548359 (05/11/2026):** serving mới có ADD_TO_CART/CART và hàng sales riêng CART_BESTSELLER; [contract](../requirements/10-cart-recommendation-upgrade.md), [sequence](../diagrams/sequence/27-cart-recommendation-serving.puml). Popularity normalize theo hợp augment sau dedup, pool gốc giữ score cũ; session multiplier/diversity không chứng minh calibration. Khi đánh giá, tách placement/pool/origin, giữ token signed final position khi reconcile, loại history khỏi CTR; totalSold demo không là kết quả doanh số website. Test deterministic/browser có bằng chứng tại [bàn giao triển khai](../progress/2026-11-05-cart-recommendation-upgrade.md), không thay temporal holdout/A-B hay causal uplift. Lượt docs hiện tại không tạo kết quả thực nghiệm mới.
+
 ## 1. Bốn câu hỏi cần tách riêng
 
 | Câu hỏi | Bằng chứng phù hợp | Không thể suy ra |

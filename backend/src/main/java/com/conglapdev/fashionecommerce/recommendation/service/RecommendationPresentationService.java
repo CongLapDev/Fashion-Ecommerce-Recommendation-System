@@ -22,7 +22,13 @@ public class RecommendationPresentationService {
             String token=allowed?tokens.issue(user,response,render,item.productId(),item.poolSource(),item.fallbackReason(),placement,position,item.itemOrigin()):null;
             items.add(new Item(item.productId(),item.baseScore(),item.finalScore(),item.source(),item.poolSource(),item.fallbackReason(),item.itemOrigin(),placement,position,token));
         }
-        String pool=items.stream().anyMatch(i->i.poolSource().equals("PERSONALIZED"))?"PERSONALIZED":items.stream().anyMatch(i->i.poolSource().equals("TRENDING"))?"TRENDING":"CATALOG_FALLBACK";
+        String pool=items.stream().anyMatch(i->i.poolSource().equals("PERSONALIZED"))?"PERSONALIZED":items.stream().anyMatch(i->i.poolSource().equals("TRENDING"))?"TRENDING":items.stream().anyMatch(i->i.poolSource().equals("BESTSELLER"))?"BESTSELLER":"CATALOG_FALLBACK";
         return new Response(items,result.source(),result.k(),response,render,placement,pool);
+    }
+    public Response presentSales(List<UUID> ids,Jwt jwt,boolean salesRanking,int limit){
+        String source=salesRanking?"bestseller":"discovery";
+        var items=ids.stream().map(id->new RecommendationServingService.RecommendationItem(id,BigDecimal.ZERO,BigDecimal.ZERO,source,
+                salesRanking?"BESTSELLER":"CATALOG_FALLBACK",salesRanking?null:"NO_POSITIVE_SALES",salesRanking?"SALES_RANKING":"POOL")).toList();
+        return present(new RecommendationServingService.RecommendationResult(items,source,limit),jwt,"CART_BESTSELLER");
     }
 }

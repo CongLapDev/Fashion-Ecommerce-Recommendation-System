@@ -208,8 +208,10 @@ Source: https://vercel.com/docs/domains/working-with-domains/add-a-domain
   Do not assume the VM being off pauses the provider's payment state.
 - Recommendation: warm public trending and recompute selected demo users through
   authenticated `POST /api/v1/admin/recommendations/users/{userId}/recompute`.
-  Enable `RECOMMENDATION_FRESHNESS_ENABLED=true` after testing session/user behavior,
-  then scheduler if needed. Leave purchase backfill OFF unless separately needed.
+  Freshness now defaults to `RECOMMENDATION_FRESHNESS_ENABLED=true` in source;
+  inspect deployed overrides (an existing false still disables it), verify local/VM
+  timings, and use false as the rollback switch. Scheduler remains opt-in;
+  leave purchase backfill OFF unless separately needed. This change is not deployed yet.
 - Authenticated browser: login, refresh, logout, Google, cart/order, COD, ZaloPay
   success/pending/cancel, email, recommendation before/after events and Admin action.
 - Proxy: verify CORS allows `https://hcll.me`, rejects unrelated origins, and a forged

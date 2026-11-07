@@ -35,6 +35,7 @@ public class SecurityConfig {
                                 "/v1/payments/zalopay/callback",
                                 "/v1/payments/zalopay/verify-return").permitAll()
                         .requestMatchers("/v1/admin/**").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/v1/recommendations/cart", "/v1/recommendations/cart/bestsellers", "/v1/products/cards", "/v1/products/variants/metadata").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/v1/products/*/reviews/eligibility").authenticated()
                         .requestMatchers(org.springframework.http.HttpMethod.GET,

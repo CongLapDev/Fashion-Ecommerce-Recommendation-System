@@ -1,4 +1,10 @@
-# Thiết kế chi tiết hiện hành — 22/10/2026
+# Thiết kế chi tiết
+
+## Cập nhật Cart upgrade — source 5548359, 05/11/2026
+
+[As built giỏ/khóa/normalize/history/telemetry](requirements/10-cart-recommendation-upgrade.md), [API](api/01-current-api.md), [sơ đồ mới và đã đồng bộ](diagrams/README.md), [biên bản docs](progress/2026-11-05-cart-upgrade-docs-sync.md). Không thêm EntityGraph vào findForMutation: parent lock trước, items tải sau trong transaction. Shared CartProvider/Guest v3, popup, batch card/sales/history và V24 là thay đổi source hiện có, không phải tính năng mới của lượt docs. V24 chỉ nới placement/check telemetry, không tạo bảng history; V23 đã thêm notification ở baseline. ERD/dictionary V22 bên dưới được giữ có nhãn snapshot, chưa phải metadata V24 và không được dùng để khẳng định DB hiện tại đã migrate. Không query/alter DB ở lượt này.
+
+## Snapshot thiết kế 22/10/2026
 
 Đối chiếu source và metadata PostgreSQL trong transaction **READ ONLY**: **36 bảng nghiệp vụ, 295 cột, 6 view, Flyway V1–V22 thành công**; không tính flyway_schema_history. Đây là dictionary, không phải DDL để chạy lại hoặc hướng dẫn reset dữ liệu. Metadata không chứa dòng dữ liệu khách hàng hay secrets.
 
@@ -42,7 +48,7 @@ Ban tăng security_version, xóa refresh cùng transaction; JWT kiểm tra ACTIV
 
 Order item category/net snapshots giữ lịch sử báo cáo; SALE tại max(firstDelivery,paymentEvidence), RETURN tại approved.decided_at. Không trừ hàng trả ngược vào kỳ bán. asOf là cutoff sự kiện, không phải time-travel mọi dữ liệu mutable.
 
-Snapshot V18 là nguồn preference mới, các cột V7 được mirror. V22 thêm schema_version (legacy1, upsert2) và telemetry riêng có signed provenance, không backfill recommendation_logs. Freshness sweeper60s chỉ quét RAM; batch6h là scheduler khác, cả hai mặc định disabled.
+Snapshot V18 là nguồn preference mới, các cột V7 được mirror. V22 thêm schema_version (legacy1, upsert2) và telemetry riêng có signed provenance, không backfill recommendation_logs. Freshness mặc định bật từ 08/11/2026, sweeper60s chỉ quét RAM; batch6h là scheduler khác, vẫn mặc định disabled. Context global dùng chung RAM tối đa5 phút cho job đơn lẻ, batch xây riêng; không đổi công thức Hybrid Scoring.
 
 ## Dictionary 36 bảng
 

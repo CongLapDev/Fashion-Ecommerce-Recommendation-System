@@ -14,6 +14,9 @@ public interface UserBehaviorReader {
     java.util.Set<UUID> findPurchasedProductIds(UUID userId);
     List<UUID> findUsersWithBehavior(Instant evaluationTime);
     boolean hasBehaviorEvents(Instant evaluationTime);
+    List<ViewedProduct> findRecentlyViewed(UUID userId, Instant asOf, int offset, int limit);
+
+    record ViewedProduct(UUID productId, Instant viewedAt) {}
 
     record BehaviorEvent(
             UUID eventId,

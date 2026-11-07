@@ -1,0 +1,106 @@
+{
+  "verifiedAt": "2026-11-07T19:03:12.455826+00:00",
+  "baseCommit": "cfd1935d754435af3f2446744d73f29e4be40c65",
+  "branch": "feature/recommendation-freshness",
+  "fullSuite": {
+    "tests": 529,
+    "passed": 521,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 8,
+    "exitCode": 0,
+    "buildDirectory": "backend/target/freshness-verified",
+    "pomOnlyBuildDirectoryOverridden": true,
+    "command": ".\\mvnw.cmd -f .local-freshness-verification-pom.xml test -Ddebug=false -Dlogging.level.root=WARN -Dlogging.level.com.conglapdev.fashionecommerce=WARN",
+    "skippedTests": [
+      "com.conglapdev.fashionecommerce.catalog.controller.CatalogBrowserSmokeTest.completeCatalogWorkflowInChrome",
+      "com.conglapdev.fashionecommerce.catalog.service.AdminSearchPostgresIntegrationTest.realChromeFindsProductsOrdersAndUsersViaRealBackend",
+      "com.conglapdev.fashionecommerce.notification.AdminNotificationPostgresIntegrationTest.realChromeConsumesBackendSseAndRecoversMissedNotifications",
+      "com.conglapdev.fashionecommerce.payment.service.ZaloPaySandboxSmokeTest.createsRealSandboxPaymentForManualCompletion",
+      "com.conglapdev.fashionecommerce.payment.service.ZaloPaySandboxSmokeTest.queriesRealCompletedSandboxPayment",
+      "com.conglapdev.fashionecommerce.recommendation.CartExperiencePostgresIntegrationTest.storefrontCartWorkflowInChromeWithRealPostgresRedisAndHttp",
+      "com.conglapdev.fashionecommerce.recommendation.RecommendationComputeBenchmarkTest.measureWarmComputeTrendingAndActualBatchCompletion",
+      "com.conglapdev.fashionecommerce.recommendation.RecommendationFreshnessEvidenceTest.measurePublicationCartLatencyAndQuantityOnlyObservation"
+    ]
+  },
+  "targetedSuite": {
+    "tests": 57,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 0
+  },
+  "realHttpEvidence": {
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 0,
+    "publicationLatencyMs": 2239,
+    "cartMedianMs": 47.4542505,
+    "cartMaxMs": 83.4178
+  },
+  "syntaxAndRender": {
+    "plantumlSources": 4,
+    "exitCode": 0,
+    "svgXmlValid": 4
+  },
+  "localLinkTargetsChecked": 125,
+  "credentialScan": {
+    "files": 47,
+    "findings": 0
+  },
+  "unchangedAlgorithmFiles": [
+    "CandidateScoringService.java",
+    "HybridScoring.java",
+    "OnlineRanking.java",
+    "RecommendationScheduler.java"
+  ],
+  "sourcePomAndAuthTestUnchanged": true,
+  "isolatedAuthBytecodeMatchesSource": true,
+  "worktreeSha256ExcludingThisManifest": {
+    ".env.example": "cb01ead0cdbfcd39a54131f589f81ebb09487d839069594c1812eaec9d581299",
+    "README.md": "fc45056432a462de2468ca3c2782aaa7af6664a3ffba3dd2ea70c4c7f19ae528",
+    "recommendation-freshness.md": "5f5e248ad3a2515ba6f763a6bd8e40b301fbec49a6005cd656686085567ede82",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/recommendation/service/RecommendationPrecomputeCoordinator.java": "a63591dece3b86a92a0be5da2f408e1d484123a5f0468acace34a2af6a135f0e",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/recommendation/service/UserFreshnessTracker.java": "0c8bb95532f52fa02194dca748dc2ce89feb4b46efe40cc7fbcb14ef4b8a966f",
+    "backend/src/main/resources/application.yml": "e7055aed8abc854253f8cf94a3a173b70855031ea43d2369dcd26da1b6049f6b",
+    "backend/src/main/resources/application-prod.yml": "520ee227140110a8a68ba5ec518813a8913ff5cc497d5732036f0add80690a5e",
+    "backend/src/test/resources/application-test.yml": "a38a76983655b20b593b03db1cf0849403c65f43fd875baf084c6bb49a7f5ad3",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/recommendation/service/RecommendationPrecomputeCoordinatorTest.java": "b889a36126d2a2e0a59aff3ef2d630766a1628e1f299d01d86c3ff058ab9426a",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/recommendation/service/UserFreshnessTrackerTest.java": "73eb3c0ce822c6074710713a84c8ae394290cfb92d43d70d33351c70520ac463",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/recommendation/service/SharedContextCacheTest.java": "5b6594edda059c1b53efdafa33e0588741683d58a5bd76651a2963240f913778",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/recommendation/service/FreshnessConfigurationTest.java": "dc5e064eae8a1eddaf1da995e2063b2500b335c747958f368c0becbacd454260",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/recommendation/RecommendationFreshnessEvidenceTest.java": "d828af560bc267ac517956621f379ce5a6c9defcd439b3a5135474d2f18faa67",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/recommendation/RecommendationComputeBenchmarkTest.java": "bf3445552877d5156ab79acaa0ebe2c0228ca831b8801382bde534c88bed4cfa",
+    "docs/current-system.md": "d2f30e578614c7edf4a5a57902152198ec3ae314c3232058a3a2c8a900e7a880",
+    "docs/detailed_design.md": "276a49e05f53e2ff435cb1a36a813538bf3b190c48fd32a34c07650b7592c633",
+    "docs/architecture/02-high-level-architecture.md": "b527225f2809e1c20edc3593ff6e4f23ed89b7e8c6d8bd2c44c8b6a40fdeca2b",
+    "docs/architecture/05-deployment.md": "aa5174f28403123b58c7afc0f088250bfd680867b51b943495faccc0332761d4",
+    "docs/architecture/07-recommendation-data-flow.md": "60696d822bf505564a88d03204cbea0b359697f8a5a0a9ab2d71e9f6ad2aeff9",
+    "docs/architecture/09-two-tier-recommendation-engine.md": "7ece4e3930a6b18e6a4425bcd94c440d2b8cf14905bdbd0437d4ff2f5e6ac067",
+    "docs/architecture/12-data-lifecycle-and-retention.md": "5232021b968961ff508c7e819d0e3d616a14cca638d34ee8986ce39918cac30e",
+    "docs/architecture/decision-log.md": "218663e83487b8ebb985c8e5cb1d90af570d89a426f913109dd878350931f8c1",
+    "docs/deployment/azure-vercel-demo.md": "f4adcc30b3d18bee2726c026334c749f88956d70f4d65ec7cefd30caba440dc6",
+    "docs/deployment/operations-runbook.md": "c7973cb0008ef293e3e9f3110b52cf3c6f22aedfe6c0d37366fbba82e2442379",
+    "docs/progress/2026-11-08-recommendation-freshness.md": "8b2e328c64235d020214a5e6123f502e022e661d7b41d3ccea5471f85852b251",
+    "docs/diagrams/architecture/07-recommendation-data-flow.puml": "687734e5cedd4b23ea8c5478a50faa342f0a352606c76a890d048ad5969aab1b",
+    "docs/diagrams/rendered/architecture/07-recommendation-data-flow.svg": "9f470169d76770faeb2959ad684ecce34472ba7ebfad024a9c0eed17536c790d",
+    "docs/diagrams/class/03-recommendation-pipeline.puml": "ccd3761e4ba46940296a3b0d486fe21d7e45dbb472c17b7d88d3cdae90124c83",
+    "docs/diagrams/rendered/class/03-recommendation-pipeline.svg": "e118f7bd5ca16293b607d192cdca2dd9a0bbc600372e52b4940b50235ade59d8",
+    "docs/diagrams/sequence/13-freshness-recompute-flow.puml": "78ddece0aa769079211181c089b5eb05a65558e5948ec8e483c0477b6ae23f20",
+    "docs/diagrams/rendered/sequence/13-freshness-recompute-flow.svg": "fc2d3aa31243d7fb7396269aabb652a4309e8186fa6113867067131e9d2d6cd0",
+    "docs/diagrams/state/09-recommendation-freshness.puml": "6a61f87afaa4998e5d9f563402da8727b160bc05f709b204664cbfc76a2bb8db",
+    "docs/diagrams/rendered/state/09-recommendation-freshness.svg": "089aecfff7f95ace71b66dd61f56fc73de58c296a7c89fc4aa8593f7b7ae2459",
+    "docs/progress/evidence/recommendation-freshness/freshness-latency-report.json": "a142001338c57aa258409f2f4b5c63083a081fad6ef2c1381e60c80699e625d7",
+    "docs/progress/evidence/recommendation-freshness/cart-timing-report.json": "7a69de01dd46028ae860dfbbb1676f9ef3997ca8b66c9adc878b4aeb59459db9",
+    "docs/progress/evidence/recommendation-freshness/observation-notes.md": "96bb5c31a259d3328516bd48783d25245af458302bcd8eda82f07275b3890f44",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/recommendation/RecommendationOnlineIntegrationTest.java": "4314067c180e879a4ccccfe805faaab3de6423cda132031d5408bfdaa4adcea3",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/TestMessagingConfig.java": "cb03be8fcd12a9d849bd81d17b82abb8eebf1a81ffd1deb3d77d7335b049c738"
+  },
+  "limits": [
+    "No Azure load verification or deployment",
+    "RAM freshness state/context are not durable",
+    "Full suite opt-in browser/payment/benchmark scenarios skipped; HTTP freshness evidence executed separately"
+  ]
+}

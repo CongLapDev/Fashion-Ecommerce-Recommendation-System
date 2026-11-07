@@ -99,6 +99,8 @@ class RecommendationOnlineIntegrationTest {
     private UUID user, category, brand, available, empty, inactive;
 
     @BeforeEach void fixture() {
+        // Each fixture replaces the catalog, so it must not reuse another fixture's RAM context.
+        org.springframework.test.util.ReflectionTestUtils.setField(coordinator, "sharedContext", null);
         redis.getConnectionFactory().getConnection().serverCommands().flushDb();
         cache.replaceTrending(List.of());
         jdbc.update("DELETE FROM user_events");
@@ -221,14 +223,14 @@ class RecommendationOnlineIntegrationTest {
         cache.replaceTrending(List.of(candidate(available)));
         CountDownLatch started = new CountDownLatch(1), release = new CountDownLatch(1);
         doAnswer(invocation -> { started.countDown(); assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
-            return invocation.callRealMethod(); }).when(scoring).recomputeUser(eq(user), any());
+            return invocation.callRealMethod(); }).when(scoring).recomputeUser(eq(user), any(), any());
         try {
             mvc.perform(get("/v1/recommendations").with(jwt().jwt(token -> token.subject(user.toString()))))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
             mvc.perform(get("/v1/recommendations").with(jwt().jwt(token -> token.subject(user.toString()))))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
-            verify(scoring, times(1)).recomputeUser(eq(user), any());
+            verify(scoring, times(1)).recomputeUser(eq(user), any(), any());
         } finally { release.countDown(); }
         awaitCache();
         assertThat(redis.getExpire("rec:" + user)).isBetween(25000L, 25200L);
@@ -243,7 +245,7 @@ class RecommendationOnlineIntegrationTest {
                 .andExpect(status().isForbidden());
         CountDownLatch started = new CountDownLatch(1), release = new CountDownLatch(1);
         doAnswer(invocation -> { started.countDown(); assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
-            return invocation.callRealMethod(); }).when(scoring).recomputeUser(eq(user), any());
+            return invocation.callRealMethod(); }).when(scoring).recomputeUser(eq(user), any(), any());
         CompletableFuture<Integer> first = CompletableFuture.supplyAsync(() -> {
             try { return mvc.perform(post("/v1/admin/recommendations/users/" + user + "/recompute")
                     .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
@@ -304,7 +306,7 @@ class RecommendationOnlineIntegrationTest {
         cache.replaceTrending(List.of(candidate(available)));
         mvc.perform(get("/v1/recommendations").with(jwt().jwt(token -> token.subject(user.toString()))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
-        verify(scoring, never()).recomputeUser(eq(user), any());
+        verify(scoring, never()).recomputeUser(eq(user), any(), any());
         assertThat(snapshots.findByUserId(user)).isEmpty();
     }
 
@@ -320,14 +322,14 @@ class RecommendationOnlineIntegrationTest {
             started.countDown();
             assertThat(release.await(10,TimeUnit.SECONDS)).isTrue();
             return invocation.callRealMethod();
-        }).when(scoring).recomputeUser(eq(user),any());
+        }).when(scoring).recomputeUser(eq(user),any(),any());
         try {
             mvc.perform(get("/v1/recommendations").with(jwt().jwt(token->token.subject(user.toString()))))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
             assertThat(started.await(3,TimeUnit.SECONDS)).isTrue();
             mvc.perform(get("/v1/recommendations").with(jwt().jwt(token->token.subject(user.toString()))))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
-            verify(scoring,times(1)).recomputeUser(eq(user),any());
+            verify(scoring,times(1)).recomputeUser(eq(user),any(),any());
         } finally { release.countDown(); }
         awaitCache();
         assertThat(snapshots.findByUserId(user)).get()
@@ -337,7 +339,7 @@ class RecommendationOnlineIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("personalized"))
                 .andExpect(jsonPath("$.data.recommendations[0].productId").value(available.toString()))
                 .andExpect(jsonPath("$.data.recommendations[0].baseScore").value(0.85));
-        verify(scoring,times(1)).recomputeUser(eq(user),any());
+        verify(scoring,times(1)).recomputeUser(eq(user),any(),any());
     }
 
     @Test void guestRequestDoesNotInitializeAuthenticatedUsersHistory() throws Exception {
@@ -345,7 +347,7 @@ class RecommendationOnlineIntegrationTest {
         purchaseRow(available);
         mvc.perform(get("/v1/recommendations"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("trending"));
-        verify(scoring,never()).recomputeUser(any(),any());
+        verify(scoring,never()).recomputeUser(any(),any(),any());
         assertThat(snapshots.findByUserId(user)).isEmpty();
     }
 
@@ -354,7 +356,7 @@ class RecommendationOnlineIntegrationTest {
         mvc.perform(get("/v1/recommendations")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.recommendations[0].productId").value(available.toString()));
         assertThat(redis.getExpire("rec:trending")).isBetween(850L, 900L);
-        verify(scoring, never()).recomputeUser(any(), any());
+        verify(scoring, never()).recomputeUser(any(), any(), any());
     }
 
     @Test void behaviorWithoutTrendingProjectionServesUncachedCatalogWhileRefreshing() throws Exception {

@@ -1,6 +1,7 @@
 import { Suspense, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
+import { BrandLogo } from './BrandLogo'
 import { useAdminNotifications } from '../hooks/useAdminNotifications'
 import type { AdminNotificationType } from '../types/adminNotification'
 import { useAdminDrawer } from '../hooks/useAdminDrawer'
@@ -59,7 +60,7 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
       aria-hidden={!drawer.desktop && !drawer.open ? true : undefined}
       aria-label="Menu quản trị" tabIndex={-1}>
       <div className="admin-brand-row">
-        <Link className="admin-wordmark" to="/admin" onClick={drawer.close}>HCL FASHION<span>Quản trị hệ thống</span></Link>
+        <Link className="admin-wordmark" to="/admin" onClick={drawer.close}><BrandLogo subtitle="Quản trị hệ thống" /></Link>
         <button type="button" className="admin-icon-button admin-sidebar-close" aria-label="Đóng menu" onClick={drawer.close}><AdminIcon name="close" /></button>
       </div>
       <nav className="admin-navigation" aria-label="Quản trị">

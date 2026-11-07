@@ -37,6 +37,17 @@ it('requires 50% area for a continuous second, then sends one debounced impressi
   expect(sendTelemetry).toHaveBeenCalledWith('customer', [expect.objectContaining({ renderId: 'render', productId: 'product', eventType: 'IMPRESSION', implicit: false })])
   h.intersection(1); await advance(2000); expect(sendTelemetry).toHaveBeenCalledTimes(1)
 })
+it('suspends background dwell for any covering dialog, while allowing its own cards', async () => {
+  const h = mount(); h.intersection(1); await advance(600)
+  const modal = document.createElement('div')
+  modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true')
+  await act(async () => { document.body.append(modal) })
+  await advance(1500)
+  expect(sendTelemetry).not.toHaveBeenCalled()
+  await act(async () => { modal.remove() })
+  await advance(999); expect(sendTelemetry).not.toHaveBeenCalled()
+  await advance(251); expect(sendTelemetry).toHaveBeenCalledTimes(1)
+})
 it('resets dwell on viewport exit instead of adding partial time', async () => {
   const h = mount(); h.intersection(0.6); await advance(600); h.intersection(0.49); await advance(1000)
   h.intersection(0.5); await advance(999); expect(sendTelemetry).not.toHaveBeenCalled(); await advance(251); expect(sendTelemetry).toHaveBeenCalledTimes(1)

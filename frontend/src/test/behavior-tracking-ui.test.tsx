@@ -5,14 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthState } from '../auth/auth-context'
 import { ProductDetailPage } from '../pages/ProductDetailPage'
 import { ProductCard } from '../components/ProductCard'
+import { CartProvider } from '../cart/CartProvider'
 import { catalogApi } from '../api/catalog'
 import { cartApi, wishlistApi } from '../api/commerce'
 import { recordEvent } from '../api/events'
 import type { Product } from '../types/catalog'
+import { readRecentlyViewed } from '../utils/recentlyViewed'
 
 vi.mock('../api/catalog', () => ({ catalogApi: { detail: vi.fn() } }))
-vi.mock('../api/commerce', () => ({ cartApi: { add: vi.fn() }, wishlistApi: { get: vi.fn(), add: vi.fn(), remove: vi.fn() } }))
+vi.mock('../api/commerce', () => ({ cartApi: { get: vi.fn(), add: vi.fn() }, wishlistApi: { get: vi.fn(), add: vi.fn(), remove: vi.fn() } }))
 vi.mock('../api/events', () => ({ recordEvent: vi.fn() }))
+vi.mock('../api/cartRecommendations', () => ({ fetchCartRecommendations: async () => ({ products: [], presentation: { recommendations: [] } }), fetchBestsellers: async () => ({ products: [], title: 'Sales', presentation: { recommendations: [] } }) }))
 vi.mock('../components/StoreLayout', () => ({ StoreLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
 vi.mock('../components/ProductReviewsSection', () => ({ ProductReviewsSection: () => null }))
 vi.mock('../components/RecommendationSection', () => ({ RecommendationSection: ({ contextProductId }: { contextProductId?: string }) =>
@@ -27,7 +30,7 @@ const product: Product = {
 }
 const auth: AuthState = { userId: 'test-user', authenticated: true, ready: true, roles: ['ROLE_CUSTOMER'], accept: vi.fn(), logout: vi.fn(), requireAuth: vi.fn() }
 function page(authenticated = true, strict = false) {
-  const tree = <AuthContext.Provider value={{ ...auth, authenticated }}><MemoryRouter initialEntries={['/products/shirt']}><Routes><Route path="/products/:slug" element={<ProductDetailPage />} /></Routes></MemoryRouter></AuthContext.Provider>
+  const tree = <AuthContext.Provider value={{ ...auth, authenticated }}><MemoryRouter initialEntries={['/products/shirt']}><CartProvider><Routes><Route path="/products/:slug" element={<ProductDetailPage />} /></Routes></CartProvider></MemoryRouter></AuthContext.Provider>
   return render(strict ? <StrictMode>{tree}</StrictMode> : tree)
 }
 describe('behavior tracking at successful UI actions', () => {
@@ -36,11 +39,29 @@ describe('behavior tracking at successful UI actions', () => {
     localStorage.clear()
     vi.mocked(catalogApi.detail).mockResolvedValue(product)
     vi.mocked(wishlistApi.get).mockResolvedValue({ items: [] })
-    vi.mocked(cartApi.add).mockResolvedValue({} as Awaited<ReturnType<typeof cartApi.add>>)
+    vi.mocked(cartApi.get).mockResolvedValue({ items: [], subtotal: 0 })
+    vi.mocked(cartApi.add).mockResolvedValue({ items: [], subtotal: 0 })
     vi.mocked(wishlistApi.add).mockResolvedValue({} as Awaited<ReturnType<typeof wishlistApi.add>>)
     vi.mocked(wishlistApi.remove).mockResolvedValue(undefined)
   })
   afterEach(cleanup)
+  it('waits for restored identity before saving local history and never copies it to guest after logout', async () => {
+    const productId = '00000000-0000-0000-0000-000000000001'
+    vi.mocked(catalogApi.detail).mockResolvedValue({ ...product, id: productId })
+    let state = { ...auth, ready: false, authenticated: false, userId: null } as AuthState
+    const tree = () => <AuthContext.Provider value={state}><MemoryRouter initialEntries={['/products/shirt']}><CartProvider><Routes><Route path="/products/:slug" element={<ProductDetailPage />} /></Routes></CartProvider></MemoryRouter></AuthContext.Provider>
+    const view = render(tree())
+    await screen.findByRole('heading', { name: 'Test Shirt', level: 1 })
+    expect(readRecentlyViewed(null)).toEqual([])
+    state = { ...auth, ready: true }
+    view.rerender(tree())
+    await waitFor(() => expect(readRecentlyViewed(auth.userId).map(item => item.productId)).toEqual([productId]))
+    state = { ...auth, ready: true, authenticated: false, userId: null }
+    view.rerender(tree())
+    expect(readRecentlyViewed(null)).toEqual([])
+    expect(catalogApi.detail).toHaveBeenCalledTimes(1)
+    expect(recordEvent).toHaveBeenCalledExactlyOnceWith('VIEW_PRODUCT', productId, { source: 'product-detail' })
+  })
   it('shows image and name for each color and changes gallery before size selection', async () => {
     vi.mocked(catalogApi.detail).mockResolvedValue({ ...product, images: [{ id: 'general', imageUrl: 'https://cdn/general.jpg', primary: true, sortOrder: 0 }], variants: [
       { id: 'black-M', sku: 'BLACK-M', color: 'Đen', size: 'M', imageUrl: 'https://cdn/black.jpg', colorHex: '#000000', price: 100, active: true },
@@ -49,6 +70,7 @@ describe('behavior tracking at successful UI actions', () => {
     ] })
     page(); await screen.findByRole('heading', { name: 'Test Shirt', level: 1 })
     const gallery = () => screen.getByRole('img', { name: 'Test Shirt — ảnh 1' })
+    fireEvent.click(screen.getByRole('button', { name: 'Đen' }))
     await waitFor(() => expect(gallery()).toHaveAttribute('src', 'https://cdn/black.jpg'))
     expect(screen.getByRole('button', { name: 'Đen' }).querySelector('img')).toHaveAttribute('src', 'https://cdn/black.jpg')
     fireEvent.click(screen.getByRole('button', { name: 'Trắng' }))
@@ -68,11 +90,13 @@ describe('behavior tracking at successful UI actions', () => {
     page()
     await screen.findByRole('heading', { name: 'Test Shirt', level: 1 })
     const sizeButtons = () => within(screen.getByText('Kích cỡ').parentElement!).getAllByRole('button').map(button => button.textContent)
+    fireEvent.click(screen.getByRole('button', { name: 'Xanh' }))
     expect(sizeButtons()).toEqual(['S', 'M', 'XL'])
     fireEvent.click(screen.getByRole('button', { name: 'M' }))
     const addButton = screen.getByRole('button', { name: 'Thêm vào giỏ hàng' })
     fireEvent.click(addButton)
     await waitFor(() => expect(cartApi.add).toHaveBeenCalledWith('blue-M', 1))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục mua sắm' }))
     fireEvent.click(screen.getByRole('button', { name: 'Đen' }))
     expect(sizeButtons()).toEqual(['36', '38', '40'])
     expect(addButton).toBeDisabled()
@@ -99,7 +123,7 @@ describe('behavior tracking at successful UI actions', () => {
     vi.mocked(catalogApi.detail).mockImplementationOnce(() => new Promise(resolve => { resolveOld=resolve }))
       .mockResolvedValueOnce({ ...product, id: 'p2', slug: 'next' })
     function Navigation() { const navigate=useNavigate(); return <button onClick={()=>navigate('/products/next')}>next</button> }
-    render(<AuthContext.Provider value={auth}><MemoryRouter initialEntries={['/products/shirt']}><Navigation /><Routes><Route path="/products/:slug" element={<ProductDetailPage />} /></Routes></MemoryRouter></AuthContext.Provider>)
+    render(<AuthContext.Provider value={auth}><MemoryRouter initialEntries={['/products/shirt']}><CartProvider><Navigation /><Routes><Route path="/products/:slug" element={<ProductDetailPage />} /></Routes></CartProvider></MemoryRouter></AuthContext.Provider>)
     fireEvent.click(screen.getByText('next'))
     await waitFor(()=>expect(recordEvent).toHaveBeenCalledWith('VIEW_PRODUCT','p2',{source:'product-detail'}))
     resolveOld(product)
@@ -128,7 +152,7 @@ describe('behavior tracking at successful UI actions', () => {
     fireEvent.click(screen.getByRole('button', { name: /yêu thích/i }))
     await waitFor(() => expect(wishlistApi.add).toHaveBeenCalled())
     await waitFor(() => expect(recordEvent).toHaveBeenCalledWith('ADD_TO_WISHLIST', 'p1', { source: 'product-detail' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Đã lưu' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Đã lưu|Bỏ yêu thích/ }))
     await waitFor(() => expect(wishlistApi.remove).toHaveBeenCalled())
     expect(vi.mocked(recordEvent).mock.calls.filter(([type]) => type === 'ADD_TO_WISHLIST')).toHaveLength(1)
   })
@@ -142,14 +166,14 @@ describe('behavior tracking at successful UI actions', () => {
   })
   it.each([false, true])('quick-add records CART only on success (failed=%s)', async failed => {
     if (failed) vi.mocked(cartApi.add).mockRejectedValue(new Error('failed'))
-    render(<AuthContext.Provider value={auth}><MemoryRouter><ProductCard product={product} /></MemoryRouter></AuthContext.Provider>)
+    render(<AuthContext.Provider value={auth}><MemoryRouter><CartProvider><ProductCard product={product} /></CartProvider></MemoryRouter></AuthContext.Provider>)
     fireEvent.click(screen.getByRole('button', { name: 'Thêm nhanh +' }))
     await waitFor(() => expect(cartApi.add).toHaveBeenCalled())
     if (failed) expect(recordEvent).not.toHaveBeenCalled()
     else await waitFor(() => expect(recordEvent).toHaveBeenCalledExactlyOnceWith('ADD_TO_CART', 'p1', { source: 'catalog', variantId: 'v1' }))
   })
   it('quick-add tracks the resolved variant for guests without an authenticated mutation', async () => {
-    render(<AuthContext.Provider value={{...auth,authenticated:false}}><MemoryRouter><ProductCard product={{...product,variants:[]}} /></MemoryRouter></AuthContext.Provider>)
+    render(<AuthContext.Provider value={{...auth,authenticated:false}}><MemoryRouter><CartProvider><ProductCard product={{...product,variants:[]}} /></CartProvider></MemoryRouter></AuthContext.Provider>)
     fireEvent.click(screen.getByRole('button',{name:'Thêm nhanh +'}))
     await waitFor(()=>expect(recordEvent).toHaveBeenCalledExactlyOnceWith('ADD_TO_CART','p1',{source:'catalog',variantId:'v1'}))
     expect(cartApi.add).not.toHaveBeenCalled()

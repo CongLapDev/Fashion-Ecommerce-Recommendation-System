@@ -1,0 +1,32 @@
+{
+  "frontend": {
+    "tests": 260,
+    "files": 39,
+    "failures": 0,
+    "testExitCode": 0,
+    "lintExitCode": 0,
+    "buildExitCode": 0
+  },
+  "targetedBrowser": {
+    "finishedAt": "2026-11-05T01:40:37+07:00",
+    "exitCode": 0,
+    "suites": [
+      {
+        "suite": "com.conglapdev.fashionecommerce.recommendation.CartExperiencePostgresIntegrationTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.recommendation.service.CartRecommendationServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "devFlyway": "V1-V23, all successful, SELECT only; V24 tested in isolated containers",
+  "fixtureImages": "SVG test shirts intercepted in browser; no production photo upload"
+}

@@ -1,0 +1,51 @@
+@startuml
+title Cart-context / sales — bounded context, full exclusion, signed final list
+autonumber
+actor "Guest / Account" as U
+participant "Cart rec / bestseller hooks" as FE
+participant "CartRecommendation Service/Controller" as REC
+participant CartContextReader as CART
+participant "Catalog read ports" as CAT
+participant "readCartPool / Redis session" as POOL
+participant "Inventory / UserBehaviorReader" as FILTER
+participant "BestsellerService / SalesRankingReader" as SALES
+participant "Presentation / HMAC" as SIGN
+U -> FE : Đổi membership / popup add revision mới
+par Cart recommendation
+FE -> REC : POST /api/v1/recommendations/cart\nplacement,anchor,limit1..20,guest arrays
+alt JWT account
+ REC -> CART : Toàn bộ giỏ subject; bỏ guest arrays
+ CART --> REC : Variants addedAt DESC / UUID
+else Guest
+ REC -> REC : Context<=100, exclusion<=1000 superset\nKhông có/rỗng exclusion -> dùng context
+end
+REC -> CAT : Resolve full exclusions theo chunk500
+REC -> REC : Context<=100, anchor trước; dedup product
+REC -> POOL : Personal/trending/catalog fallback + session
+REC -> CAT : Tổng budget40 chia đều category+brand groups
+REC -> REC : Dedup augment, normalize maxSold augment\nUnion giữ score item pool gốc
+REC -> FILTER : Bulk active / available / purchased
+REC -> REC : Loại full cart product trước top N\nMột effective cart event/product trong RAM\nInterleave1:2 + diversity prefix
+REC -> CAT : Batch public cards
+REC -> SIGN : Chốt items public rồi ký vị trí/placement
+SIGN --> FE : presentation + products + counts/contextLimited
+else Sales độc lập, kể cả rec đang pending/lỗi
+FE -> SALES : POST /recommendations/cart/bestsellers\nfull guest/JWT cart + rec IDs đã biết<=20
+SALES -> CAT : Full cart -> product exclusions
+SALES -> SALES : totalSold>0 DESC/id ASC, public/active\nexclusions trước phân trang
+SALES -> FILTER : Available IDs, bổ sung trang nếu cần
+SALES -> CAT : Batch cards
+SALES -> SIGN : BESTSELLER/SALES_RANKING hoặc discovery
+SIGN --> FE : Title + cards + signed final positions
+end
+opt Recommendation về sau đổi exclusions
+ FE -> SALES : Request mới; không tự reindex token cũ
+ SIGN --> FE : Response/token mới; giữ impression đã ghi
+end
+legend bottom
+ Sales tải độc lập; lỗi rec không chặn sales/cart/checkout.
+ Guest có gợi ý nhưng không token telemetry.
+ Legacy HOME/PDP k12..20 giữ nguyên; quantity-only giữ rail ổn định.
+ totalSold là catalog/seed, chưa là doanh số thuần website.
+endlegend
+@enduml

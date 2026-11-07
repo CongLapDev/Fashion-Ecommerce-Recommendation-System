@@ -4,6 +4,8 @@ Source `d123adf`,24/10/2026. Use case mô tả mục tiêu của actor; endpoint
 
 Đường dẫn API đầy đủ lấy từ [ma trận endpoint](../api/01-current-api.md), không nhân bản hợp đồng DTO ở đây. UI routes lấy từ [App.tsx](../../frontend/src/App.tsx). Các test được tra tại [báo cáo kiểm thử](../testing/01-comprehensive-testing-report.md).
 
+**Bổ sung 05/11/2026, source5548359:** UC10/UC20/UC21/UC22 bao gồm [cart upgrade](10-cart-recommendation-upgrade.md): shared cart, variant/confirmation, guest fallback + context giỏ, sales và lịch sử local/JWT. Sơ đồ actor mở rộng mục tiêu có sẵn, không biến endpoint thành use case mới. Snapshot source24/10 bên trên và số test lịch sử không thay bằng chứng runtime mới.
+
 ## Actor và quy tắc chung
 
 | Actor | Phạm vi |
@@ -300,7 +302,9 @@ Mỗi UC có mục tiêu/actor, trigger, tiền điều kiện, luồng chính, 
 
 1. Guest thêm/sửa giỏ browser; Customer dùng server cart.
 2. Login xong merge guest theo max quantity, cap và stock, bỏ dòng không hợp lệ.
-3. UI cập nhật giỏ và báo kết quả thao tác; quick-add hydrate variant nếu summary thiếu.
+3. Card resolve detail nếu summary thiếu variants; nhiều variant mở bộ chọn màu/size/quantity tường minh, một active variant có thể thêm trực tiếp. PDP dùng cùng bộ chọn và quantity1–10.
+4. Mutation success cập nhật shared snapshot/badge/tổng, phát một ADD_TO_CART và mở popup xác nhận; gợi ý4 món tải độc lập, không quick-add trong popup. Guest cap/storage lỗi không có success giả; account quantityAdded theo request được chấp nhận.
+5. Header đi thẳng /cart; banner → cart/tạm tính → đã xem → gợi ý theo giỏ → bán chạy → tiếp tục. Khi pending/unavailable/empty không checkout. History readonly, không replay VIEW hoặc tính CTR; namespace account không lộ sang Guest khi logout.
 
 **Ngoại lệ/luồng thay thế**
 

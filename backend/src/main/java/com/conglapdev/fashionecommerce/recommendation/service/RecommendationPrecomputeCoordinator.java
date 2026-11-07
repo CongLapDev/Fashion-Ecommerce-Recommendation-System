@@ -4,9 +4,11 @@ import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import com.conglapdev.fashionecommerce.shared.read.UserReadPort;
 import com.conglapdev.fashionecommerce.user.service.UserBehaviorReader;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +25,12 @@ public class RecommendationPrecomputeCoordinator {
     private final UserReadPort users;
     private final Executor executor;
     private final MeterRegistry metrics;
+    private final Clock clock;
+    private static final Duration SHARED_CONTEXT_TTL = Duration.ofMinutes(5);
+    private final Object contextMonitor = new Object();
+    private volatile CandidateScoringService.BatchScoringContext sharedContext;
+    private volatile Instant sharedContextComputedAt = Instant.EPOCH;
+    private CompletableFuture<CandidateScoringService.BatchScoringContext> contextBuild;
     private final java.util.concurrent.atomic.AtomicBoolean trendingInflight = new java.util.concurrent.atomic.AtomicBoolean();
     private org.springframework.context.ApplicationEventPublisher applicationEvents = event -> {};
 
@@ -31,11 +39,17 @@ public class RecommendationPrecomputeCoordinator {
         applicationEvents = publisher;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RecommendationPrecomputeCoordinator(CandidateScoringService scoring, RecommendationComputeLock lock,
             UserBehaviorReader behavior, UserReadPort users,
             @Qualifier("recommendationExecutor") Executor executor, MeterRegistry metrics) {
+        this(scoring, lock, behavior, users, executor, metrics, Clock.systemUTC());
+    }
+
+    RecommendationPrecomputeCoordinator(CandidateScoringService scoring, RecommendationComputeLock lock,
+            UserBehaviorReader behavior, UserReadPort users, Executor executor, MeterRegistry metrics, Clock clock) {
         this.scoring = scoring; this.lock = lock; this.behavior = behavior; this.users = users;
-        this.executor = executor; this.metrics = metrics;
+        this.executor = executor; this.metrics = metrics; this.clock = clock;
     }
 
     public RecomputeResult recompute(UUID userId) {
@@ -46,14 +60,14 @@ public class RecommendationPrecomputeCoordinator {
         if (!acquire(userId, token)) {
             throw new AppException(HttpStatus.CONFLICT, "RECOMPUTE_IN_PROGRESS", "Recompute already in progress");
         }
-        return computeOwned(userId, token, Instant.now());
+        return computeOwned(userId, token, clock.instant());
     }
 
     public boolean enqueue(UUID userId) {
         String token = UUID.randomUUID().toString();
         try {
             if (!acquire(userId, token)) return false;
-            Instant evaluationTime = Instant.now();
+            Instant evaluationTime = clock.instant();
             executor.execute(() -> computeQuietly(userId, token, evaluationTime));
             return true;
         } catch (RuntimeException failure) {
@@ -64,7 +78,7 @@ public class RecommendationPrecomputeCoordinator {
     }
 
     public void enqueueBatch() {
-        Instant evaluationTime = Instant.now();
+        Instant evaluationTime = clock.instant();
         executor.execute(() -> {
             final CandidateScoringService.BatchScoringContext context;
             try { context = scoring.buildBatchContext(evaluationTime); }
@@ -91,7 +105,7 @@ public class RecommendationPrecomputeCoordinator {
 
     public void enqueueTrending() {
         if (!trendingInflight.compareAndSet(false, true)) return;
-        Instant evaluationTime = Instant.now();
+        Instant evaluationTime = clock.instant();
         try {
             executor.execute(() -> {
                 log.debug("Recommendation trending refresh started computedAt={}", evaluationTime);
@@ -132,7 +146,11 @@ public class RecommendationPrecomputeCoordinator {
                 publishQuietly(new ComputationFailed(userId));
                 return;
             }
-            computeOwned(userId, token, evaluationTime, context);
+            if (context == null) {
+                var pending = sharedContext(evaluationTime);
+                if (pending.isDone()) computeOwned(userId, token, evaluationTime, pending.join());
+                else pending.whenComplete((built, failure) -> resumeComputation(userId, token, evaluationTime, built, failure));
+            } else computeOwned(userId, token, evaluationTime, context);
         }
         catch (RuntimeException failure) {
             log.warn("Recommendation worker failed userId={}; lock expires automatically", userId, failure);
@@ -141,7 +159,46 @@ public class RecommendationPrecomputeCoordinator {
     }
 
     private RecomputeResult computeOwned(UUID userId, String token, Instant evaluationTime) {
-        return computeOwned(userId, token, evaluationTime, null);
+        return computeOwned(userId, token, evaluationTime, sharedContext(evaluationTime).join());
+    }
+
+    private void resumeComputation(UUID userId, String token, Instant evaluationTime,
+            CandidateScoringService.BatchScoringContext context, Throwable failure) {
+        try {
+            if (failure != null) throw new IllegalStateException("Shared scoring context unavailable", failure);
+            executor.execute(() -> computeQuietly(userId, token, evaluationTime, context));
+        } catch (RuntimeException unavailable) {
+            metrics.counter("recommendation.precompute.failure", "stage", "context-resume").increment();
+            publishQuietly(new ComputationFailed(userId));
+            log.warn("Recommendation shared context continuation failed userId={}", userId, unavailable);
+        }
+    }
+
+    private CompletableFuture<CandidateScoringService.BatchScoringContext> sharedContext(Instant evaluationTime) {
+        CompletableFuture<CandidateScoringService.BatchScoringContext> pending;
+        synchronized (contextMonitor) {
+            if (sharedContext != null && clock.instant().isBefore(sharedContextComputedAt.plus(SHARED_CONTEXT_TTL))) {
+                metrics.counter("recommendation.context.cache", "result", "hit").increment();
+                return CompletableFuture.completedFuture(sharedContext);
+            }
+            if (contextBuild != null) return contextBuild;
+            pending = new CompletableFuture<>();
+            contextBuild = pending;
+        }
+        try {
+            var built = java.util.Objects.requireNonNull(scoring.buildBatchContext(evaluationTime));
+            synchronized (contextMonitor) {
+                sharedContext = built;
+                sharedContextComputedAt = evaluationTime;
+                contextBuild = null;
+            }
+            metrics.counter("recommendation.context.cache", "result", "build").increment();
+            pending.complete(built);
+        } catch (RuntimeException failure) {
+            synchronized (contextMonitor) { contextBuild = null; }
+            pending.completeExceptionally(failure);
+        }
+        return pending;
     }
 
     private RecomputeResult computeOwned(UUID userId, String token, Instant evaluationTime,
@@ -149,8 +206,7 @@ public class RecommendationPrecomputeCoordinator {
         // Snapshot commits inside the scoring path before Redis projection is written.
         final int candidateCount;
         try {
-            candidateCount = (context == null ? scoring.recomputeUser(userId, evaluationTime)
-                    : scoring.recomputeUser(userId, evaluationTime, context)).size();
+            candidateCount = scoring.recomputeUser(userId, evaluationTime, context).size();
         } catch (RuntimeException failure) {
             metrics.counter("recommendation.precompute.failure", "stage", "compute").increment();
             publishQuietly(new ComputationFailed(userId));

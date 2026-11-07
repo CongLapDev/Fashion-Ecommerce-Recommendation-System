@@ -72,6 +72,17 @@ public class UserEventPersistenceService implements UserEventWriter, UserBehavio
 
     @Override
     @Transactional(readOnly = true)
+    public List<ViewedProduct> findRecentlyViewed(UUID userId, Instant asOf, int offset, int limit) {
+        return jdbc.query("""
+                SELECT product_id,MAX(created_at) viewed_at FROM user_events
+                WHERE user_id=? AND event_type='VIEW_PRODUCT' AND product_id IS NOT NULL AND created_at<=?
+                GROUP BY product_id ORDER BY viewed_at DESC,product_id ASC LIMIT ? OFFSET ?
+                """, (row, index) -> new ViewedProduct(row.getObject("product_id", UUID.class), row.getTimestamp("viewed_at").toInstant()),
+                userId, java.sql.Timestamp.from(asOf), Math.max(1, Math.min(limit, 100)), Math.max(0, offset));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<BehaviorEvent> findRecentBySession(UUID sessionId, int limit) {
         return events.findBySessionIdOrderByCreatedAtDesc(sessionId.toString(), PageRequest.of(0, bounded(limit)))
                 .stream().map(this::toBehavior).toList();

@@ -1,13 +1,9 @@
 import { Link } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
-import type { Product, Variant } from '../types/catalog';
+import { useContext, useRef, useState } from 'react';
+import type { Product } from '../types/catalog';
 import { useScrollReveal } from '../hooks/useScrollReveal';
-import { cartApi } from '../api/commerce';
-import { catalogApi } from '../api/catalog';
-import { useAuth } from '../auth/auth-context';
-import { announceCartAdded } from '../utils/cartFeedback';
-import { addGuestCartItem, notifyCartChanged } from '../utils/guestCart';
-import { recordEvent } from '../api/events';
+import { CartContext } from '../cart/cart-context';
+import type { EventSource } from '../api/events';
 import { getErrorMessage } from '../utils/errors.js';
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
@@ -21,21 +17,19 @@ interface ProductCardProps {
   product: Product;
   /** Chỉ số vị trí trong grid, dùng để tính stagger delay (bắt đầu từ 0) */
   index?: number;
+  mode?: 'default' | 'compact' | 'history';
+  source?: EventSource;
+  onNavigate?: () => void;
+  available?: boolean;
 }
 
-export function ProductCard({ product, index = 0 }: ProductCardProps) {
+export function ProductCard({ product, index = 0, mode = 'default', source = 'catalog', onNavigate, available }: ProductCardProps) {
   const ref = useScrollReveal<HTMLElement>();
-  const auth = useAuth();
+  const cart = useContext(CartContext);
   const quickAddRef = useRef<HTMLButtonElement>(null);
   const requestPendingRef = useRef(false);
-  const successTimerRef = useRef(0);
   const [quickAddBusy, setQuickAddBusy] = useState(false);
-  const [quickAddSuccess, setQuickAddSuccess] = useState(false);
   const [quickAddError, setQuickAddError] = useState('');
-  const [resolvedQuickVariant, setResolvedQuickVariant] = useState<Variant | undefined>(
-    () => product.variants.find(variant => variant.active)
-  );
-  const [quickUnavailable, setQuickUnavailable] = useState(false);
   const reviewCount = Math.max(0, Number(product.reviewCount) || 0);
   const averageRating = Math.min(5, Math.max(0, Number(product.avgRating) || 0));
   const filledStarCount = Math.round(averageRating);
@@ -52,38 +46,14 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   // Lazy-src: chỉ gán src ảnh phụ khi user lần đầu hover vào card
   // → tiết kiệm băng thông cho card chưa được hover
   const [loadedSecondary, setLoadedSecondary] = useState(false);
-  useEffect(() => () => window.clearTimeout(successTimerRef.current), []);
 
   async function quickAdd() {
-    if (requestPendingRef.current || quickUnavailable) return;
+    if (requestPendingRef.current || cart?.pending || !cart) return;
     requestPendingRef.current = true;
     setQuickAddBusy(true);
     setQuickAddError('');
     try {
-      let variant = resolvedQuickVariant;
-      if (!variant) {
-        const detail = await catalogApi.detail(product.slug);
-        variant = detail.variants.find(candidate => candidate.active);
-        if (!variant) {
-          setQuickUnavailable(true);
-          return;
-        }
-        setResolvedQuickVariant(variant);
-      }
-
-      if (auth.authenticated) await cartApi.add(variant.id, 1);
-      else addGuestCartItem({
-        variantId: variant.id,
-        productName: product.name,
-        thumbnailUrl: variant.imageUrl ?? primaryImage ?? null,
-        price: variant.price,
-      }, 1);
-      recordEvent('ADD_TO_CART', product.id, { source: 'catalog', variantId: variant.id });
-      notifyCartChanged();
-      setQuickAddSuccess(true);
-      announceCartAdded(quickAddRef.current, variant.imageUrl ?? primaryImage ?? null);
-      window.clearTimeout(successTimerRef.current);
-      successTimerRef.current = window.setTimeout(() => setQuickAddSuccess(false), 1200);
+      await cart.requestAdd(product, source, quickAddRef.current);
     } catch (cause) {
       setQuickAddError(getErrorMessage(cause));
     } finally {
@@ -98,7 +68,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   return (
     <article
       ref={ref}
-      className="reveal-item group"
+      className={`reveal-item group ${mode === 'compact' ? 'commerce-compact-card' : ''}`}
       style={{ '--reveal-delay': `${delayMs}ms` } as React.CSSProperties}
       // Kích hoạt preload ảnh phụ ngay lần hover đầu tiên (chỉ 1 lần)
       onMouseEnter={() => {
@@ -109,7 +79,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
     >
       {/* ── Khung ảnh ──────────────────────────────────────────── */}
       <div className="product-img-wrap relative aspect-[3/4] overflow-hidden bg-panel">
-        <Link to={`/products/${product.slug}`} className="block size-full text-ink no-underline" aria-label={`Xem ${product.name}`}>
+        <Link to={`/products/${product.slug}`} onClick={onNavigate} className="block size-full text-ink no-underline" aria-label={`Xem ${product.name}`}>
 
           {/* Ảnh chính — luôn hiển thị */}
           {primaryImage ? (
@@ -146,19 +116,19 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         </Link>
 
         {/* Nút thêm nhanh */}
-        <button
+        {mode === 'default' && available !== false && <button
           ref={quickAddRef}
           type="button"
           className="quick-add"
-          disabled={quickAddBusy || quickUnavailable}
+          disabled={quickAddBusy || cart?.pending || !cart}
           onClick={() => void quickAdd()}
         >
-          {quickAddBusy ? <><span className="cart-button-spinner" aria-hidden="true" />Đang thêm…</> : quickAddSuccess ? 'Đã thêm' : quickUnavailable ? 'Tạm hết hàng' : 'Thêm nhanh +'}
-        </button>
+          {quickAddBusy ? <><span className="cart-button-spinner" aria-hidden="true" />Đang tải…</> : 'Thêm nhanh +'}
+        </button>}
         {quickAddError && <p className="quick-add-error" role="alert">{quickAddError}</p>}
       </div>
 
-      <Link to={`/products/${product.slug}`} className="block text-ink no-underline">
+      <Link to={`/products/${product.slug}`} onClick={onNavigate} className="block text-ink no-underline">
         {/* ── Thông tin sản phẩm ─────────────────────────────────── */}
         <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.10em] text-muted">
           {product.brand.name}
@@ -187,6 +157,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             {money.format(product.basePrice)}
           </strong>
         </div>
+        {available === false && <p className="mt-2 text-sm text-muted">Tạm hết hàng</p>}
       </Link>
     </article>
   );

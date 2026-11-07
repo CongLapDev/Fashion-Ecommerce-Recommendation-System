@@ -110,9 +110,13 @@ class RecommendationComputeBenchmarkTest {
     private void compareCompleteBatches() throws Exception {
         // Reference reproduces pre-C1 global reads; no alternative algorithm or fixture generation.
         var legacyScoring = new CandidateScoringService(null, null, null, null, 1.0) {
-            @Override public BatchScoringContext buildBatchContext(Instant time) { return null; }
+            @Override public BatchScoringContext buildBatchContext(Instant time) {
+                return new BatchScoringContext(java.util.List.of(), java.util.Map.of(), 0, 0);
+            }
             @Override public java.util.List<com.conglapdev.fashionecommerce.recommendation.model.CandidateRecord>
-                    recomputeUser(java.util.UUID user, Instant time) { return scoring.recomputeUser(user, time); }
+                    recomputeUser(java.util.UUID user, Instant time, BatchScoringContext context) {
+                return scoring.recomputeUser(user, time);
+            }
             @Override public java.util.List<com.conglapdev.fashionecommerce.recommendation.model.CandidateRecord>
                     rebuildTrending(Instant time, BatchScoringContext context) { return scoring.rebuildTrending(time); }
         };

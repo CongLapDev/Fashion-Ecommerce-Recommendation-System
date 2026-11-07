@@ -11,6 +11,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, UUID> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"product", "product.category", "product.brand", "product.images"})
+    @Query("select distinct v from ProductVariant v where v.id in :ids and v.active=true and v.product.status='ACTIVE' and v.product.category.active=true and v.product.brand.active=true")
+    List<ProductVariant> findPublicCartMetadata(@Param("ids") Collection<UUID> ids);
     boolean existsBySkuIgnoreCase(String sku);
     boolean existsBySkuIgnoreCaseAndIdNot(String sku, UUID id);
     Optional<ProductVariant> findByIdAndProductId(UUID id, UUID productId);

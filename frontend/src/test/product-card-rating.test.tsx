@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../auth/AuthContext'
+import { CartProvider } from '../cart/CartProvider'
 import { ProductCard } from '../components/ProductCard'
 import type { Product } from '../types/catalog'
 
@@ -39,7 +40,7 @@ function renderCard(product: Product) {
   return render(
     <MemoryRouter>
       <AuthProvider>
-        <ProductCard product={product} />
+        <CartProvider><ProductCard product={product} /></CartProvider>
       </AuthProvider>
     </MemoryRouter>
   )
@@ -98,7 +99,7 @@ describe('ProductCard rating summary', () => {
     expect(quickAdd).toBeEnabled()
     fireEvent.click(quickAdd)
 
-    expect(await screen.findByRole('button', { name: 'Đã thêm' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Đã thêm sản phẩm vào giỏ hàng' })).toBeInTheDocument()
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/v1/products/ao-so-mi-linen'),
       expect.any(Object)

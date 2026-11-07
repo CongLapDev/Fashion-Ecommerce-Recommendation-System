@@ -1,187 +1,87 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { cartApi } from '../api/commerce'
+import { useCart } from '../cart/cart-context'
 import { useAuth } from '../auth/auth-context'
 import { StoreLayout } from '../components/StoreLayout'
-import type { Cart, GuestCart } from '../types/commerce'
+import { DeliveryScamWarningBanner } from '../components/DeliveryScamWarningBanner'
+import { CartSuggestionSections } from '../components/CartSuggestionSections'
+import { QuantitySelector } from '../components/QuantitySelector'
+import { RecentlyViewedSection } from '../components/RecentlyViewedSection'
 import { getErrorMessage } from '../utils/errors.js'
-import {
-  MAX_QUANTITY_PER_VARIANT,
-  notifyCartChanged,
-  readGuestCart,
-  removeGuestCartItem,
-  updateGuestCartItem,
-} from '../utils/guestCart'
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
-const REMOVE_ANIMATION_MS = 220
+type Line = { id: string; name: string; slug?: string | null; color?: string | null; size?: string | null; sku?: string | null
+  image?: string | null; price: number; quantity: number; max: number; available?: boolean }
 
 export function CartPage() {
   const auth = useAuth()
-  const [cart, setCart] = useState<Cart | null>(null)
-  const [guestCart, setGuestCart] = useState<GuestCart>(() => readGuestCart())
-  const [loading, setLoading] = useState(auth.authenticated)
-  const [error, setError] = useState('')
-  const [busyId, setBusyId] = useState('')
-  const [removingId, setRemovingId] = useState('')
+  const cart = useCart()
+  const [actionError, setActionError] = useState('')
+  const lines: Line[] = auth.authenticated
+    ? cart.cart?.items.map(item => ({ id: item.id, name: item.productName, slug: item.productSlug, color: item.color,
+      size: item.size, sku: item.sku, image: item.imageUrl, price: item.unitPrice, quantity: item.quantity,
+      max: Math.min(10, item.availableQuantity), available: item.available })) ?? []
+    : cart.guestCart.items.map(item => ({ id: item.variantId, name: item.productName, slug: item.productSlug, color: item.color,
+      size: item.size, sku: item.sku, image: item.thumbnailUrl, price: item.price, quantity: item.quantity, max: 10 }))
+  const error = actionError || cart.error
+  const checkoutBlocked = !lines.length || cart.loading || cart.pending || !!error || lines.some(line => line.available === false)
 
-  const load = useCallback(async () => {
-    if (!auth.authenticated) {
-      setGuestCart(readGuestCart())
-      return
-    }
-    setLoading(true)
-    setError('')
-    try { setCart(await cartApi.get()) }
-    catch (cause) { setError(getErrorMessage(cause)) }
-    finally { setLoading(false) }
-  }, [auth.authenticated])
-
-  useEffect(() => { void load() }, [load])
-
-  async function update(itemId: string, quantity: number) {
-    setBusyId(itemId)
-    setError('')
-    try {
-      setCart(await cartApi.update(itemId, quantity))
-      notifyCartChanged()
-    } catch (cause) { setError(getErrorMessage(cause)) }
-    finally { setBusyId('') }
+  async function update(id: string, quantity: number) {
+    setActionError('')
+    try { await cart.update(id, quantity) } catch (cause) { setActionError(getErrorMessage(cause)) }
   }
-
-  async function remove(itemId: string) {
-    setBusyId(itemId)
-    setError('')
-    try {
-      await cartApi.remove(itemId)
-      setRemovingId(itemId)
-      await new Promise(resolve => window.setTimeout(resolve, REMOVE_ANIMATION_MS))
-      await load()
-      notifyCartChanged()
-    } catch (cause) { setError(getErrorMessage(cause)) }
-    finally { setBusyId(''); setRemovingId('') }
+  async function remove(id: string) {
+    setActionError('')
+    try { await cart.remove(id) } catch (cause) { setActionError(getErrorMessage(cause)) }
   }
-
-  function updateGuest(variantId: string, quantity: number) {
-    updateGuestCartItem(variantId, quantity)
-    setGuestCart(readGuestCart())
-  }
-
-  async function removeGuest(variantId: string) {
-    setBusyId(variantId)
-    setRemovingId(variantId)
-    await new Promise(resolve => window.setTimeout(resolve, REMOVE_ANIMATION_MS))
-    removeGuestCartItem(variantId)
-    setGuestCart(readGuestCart())
-    setRemovingId('')
-    setBusyId('')
-  }
-
-  return (
-    <StoreLayout>
-      <main className="mx-auto min-h-[60vh] max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
-        <div className="mb-8 flex flex-col items-start gap-3 border-b border-line pb-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-          <div><p className="eyebrow">Đơn hàng của bạn</p><h1 className="text-4xl font-bold">Giỏ hàng</h1></div>
-          <Link to="/" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Tiếp tục mua sắm</Link>
-        </div>
-
-        {loading && <p className="muted" role="status">Đang tải giỏ hàng…</p>}
-        {error && <div className="notice error" role="alert">{error}</div>}
-
-        {!auth.authenticated && (
-          <section className="space-y-5">
-            <div className="grid gap-4 border-l-4 border-primary bg-primary-soft p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
-              <div className="min-w-0">
-                <h2 className="font-bold text-ink">Giỏ hàng tạm</h2>
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Đăng nhập để mua hàng</p>
-              </div>
-              {guestCart.items.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => auth.requireAuth({ intent: 'checkout', returnTo: '/checkout' })}
-                  className="inline-flex min-h-11 w-full items-center justify-center bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
-                >
-                  Đăng nhập để thanh toán
-                </button>
-              )}
-            </div>
-            {guestCart.items.length === 0 && <EmptyCart />}
-            {guestCart.items.map(item => (
-              <article key={item.variantId} className={`cart-item grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5 ${removingId === item.variantId ? 'cart-item--removing' : ''}`}>
-                {item.thumbnailUrl ? <img className="aspect-[3/4] w-full object-cover" src={item.thumbnailUrl} alt={item.productName} /> : <div className="aspect-[3/4] w-full bg-panel" aria-hidden="true" />}
-                <div className="min-w-0 flex-1">
-                  <h2 className="break-words font-bold leading-snug">{item.productName}</h2>
-                  <p className="mt-1 text-sm font-semibold text-primary">{money.format(item.price)}</p>
-                  <p className="mt-1 text-xs text-muted">Thành tiền: {money.format(item.price * item.quantity)}</p>
-                  <p className="mt-2 text-xs text-muted">Đã thêm {new Date(item.addedAt).toLocaleString('vi-VN')}</p>
-                </div>
-                <div className="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:grid sm:justify-items-end sm:gap-3">
-                  <QuantityControl quantity={item.quantity} max={MAX_QUANTITY_PER_VARIANT}
-                    disabled={busyId === item.variantId}
-                    onChange={value => updateGuest(item.variantId, value)} />
-                  <button disabled={busyId === item.variantId} className="text-button" onClick={() => void removeGuest(item.variantId)}>Xóa</button>
-                </div>
-              </article>
-            ))}
-          </section>
-        )}
-
-        {auth.authenticated && !loading && cart && (
-          <section className="grid gap-8 lg:grid-cols-[1fr_320px]">
-            <div className="space-y-4">
-              {cart.items.length === 0 && <EmptyCart />}
-              {cart.items.map(item => {
-                const max = Math.min(MAX_QUANTITY_PER_VARIANT, item.availableQuantity)
-                return (
-                  <article key={item.id} className={`cart-item grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5 ${removingId === item.id ? 'cart-item--removing' : ''}`}>
-                    {item.imageUrl ? <img className="aspect-[3/4] w-full object-cover" src={item.imageUrl} alt={item.productName} /> : <div className="aspect-[3/4] w-full bg-panel" aria-hidden="true" />}
-                    <div className="min-w-0">
-                      {item.productSlug ? <Link className="font-bold text-ink" to={`/products/${item.productSlug}`}>{item.productName}</Link> : <strong>{item.productName}</strong>}
-                      <p className="mt-1 text-sm text-muted">{[item.color, item.size].filter(Boolean).join(' / ') || item.sku || '—'}</p>
-                      <p className="mt-2 text-sm">Khả dụng: <strong>{item.availableQuantity}</strong></p>
-                      {!item.available && <p className="mt-1 text-sm text-red-700">Số lượng hiện tại vượt tồn khả dụng.</p>}
-                    </div>
-                    <div className="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:grid sm:justify-items-end sm:gap-3">
-                      <strong>{money.format(item.lineTotal)}</strong>
-                      <QuantityControl quantity={item.quantity} max={max} disabled={busyId === item.id || max < 1}
-                        onChange={value => void update(item.id, value)} />
-                      <button disabled={busyId === item.id} className="text-button" onClick={() => void remove(item.id)}>Xóa</button>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-            <aside className="h-fit border border-line bg-panel p-6">
-              <p className="text-xs font-bold uppercase tracking-widest text-muted">Tạm tính</p>
-              <p className="mt-3 text-3xl font-bold">{money.format(cart.subtotal)}</p>
-              <p className="mt-3 text-sm text-muted">Tồn kho sẽ được kiểm tra lại khi checkout. Cart không giữ hàng.</p>
-              <Link className={`primary link-button ${cart.items.some(item => !item.available) ? 'pointer-events-none opacity-60' : ''}`} aria-disabled={cart.items.some(item => !item.available)} to="/checkout">Thanh toán</Link>
-            </aside>
-          </section>
-        )}
-      </main>
-    </StoreLayout>
-  )
+  return <StoreLayout><main className="mx-auto min-h-[60vh] max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
+    <DeliveryScamWarningBanner />
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5 sm:mb-10">
+      <h1 className="text-3xl font-bold sm:text-4xl">Giỏ hàng</h1><p className="text-sm text-muted"><strong className="text-ink">{cart.totalQuantity}</strong> sản phẩm</p>
+    </header>
+    {error && <div className="notice error" role="alert">{error}<button type="button" className="ml-3 underline" onClick={() => { setActionError(''); void cart.reload() }}>Tải lại giỏ hàng</button></div>}
+    {cart.loading && <p role="status" className="text-sm text-muted">Đang tải giỏ hàng…</p>}
+    {!cart.loading && <section className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]" aria-label="Sản phẩm và tạm tính">
+      <div className="min-w-0 space-y-4">
+        {!lines.length && <EmptyCart />}
+        {lines.map(line => <CartLine key={line.id} line={line} pending={cart.pending} update={update} remove={remove} />)}
+      </div>
+      <aside className="min-w-0 border border-line bg-panel p-6" aria-label="Tóm tắt giỏ hàng">
+        <h2 className="text-sm font-semibold text-muted">{auth.authenticated ? 'Tạm tính' : 'Tạm tính tham khảo'}</h2>
+        <p className="mt-3 text-3xl font-bold text-ink">{money.format(cart.subtotal)}</p>
+        {auth.authenticated ? checkoutBlocked
+          ? <button type="button" className="primary mt-5" disabled>Thanh toán</button>
+          : <Link className="primary link-button mt-5" to="/checkout">Thanh toán</Link>
+          : <><p className="mt-3 text-sm text-muted">Đăng nhập để mua hàng.</p><button type="button" className="primary mt-5" disabled={checkoutBlocked}
+            onClick={() => auth.requireAuth({ intent: 'checkout', returnTo: '/checkout' })}>Đăng nhập để thanh toán</button></>}
+      </aside>
+    </section>}
+    <RecentlyViewedSection />
+    <CartSuggestionSections />
+    <div className="mt-10 border-t border-line pt-8 sm:mt-14"><Link className="commerce-secondary-button inline-flex items-center justify-center no-underline" to="/products">Tiếp tục mua sắm</Link></div>
+  </main></StoreLayout>
 }
 
-function QuantityControl({ quantity, max, disabled, onChange }: { quantity: number; max: number; disabled?: boolean; onChange: (value: number) => void }) {
-  const atLimit = max < 1 || quantity >= max
-  const limitMessage = max < 1 ? 'Sản phẩm hiện đã hết hàng.' : max >= MAX_QUANTITY_PER_VARIANT ? `Tối đa ${MAX_QUANTITY_PER_VARIANT} sản phẩm.` : `Chỉ còn ${max} sản phẩm khả dụng.`
-  return <div className={`quantity-control-wrap ${atLimit ? 'quantity-control-wrap--limit' : ''}`}>
-    <div className="quantity-control">
-      <button disabled={disabled || quantity <= 1} onClick={() => onChange(quantity - 1)} aria-label="Giảm số lượng">−</button>
-      <span key={quantity} className="quantity-value">{quantity}</span>
-      <button disabled={disabled || quantity >= max} onClick={() => onChange(quantity + 1)} aria-label="Tăng số lượng">+</button>
+function CartLine({ line, pending, update, remove }: { line: Line; pending: boolean
+  update: (id: string, quantity: number) => Promise<void>; remove: (id: string) => Promise<void>
+}) {
+  return <article className="grid grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-line bg-white p-4 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:gap-5 sm:p-5">
+    {line.image ? <img src={line.image} alt={line.name} className="aspect-[3/4] w-full object-cover" /> : <div className="aspect-[3/4] bg-panel" aria-hidden="true" />}
+    <div className="min-w-0">{line.slug ? <Link to={`/products/${line.slug}`} className="break-words font-semibold text-ink">{line.name}</Link> : <h2 className="break-words font-semibold">{line.name}</h2>}
+      <p className="mt-2 text-sm text-muted">{[line.color, line.size].filter(Boolean).join(' / ') || line.sku}</p>
+      <p className="mt-2 text-sm text-ink">{money.format(line.price)}</p>
+      {line.available === false && <p className="mt-2 text-sm text-accent">Sản phẩm hiện không khả dụng với số lượng này. Vui lòng chỉnh số lượng hoặc xóa món.</p>}
     </div>
-    {atLimit && <small className="quantity-limit" role="status">{limitMessage}</small>}
-  </div>
+    <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 sm:col-span-1 sm:grid sm:justify-items-end">
+      <strong className="text-ink">{money.format(line.price * line.quantity)}</strong>
+      <QuantitySelector value={line.quantity} onChange={value => void update(line.id, value)} disabled={pending || line.max < 1} max={line.max} />
+      <button type="button" className="text-button" disabled={pending} onClick={() => void remove(line.id)}>Xóa</button>
+    </div>
+  </article>
 }
 
 function EmptyCart() {
-  return <div className="empty-cart border border-dashed border-line px-5 py-14 text-center">
-    <span className="empty-cart-illustration" aria-hidden="true" />
-    <h2 className="mt-5 text-xl font-bold">Giỏ hàng đang chờ bạn</h2>
-    <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">Khám phá sản phẩm và thêm món bạn thích vào đây.</p>
-    <Link className="mt-5 inline-flex min-h-11 items-center bg-primary px-5 py-2.5 text-sm font-bold text-white no-underline" to="/">Tiếp tục mua sắm</Link>
+  return <div className="border border-dashed border-line px-5 py-14 text-center"><span className="empty-cart-illustration" aria-hidden="true" />
+    <h2 className="mt-5 text-xl font-bold">Giỏ hàng đang chờ bạn</h2><p className="mt-2 text-sm text-muted">Khám phá sản phẩm và thêm món bạn thích vào đây.</p>
   </div>
 }

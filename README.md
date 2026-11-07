@@ -68,7 +68,7 @@ Frontend mặc định http://localhost:5173; backend http://localhost:8080/api.
 | Biến | Mặc định trong code | Ý nghĩa |
 |---|---|---|
 | RECOMMENDATION_SCHEDULER_ENABLED | false | Batch 6 giờ và trending refresh 10 phút khi bật |
-| RECOMMENDATION_FRESHNESS_ENABLED | false | Recompute theo hành vi/cooldown; session rerank online không cần bật cờ này |
+| RECOMMENDATION_FRESHNESS_ENABLED | true | Recompute bất đồng bộ theo hành vi/cooldown; đặt false để tắt; session rerank online độc lập |
 | PURCHASE_BACKFILL_ENABLED | false | Backfill PURCHASE có chủ đích, phải backup trước |
 | ZALOPAY_ENABLED | false | Gọi gateway khi cấu hình đủ |
 | ZALOPAY_RECONCILIATION_ENABLED | false | Query đối soát dự phòng |

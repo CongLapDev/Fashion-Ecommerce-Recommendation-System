@@ -6,11 +6,11 @@ if (Customer đăng nhập, không ADMIN, có signed item?) then (không)
  :Không thu telemetry;
  stop
 endif
-:Widget giữ renderId server; đăng ký observer;
+:Widget giữ renderId/position/token server; đăng ký observer;
 if (Click card trước qualifying impression?) then (có)
  :Queue CLICK implicit=true; server upsert IMP+CLICK atomic;
 else (không)
- if (Card loaded, opacity visible, tab visible,\nintersection>=50% liên tục1s?) then (có)
+ if (Card loaded, opacity/tab visible, không bị modal che,\nintersection>=50% liên tục1s kể cả overflow?) then (có)
   :Queue IMPRESSION một lần/user-render-product;
   if (Click sau đó?) then (có)
    :Queue CLICK implicit=false;
