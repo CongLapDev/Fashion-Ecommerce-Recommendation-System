@@ -1,5 +1,9 @@
 # Sơ đồ phân tích và thiết kế hiện hành
 
+## Hiệu chỉnh phân rã chức năng — 06/11/2026
+
+[Sơ đồ phân rã chức năng](analysis/01-functional-decomposition.puml) được tổ chức lại thành 14 nhóm công việc và các chức năng con, dùng tên tiếng Việt theo nghiệp vụ. Bổ sung lịch sử xem, gợi ý theo giỏ, thông báo quản trị và chi tiết quản lý bán hàng; bỏ nhãn kỹ thuật và công việc phát triển phần mềm khỏi cây chức năng. [Phạm vi đối chiếu](../progress/2026-11-06-functional-decomposition-correction.md). Các hình khác giữ nguyên nội dung và thời điểm nguồn.
+
 ## Cart upgrade — source5548359,05/11/2026
 
 Bộ hiện tại có **85 source PlantUML và85 SVG**. Lượt này thêm3 sequence (27 cart-context/sales,28 history,29 mutation locking), cập nhật14 hình hiện có và render lại17 hình tương ứng; các hình ngoài phạm vi giữ snapshot trước đó. [Biên bản đối chiếu/render/link](../progress/2026-11-05-cart-upgrade-docs-sync.md), [contract as built](../requirements/10-cart-recommendation-upgrade.md). Chỉ sửa docs/sơ đồ, không sửa Java/React/test/migration hoặc DB; kiểm cú pháp/render không là kiểm chứng runtime mới.
@@ -40,7 +44,7 @@ Cập nhật24/10/2026, source `d123adf`, nhánh `feature/admin-catalog-refactor
 
 | Nguồn | Hình | Nội dung |
 |---|---|---|
-| [01-functional-decomposition](analysis/01-functional-decomposition.puml) | [SVG](rendered/analysis/01-functional-decomposition.svg) | Phân rã chức năng hiện hành — d123adf / 24-10-2026 |
+| [01-functional-decomposition](analysis/01-functional-decomposition.puml) | [SVG](rendered/analysis/01-functional-decomposition.svg) | Phân rã 14 nhóm chức năng bằng ngôn ngữ nghiệp vụ — 06/11/2026 |
 | [02-requirements-test-traceability](analysis/02-requirements-test-traceability.puml) | [SVG](rendered/analysis/02-requirements-test-traceability.svg) | Truy vết — ví dụ hoàn hàng; không phải kết quả PASS mới |
 
 
