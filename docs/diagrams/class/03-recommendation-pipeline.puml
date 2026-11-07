@@ -47,7 +47,8 @@ RecommendationMetricsService --> TEL : LIVE impression cohorts / CTR
 RecommendationMetricsService --> SNAP : coverage schema2
 note bottom of UserFreshnessTracker
  Sweeper60s chỉ quét dirty state RAM; scheduler6h là job riêng.
- Cả freshness/scheduler mặc định disabled; 60s không phải SLA compute.
+ Freshness mặc định enabled; scheduler disabled; 60s không phải SLA compute.
+ Coordinator: shared global context RAM TTL5 phút; batch xây context riêng.
 end note
 note bottom of RecommendationPresentationService
  Mũi tên consumes result là luồng dữ liệu, không phải field dependency.

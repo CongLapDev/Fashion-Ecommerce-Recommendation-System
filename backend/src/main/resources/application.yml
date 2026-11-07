@@ -122,7 +122,7 @@ app:
     scoring:
       recent-context-boost: ${RECOMMENDATION_RECENT_CONTEXT_BOOST:1.0}
     freshness:
-      enabled: ${RECOMMENDATION_FRESHNESS_ENABLED:false}
+      enabled: ${RECOMMENDATION_FRESHNESS_ENABLED:true}
       view-threshold: ${RECOMMENDATION_FRESHNESS_VIEW_THRESHOLD:3}
       cooldown-seconds: ${RECOMMENDATION_FRESHNESS_COOLDOWN_SECONDS:60}
       new-user-cooldown-seconds: ${RECOMMENDATION_FRESHNESS_NEW_USER_COOLDOWN_SECONDS:10}

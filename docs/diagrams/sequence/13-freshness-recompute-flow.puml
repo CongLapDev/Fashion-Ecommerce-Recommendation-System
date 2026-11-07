@@ -11,13 +11,13 @@ participant "CandidateScoring / PreferenceComputation" as COMPUTE
 database PostgreSQL as DB
 database Redis
 EVT -> DB : Durable VIEW/CART/WISHLIST hoặc PURCHASE/REVIEW
-opt freshness enabled (mặc định false), public event đủ loại
+opt freshness enabled (mặc định true từ 08/11/2026), public event đủ loại
  EVT -> TRACK : markDirty(user,type) sau commit
  TRACK -> TRACK : RAM state: counters, computing, timestamps
  TRACK -> COORD : enqueue khi threshold/cooldown đủ
  loop fixedDelay60s chỉ khi enabled
   TRACK -> TRACK : Duyệt states.values RAM, không scan DB user table
-  TRACK -> COORD : enqueue pending đủ threshold, không computing,\nqua lastDirtyAt và lastRequested/Computed cooldown
+  TRACK -> COORD : enqueue pending đủ threshold, không computing,\nqua lastRequested/Computed cooldown (không đợi idle)
  end
 end
 opt scheduler enabled (mặc định false)
@@ -29,6 +29,11 @@ COORD -> Redis : User lease SET NX EX60; owner-safe release
 alt Busy/unavailable
  COORD --> Admin : 409 IN_PROGRESS / unavailable
 else Acquired
+ alt Job đơn lẻ / Admin
+  COORD -> COORD : Dùng global context RAM nếu tuổi <5 phút;\ngộp build đang chạy, worker theo sau dùng continuation
+ else Batch
+  COORD -> COMPUTE : Build context riêng cho batch
+ end
  COORD -> COMPUTE : evaluationTime + global context
  COMPUTE -> DB : UserBehaviorReader -> snapshot UPSERT schema2
  COMPUTE -> Redis : Overwrite candidates TTL7h
@@ -40,6 +45,7 @@ end
 note over TRACK,COORD
  Sweeper cadence60s không có nghĩa compute luôn xong trong60s.
  Dirty states in-process/mất khi restart; lease chưa renewal/fencing đầy đủ.
- Default scheduler/freshness false giữ nguyên, không tự bật vì có UI.
+ Scheduler mặc định false; freshness mặc định true, env=false để tắt.
+ Shared context RAM tối đa5 phút, mất khi restart; công thức giữ nguyên.
 end note
 @enduml

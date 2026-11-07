@@ -42,8 +42,13 @@ API --> PRESENT : Ranked result không đổi score/order
 PRESENT --> TELUI : Customer-only signed response/render/item
 TELUI --> TELDB : Ingestion JWT/audience/signature/rate-limit/idempotency
 TELDB --> MET
-component "UserFreshnessTracker\nRAM dirty states / sweeper60s\nfreshness default off" as TRACKER
+component "UserFreshnessTracker\nRAM dirty states / sweeper60s\nfreshness default on (env override)" as TRACKER
 TRACKER ..> COORD : Pending đủ threshold/cooldown
+note right of COORD
+ Job đơn lẻ/Admin: global context RAM TTL5 phút.
+ Gộp build đang chạy; worker theo sau không chờ builder.
+ Batch: context riêng. Công thức Hybrid Scoring giữ nguyên.
+end note
 note bottom
   recommendation_logs legacy không được backfill giả.
   Signed telemetry ghi recommendation_telemetry riêng; không feed scoring.

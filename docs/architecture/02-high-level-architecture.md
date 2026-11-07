@@ -51,6 +51,6 @@ PaymentCallbackHandler đồng bộ cập nhật Order; RabbitMQProducer đăng 
 
 Password login active/verified, Google ID token phải verified email. Session UUID không phải JWT; merge guest events best effort không chặn login. Mọi admin route cần ROLE_ADMIN. Xem [security](06-security-flow.md).
 
-Batch6h/trending10m và event freshness đều mặc định tắt theo config; Admin/PURCHASE/REVIEW/cache-miss vẫn là các trigger đã implement. PDP bổ sung40 ứng viên, trộn1:2 như [spec09](09-two-tier-recommendation-engine.md). recommendation_logs legacy không có writer; pipeline hiện hành ghi recommendation_telemetry riêng, có signed HMAC và Admin CTR/coverage. Freshness sweeper60s chỉ quét dirty state trong RAM, không thay chu kỳ batch6h.
+Batch6h/trending10m mặc định tắt; event freshness mặc định bật từ 08/11/2026, env=false để tắt. Admin/PURCHASE/REVIEW/cache-miss vẫn là các trigger đã implement. PDP bổ sung40 ứng viên, trộn1:2 như [spec09](09-two-tier-recommendation-engine.md). recommendation_logs legacy không có writer; pipeline hiện hành ghi recommendation_telemetry riêng, có signed HMAC và Admin CTR/coverage. Freshness sweeper60s chỉ quét dirty state trong RAM, không thay chu kỳ batch6h. Job đơn lẻ dùng chung global context RAM tối đa5 phút; batch xây riêng.
 
 Không khẳng định compile-time DAG toàn hệ thống: Auth↔User còn import vòng. Xem [đồ thị và nợ kiến trúc](03-modular-monolith.md).

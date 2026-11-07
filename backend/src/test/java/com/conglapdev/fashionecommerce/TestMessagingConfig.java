@@ -23,6 +23,17 @@ import static org.mockito.Mockito.when;
 public class TestMessagingConfig {
 
     @Bean
+    public static org.springframework.beans.factory.config.BeanPostProcessor disableExternalConsumers() {
+        return new org.springframework.beans.factory.config.BeanPostProcessor() {
+            @Override public Object postProcessAfterInitialization(Object bean, String name) {
+                if (bean instanceof org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory factory)
+                    factory.setAutoStartup(false);
+                return bean;
+            }
+        };
+    }
+
+    @Bean
     public RabbitTemplate rabbitTemplate() {
         return mock(RabbitTemplate.class);
     }

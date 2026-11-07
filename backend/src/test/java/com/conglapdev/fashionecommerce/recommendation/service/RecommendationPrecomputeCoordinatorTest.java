@@ -69,21 +69,23 @@ class RecommendationPrecomputeCoordinatorTest {
     @Test void twoMissTriggersEnqueueOnceAndReleaseOnlyAfterCacheWrite() {
         UUID user = UUID.randomUUID();
         when(lock.tryAcquire(eq(user), anyString(), any())).thenReturn(true, false);
-        when(scoring.recomputeUser(eq(user), any())).thenReturn(List.of());
+        when(scoring.buildBatchContext(any())).thenReturn(new CandidateScoringService.BatchScoringContext(List.of(), java.util.Map.of(), 0, 0));
+        when(scoring.recomputeUser(eq(user), any(), any())).thenReturn(List.of());
         assertThat(coordinator.enqueue(user)).isTrue();
         assertThat(coordinator.enqueue(user)).isFalse();
         assertThat(queued).hasSize(1);
         verifyNoInteractions(scoring);
         queued.getFirst().run();
         var order = inOrder(scoring, lock);
-        order.verify(scoring).recomputeUser(eq(user), any());
+        order.verify(scoring).recomputeUser(eq(user), any(), any());
         order.verify(lock).release(eq(user), anyString());
     }
 
     @Test void failedWorkerLeavesLockToExpire() {
         UUID user = UUID.randomUUID();
         when(lock.tryAcquire(eq(user), anyString(), any())).thenReturn(true);
-        when(scoring.recomputeUser(eq(user), any())).thenThrow(new IllegalStateException("Redis down"));
+        when(scoring.buildBatchContext(any())).thenReturn(new CandidateScoringService.BatchScoringContext(List.of(), java.util.Map.of(), 0, 0));
+        when(scoring.recomputeUser(eq(user), any(), any())).thenThrow(new IllegalStateException("Redis down"));
         coordinator.enqueue(user);
         queued.getFirst().run();
         verify(lock, never()).release(any(), any());

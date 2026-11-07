@@ -28,6 +28,9 @@ spring:
     password: test
 
 app:
+  recommendation:
+    freshness:
+      enabled: false
   inventory:
     lock-timeout-sql: SET LOCK_TIMEOUT 3000
   order:

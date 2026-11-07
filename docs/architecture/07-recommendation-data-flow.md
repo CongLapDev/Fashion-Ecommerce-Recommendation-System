@@ -20,7 +20,7 @@ PURCHASE đến từ payment.completed ZaloPay hoặc COD DELIVERED, resolve ord
 
 Coordinator → CandidateScoringService → PreferenceComputationService/Store, đọc UserBehaviorReader và Catalog. Snapshot dài hạn, hybrid5 tín hiệu và top150 candidate; rec:user TTL7h. Batch có global context và evaluationTime dùng chung, scheduler6h/trending10m **chỉ khi bật**, mặc địnhfalse.
 
-Admin đồng bộ, PURCHASE/REVIEW/khởi tạo đầu bất đồng bộ. Cache miss user có snapshot/lịch sử enqueue single-flight Redis, trả fallback ngay. Freshness VIEW/CART/WISHLIST opt-in, cooldown60s/hồ sơ mỏng10s và threshold3 VIEW; có RAM sweeper fixedDelay60000 quét states.values, xét pending/threshold/computing/lastDirtyAt/cooldown. Không scan toàn DB, không hứa xử lý xong đúng60s. Cả scheduler/freshness mặc địnhfalse.
+Admin đồng bộ, PURCHASE/REVIEW/khởi tạo đầu bất đồng bộ. Cache miss user có snapshot/lịch sử enqueue single-flight Redis, trả fallback ngay. Từ 08/11/2026 freshness VIEW/CART/WISHLIST mặc địnhtrue, cooldown60s/hồ sơ mỏng10s và threshold3 VIEW; RAM sweeper fixedDelay60000 quét states.values, xét pending/threshold/computing và cooldown từ enqueue/compute, không đợi thêm từ lastDirtyAt. Không scan toàn DB, không hứa xử lý xong đúng60s. Scheduler vẫn mặc địnhfalse. Coordinator chia sẻ context RAM TTL5 phút cho job đơn lẻ/Admin; batch luôn xây riêng.
 
 ## Tier 2
 

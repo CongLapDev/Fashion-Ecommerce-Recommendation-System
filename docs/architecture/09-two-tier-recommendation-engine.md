@@ -42,7 +42,7 @@ Implementation read cutoff hiện dùng created_at <= evaluationTime (UserBehavi
 ## 3. Kiến trúc hai tầng
 
 ```text
-TẦNG 1 — PRECOMPUTE (scheduler opt-in 6h / Admin / PURCHASE / REVIEW / khởi tạo đầu / freshness opt-in)
+TẦNG 1 — PRECOMPUTE (scheduler opt-in 6h / Admin / PURCHASE / REVIEW / khởi tạo đầu / freshness mặc định bật)
 user_events
   -> PreferenceComputationService
   -> user_preference_snapshots
@@ -61,7 +61,7 @@ Phân trách nhiệm:
 
 - `PreferenceComputationService`: full recompute snapshot, deterministic và idempotent với cùng input/evaluation time.
 - `CandidateScoringService`: sinh/chấm candidate và ghi đè candidate cache.
-- `RecommendationPrecomputeCoordinator`: điều phối scheduler, Admin recompute, PURCHASE/REVIEW, khởi tạo lần đầu từ serving, freshness opt-in và single-flight. Scheduler mặc định tắt; mỗi batch dùng chung evaluationTime và BatchScoringContext.
+- `RecommendationPrecomputeCoordinator`: điều phối scheduler, Admin recompute, PURCHASE/REVIEW, khởi tạo lần đầu từ serving, freshness và single-flight. Freshness mặc định bật từ 08/11/2026; scheduler mặc định tắt. Mỗi batch dùng chung evaluationTime và BatchScoringContext riêng; job đơn lẻ/Admin tái sử dụng context RAM tối đa5 phút, gộp lần xây đang chạy. Worker theo sau đăng ký continuation rồi trả luồng thay vì chờ builder; Admin đồng bộ có thể chờ context.
 - Serving path không tính lại snapshot hoặc chấm toàn catalog.
 
 Admin recompute chạy đồng bộ một User. Scheduler và PURCHASE chạy bất đồng bộ; nếu User đang có computation lock thì bỏ qua, vì event bền vững vẫn còn trong PostgreSQL cho lần kế tiếp.
@@ -232,7 +232,7 @@ Admin recompute đang gặp lock trả `409 RECOMPUTE_IN_PROGRESS`. Redis lỗi 
 
 Khi chưa có snapshot, serving chỉ đọc tối đa một event qua `UserBehaviorReader.findRecentByUser(userId,1)`
 để xác định có lịch sử. Có lịch sử thì enqueue qua coordinator; không compute trong request và không chờ worker.
-Guest hoặc user không có event chỉ dùng trending, không tự tạo snapshot. Cache hit tự nó không kích hoạt recompute. Khi freshness mặc định tắt, public VIEW/CART/WISHLIST không trigger tính base; khi bật, event insert mới gọi tracker để coalesce theo threshold/cooldown tại §16, không recompute đồng bộ mỗi click.
+Guest hoặc user không có event chỉ dùng trending, không tự tạo snapshot. Cache hit tự nó không kích hoạt recompute. Freshness mặc định bật: public VIEW/CART/WISHLIST insert mới gọi tracker để coalesce theo threshold/cooldown tại §16, không recompute đồng bộ mỗi click. Env `RECOMMENDATION_FRESHNESS_ENABLED=false` tắt trigger này; online rerank và trigger hệ thống vẫn hoạt động.
 
 ## 7. Session context và online score
 
@@ -678,10 +678,14 @@ Task augmentation cho phép tối đa 40 context candidates, giữ record cũ v�
 ### Recommendation improvement C — freshness theo nhu cầu (16/10/2026)
 
 - Giữ batch định kỳ và trigger Admin/PURCHASE/REVIEW. Public VIEW/CART/WISHLIST insert mới sau commit gọi typed overload của DeferredRecommendationRefreshTrigger; interface `behaviorChanged(UUID)` cũ không đổi.
-- UserFreshnessTracker in-process, best-effort, mặc định tắt. C0 trên DB clone hiện tại p95 <100ms: view-threshold=3, cooldown=60s, new-user-cooldown=10s; cấu hình được. Hồ sơ mỏng được định nghĩa interactionCount<3; user chưa có snapshot không bị chặn lượt khởi tạo đầu.
-- Cooldown tính từ mốc mới hơn giữa lần enqueue được nhận gần nhất và computedAt (kể cả Admin/batch/PURCHASE/REVIEW vừa hoàn tất). Không áp cooldown để trì hoãn chính trigger cũ. Counter chỉ giảm phần đã claim khi enqueue được nhận; lock bận giữ nguyên. Hành vi đến trong lúc compute giữ pending. Completion không tự enqueue vòng lặp; lần hành vi mới hoặc batch sau xử lý phần còn lại. Worker lỗi trả lại counter đã claim; event vẫn bền vững trong PostgreSQL.
+- UserFreshnessTracker in-process, best-effort, mặc định bật từ 08/11/2026 (trước đó tắt). View-threshold=3, cooldown=60s, new-user-cooldown=10s; cấu hình được. Hồ sơ mỏng được định nghĩa interactionCount<3; user chưa có snapshot không bị chặn lượt khởi tạo đầu, kể cả VIEW đầu tiên. C0 p95<100ms là bằng chứng DB clone lịch sử, không phải số đo mới; số mới tại báo cáo08/11.
+- Cooldown tính từ mốc mới hơn giữa lần enqueue được nhận gần nhất và computedAt (kể cả Admin/batch/PURCHASE/REVIEW vừa hoàn tất). Không áp cooldown để trì hoãn chính trigger cũ. Counter chỉ giảm phần đã claim khi enqueue được nhận; lock bận giữ nguyên. Hành vi đến trong lúc compute giữ pending. Completion không tự enqueue vòng lặp; lần hành vi mới hoặc sweeper sau cooldown xử lý phần còn lại. Worker lỗi trả lại counter đã claim; event vẫn bền vững trong PostgreSQL.
 - Dirty state mất khi restart và không có timer tự chạy đúng thời điểm hết cooldown. Không cam kết mọi event được phản ánh trong base trong 60s. Tracker dành cho một process; single-flight Redis của user vẫn giữ. Không thay trọng số hoặc thuật toán OnlineRanking.
-- BatchScoringContext gồm catalog, popularity/max, catalogMean; xây đúng một lần tại evaluationTime của batch và dùng cho mọi user cùng trending cuối lượt. Không tái sử dụng qua các lượt batch. Path đơn lẻ vẫn xây context riêng.
+- BatchScoringContext gồm catalog, popularity/max, catalogMean; xây đúng một lần tại evaluationTime của batch và dùng cho mọi user cùng trending cuối lượt. Không tái sử dụng qua các lượt batch. Từ 08/11/2026, path đơn lẻ/Admin dùng cache RAM TTL5 phút, tính tuổi từ evaluationTime xây context; dữ liệu global có thể cũ trong cửa sổ này, user history vẫn đọc theo evaluationTime của job. Lần xây lỗi không giữ future lỗi làm cache; job sau có thể thử lại. Không đổi công thức Hybrid Scoring.
+
+#### Cập nhật freshness 08/11/2026
+
+Base/prod mặc định enabled=true, view-threshold=3, cooldown=60s, hồ sơ mỏng/new-user=10s; env vẫn override. Sweeper fixedDelay60s xét pending đủ điều kiện theo mốc enqueue/compute gần nhất, bỏ điều kiện phải im lặng thêm một cooldown sau lastDirtyAt. Vì còn chờ sweep/queue/compute, cooldown không phải SLA trả pool mới. State và shared context mất khi restart; không chạy bù lịch sử dirty đã mất. Hành vi DB còn nguyên, các trigger hiện có có thể tính lại sau đó. Scheduler6h/trending10m vẫn opt-in=false. Bằng chứng HTTP và giới hạn: [báo cáo 08/11](../progress/2026-11-08-recommendation-freshness.md).
 
 ### DEC-10F-01 — Bayesian rating tie-break (Accepted 2026-10-15)
 

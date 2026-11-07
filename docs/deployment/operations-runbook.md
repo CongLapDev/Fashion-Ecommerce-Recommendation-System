@@ -19,7 +19,7 @@
 | Origins/proxy | CORS_ALLOWED_ORIGINS, TRUSTED_PROXIES | Origin chính xác, không tin XFF từ mọi peer |
 | Providers | SMTP/Cloudinary/Google/ZaloPay | Sender/audience/callback/redirect; health không thay integration |
 | Batch | RECOMMENDATION_SCHEDULER_ENABLED=false trong base | Bật chủ đích; trending10min, batch6h mặc định |
-| Freshness | RECOMMENDATION_FRESHNESS_ENABLED=false trong base | Sweeper RAM60s, cooldown/thin user; không DB scan |
+| Freshness | RECOMMENDATION_FRESHNESS_ENABLED=true trong base/prod | Env=false để tắt; sweeper RAM60s, cooldown60s/thin user10s; global context RAM TTL5 phút; không DB scan trong sweep |
 | Order expiry | ORDER_EXPIRATION_ENABLED=true trong base | Age15min, cron mỗi phút, đúng lifecycle payment |
 | Backfill/reconcile | PURCHASE_BACKFILL_ENABLED và ZALOPAY_RECONCILIATION_ENABLED=false trong base | Chỉ bật sau đối soát |
 

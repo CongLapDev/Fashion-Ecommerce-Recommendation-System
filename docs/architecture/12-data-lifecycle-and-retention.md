@@ -31,7 +31,8 @@
 | Notification unread count | 5 phút | Invalidate khi đọc theo service; không realtime push |
 | User compute lease | 60 giây | Compare-delete owner; chưa renewal/fencing đầy đủ |
 | Freshness cooldown | 60s; thin/new-user10s | Điều kiện enqueue, không thời gian engine chạy |
-| RAM sweeper | fixedDelay60000ms | Quét dirty states RAM khi enabled, không full DB scan; còn xét lastDirtyAt/cooldown |
+| RAM sweeper | fixedDelay60000ms | Freshness mặc định bật; quét dirty states RAM, không full DB scan; cooldown từ enqueue/compute, không chờ thêm từ lastDirtyAt |
+| Shared scoring context | RAM TTL5 phút | Job đơn lẻ/Admin dùng chung; batch xây riêng; mất khi restart, không persist |
 | Batch / trending scheduler | cron6h /delay10 phút | Mặc định enabled=false |
 | Order expiration | 15 phút, job theo cron mỗi phút mặc định | Chỉ order pending thuộc điều kiện expiration; không SLA đúng phút cho mọi đơn |
 | Polling Admin | 30s khi visible | Badge/work queue/dashboard tùy hook; không event stream |

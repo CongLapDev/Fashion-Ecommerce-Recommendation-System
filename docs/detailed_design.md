@@ -48,7 +48,7 @@ Ban tăng security_version, xóa refresh cùng transaction; JWT kiểm tra ACTIV
 
 Order item category/net snapshots giữ lịch sử báo cáo; SALE tại max(firstDelivery,paymentEvidence), RETURN tại approved.decided_at. Không trừ hàng trả ngược vào kỳ bán. asOf là cutoff sự kiện, không phải time-travel mọi dữ liệu mutable.
 
-Snapshot V18 là nguồn preference mới, các cột V7 được mirror. V22 thêm schema_version (legacy1, upsert2) và telemetry riêng có signed provenance, không backfill recommendation_logs. Freshness sweeper60s chỉ quét RAM; batch6h là scheduler khác, cả hai mặc định disabled.
+Snapshot V18 là nguồn preference mới, các cột V7 được mirror. V22 thêm schema_version (legacy1, upsert2) và telemetry riêng có signed provenance, không backfill recommendation_logs. Freshness mặc định bật từ 08/11/2026, sweeper60s chỉ quét RAM; batch6h là scheduler khác, vẫn mặc định disabled. Context global dùng chung RAM tối đa5 phút cho job đơn lẻ, batch xây riêng; không đổi công thức Hybrid Scoring.
 
 ## Dictionary 36 bảng
 
