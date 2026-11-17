@@ -1,0 +1,53 @@
+@startuml
+title Mô hình dữ liệu thông báo nghiệp vụ
+hide circle
+hide methods
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+
+entity "notifications" as notifications {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * type : varchar(30)
+  {field} * title : varchar(255)
+  {field}   content : text
+  {field} * is_read : boolean
+  {field}   ref_type : varchar(30)
+  {field}   ref_id : uuid
+  {field} * created_at : timestamptz
+  {field}   read_at : timestamptz
+}
+entity "admin_notifications" as admin_notifications {
+  {field} * id : uuid <<PK>>
+  {field} * type : varchar(50)
+  {field} * title : varchar(255)
+  {field}   content : text
+  {field}   ref_type : varchar(30)
+  {field}   ref_id : uuid
+  {field} * source_event_id : varchar(100)
+  {field} * created_at : timestamptz
+}
+entity "admin_notification_recipients" as admin_notification_recipients {
+  {field} * id : uuid <<PK>>
+  {field} * notification_id : uuid <<FK>>
+  {field} * admin_id : uuid <<FK>>
+  {field} * is_read : boolean
+  {field}   read_at : timestamptz
+  {field} * created_at : timestamptz
+}
+entity "users" as users <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+users ||--o{ notifications : user_id
+admin_notifications ||--o{ admin_notification_recipients : notification_id
+users ||--o{ admin_notification_recipients : admin_id
+legend bottom
+ PK: khóa chính; FK: khóa ngoại; *: trường bắt buộc.
+ Chân quạ: nhiều; vòng tròn: có thể không có; vạch: một.
+ Bảng có nhãn tham chiếu được mô tả đầy đủ ở sơ đồ dữ liệu khác.
+ Quan hệ chỉ thể hiện ràng buộc khóa ngoại; không suy diễn từ tên trường.
+endlegend
+@enduml

@@ -1,0 +1,275 @@
+[
+  {
+    "id": "UC01",
+    "name": "Đăng ký tài khoản",
+    "actor": "Khách vãng lai",
+    "description": "Tạo tài khoản và gửi thư xác minh.",
+    "section": "B06"
+  },
+  {
+    "id": "UC02",
+    "name": "Xác minh email",
+    "actor": "Khách vãng lai",
+    "description": "Xác nhận quyền sở hữu email bằng liên kết hợp lệ.",
+    "section": "B06"
+  },
+  {
+    "id": "UC03",
+    "name": "Đăng nhập bằng mật khẩu",
+    "actor": "Khách vãng lai",
+    "description": "Xác thực bằng email và mật khẩu.",
+    "section": "B06"
+  },
+  {
+    "id": "UC04",
+    "name": "Đăng nhập bằng Google",
+    "actor": "Khách vãng lai",
+    "description": "Sử dụng định danh Google đã được xác minh.",
+    "section": "B06"
+  },
+  {
+    "id": "UC05",
+    "name": "Đăng xuất",
+    "actor": "Người dùng đã đăng nhập",
+    "description": "Kết thúc phiên trên thiết bị đang sử dụng.",
+    "section": "B06"
+  },
+  {
+    "id": "UC06",
+    "name": "Khôi phục mật khẩu",
+    "actor": "Khách vãng lai",
+    "description": "Đặt lại mật khẩu bằng liên kết gửi qua email.",
+    "section": "B06"
+  },
+  {
+    "id": "UC07",
+    "name": "Cập nhật hồ sơ và ảnh đại diện",
+    "actor": "Người dùng đã đăng nhập",
+    "description": "Cập nhật thông tin và hình ảnh cá nhân.",
+    "section": "B06"
+  },
+  {
+    "id": "UC08",
+    "name": "Quản lý địa chỉ nhận hàng",
+    "actor": "Người dùng đã đăng nhập",
+    "description": "Thêm, sửa, xóa và chọn địa chỉ mặc định.",
+    "section": "B06"
+  },
+  {
+    "id": "UC09",
+    "name": "Đổi mật khẩu",
+    "actor": "Người dùng đã đăng nhập",
+    "description": "Thay đổi mật khẩu sau khi kiểm tra mật khẩu hiện tại.",
+    "section": "B06"
+  },
+  {
+    "id": "UC10",
+    "name": "Gửi lại thư xác minh",
+    "actor": "Khách vãng lai",
+    "description": "Nhận liên kết xác minh mới khi cần.",
+    "section": "B06"
+  },
+  {
+    "id": "UC11",
+    "name": "Tra cứu sản phẩm",
+    "actor": "Người mua",
+    "description": "Duyệt, tìm kiếm, lọc và sắp xếp sản phẩm.",
+    "section": "B07"
+  },
+  {
+    "id": "UC12",
+    "name": "Xem chi tiết sản phẩm",
+    "actor": "Người mua",
+    "description": "Xem ảnh, giá, đánh giá; chọn màu và kích cỡ.",
+    "section": "B07"
+  },
+  {
+    "id": "UC13",
+    "name": "Quản lý giỏ hàng",
+    "actor": "Người mua",
+    "description": "Thêm hàng, sửa số lượng, xóa hàng và gộp khi đăng nhập.",
+    "section": "B07"
+  },
+  {
+    "id": "UC14",
+    "name": "Quản lý yêu thích",
+    "actor": "Khách hàng thành viên",
+    "description": "Lưu hoặc bỏ sản phẩm yêu thích.",
+    "section": "B07"
+  },
+  {
+    "id": "UC15",
+    "name": "Xem lịch sử sản phẩm",
+    "actor": "Người mua",
+    "description": "Xem lại các sản phẩm đã truy cập.",
+    "section": "B07"
+  },
+  {
+    "id": "UC16",
+    "name": "Nhận gợi ý sản phẩm",
+    "actor": "Người mua",
+    "description": "Nhận gợi ý tại trang chủ, chi tiết và giỏ hàng.",
+    "section": "B07"
+  },
+  {
+    "id": "UC17",
+    "name": "Xem sản phẩm bán chạy",
+    "actor": "Người mua",
+    "description": "Xem sản phẩm có số liệu bán hoặc danh sách khám phá thay thế.",
+    "section": "B07"
+  },
+  {
+    "id": "UC18",
+    "name": "Đặt hàng",
+    "actor": "Khách hàng thành viên",
+    "description": "Xác nhận địa chỉ, giỏ hàng và tổng tiền để tạo đơn.",
+    "section": "B09"
+  },
+  {
+    "id": "UC19",
+    "name": "Sử dụng mã giảm giá",
+    "actor": "Khách hàng thành viên",
+    "description": "Kiểm tra và áp dụng ưu đãi đủ điều kiện.",
+    "section": "B09"
+  },
+  {
+    "id": "UC20",
+    "name": "Đặt hàng trả tiền khi nhận hàng",
+    "actor": "Khách hàng thành viên",
+    "description": "Chọn phương thức thanh toán khi giao hàng.",
+    "section": "B09"
+  },
+  {
+    "id": "UC21",
+    "name": "Đặt hàng thanh toán qua ZaloPay",
+    "actor": "Khách hàng thành viên",
+    "description": "Khởi tạo giao dịch và thực hiện thanh toán trực tuyến.",
+    "section": "B09"
+  },
+  {
+    "id": "UC22",
+    "name": "Xem và tiếp tục thanh toán",
+    "actor": "Khách hàng thành viên",
+    "description": "Xem kết quả đã xác minh hoặc tiếp tục giao dịch còn hợp lệ.",
+    "section": "B09"
+  },
+  {
+    "id": "UC23",
+    "name": "Theo dõi đơn hàng",
+    "actor": "Khách hàng thành viên",
+    "description": "Xem danh sách, chi tiết và lịch sử xử lý đơn của mình.",
+    "section": "B09"
+  },
+  {
+    "id": "UC24",
+    "name": "Hủy đơn hàng",
+    "actor": "Khách hàng thành viên",
+    "description": "Hủy đơn thuộc quyền sở hữu khi còn đủ điều kiện.",
+    "section": "B09"
+  },
+  {
+    "id": "UC25",
+    "name": "Yêu cầu trả hàng",
+    "actor": "Khách hàng thành viên",
+    "description": "Đề nghị trả toàn bộ đơn hàng và theo dõi kết quả.",
+    "section": "B09"
+  },
+  {
+    "id": "UC26",
+    "name": "Đánh giá sản phẩm",
+    "actor": "Khách hàng thành viên",
+    "description": "Gửi điểm và nội dung đánh giá cho sản phẩm đã mua.",
+    "section": "B07"
+  },
+  {
+    "id": "UC27",
+    "name": "Quản trị sản phẩm",
+    "actor": "Quản trị viên",
+    "description": "Quản lý thông tin, hình ảnh, lựa chọn màu/kích cỡ và trạng thái bán.",
+    "section": "B08"
+  },
+  {
+    "id": "UC28",
+    "name": "Quản trị danh mục, thương hiệu và nhãn",
+    "actor": "Quản trị viên",
+    "description": "Quản lý dữ liệu phân loại sản phẩm.",
+    "section": "B08"
+  },
+  {
+    "id": "UC29",
+    "name": "Quản lý tồn kho",
+    "actor": "Quản trị viên",
+    "description": "Tra cứu, điều chỉnh số lượng và theo dõi hàng sắp hết.",
+    "section": "B08"
+  },
+  {
+    "id": "UC30",
+    "name": "Quản lý mã giảm giá",
+    "actor": "Quản trị viên",
+    "description": "Quản lý điều kiện, thời hạn và hạn mức sử dụng mã.",
+    "section": "B08"
+  },
+  {
+    "id": "UC31",
+    "name": "Xử lý đơn hàng",
+    "actor": "Quản trị viên",
+    "description": "Xác nhận, chuẩn bị, giao, hoàn tất hoặc hủy đơn theo điều kiện.",
+    "section": "B08"
+  },
+  {
+    "id": "UC32",
+    "name": "Xử lý yêu cầu trả hàng",
+    "actor": "Quản trị viên",
+    "description": "Chấp nhận hoặc từ chối; xử lý hoàn kho và lượt dùng mã khi phù hợp.",
+    "section": "B08"
+  },
+  {
+    "id": "UC33",
+    "name": "Quản lý người dùng",
+    "actor": "Quản trị viên",
+    "description": "Tra cứu hồ sơ, lịch sử đơn; khóa và mở khóa tài khoản.",
+    "section": "B08"
+  },
+  {
+    "id": "UC34",
+    "name": "Kiểm duyệt đánh giá",
+    "actor": "Quản trị viên",
+    "description": "Xem và chấp nhận hoặc từ chối đánh giá.",
+    "section": "B08"
+  },
+  {
+    "id": "UC35",
+    "name": "Tổng hợp báo cáo kinh doanh",
+    "actor": "Quản trị viên",
+    "description": "Khai thác doanh thu, đơn hàng, sản phẩm và khách hàng theo kỳ.",
+    "section": "B08"
+  },
+  {
+    "id": "UC36",
+    "name": "Xuất báo cáo",
+    "actor": "Quản trị viên",
+    "description": "Kết xuất báo cáo kinh doanh thành tệp dữ liệu.",
+    "section": "B08"
+  },
+  {
+    "id": "UC37",
+    "name": "Theo dõi hiệu quả gợi ý sản phẩm",
+    "actor": "Quản trị viên",
+    "description": "Phân tích lượt hiển thị, lượt nhấp, tỷ lệ nhấp và độ bao phủ.",
+    "section": "B08"
+  },
+  {
+    "id": "UC38",
+    "name": "Cập nhật gợi ý cho khách hàng",
+    "actor": "Quản trị viên",
+    "description": "Yêu cầu tính lại danh sách gợi ý cho tài khoản được chọn.",
+    "section": "B08"
+  },
+  {
+    "id": "UC39",
+    "name": "Theo dõi thông báo và đánh dấu đã đọc",
+    "actor": "Quản trị viên",
+    "description": "Xem công việc phát sinh và quản lý trạng thái đã đọc.",
+    "section": "B08"
+  }
+]

@@ -354,6 +354,80 @@
     msg-in 650ms cubic-bezier(0.16, 1, 0.3, 1) 250ms forwards;
 }
 
+.home-hero {
+  background: #19271b;
+}
+
+.home-hero-picture {
+  display: block;
+}
+
+.home-hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.home-hero-shade {
+  display: none;
+}
+
+.home-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.home-hero-copy .eyebrow {
+  color: #f4e4cd;
+}
+
+.home-hero .hero-cta {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+.home-hero .hero-cta:hover {
+  background: var(--color-primary);
+  color: white;
+}
+
+@media (min-width: 768px) {
+  .home-hero {
+    display: flex;
+    align-items: center;
+    min-height: 400px;
+    aspect-ratio: 16 / 5;
+    max-height: 640px;
+  }
+
+  .home-hero-picture,
+  .home-hero-shade {
+    position: absolute;
+    inset: 0;
+  }
+
+  .home-hero-image {
+    height: 100%;
+    object-fit: cover;
+    object-position: 65% center;
+  }
+
+  .home-hero-shade {
+    display: block;
+    background: linear-gradient(90deg, rgb(10 22 12 / 82%) 0%, rgb(10 22 12 / 72%) 32%, rgb(10 22 12 / 28%) 47%, transparent 58%);
+    pointer-events: none;
+  }
+
+  .home-hero-content {
+    width: 100%;
+  }
+
+  .home-hero-copy {
+    width: 42%;
+    max-width: 480px;
+  }
+}
+
 /* Nút CTA flat — transition màu nền, không scale */
 .hero-cta {
   display: inline-block;
@@ -793,46 +867,93 @@ section.reveal-item {
   background: var(--color-line);
 }
 
-/* ─────────────────────────────────────────────────────────────
-   9. NEWSLETTER — fade-in khi scroll + success state
-───────────────────────────────────────────────────────────── */
-
-.newsletter-form-wrap {
-  transition: opacity 350ms ease-out, transform 350ms ease-out;
+.store-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+  padding-top: 48px;
+  padding-bottom: 40px;
 }
-
-.newsletter-form-wrap.newsletter--success {
-  opacity: 0;
-  transform: translateY(-8px);
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
+.store-footer-intro, .store-footer-contact { grid-column: 1 / -1; }
+.store-footer-intro > p, .store-footer-contact > p {
+  margin: 16px 0 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.8;
 }
-
-.newsletter-success-msg {
-  position: absolute;
-  inset: 0;
-  display: flex;
+.store-footer-column h2 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+.store-footer-column ul { list-style: none; margin: 0; padding: 0; }
+.store-footer-column li > a, .store-footer-column li > button {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 350ms ease-out 300ms, transform 350ms ease-out 300ms;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 180ms ease-out;
+}
+.store-footer-column li > a:hover, .store-footer-column li > button:hover { color: var(--color-primary); }
+.store-footer-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 8px;
   color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: none;
 }
-
-.newsletter-success-msg.newsletter--success {
-  opacity: 1;
-  transform: translateY(0);
+.store-footer-email:hover { text-decoration: underline; text-underline-offset: 4px; }
+.store-footer-contact > .store-footer-hours { margin-top: 4px; font-size: 12px; }
+.store-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  border-top: 1px solid var(--color-line);
+  padding: 18px 0;
+  color: var(--color-muted);
+  font-size: 12px;
 }
-
-/* ─────────────────────────────────────────────────────────────
-   10. COMPONENT LAYER (utilities dùng chung)
-───────────────────────────────────────────────────────────── */
+.store-footer-bottom p { margin: 0; line-height: 1.8; }
+.store-footer-bottom button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (min-width: 1024px) {
+  .store-footer-grid {
+    grid-template-columns: 1.35fr 1fr 1.15fr 1.2fr;
+    gap: 40px;
+    padding-top: 64px;
+    padding-bottom: 56px;
+  }
+  .store-footer-intro, .store-footer-contact { grid-column: auto; }
+}
 
 @layer components {
   .brand-logo { @apply inline-flex max-w-full items-center gap-3 align-middle; }

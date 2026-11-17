@@ -6,6 +6,7 @@ import { api } from '../api/client';
 import { CartContext } from '../cart/cart-context';
 import { useContext } from 'react';
 import { BrandLogo } from './BrandLogo';
+import { StoreFooter } from './StoreFooter';
 
 /* ── Nội dung announcement bar ────────────────────────────── */
 const MESSAGES = [
@@ -59,48 +60,6 @@ function useAnnouncementRotation(messages: string[], intervalMs = 4500) {
   return { activeIdx, transition };
 }
 
-/* ── Newsletter form trong footer ─────────────────────────── */
-function NewsletterForm() {
-  const [done, setDone] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-
-  function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setDone(true);
-  }
-
-  return (
-    <div className="relative min-h-[80px]">
-      <div
-        ref={wrapRef}
-        className={`newsletter-form-wrap flex flex-col gap-3 sm:flex-row ${done ? 'newsletter--success' : ''}`}
-      >
-        <form onSubmit={submit} className="flex w-full max-w-sm border border-line bg-white">
-          <label className="sr-only" htmlFor="newsletter-email">Email</label>
-          <input
-            id="newsletter-email"
-            type="email"
-            name="email"
-            required
-            placeholder="Địa chỉ email của bạn"
-            className="min-w-0 flex-1 border-0 bg-transparent px-4 py-3 text-sm outline-none"
-          />
-          <button
-            type="submit"
-            className="bg-primary px-5 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-primary-dark"
-          >
-            Đăng ký
-          </button>
-        </form>
-      </div>
-      <p className={`newsletter-success-msg ${done ? 'newsletter--success' : ''}`}>
-        Cảm ơn bạn đã đăng ký! 🌿
-      </p>
-    </div>
-  );
-}
-
-/* ── Main component ───────────────────────────────────────── */
 export function StoreLayout({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const navigate = useNavigate();
@@ -327,52 +286,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       {children}
 
       {/* ── Footer ─────────────────────────────────────────── */}
-      <footer className="mt-20 border-t border-line bg-panel">
-        {/* Newsletter section */}
-        <section className="reveal-item border-b border-line">
-          <div className="mx-auto max-w-7xl px-5 py-14">
-            <div className="grid gap-8 md:grid-cols-[1fr_auto] md:items-center">
-              <div>
-                <p className="eyebrow">Nhận ưu đãi riêng</p>
-                <h2 className="mt-2 text-2xl font-bold">Đăng ký nhận thông tin mới nhất</h2>
-                <p className="mt-2 text-sm text-muted">
-                  Bộ sưu tập mới, khuyến mãi độc quyền và mẹo phối đồ — giao thẳng đến hộp thư của bạn.
-                </p>
-              </div>
-              <NewsletterForm />
-            </div>
-          </div>
-        </section>
-
-        {/* Footer links */}
-        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 md:grid-cols-3">
-          <div>
-            <Link to="/" className="footer-brand inline-flex text-primary no-underline"><BrandLogo /></Link>
-            <p className="mt-3 max-w-sm text-sm leading-6 text-muted">
-              Thời trang được tuyển chọn cho nhịp sống Việt Nam hiện đại.
-            </p>
-          </div>
-          <div>
-            <p className="font-semibold">Hỗ trợ khách hàng</p>
-            <p className="mt-3 text-sm leading-7 text-muted">
-              Hướng dẫn mua hàng<br />
-              Chính sách đổi trả<br />
-              Bảo mật thông tin
-            </p>
-          </div>
-          <div>
-            <p className="font-semibold">Liên hệ</p>
-            <p className="mt-3 text-sm leading-7 text-muted">
-              Hỗ trợ trong giờ hành chính<br />
-              Email: support@hclshop.vn
-            </p>
-          </div>
-        </div>
-
-        <div className="border-t border-line px-5 py-4 text-center text-xs text-muted">
-          © 2026 HCL Fashion. Bảo lưu mọi quyền.
-        </div>
-      </footer>
+      <StoreFooter />
 
 
     </div>

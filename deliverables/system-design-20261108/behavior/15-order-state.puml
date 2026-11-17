@@ -1,0 +1,40 @@
+@startuml
+title Chuyển trạng thái đơn hàng
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+hide empty description
+state "Chờ xác nhận\nhoặc thanh toán" as Cho
+state "Đã xác nhận" as XacNhan
+state "Đang xử lý" as XuLy
+state "Đang giao hàng" as Giao
+state "Đã giao thành công" as DaGiao
+state "Hoàn tất đơn hàng" as HoanTat
+state "Đã hủy" as Huy
+state "Đã trả hàng" as Tra
+[*] --> Cho : Lập đơn thành công
+Cho --> XacNhan : Quản trị viên xác nhận\nhoặc thanh toán trực tuyến được xác minh
+Cho --> Huy : Hủy hợp lệ, hết hạn chờ\nhoặc xử lý thanh toán thất bại
+XacNhan --> Huy : Khách hàng hoặc quản trị viên hủy hợp lệ
+XacNhan --> XuLy : Quản trị viên bắt đầu xử lý
+XuLy --> Giao : Quản trị viên bàn giao để giao hàng
+Giao --> DaGiao : Xác nhận giao thành công\n/ trừ hàng đang giữ; ghi thu tiền khi nhận
+DaGiao --> HoanTat : Quản trị viên xác nhận hoàn tất
+DaGiao --> Tra : Chấp nhận yêu cầu trả hàng hợp lệ
+HoanTat --> Tra : Chấp nhận yêu cầu trả hàng hợp lệ
+Huy --> [*]
+Tra --> [*]
+note right of XacNhan
+Đã xác nhận không đồng nghĩa đã thanh toán.
+Đơn trả tiền khi nhận có thể đã xác nhận
+nhưng chưa thu tiền.
+Đơn trả trực tuyến phải được xác minh
+đã thanh toán trước khi chuyển bước giao hàng.
+end note
+note bottom of DaGiao
+Trạng thái đơn và trạng thái thanh toán được theo dõi riêng.
+Đã trả hàng không đồng nghĩa tiền đã được hoàn.
+Không cho hủy từ trạng thái đang xử lý trở đi.
+end note
+@enduml

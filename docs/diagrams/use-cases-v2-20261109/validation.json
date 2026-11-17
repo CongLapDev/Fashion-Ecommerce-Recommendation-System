@@ -1,0 +1,27 @@
+{
+  "pages": 15,
+  "actorsInOverview": 7,
+  "goalOccurrences": 227,
+  "relationships": {
+    "association": 110,
+    "generalization": 12,
+    "include": 73,
+    "extend": 79
+  },
+  "layout": {
+    "edges": 274,
+    "straightEdges": 216,
+    "oneBendEdges": 54,
+    "twoBendEdges": 4
+  },
+  "maximumBends": 2,
+  "xml": "PASS",
+  "umlDirectionAndConditions": "PASS",
+  "nonIncidentShapeIntersections": 0,
+  "overlappingEdgePairs": 0,
+  "relationLabelsOverlappingShapes": 0,
+  "protectedFiles": 363,
+  "protectedFilesChanged": 0,
+  "publishedImageExports": 0,
+  "independentExportedXmlCheck": "PASS"
+}

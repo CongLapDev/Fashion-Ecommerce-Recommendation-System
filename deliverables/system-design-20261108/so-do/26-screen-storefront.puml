@@ -1,0 +1,40 @@
+@startuml
+title Phân luồng màn hình mua sắm và tài khoản
+top to bottom direction
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+rectangle "Trang chủ" as HOME
+rectangle "Danh sách sản phẩm\nTìm kiếm, lọc và sắp xếp" as LIST
+rectangle "Chi tiết sản phẩm\nHình ảnh, màu sắc, kích cỡ, đánh giá" as DETAIL
+rectangle "Xác nhận thêm vào giỏ\nHộp thoại trên màn hình hiện tại" as ADDED
+rectangle "Giỏ hàng\nSản phẩm, tạm tính, đã xem và gợi ý" as CART
+rectangle "Đăng nhập\nĐăng ký và khôi phục mật khẩu" as AUTH
+rectangle "Thanh toán\nĐịa chỉ, mã giảm giá, phương thức" as CHECKOUT
+rectangle "Kết quả thanh toán trực tuyến" as RESULT
+rectangle "Danh sách đơn hàng" as ORDERS
+rectangle "Chi tiết đơn hàng\nHủy đơn, tiếp tục thanh toán, trả hàng" as ORDER
+rectangle "Hồ sơ, địa chỉ và mật khẩu" as ACCOUNT
+rectangle "Sản phẩm yêu thích" as WISH
+HOME -down-> LIST
+LIST -down-> DETAIL
+DETAIL -down-> ADDED
+ADDED -down-> CART
+CART -right-> AUTH
+AUTH -down-> CHECKOUT
+CART -down-> CHECKOUT
+CHECKOUT -down-> RESULT
+CHECKOUT -left-> ORDER
+RESULT -left-> ORDER
+HOME -left-> ORDERS
+ORDERS -down-> ORDER
+HOME -right-> ACCOUNT
+ACCOUNT -down-> WISH
+WISH -left-> DETAIL
+legend bottom
+ Màn hình tài khoản, yêu thích, đơn hàng và thanh toán yêu cầu đăng nhập.
+ Giỏ chưa đăng nhập đi qua đăng nhập; gộp giỏ thành công rồi tiếp tục mua.
+ Trả tiền khi nhận dẫn trực tiếp tới chi tiết đơn; ZaloPay qua màn hình kết quả.
+ Đóng hộp thoại để tiếp tục tại trang trước; bộ chọn màu, kích cỡ có thể xuất hiện trước khi thêm.
+endlegend
+@enduml

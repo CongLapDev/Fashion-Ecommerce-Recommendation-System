@@ -1,0 +1,12 @@
+{
+  "tables": 38,
+  "columns": 309,
+  "foreignKeys": 52,
+  "issues": [],
+  "migrationCount": 24,
+  "diagrams": 7,
+  "coveredTables": 38,
+  "modeledForeignKeys": 52,
+  "editableGroups": true,
+  "xmlAndBounds": "PASS"
+}

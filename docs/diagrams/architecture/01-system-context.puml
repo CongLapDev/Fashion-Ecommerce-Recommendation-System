@@ -1,27 +1,84 @@
-@startuml 01-system-context
-title HCL Fashion — bối cảnh hệ thống hiện hành 22/10/2026
-skinparam shadowing false
-left to right direction
-actor Guest
-actor Customer
-actor Admin
-rectangle "HCL Fashion\nReact SPA + Spring Boot API" as SYS
-cloud "Google Identity\nID token / JWKS" as GOOGLE
-cloud "Cloudinary / CDN ảnh" as CLOUD
-cloud "ZaloPay sandbox" as ZP
-cloud "SMTP / Brevo" as SMTP
-Guest --> SYS : Catalog / tìm kiếm / PDP / giỏ local\nĐăng ký / login / gợi ý session-context
-Customer --> SYS : Tài khoản / mua hàng / review\nYêu cầu hoàn hàng / gợi ý cá nhân
-Admin --> SYS : Catalog / kho / coupon / đơn / review\nReturns / Users / recompute / Dashboard / CTR / CSV
-SYS --> GOOGLE : Xác minh ID token + claims
-SYS --> CLOUD : Upload/delete catalog/avatar
-SYS --> ZP : Create v2 / query
-ZP --> SYS : Signed callback / browser return
-SYS --> SMTP : EmailConsumer sau RabbitMQ
-note bottom of SYS
-  PostgreSQL / Redis / RabbitMQ là hạ tầng bên trong.
-  Return APPROVED không xác nhận chuyển tiền.
-  Notification API có; chưa có notification-center UI / realtime push.
-  Sơ đồ source, không phải chứng nhận production deployment.
-end note
-@enduml
+@startdot
+digraph HCL_Context {
+  // Ban ve thu cong hien hanh: 01-system-context.drawio.
+  // Tep PlantUML nay la ban tham khao; khong dung de ghi de SVG cua ban drawio.
+  graph [rankdir=LR, splines=false, outputorder=edgesfirst,
+         bgcolor="white", pad=0.45, nodesep=0.80, ranksep=0.62,
+         label="SƠ ĐỒ NGỮ CẢNH HỆ THỐNG HCL FASHION", labelloc=t,
+         fontname="Arial Bold", fontsize=23, fontcolor="#0F172A"];
+  node [shape=box, fontname="Arial", fontsize=17,
+        style=filled, fillcolor="#F8FAFC", color="#64748B", penwidth=1.4,
+        width=2.35, height=0.85, margin="0.18,0.13"];
+  edge [color="#475569", penwidth=1.4, arrowsize=0.85];
+
+  SYSTEM [shape=circle, fixedsize=true, width=3.5, height=3.5,
+          label="0\nHỆ THỐNG\nHCL FASHION", fontsize=21,
+          fontname="Arial Bold", fillcolor="#EFF6FF", color="#2563EB", penwidth=2.2];
+  GUEST [label="Khách vãng lai"];
+  CUSTOMER [label="Khách hàng\nthành viên"];
+  ADMIN [label="Quản trị viên"];
+  EMAIL [label="Dịch vụ\nthư điện tử"];
+  GOOGLE [label="Dịch vụ xác thực\nGoogle"];
+  PAYMENT [label="Cổng thanh toán\nZaloPay"];
+  IMAGES [label="Dịch vụ hình ảnh\nCloudinary"];
+
+  // Nhan luong khong co vien; duoc can rieng de tranh chu de len duong noi.
+  node [shape=plaintext, fontname="Arial", fontsize=14, fontcolor="#334155",
+        style=filled, fillcolor="white", color="white", penwidth=0, peripheries=0,
+        margin=0.08, width=2.85, height=0.64];
+  GI [label="Tiêu chí tìm kiếm\nThông tin đăng ký, đăng nhập\nNội dung giỏ hàng"];
+  GO [label="Thông tin sản phẩm và gợi ý\nKết quả xác thực\nThông tin giỏ hàng"];
+  EI [label="Kết quả tiếp nhận gửi thư"];
+  EO [label="Địa chỉ người nhận\nNội dung thư thông báo"];
+  CI [label="Thông tin tài khoản, đặt hàng\nYêu cầu trả hàng\nNội dung đánh giá"];
+  CO [label="Thông tin đơn hàng, thanh toán\nKết quả xử lý trả hàng\nDanh sách sản phẩm gợi ý"];
+  AI [label="Dữ liệu quản trị\nQuyết định xử lý nghiệp vụ\nĐiều kiện lập báo cáo"];
+  AO [label="Thông tin sản phẩm, tồn kho, đơn hàng\nBáo cáo kinh doanh\nThông báo công việc"];
+  UI [label="Thông tin định danh có chữ ký"];
+  UO [label="Thông tin kiểm tra định danh"];
+  PO [label="Thông tin giao dịch thanh toán\nThông tin tra soát"];
+  PI [label="Thông tin giao dịch khởi tạo\nKết quả thanh toán\nKết quả tra soát"];
+  IMAGE_FLOW [label="Dữ liệu và yêu cầu xử lý ảnh\nĐịa chỉ ảnh và kết quả xử lý", height=0.65];
+
+  // Cac cot can doi: tac nhan - nhan luong - he thong - nhan luong - tac nhan.
+  {rank=same; GUEST; EMAIL; CUSTOMER;}
+  {rank=same; GI; GO; EI; EO; CI; CO;}
+  {rank=same; SYSTEM; IMAGE_FLOW; IMAGES;}
+  {rank=same; AI; AO; UI; UO; PO; PI;}
+  {rank=same; ADMIN; GOOGLE; PAYMENT;}
+  GUEST -> EMAIL -> CUSTOMER [style=invis, weight=100];
+  GI -> GO -> EI -> EO -> CI -> CO [style=invis, weight=100];
+  AI -> AO -> UI -> UO -> PO -> PI [style=invis, weight=100];
+  ADMIN -> GOOGLE -> PAYMENT [style=invis, weight=100];
+
+  // Xanh duong: du lieu gui vao he thong. Xanh luc: du lieu he thong gui ra.
+  GUEST:e -> GI:w [arrowhead=none, color="#2563EB"];
+  GI:e -> SYSTEM:nw [color="#2563EB"];
+  SYSTEM:nw -> GO:e [arrowhead=none, color="#0F766E", constraint=false];
+  GO:w -> GUEST:se [color="#0F766E", constraint=false];
+  EMAIL:ne -> EI:w [arrowhead=none, color="#2563EB"];
+  EI:e -> SYSTEM:w [color="#2563EB"];
+  SYSTEM:w -> EO:e [arrowhead=none, color="#0F766E", constraint=false];
+  EO:w -> EMAIL:se [color="#0F766E", constraint=false];
+  CUSTOMER:ne -> CI:w [arrowhead=none, color="#2563EB"];
+  CI:e -> SYSTEM:sw [color="#2563EB"];
+  SYSTEM:sw -> CO:e [arrowhead=none, color="#0F766E", constraint=false];
+  CO:w -> CUSTOMER:e [color="#0F766E", constraint=false];
+  SYSTEM:ne -> AI:w [dir=back, color="#2563EB"];
+  AI:e -> ADMIN:w [arrowhead=none, color="#2563EB"];
+  SYSTEM:ne -> AO:w [arrowhead=none, color="#0F766E"];
+  AO:e -> ADMIN:sw [color="#0F766E"];
+  SYSTEM:e -> UI:w [dir=back, color="#2563EB"];
+  UI:e -> GOOGLE:nw [arrowhead=none, color="#2563EB"];
+  SYSTEM:e -> UO:w [arrowhead=none, color="#0F766E"];
+  UO:e -> GOOGLE:sw [color="#0F766E"];
+  SYSTEM:se -> PO:w [arrowhead=none, color="#0F766E"];
+  PO:e -> PAYMENT:nw [color="#0F766E"];
+  SYSTEM:se -> PI:w [dir=back, color="#2563EB"];
+  PI:e -> PAYMENT:w [arrowhead=none, color="#2563EB"];
+  SYSTEM -> IMAGE_FLOW [dir=back, arrowtail=normal, arrowhead=none,
+    style=solid, color="#475569", weight=15];
+  IMAGE_FLOW -> IMAGES [arrowhead=normal, style=solid,
+    color="#475569", weight=15];
+}
+@enddot

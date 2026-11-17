@@ -1,12 +1,16 @@
 # Kiến trúc, hạ tầng và ERD — cập nhật24/10/2026
 
+[Bộ Chương 2 Draw.io mới](../chapter-2/README.md) có ngữ cảnh vẽ lại, kiến trúc, bảo mật, RabbitMQ, lưu trữ hành vi và ERD theo V1–V24. Các nguồn và mốc cập nhật bên dưới là bản trước của bộ tài liệu.
+
 [Toàn bộ85 hình](../README.md) · [Bản đồ phản biện](../defense/README.md)
 
 Nguồn PlantUML và SVG đồng bộ trong lượt docs. Xem index tổng để phân biệt hiện trạng, minh họa và đề xuất. Không phải runtime test mới.
 
+Riêng sơ đồ ngữ cảnh dùng [bản vẽ diagrams.net](01-system-context.drawio) bố trí thủ công; SVG tương ứng có nhúng dữ liệu chỉnh sửa. Mở tệp `.drawio` bằng app.diagrams.net hoặc tiện ích Draw.io trong trình soạn thảo. [PlantUML cũ](01-system-context.puml) giữ làm tham khảo, không phải nguồn của SVG hiện hành. Định dạng mở/chỉnh sửa được mô tả trong [tài liệu draw.io](https://www.drawio.com/docs/manual/editor/save-file-formats/).
+
 | Nguồn | Hình | Nội dung |
 |---|---|---|
-| [01-system-context](01-system-context.puml) | [SVG](../rendered/architecture/01-system-context.svg) | HCL Fashion — bối cảnh hệ thống hiện hành 22/10/2026 |
+| [01-system-context.drawio](01-system-context.drawio) | [SVG](../rendered/architecture/01-system-context.svg) | Ngữ cảnh hệ thống HCL Fashion — bố cục thủ công, 08/11/2026 |
 | [02-high-level-architecture](02-high-level-architecture.puml) | [SVG](../rendered/architecture/02-high-level-architecture.svg) | Kiến trúc tổng thể — source Phase 11, 22/10/2026 |
 | [03-modular-monolith](03-modular-monolith.puml) | [SVG](../rendered/architecture/03-modular-monolith.svg) | 03-modular-monolith |
 | [04-erd](04-erd.puml) | [SVG](../rendered/architecture/04-erd.svg) | ERD vật lý V22 — 36 bảng (22/10/2026) |

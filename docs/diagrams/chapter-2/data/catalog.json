@@ -1,0 +1,79 @@
+[
+  {
+    "id": "01-entity-overview",
+    "name": "Các thực thể nghiệp vụ chính",
+    "section": "2.4.1",
+    "source": "01-entity-overview.drawio",
+    "preview": "preview/01-entity-overview.svg",
+    "nodes": 11,
+    "edges": 13,
+    "width": 1560,
+    "height": 1040
+  },
+  {
+    "id": "02-erd-account",
+    "name": "Tài khoản và quyền truy cập",
+    "section": "2.4.2",
+    "source": "02-erd-account.drawio",
+    "preview": "preview/02-erd-account.svg",
+    "nodes": 81,
+    "edges": 9,
+    "width": 1940,
+    "height": 1386
+  },
+  {
+    "id": "03-erd-catalog",
+    "name": "Sản phẩm và tồn kho",
+    "section": "2.4.2",
+    "source": "03-erd-catalog.drawio",
+    "preview": "preview/03-erd-catalog.svg",
+    "nodes": 80,
+    "edges": 8,
+    "width": 1940,
+    "height": 1174
+  },
+  {
+    "id": "04-erd-commerce",
+    "name": "Giỏ hàng, đơn hàng và thanh toán",
+    "section": "2.4.2",
+    "source": "04-erd-commerce.drawio",
+    "preview": "preview/04-erd-commerce.svg",
+    "nodes": 88,
+    "edges": 10,
+    "width": 1940,
+    "height": 1476
+  },
+  {
+    "id": "05-erd-after-sales",
+    "name": "Giảm giá, trả hàng và đánh giá",
+    "section": "2.4.2",
+    "source": "05-erd-after-sales.drawio",
+    "preview": "preview/05-erd-after-sales.svg",
+    "nodes": 77,
+    "edges": 14,
+    "width": 1940,
+    "height": 1490
+  },
+  {
+    "id": "06-erd-personalization",
+    "name": "Hành vi và hồ sơ gợi ý",
+    "section": "2.4.2",
+    "source": "06-erd-personalization.drawio",
+    "preview": "preview/06-erd-personalization.svg",
+    "nodes": 62,
+    "edges": 8,
+    "width": 1940,
+    "height": 1182
+  },
+  {
+    "id": "07-erd-notifications",
+    "name": "Thông báo nghiệp vụ",
+    "section": "2.4.2",
+    "source": "07-erd-notifications.drawio",
+    "preview": "preview/07-erd-notifications.svg",
+    "nodes": 33,
+    "edges": 3,
+    "width": 1940,
+    "height": 718
+  }
+]

@@ -1,0 +1,39 @@
+@startuml
+title Phân hệ thanh toán và đơn hàng
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam usecaseBackgroundColor #F8FAFC
+skinparam rectangleBackgroundColor #EFF6FF
+skinparam ArrowColor #475569
+
+left to right direction
+actor "Khách hàng\nthành viên" as Customer
+actor "ZaloPay" as Payment
+rectangle "THANH TOÁN VÀ ĐƠN HÀNG" {
+ usecase "UC18 Đặt hàng" as Order
+ usecase "Kiểm tra giá và tồn kho" as Validate
+ usecase "UC19 Sử dụng mã giảm giá" as Coupon
+ usecase "UC20 Đặt hàng trả tiền\nkhi nhận hàng" as COD
+ usecase "UC21 Đặt hàng thanh toán\nqua ZaloPay" as Online
+ usecase "UC22 Xem; tiếp tục thanh toán" as Resume
+ usecase "UC23 Theo dõi đơn hàng" as Track
+ usecase "UC24 Hủy đơn hàng" as Cancel
+ usecase "UC25 Yêu cầu trả hàng" as Return
+}
+Customer -- Order
+Customer -- COD
+Customer -- Online
+Customer -- Resume
+Customer -- Track
+Customer -- Cancel
+Customer -- Return
+Payment -- Online
+Payment -- Resume
+Order ..> Validate : <<include>>
+Coupon ..> Order : <<extend>>\n[có mã giảm giá]
+COD --|> Order
+Online --|> Order
+@enduml

@@ -1,0 +1,47 @@
+@startuml
+title Phân hệ xác thực và tài khoản
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam usecaseBackgroundColor #F8FAFC
+skinparam rectangleBackgroundColor #EFF6FF
+skinparam ArrowColor #475569
+
+left to right direction
+actor "Khách vãng lai" as Guest
+actor "Người dùng\nđã đăng nhập" as User
+actor "Google" as Google
+actor "Dịch vụ\nthư điện tử" as Email
+rectangle "XÁC THỰC VÀ TÀI KHOẢN" {
+ usecase "UC01 Đăng ký tài khoản" as Register
+ usecase "UC02 Xác minh email" as Verify
+ usecase "UC03 Đăng nhập\nbằng mật khẩu" as Password
+ usecase "UC04 Đăng nhập\nbằng Google" as Federated
+ usecase "UC05 Đăng xuất" as Logout
+ usecase "UC06 Khôi phục mật khẩu" as Reset
+ usecase "Kiểm tra liên kết\nkhôi phục" as CheckReset
+ usecase "UC07 Cập nhật hồ sơ\nvà ảnh đại diện" as Profile
+ usecase "UC08 Quản lý địa chỉ\nnhận hàng" as Address
+ usecase "UC09 Đổi mật khẩu" as Change
+ usecase "UC10 Gửi lại thư\nxác minh" as Resend
+}
+Guest -- Register
+Guest -- Verify
+Guest -- Password
+Guest -- Federated
+Guest -- Reset
+Guest -- Resend
+User -- Logout
+User -- Profile
+User -- Address
+User -- Change
+Google -- Federated
+Email -- Register
+Email -- Reset
+Email -- Change
+Email -- Resend
+Reset ..> CheckReset : <<include>>
+Resend ..> Verify : <<extend>>\n[liên kết hết hạn hoặc chưa nhận thư]
+@enduml

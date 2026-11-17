@@ -1,0 +1,53 @@
+@startuml
+title Tuần tự cập nhật gợi ý theo hoạt động mua sắm
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+autonumber
+actor "Khách hàng" as U
+boundary "Giao diện mua sắm" as UI
+control "Ghi nhận hoạt động" as E
+database "Kho dữ liệu nghiệp vụ" as D
+control "Điều phối cập nhật gợi ý" as C
+control "Tổng hợp dữ liệu sản phẩm dùng chung" as G
+control "Xếp hạng sản phẩm theo người dùng" as R
+database "Danh sách gợi ý đã tính" as K
+control "Cung cấp gợi ý" as S
+U -> UI : Xem, thêm giỏ hoặc yêu thích sản phẩm
+UI -> E : Hoạt động đã được xác nhận
+E -> D : Lưu hoạt động hợp lệ
+E -> C : Ghi nhận nhu cầu cập nhật
+alt Chưa đủ điều kiện hoặc còn trong khoảng chờ
+ C -> C : Lưu nhu cầu trong bộ nhớ;\nkiểm tra lại theo chu kỳ 60 giây
+else Đủ điều kiện và đã hết khoảng chờ
+ C -> C : Đưa công việc tính gợi ý vào hàng chờ
+end
+opt Có công việc được tiếp nhận
+ C -> G : Yêu cầu dữ liệu chung để xếp hạng
+ alt Dữ liệu chung còn hạn tối đa 5 phút
+  G --> C : Tái sử dụng dữ liệu đã tổng hợp
+ else Dữ liệu chưa có hoặc đã hết hạn
+  G -> D : Tổng hợp thông tin sản phẩm và thống kê chung
+  D --> G : Dữ liệu tổng hợp
+  G --> C : Dữ liệu chung mới; chia sẻ cho các công việc cùng đợt
+ end
+ C -> R : Tính gợi ý với dữ liệu chung và người dùng
+ R -> D : Đọc lịch sử mới của người dùng
+ D --> R : Hoạt động phục vụ xếp hạng
+ R -> K : Lưu danh sách gợi ý mới
+end
+U -> UI : Tiếp tục thao tác làm phát sinh yêu cầu gợi ý
+UI -> S : Yêu cầu gợi ý theo ngữ cảnh hiện tại
+S -> K : Đọc danh sách gợi ý đã tính
+K --> S : Danh sách đang có hoặc chưa có dữ liệu
+S -> S : Kết hợp ngữ cảnh; lọc điều kiện mua;\nchọn danh sách thay thế khi chưa có gợi ý
+S --> UI : Danh sách sản phẩm được phép hiển thị
+UI --> U : Hiển thị sản phẩm phù hợp
+note over C,R
+Thông thường: 3 lượt xem mới hoặc 1 lần thêm giỏ/yêu thích.
+Khoảng chờ cập nhật: 60 giây; hồ sơ ít dữ liệu dùng 10 giây.
+Chưa có hồ sơ gợi ý được phép khởi tạo sớm hơn.
+Chỉ đổi số lượng trong giỏ không tạo lần tính mới theo luồng này.
+end note
+@enduml

@@ -1,0 +1,99 @@
+{
+  "pages": 8,
+  "approvedOverviewPreserved": true,
+  "protectedDrawioFilesUnchanged": 94,
+  "records": [
+    {
+      "id": "232a-module-map",
+      "name": "2.3.2a Bản đồ module",
+      "source": "232a-module-map.drawio",
+      "symbols": 14,
+      "edges": 0,
+      "straightEdges": 0,
+      "maxBends": 0,
+      "solidBoundaries": 1,
+      "xml": "PASS",
+      "nonIncidentShapeIntersections": 0,
+      "overlappingEdgeSegments": 0
+    },
+    {
+      "id": "232b-module-links",
+      "name": "2.3.2b Phối hợp liên module",
+      "source": "232b-module-links.drawio",
+      "symbols": 13,
+      "edges": 13,
+      "straightEdges": 13,
+      "maxBends": 0,
+      "solidBoundaries": 2,
+      "xml": "PASS",
+      "nonIncidentShapeIntersections": 0,
+      "overlappingEdgeSegments": 0
+    },
+    {
+      "id": "233-rest-api",
+      "name": "2.3.3 Cấu trúc và xử lý REST API",
+      "source": "233-rest-api.drawio",
+      "symbols": 12,
+      "edges": 8,
+      "straightEdges": 7,
+      "maxBends": 2,
+      "solidBoundaries": 1,
+      "xml": "PASS",
+      "nonIncidentShapeIntersections": 0,
+      "overlappingEdgeSegments": 0
+    },
+    {
+      "id": "234a-rabbit-topology",
+      "name": "2.3.4a Định tuyến sự kiện RabbitMQ",
+      "source": "234a-rabbit-topology.drawio",
+      "symbols": 15,
+      "edges": 16,
+      "straightEdges": 16,
+      "maxBends": 0,
+      "solidBoundaries": 3,
+      "xml": "PASS",
+      "nonIncidentShapeIntersections": 0,
+      "overlappingEdgeSegments": 0
+    },
+    {
+      "id": "234b-rabbit-delivery",
+      "name": "2.3.4b Sau commit, retry và DLQ",
+      "source": "234b-rabbit-delivery.drawio",
+      "symbols": 11,
+      "edges": 13,
+      "straightEdges": 12,
+      "maxBends": 2,
+      "solidBoundaries": 3,
+      "xml": "PASS",
+      "nonIncidentShapeIntersections": 0,
+      "overlappingEdgeSegments": 0
+    },
+    {
+      "id": "235a-token-lifecycle",
+      "name": "2.3.5a Xác thực và vòng đời token",
+      "source": "235a-token-lifecycle.drawio",
+      "symbols": 12,
+      "edges": 13,
+      "straightEdges": 11,
+      "maxBends": 2,
+      "solidBoundaries": 3,
+      "xml": "PASS",
+      "nonIncidentShapeIntersections": 0,
+      "overlappingEdgeSegments": 0
+    },
+    {
+      "id": "235b-authorization",
+      "name": "2.3.5b Các lớp kiểm soát truy cập",
+      "source": "235b-authorization.drawio",
+      "symbols": 9,
+      "edges": 12,
+      "straightEdges": 11,
+      "maxBends": 1,
+      "solidBoundaries": 1,
+      "xml": "PASS",
+      "nonIncidentShapeIntersections": 0,
+      "overlappingEdgeSegments": 0
+    }
+  ],
+  "masterStandaloneMatch": "PASS"
+}

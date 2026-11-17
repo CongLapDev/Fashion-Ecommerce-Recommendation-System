@@ -1,0 +1,310 @@
+﻿Bảng,Cột,Kiểu,Bắt buộc,Mặc định,Khóa/liên kết,Ý nghĩa,Migration
+users,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V1__create_users_and_auth.sql
+users,email,varchar(255),Có,—,UQ(email),Địa chỉ thư điện tử,V1__create_users_and_auth.sql
+users,username,varchar(50),Có,—,UQ(username),Tên đăng nhập,V1__create_users_and_auth.sql
+users,password_hash,varchar(255),Có,—,—,Mật khẩu đã băm,V1__create_users_and_auth.sql
+users,full_name,varchar(150),Có,—,—,Họ tên,V1__create_users_and_auth.sql
+users,phone,varchar(20),Không,—,—,Số điện thoại,V1__create_users_and_auth.sql
+users,avatar_url,text,Không,—,—,Đường dẫn ảnh đại diện,V1__create_users_and_auth.sql
+users,status,varchar(20),Có,'ACTIVE',—,Trạng thái theo CHECK/service,V1__create_users_and_auth.sql
+users,email_verified_at,timestamptz,Không,—,—,Thời điểm xác minh email,V1__create_users_and_auth.sql
+users,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V1__create_users_and_auth.sql
+users,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V1__create_users_and_auth.sql
+users,avatar_public_id,varchar(255),Không,—,—,Mã ảnh đại diện tại Cloudinary,V16__search_enhancement_and_user_avatar.sql
+users,security_version,bigint,Có,0,—,Phiên bản bảo mật tài khoản,V20__user_security_and_status_history.sql
+users,status_before_ban,varchar(20),Không,—,—,Trạng thái trước khi khóa,V20__user_security_and_status_history.sql
+roles,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V1__create_users_and_auth.sql
+roles,name,varchar(50),Có,—,UQ(name),Tên hiển thị,V1__create_users_and_auth.sql
+user_roles,user_id,uuid,Có,—,"PK(user_id, role_id); FK(user_id) → users(id); DELETE CASCADE",Tài khoản liên quan,V1__create_users_and_auth.sql
+user_roles,role_id,uuid,Có,—,"PK(user_id, role_id); FK(role_id) → roles(id); DELETE CASCADE",Vai trò được gán,V1__create_users_and_auth.sql
+refresh_tokens,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V1__create_users_and_auth.sql
+refresh_tokens,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V1__create_users_and_auth.sql
+refresh_tokens,token_hash,varchar(255),Có,—,UQ(token_hash),Giá trị token đã băm,V1__create_users_and_auth.sql
+refresh_tokens,device_info,varchar(255),Không,—,—,Thông tin thiết bị,V1__create_users_and_auth.sql
+refresh_tokens,expires_at,timestamptz,Có,—,—,Thời điểm hết hạn,V1__create_users_and_auth.sql
+refresh_tokens,is_revoked,boolean,Có,FALSE,—,Refresh token đã thu hồi,V1__create_users_and_auth.sql
+refresh_tokens,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V1__create_users_and_auth.sql
+email_verification_tokens,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V1__create_users_and_auth.sql
+email_verification_tokens,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V1__create_users_and_auth.sql
+email_verification_tokens,token_hash,varchar(64),Có,—,UQ(token_hash),Giá trị token đã băm,V1__create_users_and_auth.sql
+email_verification_tokens,is_used,boolean,Có,FALSE,—,Token đã sử dụng,V1__create_users_and_auth.sql
+email_verification_tokens,expires_at,timestamptz,Có,—,—,Thời điểm hết hạn,V1__create_users_and_auth.sql
+email_verification_tokens,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V1__create_users_and_auth.sql
+password_reset_tokens,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V1__create_users_and_auth.sql
+password_reset_tokens,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V1__create_users_and_auth.sql
+password_reset_tokens,token_hash,varchar(255),Có,—,UQ(token_hash),Giá trị token đã băm,V1__create_users_and_auth.sql
+password_reset_tokens,is_used,boolean,Có,FALSE,—,Token đã sử dụng,V1__create_users_and_auth.sql
+password_reset_tokens,expires_at,timestamptz,Có,—,—,Thời điểm hết hạn,V1__create_users_and_auth.sql
+password_reset_tokens,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V1__create_users_and_auth.sql
+addresses,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V1__create_users_and_auth.sql
+addresses,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V1__create_users_and_auth.sql
+addresses,full_name,varchar(150),Có,—,—,Họ tên,V1__create_users_and_auth.sql
+addresses,phone,varchar(20),Có,—,—,Số điện thoại,V1__create_users_and_auth.sql
+addresses,province,varchar(100),Có,—,—,Tỉnh/thành,V1__create_users_and_auth.sql
+addresses,district,varchar(100),Có,—,—,Quận/huyện,V1__create_users_and_auth.sql
+addresses,ward,varchar(100),Không,—,—,Phường/xã,V1__create_users_and_auth.sql
+addresses,street,varchar(255),Có,—,—,Địa chỉ chi tiết,V1__create_users_and_auth.sql
+addresses,is_default,boolean,Có,FALSE,—,Địa chỉ mặc định,V1__create_users_and_auth.sql
+addresses,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V1__create_users_and_auth.sql
+addresses,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V1__create_users_and_auth.sql
+security_audit_logs,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V1__create_users_and_auth.sql
+security_audit_logs,user_id,uuid,Không,—,FK(user_id) → users(id); DELETE SET NULL,Tài khoản liên quan,V1__create_users_and_auth.sql
+security_audit_logs,event_type,varchar(50),Có,—,—,Loại sự kiện,V1__create_users_and_auth.sql
+security_audit_logs,ip_address,varchar(45),Không,—,—,Địa chỉ IP,V1__create_users_and_auth.sql
+security_audit_logs,user_agent,text,Không,—,—,Thông tin tác nhân trình duyệt,V1__create_users_and_auth.sql
+security_audit_logs,metadata,jsonb,Không,—,—,Dữ liệu bổ sung JSONB; xem quy tắc từng bảng,V1__create_users_and_auth.sql
+security_audit_logs,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V1__create_users_and_auth.sql
+categories,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V2__create_catalog.sql
+categories,parent_id,uuid,Không,—,FK(parent_id) → categories(id); DELETE SET NULL,Danh mục cha,V2__create_catalog.sql
+categories,name,varchar(100),Có,—,—,Tên hiển thị,V2__create_catalog.sql
+categories,slug,varchar(120),Có,—,UQ(slug),Tên định tuyến,V2__create_catalog.sql
+categories,description,text,Không,—,—,Nội dung mô tả,V2__create_catalog.sql
+categories,image_url,text,Không,—,—,Đường dẫn ảnh,V2__create_catalog.sql
+categories,sort_order,integer,Có,0,—,Thứ tự hiển thị,V2__create_catalog.sql
+categories,is_active,boolean,Có,TRUE,—,Đang được sử dụng,V2__create_catalog.sql
+categories,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V2__create_catalog.sql
+categories,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V2__create_catalog.sql
+brands,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V2__create_catalog.sql
+brands,name,varchar(100),Có,—,UQ(name),Tên hiển thị,V2__create_catalog.sql
+brands,slug,varchar(120),Có,—,UQ(slug),Tên định tuyến,V2__create_catalog.sql
+brands,description,text,Không,—,—,Nội dung mô tả,V2__create_catalog.sql
+brands,logo_url,text,Không,—,—,Đường dẫn logo,V2__create_catalog.sql
+brands,is_active,boolean,Có,TRUE,—,Đang được sử dụng,V2__create_catalog.sql
+brands,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V2__create_catalog.sql
+products,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V2__create_catalog.sql
+products,category_id,uuid,Có,—,FK(category_id) → categories(id); DELETE NO ACTION,Danh mục liên quan,V2__create_catalog.sql
+products,brand_id,uuid,Có,—,FK(brand_id) → brands(id); DELETE NO ACTION,Thương hiệu,V2__create_catalog.sql
+products,name,varchar(300),Có,—,—,Tên hiển thị,V2__create_catalog.sql
+products,slug,varchar(350),Có,—,UQ(slug),Tên định tuyến,V2__create_catalog.sql
+products,description,text,Không,—,—,Nội dung mô tả,V2__create_catalog.sql
+products,status,varchar(20),Có,'ACTIVE',—,Trạng thái theo CHECK/service,V2__create_catalog.sql
+products,gender,varchar(20),Không,—,—,Nhóm giới tính,V2__create_catalog.sql
+products,style,varchar(50),Không,—,—,Phong cách,V2__create_catalog.sql
+products,material,varchar(100),Không,—,—,Chất liệu,V2__create_catalog.sql
+products,base_price,"numeric(12,2)",Có,—,—,Giá cơ sở,V2__create_catalog.sql
+products,avg_rating,"numeric(3,2)",Có,0,—,Điểm đánh giá trung bình,V2__create_catalog.sql
+products,review_count,integer,Có,0,—,Số đánh giá,V2__create_catalog.sql
+products,total_sold,integer,Có,0,—,Tổng lượng đã bán,V2__create_catalog.sql
+products,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V2__create_catalog.sql
+products,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V2__create_catalog.sql
+product_variants,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V2__create_catalog.sql
+product_variants,product_id,uuid,Có,—,FK(product_id) → products(id); DELETE CASCADE,Sản phẩm liên quan,V2__create_catalog.sql
+product_variants,sku,varchar(100),Có,—,UQ(sku),Mã biến thể,V2__create_catalog.sql
+product_variants,size,varchar(20),Không,—,—,Kích cỡ,V2__create_catalog.sql
+product_variants,color,varchar(50),Không,—,—,Tên màu,V2__create_catalog.sql
+product_variants,color_hex,varchar(7),Không,—,—,Mã màu,V2__create_catalog.sql
+product_variants,price,"numeric(12,2)",Có,—,—,Giá biến thể,V2__create_catalog.sql
+product_variants,original_price,"numeric(12,2)",Không,—,—,Giá gốc tham chiếu,V2__create_catalog.sql
+product_variants,image_url,text,Không,—,—,Đường dẫn ảnh,V2__create_catalog.sql
+product_variants,is_active,boolean,Có,TRUE,—,Đang được sử dụng,V2__create_catalog.sql
+product_variants,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V2__create_catalog.sql
+product_variants,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V2__create_catalog.sql
+product_images,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V2__create_catalog.sql
+product_images,product_id,uuid,Có,—,FK(product_id) → products(id); DELETE CASCADE,Sản phẩm liên quan,V2__create_catalog.sql
+product_images,image_url,text,Có,—,—,Đường dẫn ảnh,V2__create_catalog.sql
+product_images,sort_order,integer,Có,0,—,Thứ tự hiển thị,V2__create_catalog.sql
+product_images,is_primary,boolean,Có,FALSE,—,Ảnh chính,V2__create_catalog.sql
+product_images,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V2__create_catalog.sql
+product_images,cloudinary_public_id,varchar(255),Không,—,—,Mã tài nguyên ảnh Cloudinary,V10__add_cloudinary_public_id.sql
+tags,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V2__create_catalog.sql
+tags,name,varchar(50),Có,—,UQ(name),Tên hiển thị,V2__create_catalog.sql
+tags,slug,varchar(60),Có,—,UQ(slug),Tên định tuyến,V2__create_catalog.sql
+product_tags,product_id,uuid,Có,—,"PK(product_id, tag_id); FK(product_id) → products(id); DELETE CASCADE",Sản phẩm liên quan,V2__create_catalog.sql
+product_tags,tag_id,uuid,Có,—,"PK(product_id, tag_id); FK(tag_id) → tags(id); DELETE CASCADE",Nhãn sản phẩm,V2__create_catalog.sql
+inventory,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V3__create_inventory.sql
+inventory,variant_id,uuid,Có,—,UQ(variant_id); FK(variant_id) → product_variants(id); DELETE CASCADE,Biến thể sản phẩm,V3__create_inventory.sql
+inventory,quantity,integer,Có,0,—,Số lượng,V3__create_inventory.sql
+inventory,reserved_quantity,integer,Có,0,—,Số lượng đang giữ,V3__create_inventory.sql
+inventory,reorder_threshold,integer,Có,5,—,Ngưỡng cảnh báo tồn thấp,V3__create_inventory.sql
+inventory,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V3__create_inventory.sql
+inventory,version,bigint,Có,0,—,Phiên bản khóa lạc quan,V3__create_inventory.sql
+carts,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V4__create_commerce.sql
+carts,user_id,uuid,Có,—,UQ(user_id); FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V4__create_commerce.sql
+carts,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V4__create_commerce.sql
+carts,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V4__create_commerce.sql
+cart_items,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V4__create_commerce.sql
+cart_items,cart_id,uuid,Có,—,"UQ(cart_id, variant_id); FK(cart_id) → carts(id); DELETE CASCADE",Giỏ hàng chứa mục,V4__create_commerce.sql
+cart_items,variant_id,uuid,Có,—,"UQ(cart_id, variant_id); FK(variant_id) → product_variants(id); DELETE NO ACTION",Biến thể sản phẩm,V4__create_commerce.sql
+cart_items,quantity,integer,Có,—,—,Số lượng,V4__create_commerce.sql
+cart_items,added_at,timestamptz,Có,NOW(),—,Thời điểm thêm,V4__create_commerce.sql
+cart_items,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V4__create_commerce.sql
+wishlist_items,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V4__create_commerce.sql
+wishlist_items,user_id,uuid,Có,—,"UQ(user_id, product_id); FK(user_id) → users(id); DELETE CASCADE",Tài khoản liên quan,V4__create_commerce.sql
+wishlist_items,product_id,uuid,Có,—,"UQ(user_id, product_id); FK(product_id) → products(id); DELETE CASCADE",Sản phẩm liên quan,V4__create_commerce.sql
+wishlist_items,added_at,timestamptz,Có,NOW(),—,Thời điểm thêm,V4__create_commerce.sql
+coupons,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V4__create_commerce.sql
+coupons,code,varchar(50),Có,—,UQ(code),Mã giảm giá,V4__create_commerce.sql
+coupons,type,varchar(20),Có,—,—,Loại theo ràng buộc của bảng,V4__create_commerce.sql
+coupons,value,"numeric(12,2)",Có,—,—,Giá trị giảm,V4__create_commerce.sql
+coupons,min_order_amount,"numeric(12,2)",Có,0,—,Giá trị đơn tối thiểu,V4__create_commerce.sql
+coupons,max_discount_amount,"numeric(12,2)",Không,—,—,Mức giảm tối đa,V4__create_commerce.sql
+coupons,max_uses,integer,Không,—,—,Giới hạn lượt sử dụng,V4__create_commerce.sql
+coupons,used_count,integer,Có,0,—,Lượt đã dùng,V4__create_commerce.sql
+coupons,starts_at,timestamptz,Có,—,—,Thời điểm bắt đầu,V4__create_commerce.sql
+coupons,expires_at,timestamptz,Có,—,—,Thời điểm hết hạn,V4__create_commerce.sql
+coupons,is_active,boolean,Có,TRUE,—,Đang được sử dụng,V4__create_commerce.sql
+coupons,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V4__create_commerce.sql
+coupons,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V12__promotion_coupon_rules.sql
+coupons,version,bigint,Có,0,—,Phiên bản khóa lạc quan,V12__promotion_coupon_rules.sql
+orders,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V4__create_commerce.sql
+orders,order_number,varchar(20),Có,—,UQ(order_number),Mã đơn hàng,V4__create_commerce.sql
+orders,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE NO ACTION,Tài khoản liên quan,V4__create_commerce.sql
+orders,shipping_name,varchar(150),Có,—,—,Thông tin giao nhận chụp theo đơn: Tên hiển thị,V4__create_commerce.sql
+orders,shipping_phone,varchar(20),Có,—,—,Thông tin giao nhận chụp theo đơn: Số điện thoại,V4__create_commerce.sql
+orders,shipping_province,varchar(100),Có,—,—,Thông tin giao nhận chụp theo đơn: Tỉnh/thành,V4__create_commerce.sql
+orders,shipping_district,varchar(100),Có,—,—,Thông tin giao nhận chụp theo đơn: Quận/huyện,V4__create_commerce.sql
+orders,shipping_ward,varchar(100),Không,—,—,Thông tin giao nhận chụp theo đơn: Phường/xã,V4__create_commerce.sql
+orders,shipping_street,varchar(255),Có,—,—,Thông tin giao nhận chụp theo đơn: Địa chỉ chi tiết,V4__create_commerce.sql
+orders,shipping_method,varchar(10),Có,'STANDARD',—,Phương thức giao hàng,V4__create_commerce.sql
+orders,subtotal,"numeric(12,2)",Có,—,—,Thành tiền trước giảm,V4__create_commerce.sql
+orders,shipping_fee,"numeric(12,2)",Có,0,—,Phí giao hàng,V4__create_commerce.sql
+orders,discount_amount,"numeric(12,2)",Có,0,—,Số tiền giảm,V4__create_commerce.sql
+orders,total_amount,"numeric(12,2)",Có,—,—,Tổng tiền đơn,V4__create_commerce.sql
+orders,payment_method,varchar(30),Có,'COD',—,Phương thức thanh toán,V4__create_commerce.sql
+orders,payment_status,varchar(20),Có,'PENDING',—,Trạng thái thanh toán,V4__create_commerce.sql
+orders,status,varchar(30),Có,'PENDING',—,Trạng thái theo CHECK/service,V4__create_commerce.sql
+orders,coupon_code,varchar(50),Không,—,—,Mã giảm giá chụp theo đơn; không có FK,V4__create_commerce.sql
+orders,notes,text,Không,—,—,Ghi chú đơn,V4__create_commerce.sql
+orders,ordered_at,timestamptz,Có,NOW(),—,Thời điểm đặt hàng,V4__create_commerce.sql
+orders,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V4__create_commerce.sql
+orders,paid_at,timestamptz,Không,—,—,Thời điểm xác nhận đã thanh toán,V21__dashboard_reporting_snapshots.sql
+order_items,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V4__create_commerce.sql
+order_items,order_id,uuid,Có,—,FK(order_id) → orders(id); DELETE CASCADE,Đơn hàng liên quan,V4__create_commerce.sql
+order_items,variant_id,uuid,Không,—,FK(variant_id) → product_variants(id); DELETE SET NULL,Biến thể sản phẩm,V4__create_commerce.sql
+order_items,product_name_snapshot,varchar(300),Có,—,—,Giá trị lưu tại thời điểm đặt: product_name,V4__create_commerce.sql
+order_items,variant_sku_snapshot,varchar(100),Có,—,—,Giá trị lưu tại thời điểm đặt: variant_sku,V4__create_commerce.sql
+order_items,variant_size_snapshot,varchar(20),Không,—,—,Giá trị lưu tại thời điểm đặt: variant_size,V4__create_commerce.sql
+order_items,variant_color_snapshot,varchar(50),Không,—,—,Giá trị lưu tại thời điểm đặt: variant_color,V4__create_commerce.sql
+order_items,variant_image_snapshot,text,Không,—,—,Giá trị lưu tại thời điểm đặt: variant_image,V4__create_commerce.sql
+order_items,unit_price_snapshot,"numeric(12,2)",Có,—,—,Giá trị lưu tại thời điểm đặt: unit_price,V4__create_commerce.sql
+order_items,quantity,integer,Có,—,—,Số lượng,V4__create_commerce.sql
+order_items,subtotal,"numeric(12,2)",Có,—,—,Thành tiền trước giảm,V4__create_commerce.sql
+order_items,product_id,uuid,Không,—,FK(product_id) → products(id); DELETE SET NULL,Sản phẩm liên quan,V15__add_product_id_to_order_items.sql
+order_items,category_id_snapshot,uuid,Không,—,—,Giá trị lưu tại thời điểm đặt: Danh mục liên quan,V21__dashboard_reporting_snapshots.sql
+order_items,category_name_snapshot,varchar(150),Không,—,—,Giá trị lưu tại thời điểm đặt: category_name,V21__dashboard_reporting_snapshots.sql
+order_items,net_amount_snapshot,"numeric(12,2)",Không,—,—,Giá trị lưu tại thời điểm đặt: net_amount,V21__dashboard_reporting_snapshots.sql
+order_status_history,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V4__create_commerce.sql
+order_status_history,order_id,uuid,Có,—,FK(order_id) → orders(id); DELETE CASCADE,Đơn hàng liên quan,V4__create_commerce.sql
+order_status_history,status,varchar(30),Có,—,—,Trạng thái theo CHECK/service,V4__create_commerce.sql
+order_status_history,note,text,Không,—,—,Ghi chú xử lý,V4__create_commerce.sql
+order_status_history,changed_by,uuid,Không,—,FK(changed_by) → users(id); DELETE SET NULL,Tài khoản đổi trạng thái,V4__create_commerce.sql
+order_status_history,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V4__create_commerce.sql
+payment_transactions,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V5__create_payment.sql
+payment_transactions,order_id,uuid,Có,—,UQ(order_id); FK(order_id) → orders(id); DELETE NO ACTION,Đơn hàng liên quan,V5__create_payment.sql
+payment_transactions,app_trans_id,varchar(100),Có,—,UQ(app_trans_id),Mã giao dịch do ứng dụng cấp,V5__create_payment.sql
+payment_transactions,method,varchar(30),Có,'ZALOPAY',—,Phương thức giao dịch trực tuyến,V5__create_payment.sql
+payment_transactions,amount,"numeric(12,2)",Có,—,—,Số tiền giao dịch,V5__create_payment.sql
+payment_transactions,status,varchar(20),Có,'PENDING',—,Trạng thái theo CHECK/service,V5__create_payment.sql
+payment_transactions,zp_trans_id,varchar(100),Không,—,—,Mã giao dịch ZaloPay,V5__create_payment.sql
+payment_transactions,raw_response,jsonb,Không,—,—,Phản hồi cổng thanh toán dạng JSONB,V5__create_payment.sql
+payment_transactions,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V5__create_payment.sql
+payment_transactions,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V5__create_payment.sql
+reviews,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V6__create_reviews.sql
+reviews,user_id,uuid,Có,—,"UQ(user_id, product_id); FK(user_id) → users(id); DELETE NO ACTION",Tài khoản liên quan,V6__create_reviews.sql
+reviews,product_id,uuid,Có,—,"UQ(user_id, product_id); FK(product_id) → products(id); DELETE NO ACTION",Sản phẩm liên quan,V6__create_reviews.sql
+reviews,order_item_id,uuid,Không,—,UQ(order_item_id); FK(order_item_id) → order_items(id); DELETE SET NULL,Dòng hàng đã mua,V6__create_reviews.sql
+reviews,rating,smallint,Có,—,—,Điểm đánh giá,V6__create_reviews.sql
+reviews,content,text,Không,—,—,Nội dung,V6__create_reviews.sql
+reviews,status,varchar(20),Có,'PENDING',—,Trạng thái theo CHECK/service,V6__create_reviews.sql
+reviews,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V6__create_reviews.sql
+reviews,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V6__create_reviews.sql
+user_events,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V7__create_personalization.sql
+user_events,user_id,uuid,Không,—,FK(user_id) → users(id); DELETE SET NULL,Tài khoản liên quan,V7__create_personalization.sql
+user_events,session_id,varchar(64),Không,—,—,Định danh phiên; cho phép nhận diện Guest,V7__create_personalization.sql
+user_events,event_type,varchar(30),Có,—,—,Loại sự kiện,V7__create_personalization.sql
+user_events,product_id,uuid,Không,—,FK(product_id) → products(id); DELETE SET NULL,Sản phẩm liên quan,V7__create_personalization.sql
+user_events,category_id,uuid,Không,—,FK(category_id) → categories(id); DELETE SET NULL,Danh mục liên quan,V7__create_personalization.sql
+user_events,metadata,jsonb,Không,—,—,Dữ liệu bổ sung JSONB; xem quy tắc từng bảng,V7__create_personalization.sql
+user_events,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V7__create_personalization.sql
+user_preference_snapshots,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V7__create_personalization.sql
+user_preference_snapshots,user_id,uuid,Có,—,UQ(user_id); FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V7__create_personalization.sql
+user_preference_snapshots,category_scores,jsonb,Có,'{}',—,Điểm sở thích theo danh mục JSONB,V7__create_personalization.sql
+user_preference_snapshots,brand_scores,jsonb,Có,'{}',—,Điểm sở thích theo thương hiệu JSONB,V7__create_personalization.sql
+user_preference_snapshots,tag_scores,jsonb,Có,'{}',—,Trường điểm nhãn tương thích; không mặc định engine đang dùng,V7__create_personalization.sql
+user_preference_snapshots,avg_price_min,"numeric(12,2)",Không,—,—,Trường giá tương thích,V7__create_personalization.sql
+user_preference_snapshots,avg_price_max,"numeric(12,2)",Không,—,—,Trường giá tương thích,V7__create_personalization.sql
+user_preference_snapshots,preferred_price_center,"numeric(12,2)",Không,—,—,Tâm giá tương thích,V7__create_personalization.sql
+user_preference_snapshots,style_preferences,jsonb,Không,'{}',—,Trường phong cách tương thích,V7__create_personalization.sql
+user_preference_snapshots,computed_at,timestamptz,Có,NOW(),—,Thời điểm tổng hợp tương thích,V7__create_personalization.sql
+user_preference_snapshots,price_preference,jsonb,Có,"'{""observationCount"":0,""p25"":0,""p75"":0,""center"":0}'::jsonb",—,Thống kê quan sát giá JSONB,V18__recommendation_preference_snapshot.sql
+user_preference_snapshots,interaction_count,bigint,Có,0,—,Số tương tác tổng hợp,V18__recommendation_preference_snapshot.sql
+user_preference_snapshots,last_computed_at,timestamptz,Có,NOW(),—,Thời điểm tổng hợp hồ sơ hiện hành,V18__recommendation_preference_snapshot.sql
+user_preference_snapshots,schema_version,integer,Có,1,—,Phiên bản cấu trúc hồ sơ,V22__recommendation_telemetry.sql
+recommendation_logs,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V7__create_personalization.sql
+recommendation_logs,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V7__create_personalization.sql
+recommendation_logs,type,varchar(20),Có,—,—,Loại theo ràng buộc của bảng,V7__create_personalization.sql
+recommendation_logs,source,varchar(30),Không,—,—,Nguồn dữ liệu legacy,V7__create_personalization.sql
+recommendation_logs,product_ids,jsonb,Không,—,—,Tập mã sản phẩm JSONB legacy,V7__create_personalization.sql
+recommendation_logs,clicked_product_id,uuid,Không,—,FK(clicked_product_id) → products(id); DELETE SET NULL,Sản phẩm được nhấp trong log legacy,V7__create_personalization.sql
+recommendation_logs,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V7__create_personalization.sql
+notifications,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V8__create_notifications.sql
+notifications,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V8__create_notifications.sql
+notifications,type,varchar(30),Có,—,—,Loại theo ràng buộc của bảng,V8__create_notifications.sql
+notifications,title,varchar(255),Có,—,—,Tiêu đề,V8__create_notifications.sql
+notifications,content,text,Không,—,—,Nội dung,V8__create_notifications.sql
+notifications,is_read,boolean,Có,FALSE,—,Đã đọc,V8__create_notifications.sql
+notifications,ref_type,varchar(30),Không,—,—,Loại đối tượng tham chiếu nghiệp vụ,V8__create_notifications.sql
+notifications,ref_id,uuid,Không,—,—,Định danh tham chiếu nghiệp vụ; không phải FK đa hình,V8__create_notifications.sql
+notifications,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V8__create_notifications.sql
+notifications,read_at,timestamptz,Không,—,—,Thời điểm đọc,V8__create_notifications.sql
+coupon_categories,coupon_id,uuid,Có,—,"PK(coupon_id, category_id); FK(coupon_id) → coupons(id); DELETE CASCADE",Mã giảm giá liên quan,V12__promotion_coupon_rules.sql
+coupon_categories,category_id,uuid,Có,—,"PK(coupon_id, category_id); FK(category_id) → categories(id); DELETE RESTRICT",Danh mục liên quan,V12__promotion_coupon_rules.sql
+order_daily_counters,order_date,date,Có,—,PK(order_date),Ngày đánh số đơn,V14__order_checkout_support.sql
+order_daily_counters,last_value,integer,Có,—,—,Bộ đếm mã đơn trong ngày,V14__order_checkout_support.sql
+order_returns,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V19__create_order_returns.sql
+order_returns,order_id,uuid,Có,—,UQ(order_id); FK(order_id) → orders(id); DELETE NO ACTION,Đơn hàng liên quan,V19__create_order_returns.sql
+order_returns,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE NO ACTION,Tài khoản liên quan,V19__create_order_returns.sql
+order_returns,status,varchar(20),Có,—,—,Trạng thái theo CHECK/service,V19__create_order_returns.sql
+order_returns,reason,varchar(1000),Có,—,—,Lý do nghiệp vụ,V19__create_order_returns.sql
+order_returns,admin_note,varchar(1000),Không,—,—,Ghi chú quản trị,V19__create_order_returns.sql
+order_returns,requested_at,timestamptz,Có,—,—,Thời điểm yêu cầu trả,V19__create_order_returns.sql
+order_returns,decided_at,timestamptz,Không,—,—,Thời điểm xét duyệt,V19__create_order_returns.sql
+order_returns,decided_by,uuid,Không,—,FK(decided_by) → users(id); DELETE NO ACTION,Quản trị viên xét duyệt,V19__create_order_returns.sql
+order_returns,version,bigint,Có,0,—,Phiên bản khóa lạc quan,V19__create_order_returns.sql
+order_returns,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V19__create_order_returns.sql
+order_returns,updated_at,timestamptz,Có,NOW(),—,Thời điểm cập nhật,V19__create_order_returns.sql
+inventory_return_receipts,return_id,uuid,Có,—,PK(return_id); FK(return_id) → order_returns(id); DELETE NO ACTION,Yêu cầu trả hàng,V19__create_order_returns.sql
+inventory_return_receipts,items_fingerprint,varchar(64),Có,—,—,Dấu vân tay tập dòng hàng đã hoàn kho,V19__create_order_returns.sql
+inventory_return_receipts,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V19__create_order_returns.sql
+coupon_return_receipts,return_id,uuid,Có,—,PK(return_id); FK(return_id) → order_returns(id); DELETE NO ACTION,Yêu cầu trả hàng,V19__create_order_returns.sql
+coupon_return_receipts,order_id,uuid,Có,—,UQ(order_id); FK(order_id) → orders(id); DELETE NO ACTION,Đơn hàng liên quan,V19__create_order_returns.sql
+coupon_return_receipts,coupon_id,uuid,Có,—,FK(coupon_id) → coupons(id); DELETE NO ACTION,Mã giảm giá liên quan,V19__create_order_returns.sql
+coupon_return_receipts,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V19__create_order_returns.sql
+user_status_history,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V20__user_security_and_status_history.sql
+user_status_history,user_id,uuid,Có,—,FK(user_id) → users(id); DELETE CASCADE,Tài khoản liên quan,V20__user_security_and_status_history.sql
+user_status_history,admin_id,uuid,Không,—,FK(admin_id) → users(id); DELETE SET NULL,Tài khoản quản trị thực hiện/nhận,V20__user_security_and_status_history.sql
+user_status_history,previous_status,varchar(20),Có,—,—,Trạng thái trước thao tác,V20__user_security_and_status_history.sql
+user_status_history,status,varchar(20),Có,—,—,Trạng thái theo CHECK/service,V20__user_security_and_status_history.sql
+user_status_history,reason,varchar(1000),Có,—,—,Lý do nghiệp vụ,V20__user_security_and_status_history.sql
+user_status_history,security_version,bigint,Có,—,—,Phiên bản bảo mật tài khoản,V20__user_security_and_status_history.sql
+user_status_history,created_at,timestamptz,Có,now(),—,Thời điểm tạo,V20__user_security_and_status_history.sql
+recommendation_telemetry,id,uuid,Có,gen_random_uuid(),"PK(id); UQ(id, user_id, render_id, product_id)",Định danh bản ghi,V22__recommendation_telemetry.sql
+recommendation_telemetry,response_id,uuid,Có,—,—,Định danh phản hồi gợi ý,V22__recommendation_telemetry.sql
+recommendation_telemetry,render_id,uuid,Có,—,"UQ(user_id, render_id, product_id, event_type); UQ(id, user_id, render_id, product_id); FK(impression_id, user_id, render_id, product_id) → recommendation_telemetry(id, user_id, render_id, product_id); DELETE NO ACTION",Định danh lần hiển thị,V22__recommendation_telemetry.sql
+recommendation_telemetry,user_id,uuid,Có,—,"UQ(user_id, render_id, product_id, event_type); UQ(id, user_id, render_id, product_id); FK(user_id) → users(id); DELETE CASCADE; FK(impression_id, user_id, render_id, product_id) → recommendation_telemetry(id, user_id, render_id, product_id); DELETE NO ACTION",Tài khoản liên quan,V22__recommendation_telemetry.sql
+recommendation_telemetry,product_id,uuid,Có,—,"UQ(user_id, render_id, product_id, event_type); UQ(id, user_id, render_id, product_id); FK(impression_id, user_id, render_id, product_id) → recommendation_telemetry(id, user_id, render_id, product_id); DELETE NO ACTION",Sản phẩm liên quan,V22__recommendation_telemetry.sql
+recommendation_telemetry,placement,varchar(32),Có,—,—,Vị trí hiển thị gợi ý,V22__recommendation_telemetry.sql
+recommendation_telemetry,pool_source,varchar(24),Có,—,—,Nguồn tập ứng viên,V22__recommendation_telemetry.sql
+recommendation_telemetry,fallback_reason,varchar(64),Không,—,—,Lý do dùng phương án dự phòng,V22__recommendation_telemetry.sql
+recommendation_telemetry,item_origin,varchar(24),Có,—,—,Nguồn của từng mục gợi ý,V22__recommendation_telemetry.sql
+recommendation_telemetry,position,integer,Có,—,—,Vị trí mục trong danh sách,V22__recommendation_telemetry.sql
+recommendation_telemetry,event_type,varchar(10),Có,—,"UQ(user_id, render_id, product_id, event_type)",Loại sự kiện,V22__recommendation_telemetry.sql
+recommendation_telemetry,is_implicit,boolean,Có,false,—,Lượt nhấp được ghi nhận ngầm,V22__recommendation_telemetry.sql
+recommendation_telemetry,impression_id,uuid,Không,—,"UQ(impression_id); FK(impression_id, user_id, render_id, product_id) → recommendation_telemetry(id, user_id, render_id, product_id); DELETE NO ACTION",Lượt hiển thị gốc của nhấp; thuộc FK ghép,V22__recommendation_telemetry.sql
+recommendation_telemetry,provenance,varchar(16),Có,—,—,Nguồn LIVE/TEST phục vụ báo cáo,V22__recommendation_telemetry.sql
+recommendation_telemetry,occurred_at,timestamptz,Có,—,—,Thời điểm sự kiện xảy ra,V22__recommendation_telemetry.sql
+recommendation_telemetry,created_at,timestamptz,Có,now(),—,Thời điểm tạo,V22__recommendation_telemetry.sql
+admin_notifications,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V23__create_admin_notifications.sql
+admin_notifications,type,varchar(50),Có,—,—,Loại theo ràng buộc của bảng,V23__create_admin_notifications.sql
+admin_notifications,title,varchar(255),Có,—,—,Tiêu đề,V23__create_admin_notifications.sql
+admin_notifications,content,text,Không,—,—,Nội dung,V23__create_admin_notifications.sql
+admin_notifications,ref_type,varchar(30),Không,—,—,Loại đối tượng tham chiếu nghiệp vụ,V23__create_admin_notifications.sql
+admin_notifications,ref_id,uuid,Không,—,—,Định danh tham chiếu nghiệp vụ; không phải FK đa hình,V23__create_admin_notifications.sql
+admin_notifications,source_event_id,varchar(100),Có,—,UQ(source_event_id),Định danh sự kiện nguồn chống lặp,V23__create_admin_notifications.sql
+admin_notifications,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V23__create_admin_notifications.sql
+admin_notification_recipients,id,uuid,Có,gen_random_uuid(),PK(id),Định danh bản ghi,V23__create_admin_notifications.sql
+admin_notification_recipients,notification_id,uuid,Có,—,"UQ(notification_id, admin_id); FK(notification_id) → admin_notifications(id); DELETE CASCADE",Nội dung thông báo,V23__create_admin_notifications.sql
+admin_notification_recipients,admin_id,uuid,Có,—,"UQ(notification_id, admin_id); FK(admin_id) → users(id); DELETE CASCADE",Tài khoản quản trị thực hiện/nhận,V23__create_admin_notifications.sql
+admin_notification_recipients,is_read,boolean,Có,FALSE,—,Đã đọc,V23__create_admin_notifications.sql
+admin_notification_recipients,read_at,timestamptz,Không,—,—,Thời điểm đọc,V23__create_admin_notifications.sql
+admin_notification_recipients,created_at,timestamptz,Có,NOW(),—,Thời điểm tạo,V23__create_admin_notifications.sql

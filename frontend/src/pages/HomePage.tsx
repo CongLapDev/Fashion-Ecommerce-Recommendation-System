@@ -48,19 +48,25 @@ const CATEGORY_CUTOUTS: Record<string, string> = {
 
 const FEATURES = [
   {
-    title: 'Chất liệu tự nhiên',
-    desc: 'Được dệt từ cotton hữu cơ và vải thiên nhiên, mềm mại với làn da và thân thiện môi trường.',
-    image: '/feature-fabric.jpg',
+    title: 'Hiểu rõ trước khi chọn',
+    desc: 'Tham khảo hình ảnh, chất liệu và thông tin kích thước trên từng sản phẩm để chọn món đồ phù hợp.',
+    image: '/generated/home-feature-shirt.webp',
+    alt: 'Áo sơ mi nam Anlimen màu đen được gấp gọn, thấy rõ cổ áo và hàng nút',
+    imageClass: 'object-contain',
   },
   {
-    title: 'Thiết kế linh hoạt',
-    desc: 'Phù hợp cả ngày dài tại văn phòng lẫn buổi tối dạo phố — phong cách không giới hạn.',
-    image: '/feature-design.jpg',
+    title: 'Dễ phối mỗi ngày',
+    desc: 'Khám phá trang phục nam nữ cho những dịp đi làm và dạo phố, từ áo sơ mi đến quần và chân váy.',
+    image: '/generated/home-feature-trousers.webp',
+    alt: 'Quần linen nữ màu đen cùng túi xách nhỏ, đã tách nền',
+    imageClass: 'object-contain',
   },
   {
-    title: 'Bền vững & có trách nhiệm',
-    desc: 'Sản xuất có đạo đức tại Việt Nam, hạn chế rác thải và sử dụng bao bì tái chế.',
-    image: '/feature-sustainable.jpg',
+    title: 'Mua sắm thuận tiện',
+    desc: 'Chọn sản phẩm, kiểm tra giỏ hàng và theo dõi đơn đã đặt ngay trong tài khoản của bạn.',
+    image: '/generated/home-feature-packaging.webp',
+    alt: 'Ảnh minh họa đôi tay đặt áo đã gấp vào hộp giấy trên nền sáng',
+    imageClass: 'object-cover',
   },
 ];
 
@@ -142,18 +148,33 @@ export function HomePage() {
   return (
     <StoreLayout>
       {/* ══════════════════════════════════════════════════════
-          HERO — Gọn gàng, cho phép nhìn thấy sản phẩm ở viewport 1366x768
+          HERO — Ảnh tràn ngang, nội dung đặt trên vùng nền bên trái
       ══════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden border-b border-line bg-canvas">
-        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 md:py-6 lg:px-8">
-          <div className="grid items-center gap-6 md:grid-cols-[1.1fr_1.3fr] lg:gap-10">
-            {/* Cột trái: Văn bản & CTA (40-45%) */}
-            <div className="flex flex-col justify-center">
+      <section className="home-hero relative overflow-hidden border-b border-line">
+        <picture className="home-hero-picture">
+          <source
+            media="(max-width: 767px)"
+            srcSet="/generated/home-hero-couple-mobile.webp"
+            type="image/webp"
+          />
+          <img
+            src="/generated/home-hero-couple-desktop.webp"
+            alt="Hai người mẫu mặc áo polo bên xe đạp trong khu vườn xanh"
+            width={1920}
+            height={600}
+            className="home-hero-image"
+            loading="eager"
+            fetchPriority="high"
+          />
+        </picture>
+        <div className="home-hero-shade" aria-hidden="true" />
+        <div className="home-hero-content mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
+            <div className="home-hero-copy flex flex-col justify-center">
               <SectionLabel>Phong cách mỗi ngày</SectionLabel>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl lg:text-4xl lg:leading-tight">
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl lg:leading-tight">
                 Thời trang hợp nhịp sống Việt
               </h1>
-              <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-muted sm:text-base">
+              <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-white/90 sm:text-base">
                 Những thiết kế dễ mặc, dễ phối và phù hợp từ công sở đến phố thị.
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -165,30 +186,13 @@ export function HomePage() {
                 </Link>
                 <Link
                   to="/products?sort=popular"
-                  className="inline-block border border-ink px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-ink no-underline transition-colors hover:bg-ink hover:text-white"
+                  className="inline-block border border-white/80 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white no-underline transition-colors hover:bg-white hover:text-ink"
                 >
                   Sản phẩm bán chạy
                 </Link>
               </div>
             </div>
 
-            {/* Cột phải: Editorial Campaign Visual (55-60%) */}
-            <div className="relative aspect-[16/10] max-h-[300px] overflow-hidden bg-panel sm:aspect-[3/2] md:aspect-[16/10]">
-              <picture>
-                <source
-                  media="(max-width: 640px)"
-                  srcSet="/generated/home-hero-fashion-mobile.webp"
-                  type="image/webp"
-                />
-                <img
-                  src="/generated/home-hero-fashion.webp"
-                  alt="Bộ sưu tập thời trang thường nhật phong cách Việt Nam hiện đại của HCL Fashion"
-                  className="h-full w-full object-cover object-right-top transition-transform duration-700 ease-out hover:scale-102"
-                  loading="eager"
-                />
-              </picture>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -353,7 +357,7 @@ export function HomePage() {
       >
         <div className="mb-10 text-center">
           <SectionLabel>Tại sao chọn HCL Fashion</SectionLabel>
-          <h2 className="mt-2 text-2xl font-bold text-ink sm:text-3xl">Được làm với tâm huyết</h2>
+          <h2 className="mt-2 text-2xl font-bold text-ink sm:text-3xl">Chọn đồ dễ hơn, mặc đẹp mỗi ngày</h2>
         </div>
 
         <div className="grid gap-8 md:grid-cols-3">
@@ -363,11 +367,11 @@ export function HomePage() {
               className="group"
               style={{ '--reveal-delay': `${i * 120}ms` } as React.CSSProperties}
             >
-              <div className="aspect-[4/3] overflow-hidden bg-panel">
+              <div className="aspect-[4/3] overflow-hidden">
                 <img
                   src={f.image}
-                  alt={f.title}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  alt={f.alt}
+                  className={`h-full w-full ${f.imageClass}`}
                   loading="lazy"
                 />
               </div>

@@ -1,0 +1,39 @@
+{
+  "pages": [
+    {
+      "id": "252-profile",
+      "edges": 10,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "255-pipeline",
+      "edges": 10,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "256-cold-start",
+      "edges": 11,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "260-screen-overview",
+      "edges": 35,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    }
+  ],
+  "totalOverlappingEdgePairs": 0,
+  "totalShapeIntersections": 0,
+  "geometrySource": "exported XML"
+}

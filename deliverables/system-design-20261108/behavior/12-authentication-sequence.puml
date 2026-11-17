@@ -1,0 +1,50 @@
+@startuml
+title Tuần tự đăng nhập và xác thực quyền truy cập
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+autonumber
+actor "Người dùng" as U
+boundary "Giao diện đăng nhập" as UI
+control "Phân hệ xác thực" as A
+participant "Dịch vụ danh tính Google" as G
+database "Dữ liệu tài khoản và phiên" as D
+control "Kiểm soát truy cập" as K
+control "Quản lý giỏ hàng" as C
+U -> UI : Nhập thông tin đăng nhập\nhoặc chọn đăng nhập Google
+UI -> A : Yêu cầu đăng nhập
+alt Đăng nhập bằng mật khẩu
+ A -> D : Đọc tài khoản và kiểm tra mật khẩu
+ D --> A : Kết quả kiểm tra
+else Đăng nhập Google
+ A -> G : Xác minh thông tin danh tính
+ G --> A : Danh tính đã xác minh hoặc từ chối
+end
+A -> D : Kiểm tra tài khoản hoạt động\nvà điều kiện xác minh email
+alt Thông tin không hợp lệ hoặc tài khoản bị khóa
+ A --> UI : Từ chối đăng nhập kèm lý do phù hợp
+ UI --> U : Hiển thị hướng dẫn xử lý
+else Đủ điều kiện
+ A -> D : Khóa tài khoản và ghi nhận phiên mới;\nlưu giá trị kiểm chứng phiên
+ A --> UI : Chứng thực truy cập và làm mới phiên
+ UI --> U : Hiển thị khu vực đã đăng nhập
+ opt Có giỏ hàng trước đăng nhập
+  UI -> C : Đề nghị gộp giỏ hàng vào tài khoản
+  C --> UI : Kết quả gộp hoặc mục không thể gộp
+ end
+ UI -> K : Yêu cầu sử dụng chức năng được bảo vệ\nkèm chứng thực truy cập
+ K -> K : Kiểm tra chữ ký và hạn hiệu lực
+ K -> D : Đối chiếu trạng thái tài khoản\nvà phiên bản bảo mật hiện tại
+ D --> K : Trạng thái và quyền hạn
+ alt Chứng thực hợp lệ và có quyền
+  K --> UI : Cho phép truy cập chức năng
+ else Hết hạn, tài khoản bị khóa hoặc thiếu quyền
+  K --> UI : Yêu cầu xác thực lại hoặc từ chối truy cập
+ end
+end
+note over A,D
+Làm mới phiên phải kiểm tra lại tài khoản,
+thu hồi chứng thực làm mới cũ và cấp cặp mới.
+end note
+@enduml

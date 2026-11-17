@@ -1,0 +1,4835 @@
+{
+  "tables": {
+    "users": {
+      "name": "users",
+      "meaning": "Tài khoản người dùng",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(255)",
+          "required": true,
+          "default": "",
+          "definition": "email VARCHAR(255) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "username": {
+          "name": "username",
+          "type": "varchar(50)",
+          "required": true,
+          "default": "",
+          "definition": "username VARCHAR(50) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "varchar(255)",
+          "required": true,
+          "default": "",
+          "definition": "password_hash VARCHAR(255) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "varchar(150)",
+          "required": true,
+          "default": "",
+          "definition": "full_name VARCHAR(150) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "phone": {
+          "name": "phone",
+          "type": "varchar(20)",
+          "required": false,
+          "default": "",
+          "definition": "phone VARCHAR(20)",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "avatar_url": {
+          "name": "avatar_url",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "avatar_url TEXT",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "'ACTIVE'",
+          "definition": "status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE', 'BANNED'))",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "email_verified_at": {
+          "name": "email_verified_at",
+          "type": "timestamptz",
+          "required": false,
+          "default": "",
+          "definition": "email_verified_at TIMESTAMPTZ",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "avatar_public_id": {
+          "name": "avatar_public_id",
+          "type": "varchar(255)",
+          "required": false,
+          "default": "",
+          "definition": "avatar_public_id VARCHAR(255)",
+          "source": "V16__search_enhancement_and_user_avatar.sql"
+        },
+        "security_version": {
+          "name": "security_version",
+          "type": "bigint",
+          "required": true,
+          "default": "0",
+          "definition": "security_version BIGINT NOT NULL DEFAULT 0 CHECK (security_version >= 0)",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        "status_before_ban": {
+          "name": "status_before_ban",
+          "type": "varchar(20)",
+          "required": false,
+          "default": "",
+          "definition": "status_before_ban VARCHAR(20) CHECK (status_before_ban IN ('ACTIVE', 'INACTIVE'))",
+          "source": "V20__user_security_and_status_history.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "email"
+        ],
+        [
+          "username"
+        ]
+      ],
+      "fks": [],
+      "constraints": [
+        {
+          "name": "uk_users_email",
+          "definition": "UNIQUE (email)",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        {
+          "name": "uk_users_username",
+          "definition": "UNIQUE (username)",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "source": "V1__create_users_and_auth.sql"
+    },
+    "roles": {
+      "name": "roles",
+      "meaning": "Vai trò sử dụng hệ thống",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(50)",
+          "required": true,
+          "default": "",
+          "definition": "name VARCHAR(50) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "name"
+        ]
+      ],
+      "fks": [],
+      "constraints": [
+        {
+          "name": "uk_roles_name",
+          "definition": "UNIQUE (name)",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "source": "V1__create_users_and_auth.sql"
+    },
+    "user_roles": {
+      "name": "user_roles",
+      "meaning": "Phân công vai trò cho người dùng",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "role_id": {
+          "name": "role_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "role_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      },
+      "pk": [
+        "user_id",
+        "role_id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        {
+          "columns": [
+            "role_id"
+          ],
+          "parent": "roles",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "",
+          "definition": "PRIMARY KEY (user_id, role_id)",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "source": "V1__create_users_and_auth.sql"
+    },
+    "refresh_tokens": {
+      "name": "refresh_tokens",
+      "meaning": "Thông tin duy trì phiên đăng nhập",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(255)",
+          "required": true,
+          "default": "",
+          "definition": "token_hash VARCHAR(255) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "device_info": {
+          "name": "device_info",
+          "type": "varchar(255)",
+          "required": false,
+          "default": "",
+          "definition": "device_info VARCHAR(255)",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "",
+          "definition": "expires_at TIMESTAMPTZ NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "is_revoked": {
+          "name": "is_revoked",
+          "type": "boolean",
+          "required": true,
+          "default": "FALSE",
+          "definition": "is_revoked BOOLEAN NOT NULL DEFAULT FALSE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "token_hash"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_refresh_tokens_hash",
+          "definition": "UNIQUE (token_hash)",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "source": "V1__create_users_and_auth.sql"
+    },
+    "email_verification_tokens": {
+      "name": "email_verification_tokens",
+      "meaning": "Thông tin xác minh địa chỉ thư điện tử",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(64)",
+          "required": true,
+          "default": "",
+          "definition": "token_hash VARCHAR(64) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "is_used": {
+          "name": "is_used",
+          "type": "boolean",
+          "required": true,
+          "default": "FALSE",
+          "definition": "is_used BOOLEAN NOT NULL DEFAULT FALSE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "",
+          "definition": "expires_at TIMESTAMPTZ NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "token_hash"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_email_verification_hash",
+          "definition": "UNIQUE (token_hash)",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "source": "V1__create_users_and_auth.sql"
+    },
+    "password_reset_tokens": {
+      "name": "password_reset_tokens",
+      "meaning": "Thông tin khôi phục mật khẩu",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(255)",
+          "required": true,
+          "default": "",
+          "definition": "token_hash VARCHAR(255) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "is_used": {
+          "name": "is_used",
+          "type": "boolean",
+          "required": true,
+          "default": "FALSE",
+          "definition": "is_used BOOLEAN NOT NULL DEFAULT FALSE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "",
+          "definition": "expires_at TIMESTAMPTZ NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "token_hash"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_password_reset_hash",
+          "definition": "UNIQUE (token_hash)",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "source": "V1__create_users_and_auth.sql"
+    },
+    "addresses": {
+      "name": "addresses",
+      "meaning": "Địa chỉ nhận hàng",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "varchar(150)",
+          "required": true,
+          "default": "",
+          "definition": "full_name VARCHAR(150) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "phone": {
+          "name": "phone",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "",
+          "definition": "phone VARCHAR(20) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "province": {
+          "name": "province",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "province VARCHAR(100) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "district": {
+          "name": "district",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "district VARCHAR(100) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "ward": {
+          "name": "ward",
+          "type": "varchar(100)",
+          "required": false,
+          "default": "",
+          "definition": "ward VARCHAR(100)",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "street": {
+          "name": "street",
+          "type": "varchar(255)",
+          "required": true,
+          "default": "",
+          "definition": "street VARCHAR(255) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "is_default": {
+          "name": "is_default",
+          "type": "boolean",
+          "required": true,
+          "default": "FALSE",
+          "definition": "is_default BOOLEAN NOT NULL DEFAULT FALSE",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V1__create_users_and_auth.sql"
+    },
+    "security_audit_logs": {
+      "name": "security_audit_logs",
+      "meaning": "Nhật ký an toàn tài khoản",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "user_id UUID REFERENCES users(id) ON DELETE SET NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "event_type": {
+          "name": "event_type",
+          "type": "varchar(50)",
+          "required": true,
+          "default": "",
+          "definition": "event_type VARCHAR(50) NOT NULL",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "varchar(45)",
+          "required": false,
+          "default": "",
+          "definition": "ip_address VARCHAR(45)",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "user_agent TEXT",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "required": false,
+          "default": "",
+          "definition": "metadata JSONB",
+          "source": "V1__create_users_and_auth.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V1__create_users_and_auth.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V1__create_users_and_auth.sql"
+    },
+    "categories": {
+      "name": "categories",
+      "meaning": "Danh mục sản phẩm phân cấp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V2__create_catalog.sql"
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "parent_id UUID REFERENCES categories(id) ON DELETE SET NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "name VARCHAR(100) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(120)",
+          "required": true,
+          "default": "",
+          "definition": "slug VARCHAR(120) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "description TEXT",
+          "source": "V2__create_catalog.sql"
+        },
+        "image_url": {
+          "name": "image_url",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "image_url TEXT",
+          "source": "V2__create_catalog.sql"
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "required": true,
+          "default": "0",
+          "definition": "sort_order INT NOT NULL DEFAULT 0",
+          "source": "V2__create_catalog.sql"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "default": "TRUE",
+          "definition": "is_active BOOLEAN NOT NULL DEFAULT TRUE",
+          "source": "V2__create_catalog.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V2__create_catalog.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V2__create_catalog.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "slug"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "parent_id"
+          ],
+          "parent": "categories",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_categories_slug",
+          "definition": "UNIQUE (slug)",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "source": "V2__create_catalog.sql"
+    },
+    "brands": {
+      "name": "brands",
+      "meaning": "Thương hiệu sản phẩm",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V2__create_catalog.sql"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "name VARCHAR(100) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(120)",
+          "required": true,
+          "default": "",
+          "definition": "slug VARCHAR(120) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "description TEXT",
+          "source": "V2__create_catalog.sql"
+        },
+        "logo_url": {
+          "name": "logo_url",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "logo_url TEXT",
+          "source": "V2__create_catalog.sql"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "default": "TRUE",
+          "definition": "is_active BOOLEAN NOT NULL DEFAULT TRUE",
+          "source": "V2__create_catalog.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V2__create_catalog.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "name"
+        ],
+        [
+          "slug"
+        ]
+      ],
+      "fks": [],
+      "constraints": [
+        {
+          "name": "uk_brands_name",
+          "definition": "UNIQUE (name)",
+          "source": "V2__create_catalog.sql"
+        },
+        {
+          "name": "uk_brands_slug",
+          "definition": "UNIQUE (slug)",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "source": "V2__create_catalog.sql"
+    },
+    "products": {
+      "name": "products",
+      "meaning": "Sản phẩm kinh doanh",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V2__create_catalog.sql"
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "category_id UUID NOT NULL REFERENCES categories(id)",
+          "source": "V2__create_catalog.sql"
+        },
+        "brand_id": {
+          "name": "brand_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "brand_id UUID NOT NULL REFERENCES brands(id)",
+          "source": "V2__create_catalog.sql"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(300)",
+          "required": true,
+          "default": "",
+          "definition": "name VARCHAR(300) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(350)",
+          "required": true,
+          "default": "",
+          "definition": "slug VARCHAR(350) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "description TEXT",
+          "source": "V2__create_catalog.sql"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "'ACTIVE'",
+          "definition": "status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE', 'DRAFT', 'DISCONTINUED'))",
+          "source": "V2__create_catalog.sql"
+        },
+        "gender": {
+          "name": "gender",
+          "type": "varchar(20)",
+          "required": false,
+          "default": "",
+          "definition": "gender VARCHAR(20) CHECK (gender IN ('MALE', 'FEMALE', 'UNISEX'))",
+          "source": "V2__create_catalog.sql"
+        },
+        "style": {
+          "name": "style",
+          "type": "varchar(50)",
+          "required": false,
+          "default": "",
+          "definition": "style VARCHAR(50)",
+          "source": "V2__create_catalog.sql"
+        },
+        "material": {
+          "name": "material",
+          "type": "varchar(100)",
+          "required": false,
+          "default": "",
+          "definition": "material VARCHAR(100)",
+          "source": "V2__create_catalog.sql"
+        },
+        "base_price": {
+          "name": "base_price",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "",
+          "definition": "base_price DECIMAL(12,2) NOT NULL CHECK (base_price >= 0)",
+          "source": "V2__create_catalog.sql"
+        },
+        "avg_rating": {
+          "name": "avg_rating",
+          "type": "numeric(3,2)",
+          "required": true,
+          "default": "0",
+          "definition": "avg_rating DECIMAL(3,2) NOT NULL DEFAULT 0 CHECK (avg_rating BETWEEN 0 AND 5)",
+          "source": "V2__create_catalog.sql"
+        },
+        "review_count": {
+          "name": "review_count",
+          "type": "integer",
+          "required": true,
+          "default": "0",
+          "definition": "review_count INT NOT NULL DEFAULT 0",
+          "source": "V2__create_catalog.sql"
+        },
+        "total_sold": {
+          "name": "total_sold",
+          "type": "integer",
+          "required": true,
+          "default": "0",
+          "definition": "total_sold INT NOT NULL DEFAULT 0",
+          "source": "V2__create_catalog.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V2__create_catalog.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V2__create_catalog.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "slug"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "category_id"
+          ],
+          "parent": "categories",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V2__create_catalog.sql"
+        },
+        {
+          "columns": [
+            "brand_id"
+          ],
+          "parent": "brands",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_products_slug",
+          "definition": "UNIQUE (slug)",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "source": "V2__create_catalog.sql"
+    },
+    "product_variants": {
+      "name": "product_variants",
+      "meaning": "Lựa chọn màu sắc, kích cỡ và giá bán",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V2__create_catalog.sql"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE",
+          "source": "V2__create_catalog.sql"
+        },
+        "sku": {
+          "name": "sku",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "sku VARCHAR(100) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "size": {
+          "name": "size",
+          "type": "varchar(20)",
+          "required": false,
+          "default": "",
+          "definition": "size VARCHAR(20)",
+          "source": "V2__create_catalog.sql"
+        },
+        "color": {
+          "name": "color",
+          "type": "varchar(50)",
+          "required": false,
+          "default": "",
+          "definition": "color VARCHAR(50)",
+          "source": "V2__create_catalog.sql"
+        },
+        "color_hex": {
+          "name": "color_hex",
+          "type": "varchar(7)",
+          "required": false,
+          "default": "",
+          "definition": "color_hex VARCHAR(7)",
+          "source": "V2__create_catalog.sql"
+        },
+        "price": {
+          "name": "price",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "",
+          "definition": "price DECIMAL(12,2) NOT NULL CHECK (price >= 0)",
+          "source": "V2__create_catalog.sql"
+        },
+        "original_price": {
+          "name": "original_price",
+          "type": "numeric(12,2)",
+          "required": false,
+          "default": "",
+          "definition": "original_price DECIMAL(12,2) CHECK (original_price >= 0)",
+          "source": "V2__create_catalog.sql"
+        },
+        "image_url": {
+          "name": "image_url",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "image_url TEXT",
+          "source": "V2__create_catalog.sql"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "default": "TRUE",
+          "definition": "is_active BOOLEAN NOT NULL DEFAULT TRUE",
+          "source": "V2__create_catalog.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V2__create_catalog.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V2__create_catalog.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "sku"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "product_id"
+          ],
+          "parent": "products",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_variants_sku",
+          "definition": "UNIQUE (sku)",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "source": "V2__create_catalog.sql"
+    },
+    "product_images": {
+      "name": "product_images",
+      "meaning": "Hình ảnh sản phẩm",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V2__create_catalog.sql"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE",
+          "source": "V2__create_catalog.sql"
+        },
+        "image_url": {
+          "name": "image_url",
+          "type": "text",
+          "required": true,
+          "default": "",
+          "definition": "image_url TEXT NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "required": true,
+          "default": "0",
+          "definition": "sort_order INT NOT NULL DEFAULT 0",
+          "source": "V2__create_catalog.sql"
+        },
+        "is_primary": {
+          "name": "is_primary",
+          "type": "boolean",
+          "required": true,
+          "default": "FALSE",
+          "definition": "is_primary BOOLEAN NOT NULL DEFAULT FALSE",
+          "source": "V2__create_catalog.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V2__create_catalog.sql"
+        },
+        "cloudinary_public_id": {
+          "name": "cloudinary_public_id",
+          "type": "varchar(255)",
+          "required": false,
+          "default": "",
+          "definition": "cloudinary_public_id VARCHAR(255)",
+          "source": "V10__add_cloudinary_public_id.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "product_id"
+          ],
+          "parent": "products",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V2__create_catalog.sql"
+    },
+    "tags": {
+      "name": "tags",
+      "meaning": "Nhãn sản phẩm",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V2__create_catalog.sql"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(50)",
+          "required": true,
+          "default": "",
+          "definition": "name VARCHAR(50) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(60)",
+          "required": true,
+          "default": "",
+          "definition": "slug VARCHAR(60) NOT NULL",
+          "source": "V2__create_catalog.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "name"
+        ],
+        [
+          "slug"
+        ]
+      ],
+      "fks": [],
+      "constraints": [
+        {
+          "name": "uk_tags_name",
+          "definition": "UNIQUE (name)",
+          "source": "V2__create_catalog.sql"
+        },
+        {
+          "name": "uk_tags_slug",
+          "definition": "UNIQUE (slug)",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "source": "V2__create_catalog.sql"
+    },
+    "product_tags": {
+      "name": "product_tags",
+      "meaning": "Phân loại sản phẩm theo nhãn",
+      "columns": {
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE",
+          "source": "V2__create_catalog.sql"
+        },
+        "tag_id": {
+          "name": "tag_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "tag_id UUID NOT NULL REFERENCES tags(id) ON DELETE CASCADE",
+          "source": "V2__create_catalog.sql"
+        }
+      },
+      "pk": [
+        "product_id",
+        "tag_id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "product_id"
+          ],
+          "parent": "products",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V2__create_catalog.sql"
+        },
+        {
+          "columns": [
+            "tag_id"
+          ],
+          "parent": "tags",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "",
+          "definition": "PRIMARY KEY (product_id, tag_id)",
+          "source": "V2__create_catalog.sql"
+        }
+      ],
+      "source": "V2__create_catalog.sql"
+    },
+    "inventory": {
+      "name": "inventory",
+      "meaning": "Số lượng tồn kho và số lượng đang giữ",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V3__create_inventory.sql"
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "variant_id UUID NOT NULL REFERENCES product_variants(id) ON DELETE CASCADE",
+          "source": "V3__create_inventory.sql"
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "required": true,
+          "default": "0",
+          "definition": "quantity INT NOT NULL DEFAULT 0 CHECK (quantity >= 0)",
+          "source": "V3__create_inventory.sql"
+        },
+        "reserved_quantity": {
+          "name": "reserved_quantity",
+          "type": "integer",
+          "required": true,
+          "default": "0",
+          "definition": "reserved_quantity INT NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0)",
+          "source": "V3__create_inventory.sql"
+        },
+        "reorder_threshold": {
+          "name": "reorder_threshold",
+          "type": "integer",
+          "required": true,
+          "default": "5",
+          "definition": "reorder_threshold INT NOT NULL DEFAULT 5",
+          "source": "V3__create_inventory.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V3__create_inventory.sql"
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "required": true,
+          "default": "0",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "source": "V3__create_inventory.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "variant_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "variant_id"
+          ],
+          "parent": "product_variants",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V3__create_inventory.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_inventory_variant",
+          "definition": "UNIQUE (variant_id)",
+          "source": "V3__create_inventory.sql"
+        },
+        {
+          "name": "chk_reserved_lte_quantity",
+          "definition": "CHECK (reserved_quantity <= quantity)",
+          "source": "V3__create_inventory.sql"
+        }
+      ],
+      "source": "V3__create_inventory.sql"
+    },
+    "carts": {
+      "name": "carts",
+      "meaning": "Giỏ hàng của tài khoản",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V4__create_commerce.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "user_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_carts_user",
+          "definition": "UNIQUE (user_id)",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "source": "V4__create_commerce.sql"
+    },
+    "cart_items": {
+      "name": "cart_items",
+      "meaning": "Sản phẩm và số lượng trong giỏ",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V4__create_commerce.sql"
+        },
+        "cart_id": {
+          "name": "cart_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "cart_id UUID NOT NULL REFERENCES carts(id) ON DELETE CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "variant_id UUID NOT NULL REFERENCES product_variants(id)",
+          "source": "V4__create_commerce.sql"
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "required": true,
+          "default": "",
+          "definition": "quantity INT NOT NULL CHECK (quantity > 0)",
+          "source": "V4__create_commerce.sql"
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "added_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "cart_id",
+          "variant_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "cart_id"
+          ],
+          "parent": "carts",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        {
+          "columns": [
+            "variant_id"
+          ],
+          "parent": "product_variants",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_cart_items_cart_variant",
+          "definition": "UNIQUE (cart_id, variant_id)",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "source": "V4__create_commerce.sql"
+    },
+    "wishlist_items": {
+      "name": "wishlist_items",
+      "meaning": "Sản phẩm yêu thích của người dùng",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V4__create_commerce.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "added_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "user_id",
+          "product_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        {
+          "columns": [
+            "product_id"
+          ],
+          "parent": "products",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_wishlist_user_product",
+          "definition": "UNIQUE (user_id, product_id)",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "source": "V4__create_commerce.sql"
+    },
+    "coupons": {
+      "name": "coupons",
+      "meaning": "Mã giảm giá và điều kiện sử dụng",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V4__create_commerce.sql"
+        },
+        "code": {
+          "name": "code",
+          "type": "varchar(50)",
+          "required": true,
+          "default": "",
+          "definition": "code VARCHAR(50) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "type": {
+          "name": "type",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "",
+          "definition": "type VARCHAR(20) NOT NULL CHECK (type IN ('PERCENTAGE', 'FIXED_AMOUNT'))",
+          "source": "V4__create_commerce.sql"
+        },
+        "value": {
+          "name": "value",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "",
+          "definition": "value DECIMAL(12,2) NOT NULL CHECK (value > 0)",
+          "source": "V4__create_commerce.sql"
+        },
+        "min_order_amount": {
+          "name": "min_order_amount",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "0",
+          "definition": "min_order_amount DECIMAL(12,2) DEFAULT 0",
+          "source": "V4__create_commerce.sql"
+        },
+        "max_discount_amount": {
+          "name": "max_discount_amount",
+          "type": "numeric(12,2)",
+          "required": false,
+          "default": "",
+          "definition": "max_discount_amount DECIMAL(12,2)",
+          "source": "V4__create_commerce.sql"
+        },
+        "max_uses": {
+          "name": "max_uses",
+          "type": "integer",
+          "required": false,
+          "default": "",
+          "definition": "max_uses INT",
+          "source": "V4__create_commerce.sql"
+        },
+        "used_count": {
+          "name": "used_count",
+          "type": "integer",
+          "required": true,
+          "default": "0",
+          "definition": "used_count INT NOT NULL DEFAULT 0",
+          "source": "V4__create_commerce.sql"
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "",
+          "definition": "starts_at TIMESTAMPTZ NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "",
+          "definition": "expires_at TIMESTAMPTZ NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "default": "TRUE",
+          "definition": "is_active BOOLEAN NOT NULL DEFAULT TRUE",
+          "source": "V4__create_commerce.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V12__promotion_coupon_rules.sql"
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "required": true,
+          "default": "0",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "source": "V12__promotion_coupon_rules.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "code"
+        ]
+      ],
+      "fks": [],
+      "constraints": [
+        {
+          "name": "uk_coupons_code",
+          "definition": "UNIQUE (code)",
+          "source": "V4__create_commerce.sql"
+        },
+        {
+          "name": "ck_coupons_min_order_non_negative",
+          "definition": "CHECK (min_order_amount >= 0)",
+          "source": "V12__promotion_coupon_rules.sql"
+        },
+        {
+          "name": "ck_coupons_max_discount_positive",
+          "definition": "CHECK (max_discount_amount IS NULL OR max_discount_amount > 0)",
+          "source": "V12__promotion_coupon_rules.sql"
+        },
+        {
+          "name": "ck_coupons_max_uses_positive",
+          "definition": "CHECK (max_uses IS NULL OR max_uses > 0)",
+          "source": "V12__promotion_coupon_rules.sql"
+        },
+        {
+          "name": "ck_coupons_used_count_valid",
+          "definition": "CHECK (used_count >= 0 AND (max_uses IS NULL OR used_count <= max_uses))",
+          "source": "V12__promotion_coupon_rules.sql"
+        },
+        {
+          "name": "ck_coupons_valid_period",
+          "definition": "CHECK (starts_at < expires_at)",
+          "source": "V12__promotion_coupon_rules.sql"
+        },
+        {
+          "name": "ck_coupons_percentage_value",
+          "definition": "CHECK (type <> 'PERCENTAGE' OR value <= 100)",
+          "source": "V12__promotion_coupon_rules.sql"
+        }
+      ],
+      "source": "V4__create_commerce.sql"
+    },
+    "orders": {
+      "name": "orders",
+      "meaning": "Đơn hàng và thông tin giao nhận",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V4__create_commerce.sql"
+        },
+        "order_number": {
+          "name": "order_number",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "",
+          "definition": "order_number VARCHAR(20) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id)",
+          "source": "V4__create_commerce.sql"
+        },
+        "shipping_name": {
+          "name": "shipping_name",
+          "type": "varchar(150)",
+          "required": true,
+          "default": "",
+          "definition": "shipping_name VARCHAR(150) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "shipping_phone": {
+          "name": "shipping_phone",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "",
+          "definition": "shipping_phone VARCHAR(20) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "shipping_province": {
+          "name": "shipping_province",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "shipping_province VARCHAR(100) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "shipping_district": {
+          "name": "shipping_district",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "shipping_district VARCHAR(100) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "shipping_ward": {
+          "name": "shipping_ward",
+          "type": "varchar(100)",
+          "required": false,
+          "default": "",
+          "definition": "shipping_ward VARCHAR(100)",
+          "source": "V4__create_commerce.sql"
+        },
+        "shipping_street": {
+          "name": "shipping_street",
+          "type": "varchar(255)",
+          "required": true,
+          "default": "",
+          "definition": "shipping_street VARCHAR(255) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "shipping_method": {
+          "name": "shipping_method",
+          "type": "varchar(10)",
+          "required": true,
+          "default": "'STANDARD'",
+          "definition": "shipping_method VARCHAR(10) NOT NULL DEFAULT 'STANDARD' CHECK (shipping_method IN ('STANDARD', 'EXPRESS'))",
+          "source": "V4__create_commerce.sql"
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "",
+          "definition": "subtotal DECIMAL(12,2) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "shipping_fee": {
+          "name": "shipping_fee",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "0",
+          "definition": "shipping_fee DECIMAL(12,2) NOT NULL DEFAULT 0",
+          "source": "V4__create_commerce.sql"
+        },
+        "discount_amount": {
+          "name": "discount_amount",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "0",
+          "definition": "discount_amount DECIMAL(12,2) NOT NULL DEFAULT 0",
+          "source": "V4__create_commerce.sql"
+        },
+        "total_amount": {
+          "name": "total_amount",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "",
+          "definition": "total_amount DECIMAL(12,2) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "payment_method": {
+          "name": "payment_method",
+          "type": "varchar(30)",
+          "required": true,
+          "default": "'COD'",
+          "definition": "payment_method VARCHAR(30) NOT NULL DEFAULT 'COD' CHECK (payment_method IN ('COD', 'ZALOPAY'))",
+          "source": "V4__create_commerce.sql"
+        },
+        "payment_status": {
+          "name": "payment_status",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "'PENDING'",
+          "definition": "payment_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (payment_status IN ('PENDING', 'PAID', 'FAILED', 'REFUNDED'))",
+          "source": "V4__create_commerce.sql"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(30)",
+          "required": true,
+          "default": "'PENDING'",
+          "definition": "status VARCHAR(30) NOT NULL DEFAULT 'PENDING' CHECK (status IN ( 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'RETURNED' ))",
+          "source": "V4__create_commerce.sql"
+        },
+        "coupon_code": {
+          "name": "coupon_code",
+          "type": "varchar(50)",
+          "required": false,
+          "default": "",
+          "definition": "coupon_code VARCHAR(50)",
+          "source": "V4__create_commerce.sql"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "notes TEXT",
+          "source": "V4__create_commerce.sql"
+        },
+        "ordered_at": {
+          "name": "ordered_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "ordered_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamptz",
+          "required": false,
+          "default": "",
+          "definition": "paid_at TIMESTAMPTZ",
+          "source": "V21__dashboard_reporting_snapshots.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "order_number"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_orders_number",
+          "definition": "UNIQUE (order_number)",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "source": "V4__create_commerce.sql"
+    },
+    "order_items": {
+      "name": "order_items",
+      "meaning": "Chi tiết hàng hóa và giá tại thời điểm đặt",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V4__create_commerce.sql"
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "variant_id UUID REFERENCES product_variants(id) ON DELETE SET NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "product_name_snapshot": {
+          "name": "product_name_snapshot",
+          "type": "varchar(300)",
+          "required": true,
+          "default": "",
+          "definition": "product_name_snapshot VARCHAR(300) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "variant_sku_snapshot": {
+          "name": "variant_sku_snapshot",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "variant_sku_snapshot VARCHAR(100) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "variant_size_snapshot": {
+          "name": "variant_size_snapshot",
+          "type": "varchar(20)",
+          "required": false,
+          "default": "",
+          "definition": "variant_size_snapshot VARCHAR(20)",
+          "source": "V4__create_commerce.sql"
+        },
+        "variant_color_snapshot": {
+          "name": "variant_color_snapshot",
+          "type": "varchar(50)",
+          "required": false,
+          "default": "",
+          "definition": "variant_color_snapshot VARCHAR(50)",
+          "source": "V4__create_commerce.sql"
+        },
+        "variant_image_snapshot": {
+          "name": "variant_image_snapshot",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "variant_image_snapshot TEXT",
+          "source": "V4__create_commerce.sql"
+        },
+        "unit_price_snapshot": {
+          "name": "unit_price_snapshot",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "",
+          "definition": "unit_price_snapshot DECIMAL(12,2) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "required": true,
+          "default": "",
+          "definition": "quantity INT NOT NULL CHECK (quantity > 0)",
+          "source": "V4__create_commerce.sql"
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "",
+          "definition": "subtotal DECIMAL(12,2) NOT NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "product_id UUID REFERENCES products(id) ON DELETE SET NULL",
+          "source": "V15__add_product_id_to_order_items.sql"
+        },
+        "category_id_snapshot": {
+          "name": "category_id_snapshot",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "category_id_snapshot UUID",
+          "source": "V21__dashboard_reporting_snapshots.sql"
+        },
+        "category_name_snapshot": {
+          "name": "category_name_snapshot",
+          "type": "varchar(150)",
+          "required": false,
+          "default": "",
+          "definition": "category_name_snapshot VARCHAR(150)",
+          "source": "V21__dashboard_reporting_snapshots.sql"
+        },
+        "net_amount_snapshot": {
+          "name": "net_amount_snapshot",
+          "type": "numeric(12,2)",
+          "required": false,
+          "default": "",
+          "definition": "net_amount_snapshot DECIMAL(12,2) CHECK (net_amount_snapshot >= 0)",
+          "source": "V21__dashboard_reporting_snapshots.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "parent": "orders",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        {
+          "columns": [
+            "variant_id"
+          ],
+          "parent": "product_variants",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        {
+          "columns": [
+            "product_id"
+          ],
+          "parent": "products",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V15__add_product_id_to_order_items.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V4__create_commerce.sql"
+    },
+    "order_status_history": {
+      "name": "order_status_history",
+      "meaning": "Lịch sử xử lý đơn hàng",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V4__create_commerce.sql"
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(30)",
+          "required": true,
+          "default": "",
+          "definition": "status VARCHAR(30) NOT NULL CHECK (status IN ( 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'RETURNED' ))",
+          "source": "V4__create_commerce.sql"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "note TEXT",
+          "source": "V4__create_commerce.sql"
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "changed_by UUID REFERENCES users(id) ON DELETE SET NULL",
+          "source": "V4__create_commerce.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V4__create_commerce.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "parent": "orders",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V4__create_commerce.sql"
+        },
+        {
+          "columns": [
+            "changed_by"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V4__create_commerce.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V4__create_commerce.sql"
+    },
+    "payment_transactions": {
+      "name": "payment_transactions",
+      "meaning": "Giao dịch thanh toán trực tuyến",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V5__create_payment.sql"
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "order_id UUID NOT NULL REFERENCES orders(id)",
+          "source": "V5__create_payment.sql"
+        },
+        "app_trans_id": {
+          "name": "app_trans_id",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "app_trans_id VARCHAR(100) NOT NULL",
+          "source": "V5__create_payment.sql"
+        },
+        "method": {
+          "name": "method",
+          "type": "varchar(30)",
+          "required": true,
+          "default": "'ZALOPAY'",
+          "definition": "method VARCHAR(30) NOT NULL DEFAULT 'ZALOPAY'",
+          "source": "V5__create_payment.sql"
+        },
+        "amount": {
+          "name": "amount",
+          "type": "numeric(12,2)",
+          "required": true,
+          "default": "",
+          "definition": "amount DECIMAL(12,2) NOT NULL",
+          "source": "V5__create_payment.sql"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "'PENDING'",
+          "definition": "status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'SUCCESS', 'FAILED'))",
+          "source": "V5__create_payment.sql"
+        },
+        "zp_trans_id": {
+          "name": "zp_trans_id",
+          "type": "varchar(100)",
+          "required": false,
+          "default": "",
+          "definition": "zp_trans_id VARCHAR(100)",
+          "source": "V5__create_payment.sql"
+        },
+        "raw_response": {
+          "name": "raw_response",
+          "type": "jsonb",
+          "required": false,
+          "default": "",
+          "definition": "raw_response JSONB",
+          "source": "V5__create_payment.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V5__create_payment.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V5__create_payment.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "app_trans_id"
+        ],
+        [
+          "order_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "parent": "orders",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V5__create_payment.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_payment_app_trans_id",
+          "definition": "UNIQUE (app_trans_id)",
+          "source": "V5__create_payment.sql"
+        },
+        {
+          "name": "ck_payment_amount_positive",
+          "definition": "CHECK (amount > 0)",
+          "source": "V13__payment_integrity.sql"
+        },
+        {
+          "name": "ck_payment_method_zalopay",
+          "definition": "CHECK (method = 'ZALOPAY')",
+          "source": "V13__payment_integrity.sql"
+        }
+      ],
+      "source": "V5__create_payment.sql"
+    },
+    "reviews": {
+      "name": "reviews",
+      "meaning": "Đánh giá và kết quả kiểm duyệt",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V6__create_reviews.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id)",
+          "source": "V6__create_reviews.sql"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "product_id UUID NOT NULL REFERENCES products(id)",
+          "source": "V6__create_reviews.sql"
+        },
+        "order_item_id": {
+          "name": "order_item_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "order_item_id UUID REFERENCES order_items(id) ON DELETE SET NULL",
+          "source": "V6__create_reviews.sql"
+        },
+        "rating": {
+          "name": "rating",
+          "type": "smallint",
+          "required": true,
+          "default": "",
+          "definition": "rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5)",
+          "source": "V6__create_reviews.sql"
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "content TEXT",
+          "source": "V6__create_reviews.sql"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "'PENDING'",
+          "definition": "status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED'))",
+          "source": "V6__create_reviews.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V6__create_reviews.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V6__create_reviews.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "user_id",
+          "product_id"
+        ],
+        [
+          "order_item_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V6__create_reviews.sql"
+        },
+        {
+          "columns": [
+            "product_id"
+          ],
+          "parent": "products",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V6__create_reviews.sql"
+        },
+        {
+          "columns": [
+            "order_item_id"
+          ],
+          "parent": "order_items",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V6__create_reviews.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_reviews_user_product",
+          "definition": "UNIQUE (user_id, product_id)",
+          "source": "V6__create_reviews.sql"
+        },
+        {
+          "name": "uk_reviews_order_item",
+          "definition": "UNIQUE (order_item_id)",
+          "source": "V6__create_reviews.sql"
+        }
+      ],
+      "source": "V6__create_reviews.sql"
+    },
+    "user_events": {
+      "name": "user_events",
+      "meaning": "Hoạt động phục vụ xác định sở thích",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V7__create_personalization.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "user_id UUID REFERENCES users(id) ON DELETE SET NULL",
+          "source": "V7__create_personalization.sql"
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "varchar(64)",
+          "required": false,
+          "default": "",
+          "definition": "session_id VARCHAR(64)",
+          "source": "V7__create_personalization.sql"
+        },
+        "event_type": {
+          "name": "event_type",
+          "type": "varchar(30)",
+          "required": true,
+          "default": "",
+          "definition": "event_type VARCHAR(30) NOT NULL CHECK (event_type IN ( 'VIEW_PRODUCT', 'ADD_TO_CART', 'ADD_TO_WISHLIST', 'PURCHASE', 'REVIEW' ))",
+          "source": "V7__create_personalization.sql"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "product_id UUID REFERENCES products(id) ON DELETE SET NULL",
+          "source": "V7__create_personalization.sql"
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "category_id UUID REFERENCES categories(id) ON DELETE SET NULL",
+          "source": "V7__create_personalization.sql"
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "required": false,
+          "default": "",
+          "definition": "metadata JSONB",
+          "source": "V7__create_personalization.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V7__create_personalization.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V7__create_personalization.sql"
+        },
+        {
+          "columns": [
+            "product_id"
+          ],
+          "parent": "products",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V7__create_personalization.sql"
+        },
+        {
+          "columns": [
+            "category_id"
+          ],
+          "parent": "categories",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V7__create_personalization.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chk_event_identity",
+          "definition": "CHECK (user_id IS NOT NULL OR session_id IS NOT NULL)",
+          "source": "V7__create_personalization.sql"
+        }
+      ],
+      "source": "V7__create_personalization.sql"
+    },
+    "user_preference_snapshots": {
+      "name": "user_preference_snapshots",
+      "meaning": "Kết quả tổng hợp sở thích người dùng",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V7__create_personalization.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V7__create_personalization.sql"
+        },
+        "category_scores": {
+          "name": "category_scores",
+          "type": "jsonb",
+          "required": true,
+          "default": "'{}'",
+          "definition": "category_scores JSONB NOT NULL DEFAULT '{}'",
+          "source": "V7__create_personalization.sql"
+        },
+        "brand_scores": {
+          "name": "brand_scores",
+          "type": "jsonb",
+          "required": true,
+          "default": "'{}'",
+          "definition": "brand_scores JSONB NOT NULL DEFAULT '{}'",
+          "source": "V7__create_personalization.sql"
+        },
+        "tag_scores": {
+          "name": "tag_scores",
+          "type": "jsonb",
+          "required": true,
+          "default": "'{}'",
+          "definition": "tag_scores JSONB NOT NULL DEFAULT '{}'",
+          "source": "V7__create_personalization.sql"
+        },
+        "avg_price_min": {
+          "name": "avg_price_min",
+          "type": "numeric(12,2)",
+          "required": false,
+          "default": "",
+          "definition": "avg_price_min DECIMAL(12,2)",
+          "source": "V7__create_personalization.sql"
+        },
+        "avg_price_max": {
+          "name": "avg_price_max",
+          "type": "numeric(12,2)",
+          "required": false,
+          "default": "",
+          "definition": "avg_price_max DECIMAL(12,2)",
+          "source": "V7__create_personalization.sql"
+        },
+        "preferred_price_center": {
+          "name": "preferred_price_center",
+          "type": "numeric(12,2)",
+          "required": false,
+          "default": "",
+          "definition": "preferred_price_center DECIMAL(12,2)",
+          "source": "V7__create_personalization.sql"
+        },
+        "style_preferences": {
+          "name": "style_preferences",
+          "type": "jsonb",
+          "required": false,
+          "default": "'{}'",
+          "definition": "style_preferences JSONB DEFAULT '{}'",
+          "source": "V7__create_personalization.sql"
+        },
+        "computed_at": {
+          "name": "computed_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "computed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V7__create_personalization.sql"
+        },
+        "price_preference": {
+          "name": "price_preference",
+          "type": "jsonb",
+          "required": true,
+          "default": "'{\"observationCount\":0,\"p25\":0,\"p75\":0,\"center\":0}'::jsonb",
+          "definition": "price_preference JSONB NOT NULL DEFAULT '{\"observationCount\":0,\"p25\":0,\"p75\":0,\"center\":0}'::jsonb",
+          "source": "V18__recommendation_preference_snapshot.sql"
+        },
+        "interaction_count": {
+          "name": "interaction_count",
+          "type": "bigint",
+          "required": true,
+          "default": "0",
+          "definition": "interaction_count BIGINT NOT NULL DEFAULT 0",
+          "source": "V18__recommendation_preference_snapshot.sql"
+        },
+        "last_computed_at": {
+          "name": "last_computed_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "last_computed_at TIMESTAMPTZ",
+          "source": "V18__recommendation_preference_snapshot.sql"
+        },
+        "schema_version": {
+          "name": "schema_version",
+          "type": "integer",
+          "required": true,
+          "default": "1",
+          "definition": "schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version IN (1,2))",
+          "source": "V22__recommendation_telemetry.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "user_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V7__create_personalization.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_user_pref_user",
+          "definition": "UNIQUE (user_id)",
+          "source": "V7__create_personalization.sql"
+        }
+      ],
+      "source": "V7__create_personalization.sql"
+    },
+    "recommendation_logs": {
+      "name": "recommendation_logs",
+      "meaning": "Lịch sử tương tác gợi ý trước đây",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V7__create_personalization.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V7__create_personalization.sql"
+        },
+        "type": {
+          "name": "type",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "",
+          "definition": "type VARCHAR(20) NOT NULL CHECK (type IN ('IMPRESSION', 'CLICK'))",
+          "source": "V7__create_personalization.sql"
+        },
+        "source": {
+          "name": "source",
+          "type": "varchar(30)",
+          "required": false,
+          "default": "",
+          "definition": "source VARCHAR(30)",
+          "source": "V7__create_personalization.sql"
+        },
+        "product_ids": {
+          "name": "product_ids",
+          "type": "jsonb",
+          "required": false,
+          "default": "",
+          "definition": "product_ids JSONB",
+          "source": "V7__create_personalization.sql"
+        },
+        "clicked_product_id": {
+          "name": "clicked_product_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "clicked_product_id UUID REFERENCES products(id) ON DELETE SET NULL",
+          "source": "V7__create_personalization.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V7__create_personalization.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V7__create_personalization.sql"
+        },
+        {
+          "columns": [
+            "clicked_product_id"
+          ],
+          "parent": "products",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V7__create_personalization.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V7__create_personalization.sql"
+    },
+    "notifications": {
+      "name": "notifications",
+      "meaning": "Thông báo của người dùng",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V8__create_notifications.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V8__create_notifications.sql"
+        },
+        "type": {
+          "name": "type",
+          "type": "varchar(30)",
+          "required": true,
+          "default": "",
+          "definition": "type VARCHAR(30) NOT NULL CHECK (type IN ('ORDER_STATUS', 'PROMOTION', 'SYSTEM'))",
+          "source": "V8__create_notifications.sql"
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar(255)",
+          "required": true,
+          "default": "",
+          "definition": "title VARCHAR(255) NOT NULL",
+          "source": "V8__create_notifications.sql"
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "content TEXT",
+          "source": "V8__create_notifications.sql"
+        },
+        "is_read": {
+          "name": "is_read",
+          "type": "boolean",
+          "required": true,
+          "default": "FALSE",
+          "definition": "is_read BOOLEAN NOT NULL DEFAULT FALSE",
+          "source": "V8__create_notifications.sql"
+        },
+        "ref_type": {
+          "name": "ref_type",
+          "type": "varchar(30)",
+          "required": false,
+          "default": "",
+          "definition": "ref_type VARCHAR(30)",
+          "source": "V8__create_notifications.sql"
+        },
+        "ref_id": {
+          "name": "ref_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "ref_id UUID",
+          "source": "V8__create_notifications.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V8__create_notifications.sql"
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamptz",
+          "required": false,
+          "default": "",
+          "definition": "read_at TIMESTAMPTZ",
+          "source": "V8__create_notifications.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V8__create_notifications.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V8__create_notifications.sql"
+    },
+    "coupon_categories": {
+      "name": "coupon_categories",
+      "meaning": "Danh mục được áp dụng mã giảm giá",
+      "columns": {
+        "coupon_id": {
+          "name": "coupon_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "coupon_id UUID NOT NULL REFERENCES coupons(id) ON DELETE CASCADE",
+          "source": "V12__promotion_coupon_rules.sql"
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "category_id UUID NOT NULL REFERENCES categories(id) ON DELETE RESTRICT",
+          "source": "V12__promotion_coupon_rules.sql"
+        }
+      },
+      "pk": [
+        "coupon_id",
+        "category_id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "coupon_id"
+          ],
+          "parent": "coupons",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V12__promotion_coupon_rules.sql"
+        },
+        {
+          "columns": [
+            "category_id"
+          ],
+          "parent": "categories",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "RESTRICT",
+          "source": "V12__promotion_coupon_rules.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "",
+          "definition": "PRIMARY KEY (coupon_id, category_id)",
+          "source": "V12__promotion_coupon_rules.sql"
+        }
+      ],
+      "source": "V12__promotion_coupon_rules.sql"
+    },
+    "order_daily_counters": {
+      "name": "order_daily_counters",
+      "meaning": "Bộ đếm phục vụ đánh số đơn theo ngày",
+      "columns": {
+        "order_date": {
+          "name": "order_date",
+          "type": "date",
+          "required": true,
+          "default": "",
+          "definition": "order_date DATE PRIMARY KEY",
+          "source": "V14__order_checkout_support.sql"
+        },
+        "last_value": {
+          "name": "last_value",
+          "type": "integer",
+          "required": true,
+          "default": "",
+          "definition": "last_value INT NOT NULL CHECK (last_value BETWEEN 1 AND 99999)",
+          "source": "V14__order_checkout_support.sql"
+        }
+      },
+      "pk": [
+        "order_date"
+      ],
+      "unique": [],
+      "fks": [],
+      "constraints": [],
+      "source": "V14__order_checkout_support.sql"
+    },
+    "order_returns": {
+      "name": "order_returns",
+      "meaning": "Yêu cầu trả toàn bộ đơn hàng",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V19__create_order_returns.sql"
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "order_id UUID NOT NULL UNIQUE REFERENCES orders(id)",
+          "source": "V19__create_order_returns.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id)",
+          "source": "V19__create_order_returns.sql"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "",
+          "definition": "status VARCHAR(20) NOT NULL CHECK (status IN ('REQUESTED', 'APPROVED', 'REJECTED'))",
+          "source": "V19__create_order_returns.sql"
+        },
+        "reason": {
+          "name": "reason",
+          "type": "varchar(1000)",
+          "required": true,
+          "default": "",
+          "definition": "reason VARCHAR(1000) NOT NULL",
+          "source": "V19__create_order_returns.sql"
+        },
+        "admin_note": {
+          "name": "admin_note",
+          "type": "varchar(1000)",
+          "required": false,
+          "default": "",
+          "definition": "admin_note VARCHAR(1000)",
+          "source": "V19__create_order_returns.sql"
+        },
+        "requested_at": {
+          "name": "requested_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "",
+          "definition": "requested_at TIMESTAMPTZ NOT NULL",
+          "source": "V19__create_order_returns.sql"
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "required": false,
+          "default": "",
+          "definition": "decided_at TIMESTAMPTZ",
+          "source": "V19__create_order_returns.sql"
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "decided_by UUID REFERENCES users(id)",
+          "source": "V19__create_order_returns.sql"
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "required": true,
+          "default": "0",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "source": "V19__create_order_returns.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V19__create_order_returns.sql"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V19__create_order_returns.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "order_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "parent": "orders",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V19__create_order_returns.sql"
+        },
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V19__create_order_returns.sql"
+        },
+        {
+          "columns": [
+            "decided_by"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V19__create_order_returns.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_return_decision",
+          "definition": "CHECK ( (status = 'REQUESTED' AND decided_at IS NULL AND decided_by IS NULL) OR (status IN ('APPROVED', 'REJECTED') AND decided_at IS NOT NULL AND decided_by IS NOT NULL) )",
+          "source": "V19__create_order_returns.sql"
+        },
+        {
+          "name": "ck_return_reason",
+          "definition": "CHECK (length(trim(reason)) > 0)",
+          "source": "V19__create_order_returns.sql"
+        },
+        {
+          "name": "ck_return_rejection",
+          "definition": "CHECK (status <> 'REJECTED' OR (admin_note IS NOT NULL AND length(trim(admin_note)) > 0))",
+          "source": "V19__create_order_returns.sql"
+        }
+      ],
+      "source": "V19__create_order_returns.sql"
+    },
+    "inventory_return_receipts": {
+      "name": "inventory_return_receipts",
+      "meaning": "Xác nhận hoàn lại tồn kho",
+      "columns": {
+        "return_id": {
+          "name": "return_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "return_id UUID PRIMARY KEY REFERENCES order_returns(id)",
+          "source": "V19__create_order_returns.sql"
+        },
+        "items_fingerprint": {
+          "name": "items_fingerprint",
+          "type": "varchar(64)",
+          "required": true,
+          "default": "",
+          "definition": "items_fingerprint VARCHAR(64) NOT NULL",
+          "source": "V19__create_order_returns.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V19__create_order_returns.sql"
+        }
+      },
+      "pk": [
+        "return_id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "return_id"
+          ],
+          "parent": "order_returns",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V19__create_order_returns.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V19__create_order_returns.sql"
+    },
+    "coupon_return_receipts": {
+      "name": "coupon_return_receipts",
+      "meaning": "Xác nhận hoàn lại lượt dùng mã",
+      "columns": {
+        "return_id": {
+          "name": "return_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "return_id UUID PRIMARY KEY REFERENCES order_returns(id)",
+          "source": "V19__create_order_returns.sql"
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "order_id UUID NOT NULL UNIQUE REFERENCES orders(id)",
+          "source": "V19__create_order_returns.sql"
+        },
+        "coupon_id": {
+          "name": "coupon_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "coupon_id UUID NOT NULL REFERENCES coupons(id)",
+          "source": "V19__create_order_returns.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V19__create_order_returns.sql"
+        }
+      },
+      "pk": [
+        "return_id"
+      ],
+      "unique": [
+        [
+          "order_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "return_id"
+          ],
+          "parent": "order_returns",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V19__create_order_returns.sql"
+        },
+        {
+          "columns": [
+            "order_id"
+          ],
+          "parent": "orders",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V19__create_order_returns.sql"
+        },
+        {
+          "columns": [
+            "coupon_id"
+          ],
+          "parent": "coupons",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V19__create_order_returns.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V19__create_order_returns.sql"
+    },
+    "user_status_history": {
+      "name": "user_status_history",
+      "meaning": "Lịch sử trạng thái tài khoản",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        "admin_id": {
+          "name": "admin_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "admin_id UUID REFERENCES users(id) ON DELETE SET NULL",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        "previous_status": {
+          "name": "previous_status",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "",
+          "definition": "previous_status VARCHAR(20) NOT NULL",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "default": "",
+          "definition": "status VARCHAR(20) NOT NULL",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        "reason": {
+          "name": "reason",
+          "type": "varchar(1000)",
+          "required": true,
+          "default": "",
+          "definition": "reason VARCHAR(1000) NOT NULL CHECK (length(trim(reason)) > 0)",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        "security_version": {
+          "name": "security_version",
+          "type": "bigint",
+          "required": true,
+          "default": "",
+          "definition": "security_version BIGINT NOT NULL",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "now()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT now()",
+          "source": "V20__user_security_and_status_history.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V20__user_security_and_status_history.sql"
+        },
+        {
+          "columns": [
+            "admin_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL",
+          "source": "V20__user_security_and_status_history.sql"
+        }
+      ],
+      "constraints": [],
+      "source": "V20__user_security_and_status_history.sql"
+    },
+    "recommendation_telemetry": {
+      "name": "recommendation_telemetry",
+      "meaning": "Lượt hiển thị và lượt nhấp gợi ý có liên kết",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "response_id": {
+          "name": "response_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "response_id UUID NOT NULL",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "render_id": {
+          "name": "render_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "render_id UUID NOT NULL",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "product_id UUID NOT NULL",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "placement": {
+          "name": "placement",
+          "type": "varchar(32)",
+          "required": true,
+          "default": "",
+          "definition": "placement VARCHAR(8) NOT NULL",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "pool_source": {
+          "name": "pool_source",
+          "type": "varchar(24)",
+          "required": true,
+          "default": "",
+          "definition": "pool_source VARCHAR(24) NOT NULL",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "fallback_reason": {
+          "name": "fallback_reason",
+          "type": "varchar(64)",
+          "required": false,
+          "default": "",
+          "definition": "fallback_reason VARCHAR(64)",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "item_origin": {
+          "name": "item_origin",
+          "type": "varchar(24)",
+          "required": true,
+          "default": "",
+          "definition": "item_origin VARCHAR(24) NOT NULL",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "required": true,
+          "default": "",
+          "definition": "position INTEGER NOT NULL CHECK (position BETWEEN 1 AND 20)",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "event_type": {
+          "name": "event_type",
+          "type": "varchar(10)",
+          "required": true,
+          "default": "",
+          "definition": "event_type VARCHAR(10) NOT NULL CHECK (event_type IN ('IMPRESSION','CLICK'))",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "is_implicit": {
+          "name": "is_implicit",
+          "type": "boolean",
+          "required": true,
+          "default": "false",
+          "definition": "is_implicit BOOLEAN NOT NULL DEFAULT false",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "impression_id": {
+          "name": "impression_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "impression_id UUID",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "provenance": {
+          "name": "provenance",
+          "type": "varchar(16)",
+          "required": true,
+          "default": "",
+          "definition": "provenance VARCHAR(16) NOT NULL CHECK (provenance IN ('LIVE','TEST'))",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "now()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT now()",
+          "source": "V22__recommendation_telemetry.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "user_id",
+          "render_id",
+          "product_id",
+          "event_type"
+        ],
+        [
+          "id",
+          "user_id",
+          "render_id",
+          "product_id"
+        ],
+        [
+          "impression_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "user_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        {
+          "columns": [
+            "impression_id",
+            "user_id",
+            "render_id",
+            "product_id"
+          ],
+          "parent": "recommendation_telemetry",
+          "parentColumns": [
+            "id",
+            "user_id",
+            "render_id",
+            "product_id"
+          ],
+          "onDelete": "NO ACTION",
+          "source": "V22__recommendation_telemetry.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "",
+          "definition": "UNIQUE (user_id,render_id,product_id,event_type)",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        {
+          "name": "",
+          "definition": "UNIQUE (id,user_id,render_id,product_id)",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        {
+          "name": "",
+          "definition": "UNIQUE (impression_id)",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        {
+          "name": "",
+          "definition": "FOREIGN KEY (impression_id,user_id,render_id,product_id) REFERENCES recommendation_telemetry(id,user_id,render_id,product_id)",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        {
+          "name": "",
+          "definition": "CHECK ((event_type='IMPRESSION' AND impression_id IS NULL) OR (event_type='CLICK' AND impression_id IS NOT NULL))",
+          "source": "V22__recommendation_telemetry.sql"
+        },
+        {
+          "name": "recommendation_telemetry_placement_check",
+          "definition": "CHECK (placement IN ('HOME','PDP','ADD_TO_CART','CART','CART_BESTSELLER'))",
+          "source": "V24__cart_recommendation_telemetry.sql"
+        },
+        {
+          "name": "recommendation_telemetry_pool_source_check",
+          "definition": "CHECK (pool_source IN ('PERSONALIZED','TRENDING','CATALOG_FALLBACK','BESTSELLER'))",
+          "source": "V24__cart_recommendation_telemetry.sql"
+        },
+        {
+          "name": "recommendation_telemetry_item_origin_check",
+          "definition": "CHECK (item_origin IN ('POOL','CONTEXT_AUGMENTATION','SALES_RANKING'))",
+          "source": "V24__cart_recommendation_telemetry.sql"
+        }
+      ],
+      "source": "V22__recommendation_telemetry.sql"
+    },
+    "admin_notifications": {
+      "name": "admin_notifications",
+      "meaning": "Nội dung thông báo nghiệp vụ quản trị",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "type": {
+          "name": "type",
+          "type": "varchar(50)",
+          "required": true,
+          "default": "",
+          "definition": "type VARCHAR(50) NOT NULL CHECK (type IN ('ORDER_NEEDS_ACTION', 'RETURN_REQUESTED', 'REVIEW_PENDING', 'LOW_STOCK_ALERT'))",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar(255)",
+          "required": true,
+          "default": "",
+          "definition": "title VARCHAR(255) NOT NULL",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "required": false,
+          "default": "",
+          "definition": "content TEXT",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "ref_type": {
+          "name": "ref_type",
+          "type": "varchar(30)",
+          "required": false,
+          "default": "",
+          "definition": "ref_type VARCHAR(30)",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "ref_id": {
+          "name": "ref_id",
+          "type": "uuid",
+          "required": false,
+          "default": "",
+          "definition": "ref_id UUID",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "source_event_id": {
+          "name": "source_event_id",
+          "type": "varchar(100)",
+          "required": true,
+          "default": "",
+          "definition": "source_event_id VARCHAR(100) NOT NULL",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V23__create_admin_notifications.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "source_event_id"
+        ]
+      ],
+      "fks": [],
+      "constraints": [
+        {
+          "name": "uk_admin_notifications_source_event",
+          "definition": "UNIQUE (source_event_id)",
+          "source": "V23__create_admin_notifications.sql"
+        }
+      ],
+      "source": "V23__create_admin_notifications.sql"
+    },
+    "admin_notification_recipients": {
+      "name": "admin_notification_recipients",
+      "meaning": "Người nhận và trạng thái đọc thông báo",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default": "gen_random_uuid()",
+          "definition": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "notification_id": {
+          "name": "notification_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "notification_id UUID NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "admin_id": {
+          "name": "admin_id",
+          "type": "uuid",
+          "required": true,
+          "default": "",
+          "definition": "admin_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "is_read": {
+          "name": "is_read",
+          "type": "boolean",
+          "required": true,
+          "default": "FALSE",
+          "definition": "is_read BOOLEAN NOT NULL DEFAULT FALSE",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamptz",
+          "required": false,
+          "default": "",
+          "definition": "read_at TIMESTAMPTZ",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "default": "NOW()",
+          "definition": "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+          "source": "V23__create_admin_notifications.sql"
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "notification_id",
+          "admin_id"
+        ]
+      ],
+      "fks": [
+        {
+          "columns": [
+            "notification_id"
+          ],
+          "parent": "admin_notifications",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        {
+          "columns": [
+            "admin_id"
+          ],
+          "parent": "users",
+          "parentColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "source": "V23__create_admin_notifications.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "uk_admin_notification_recipient",
+          "definition": "UNIQUE (notification_id, admin_id)",
+          "source": "V23__create_admin_notifications.sql"
+        },
+        {
+          "name": "ck_admin_notification_read",
+          "definition": "CHECK ((is_read AND read_at IS NOT NULL) OR (NOT is_read AND read_at IS NULL))",
+          "source": "V23__create_admin_notifications.sql"
+        }
+      ],
+      "source": "V23__create_admin_notifications.sql"
+    }
+  },
+  "indexes": [
+    {
+      "name": "idx_users_status",
+      "table": "users",
+      "unique": false,
+      "definition": "(status)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_users_unverified_created_at",
+      "table": "users",
+      "unique": false,
+      "definition": "(created_at) WHERE email_verified_at IS NULL",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_refresh_tokens_user_id",
+      "table": "refresh_tokens",
+      "unique": false,
+      "definition": "(user_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_refresh_tokens_expires_at",
+      "table": "refresh_tokens",
+      "unique": false,
+      "definition": "(expires_at)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_email_verification_user_id",
+      "table": "email_verification_tokens",
+      "unique": false,
+      "definition": "(user_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_email_verification_expires_at",
+      "table": "email_verification_tokens",
+      "unique": false,
+      "definition": "(expires_at)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_pw_reset_user_id",
+      "table": "password_reset_tokens",
+      "unique": false,
+      "definition": "(user_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_pw_reset_expires_at",
+      "table": "password_reset_tokens",
+      "unique": false,
+      "definition": "(expires_at)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_addresses_user_id",
+      "table": "addresses",
+      "unique": false,
+      "definition": "(user_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_audit_user_id",
+      "table": "security_audit_logs",
+      "unique": false,
+      "definition": "(user_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_audit_event_type",
+      "table": "security_audit_logs",
+      "unique": false,
+      "definition": "(event_type)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_audit_created_at",
+      "table": "security_audit_logs",
+      "unique": false,
+      "definition": "(created_at)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_categories_parent_id",
+      "table": "categories",
+      "unique": false,
+      "definition": "(parent_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_variants_product_id",
+      "table": "product_variants",
+      "unique": false,
+      "definition": "(product_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_images_product_id",
+      "table": "product_images",
+      "unique": false,
+      "definition": "(product_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_orders_user_id",
+      "table": "orders",
+      "unique": false,
+      "definition": "(user_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_orders_status",
+      "table": "orders",
+      "unique": false,
+      "definition": "(status)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_order_items_order_id",
+      "table": "order_items",
+      "unique": false,
+      "definition": "(order_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_status_history_order",
+      "table": "order_status_history",
+      "unique": false,
+      "definition": "(order_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_payment_order_id",
+      "table": "payment_transactions",
+      "unique": false,
+      "definition": "(order_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_payment_status",
+      "table": "payment_transactions",
+      "unique": false,
+      "definition": "(status)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_reviews_product_id",
+      "table": "reviews",
+      "unique": false,
+      "definition": "(product_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_notifications_user_id",
+      "table": "notifications",
+      "unique": false,
+      "definition": "(user_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_notifications_user_unread",
+      "table": "notifications",
+      "unique": false,
+      "definition": "(user_id, is_read) WHERE is_read = FALSE",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_category",
+      "table": "products",
+      "unique": false,
+      "definition": "(category_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_brand",
+      "table": "products",
+      "unique": false,
+      "definition": "(brand_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_status_category",
+      "table": "products",
+      "unique": false,
+      "definition": "(status, category_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_status_brand",
+      "table": "products",
+      "unique": false,
+      "definition": "(status, brand_id)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_status_price",
+      "table": "products",
+      "unique": false,
+      "definition": "(status, base_price)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_status_gender",
+      "table": "products",
+      "unique": false,
+      "definition": "(status, gender)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_trending",
+      "table": "products",
+      "unique": false,
+      "definition": "(total_sold DESC) WHERE status = 'ACTIVE'",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_newest",
+      "table": "products",
+      "unique": false,
+      "definition": "(created_at DESC) WHERE status = 'ACTIVE'",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_top_rated",
+      "table": "products",
+      "unique": false,
+      "definition": "(avg_rating DESC) WHERE status = 'ACTIVE' AND review_count > 0",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_recommendation",
+      "table": "products",
+      "unique": false,
+      "definition": "(status, gender, style, base_price) WHERE status = 'ACTIVE'",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_products_search",
+      "table": "products",
+      "unique": false,
+      "definition": "USING GIN (to_tsvector('simple', name || ' ' || COALESCE(description, '')))",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_orders_user_status",
+      "table": "orders",
+      "unique": false,
+      "definition": "(user_id, status)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_orders_status_date",
+      "table": "orders",
+      "unique": false,
+      "definition": "(status, ordered_at DESC)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_events_user_type_date",
+      "table": "user_events",
+      "unique": false,
+      "definition": "(user_id, event_type, created_at DESC)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_events_product",
+      "table": "user_events",
+      "unique": false,
+      "definition": "(product_id) WHERE product_id IS NOT NULL",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_events_user_created",
+      "table": "user_events",
+      "unique": false,
+      "definition": "(user_id, created_at DESC)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_events_session_id",
+      "table": "user_events",
+      "unique": false,
+      "definition": "(session_id) WHERE session_id IS NOT NULL AND user_id IS NULL",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_rec_logs_user_type",
+      "table": "recommendation_logs",
+      "unique": false,
+      "definition": "(user_id, type, created_at)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "idx_reviews_product_status",
+      "table": "reviews",
+      "unique": false,
+      "definition": "(product_id, status)",
+      "source": "V9__create_indexes.sql"
+    },
+    {
+      "name": "uk_product_images_cloudinary_public_id",
+      "table": "product_images",
+      "unique": true,
+      "definition": "(cloudinary_public_id) WHERE cloudinary_public_id IS NOT NULL",
+      "source": "V10__add_cloudinary_public_id.sql"
+    },
+    {
+      "name": "uk_coupons_code_ci",
+      "table": "coupons",
+      "unique": true,
+      "definition": "(UPPER(code))",
+      "source": "V12__promotion_coupon_rules.sql"
+    },
+    {
+      "name": "idx_coupon_categories_category",
+      "table": "coupon_categories",
+      "unique": false,
+      "definition": "(category_id)",
+      "source": "V12__promotion_coupon_rules.sql"
+    },
+    {
+      "name": "uk_payment_order",
+      "table": "payment_transactions",
+      "unique": true,
+      "definition": "(order_id)",
+      "source": "V13__payment_integrity.sql"
+    },
+    {
+      "name": "uk_payment_zp_trans_id",
+      "table": "payment_transactions",
+      "unique": true,
+      "definition": "(zp_trans_id) WHERE zp_trans_id IS NOT NULL",
+      "source": "V13__payment_integrity.sql"
+    },
+    {
+      "name": "idx_payment_pending_created",
+      "table": "payment_transactions",
+      "unique": false,
+      "definition": "(created_at) WHERE status = 'PENDING'",
+      "source": "V13__payment_integrity.sql"
+    },
+    {
+      "name": "idx_orders_user_ordered_at",
+      "table": "orders",
+      "unique": false,
+      "definition": "(user_id, ordered_at DESC)",
+      "source": "V14__order_checkout_support.sql"
+    },
+    {
+      "name": "idx_order_items_product_id",
+      "table": "order_items",
+      "unique": false,
+      "definition": "(product_id)",
+      "source": "V15__add_product_id_to_order_items.sql"
+    },
+    {
+      "name": "uk_user_events_idempotency_key",
+      "table": "user_events",
+      "unique": true,
+      "definition": "((metadata ->> 'idempotencyKey')) WHERE metadata ? 'idempotencyKey' AND NULLIF(metadata ->> 'idempotencyKey', '') IS NOT NULL",
+      "source": "V17__user_event_idempotency.sql"
+    },
+    {
+      "name": "idx_order_returns_status_requested",
+      "table": "order_returns",
+      "unique": false,
+      "definition": "(status, requested_at DESC, id)",
+      "source": "V19__create_order_returns.sql"
+    },
+    {
+      "name": "idx_user_status_history_user_time",
+      "table": "user_status_history",
+      "unique": false,
+      "definition": "(user_id, created_at DESC)",
+      "source": "V20__user_security_and_status_history.sql"
+    },
+    {
+      "name": "idx_order_history_reporting",
+      "table": "order_status_history",
+      "unique": false,
+      "definition": "(order_id, status, created_at)",
+      "source": "V21__dashboard_reporting_snapshots.sql"
+    },
+    {
+      "name": "idx_returns_reporting",
+      "table": "order_returns",
+      "unique": false,
+      "definition": "(decided_at, order_id) WHERE status='APPROVED'",
+      "source": "V21__dashboard_reporting_snapshots.sql"
+    },
+    {
+      "name": "idx_orders_cod_pending",
+      "table": "orders",
+      "unique": false,
+      "definition": "(ordered_at, id) WHERE payment_method='COD' AND status='PENDING'",
+      "source": "V21__dashboard_reporting_snapshots.sql"
+    },
+    {
+      "name": "idx_telemetry_reporting",
+      "table": "recommendation_telemetry",
+      "unique": false,
+      "definition": "(provenance,event_type,occurred_at,placement,pool_source)",
+      "source": "V22__recommendation_telemetry.sql"
+    },
+    {
+      "name": "idx_telemetry_product_reporting",
+      "table": "recommendation_telemetry",
+      "unique": false,
+      "definition": "(product_id,occurred_at) WHERE event_type='IMPRESSION'",
+      "source": "V22__recommendation_telemetry.sql"
+    },
+    {
+      "name": "idx_admin_notification_recipient_unread",
+      "table": "admin_notification_recipients",
+      "unique": false,
+      "definition": "(admin_id, is_read, created_at DESC)",
+      "source": "V23__create_admin_notifications.sql"
+    },
+    {
+      "name": "idx_admin_notification_recipient_timeline",
+      "table": "admin_notification_recipients",
+      "unique": false,
+      "definition": "(admin_id, created_at DESC)",
+      "source": "V23__create_admin_notifications.sql"
+    }
+  ],
+  "views": [
+    {
+      "name": "order_reporting_facts",
+      "definition": "WITH history AS ( SELECT order_id, min(created_at) FILTER (WHERE status='DELIVERED') AS delivered_at, min(created_at) FILTER (WHERE note='ZaloPay payment confirmed') AS confirmed_paid_at, min(created_at) FILTER (WHERE status='CANCELLED') AS cancelled_at FROM order_status_history GROUP BY order_id ), facts AS ( SELECT o.*, h.delivered_at, h.cancelled_at, coalesce(o.paid_at,h.confirmed_paid_at, CASE WHEN o.payment_method='COD' AND o.payment_status IN ('PAID','REFUNDED') THEN h.delivered_at END) AS paid_evidence_at FROM orders o LEFT JOIN history h ON h.order_id=o.id ) SELECT facts.*, CASE WHEN delivered_at IS NOT NULL AND paid_evidence_at IS NOT NULL AND payment_status IN ('PAID','REFUNDED') THEN greatest(delivered_at,paid_evidence_at) END AS recognized_at, subtotal-discount_amount AS merchandise_amount FROM facts",
+      "source": "V21__dashboard_reporting_snapshots.sql"
+    },
+    {
+      "name": "order_reporting_lines",
+      "definition": "WITH weights AS ( SELECT i.*, sum(subtotal) OVER (PARTITION BY order_id) AS line_total, sum(net_amount_snapshot) OVER (PARTITION BY order_id) AS saved_net_total, bool_and(net_amount_snapshot IS NOT NULL) OVER (PARTITION BY order_id) AS all_saved, row_number() OVER (PARTITION BY order_id ORDER BY id) AS position FROM order_items i ), shares AS ( SELECT w.*, f.merchandise_amount, CASE WHEN line_total>0 THEN trunc(f.merchandise_amount*w.subtotal/line_total,2) ELSE 0 END AS share FROM weights w JOIN order_reporting_facts f ON f.id=w.order_id ), ranked AS ( SELECT shares.*,sum(share) OVER (PARTITION BY order_id) AS shares_total, row_number() OVER (PARTITION BY order_id ORDER BY CASE WHEN merchandise_amount*subtotal>share*line_total THEN 0 ELSE 1 END,id) AS residual_position FROM shares ), allocated AS ( SELECT ranked.*, CASE WHEN all_saved AND saved_net_total=merchandise_amount THEN net_amount_snapshot WHEN line_total=0 THEN CASE WHEN position=1 THEN merchandise_amount ELSE 0 END ELSE share + CASE WHEN merchandise_amount*subtotal>share*line_total AND residual_position<=round((merchandise_amount-shares_total)*100) THEN 0.01 ELSE 0 END END AS net_amount FROM ranked ) SELECT order_id,id AS item_id,product_id,product_name_snapshot AS product_name,variant_image_snapshot AS image_url, category_id_snapshot AS category_id,coalesce(category_name_snapshot,'Không xác định') AS category_name, (category_id_snapshot IS NULL OR NOT all_saved OR saved_net_total<>merchandise_amount OR line_total<>merchandise_amount+ (SELECT discount_amount FROM orders WHERE orders.id=allocated.order_id)) AS historical_approximation, quantity,net_amount FROM allocated",
+      "source": "V21__dashboard_reporting_snapshots.sql"
+    },
+    {
+      "name": "catalog_active_skus",
+      "definition": "SELECT v.id AS variant_id FROM product_variants v JOIN products p ON p.id=v.product_id WHERE p.status='ACTIVE' AND v.is_active=true",
+      "source": "V21__dashboard_reporting_snapshots.sql"
+    },
+    {
+      "name": "order_reporting_events",
+      "definition": "SELECT id AS order_id,user_id,payment_method,recognized_at AS event_at,'SALE'::text AS kind,merchandise_amount AS amount FROM order_reporting_facts WHERE recognized_at IS NOT NULL UNION ALL SELECT f.id,f.user_id,f.payment_method,r.decided_at,'RETURN'::text,f.merchandise_amount FROM order_reporting_facts f JOIN order_returns r ON r.order_id=f.id WHERE r.status='APPROVED'",
+      "source": "V21__dashboard_reporting_snapshots.sql"
+    },
+    {
+      "name": "order_reporting_line_events",
+      "definition": "SELECT e.*,l.item_id,l.product_id,coalesce(l.product_name,'Không xác định') AS product_name,l.image_url, l.category_id,coalesce(l.category_name,'Không xác định') AS category_name, coalesce(l.historical_approximation,true) AS historical_approximation, coalesce(l.quantity,0) AS quantity,coalesce(l.net_amount,e.amount) AS line_amount FROM order_reporting_events e LEFT JOIN order_reporting_lines l ON l.order_id=e.order_id",
+      "source": "V21__dashboard_reporting_snapshots.sql"
+    },
+    {
+      "name": "recommendation_eligible_customers",
+      "definition": "SELECT u.id FROM users u WHERE u.status='ACTIVE' AND u.email_verified_at IS NOT NULL AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.name='ROLE_CUSTOMER') AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.name='ROLE_ADMIN')",
+      "source": "V22__recommendation_telemetry.sql"
+    }
+  ],
+  "extraObjects": [
+    {
+      "definition": "CREATE OR REPLACE FUNCTION create_default_inventory_for_variant() RETURNS TRIGGER AS $$ BEGIN INSERT INTO inventory (variant_id, quantity, reserved_quantity, reorder_threshold) VALUES (NEW.id, 0, 0, 5) ON CONFLICT (variant_id) DO NOTHING; RETURN NEW; END; $$ LANGUAGE plpgsql",
+      "source": "V11__inventory_defaults.sql"
+    },
+    {
+      "definition": "CREATE TRIGGER trg_product_variant_default_inventory AFTER INSERT ON product_variants FOR EACH ROW EXECUTE FUNCTION create_default_inventory_for_variant()",
+      "source": "V11__inventory_defaults.sql"
+    }
+  ],
+  "migrations": {
+    "V1__create_users_and_auth.sql": "cd1674fa5cd93a3363475e93e566e024aa283ae1dbcda404555debb373175947",
+    "V2__create_catalog.sql": "cd15c358a0aaaeda0dca0c72fdf3ab7a81323e1338559c3055b1230689230e00",
+    "V3__create_inventory.sql": "e98f58800030c3a77fe85f3403affd4c8558bbd3881e5fbfcfcf2b8372863ecd",
+    "V4__create_commerce.sql": "41f6371f728b297b2f26fd481296aa416b5dc16cd26e7204ec034f7574283e67",
+    "V5__create_payment.sql": "adedb3ce7a66b8f2a6e115625600a2a544b7820eefa517dbf6925d4bb999ed58",
+    "V6__create_reviews.sql": "4f0f3528693f39ef0b23514083f9027f5dda208580f761a0cd224dd031740488",
+    "V7__create_personalization.sql": "882469a0c12a87ac5b70ae1799a74b2f1be7f49d5e0d495dd71ac2dcf171ce6e",
+    "V8__create_notifications.sql": "7bb56914d92db1a131f86576727d20057c0f7c0e83532b55d31446130f48d9ac",
+    "V9__create_indexes.sql": "62c1951eb56384643d303acb00965cf7982880af220dfde7391c49f134c55bd7",
+    "V10__add_cloudinary_public_id.sql": "440dc9ea6bfb754c1ccdc5f6a72c797a63dcd64b306a7f6acda950a8f978198c",
+    "V11__inventory_defaults.sql": "ba04c8b073dc3448e7dfa8b3f4a7d37423546b425b1c303c832b1440579d3884",
+    "V12__promotion_coupon_rules.sql": "ea9d9f8d3005e2399c107c2b3ec7b193e330c7177a55f6a33b1c0547ea938b55",
+    "V13__payment_integrity.sql": "0f9e4133d514435b2f04eaa9f14eadd59f615e534e9e5923835910794e78d8fd",
+    "V14__order_checkout_support.sql": "c5076d351c9cb9f525bcde2f866fe7f8d117780eb6ef347d55664617b2517eba",
+    "V15__add_product_id_to_order_items.sql": "94c539d11c394afc7ac8eaabea7629a2d125b663fa4b654ad3d9e5d646af5c9b",
+    "V16__search_enhancement_and_user_avatar.sql": "514672c5b4edba6d557de994438d5164d074b785861fa51a988f99d89d7fc31e",
+    "V17__user_event_idempotency.sql": "be79fec411bec0578f1af630b96216c1a720f385d949036d9e5e7b24273c9949",
+    "V18__recommendation_preference_snapshot.sql": "94d952cbc3cb451d18a70aa0bc0d73c86f616269e4900e7d782c74a86054a725",
+    "V19__create_order_returns.sql": "c1312a78633d1c598918b9d61788e60577f81842cc5bb844528646e85235112c",
+    "V20__user_security_and_status_history.sql": "0bbaf3487dc2edd77762ed75bd7f37cc9cf8726df10e1c032065245f77cd363c",
+    "V21__dashboard_reporting_snapshots.sql": "f53c7400401bca33bfe4299793aedb430f0a33eae399d6244b867f4c42376227",
+    "V22__recommendation_telemetry.sql": "d27e989752ed57f6c57d06ab2e4cc1233aef43c5d1aad3c5e820d82b2edf1fd1",
+    "V23__create_admin_notifications.sql": "fc1de64524530eac8b5b8d8cb28162f60954fedbb57dd10180d79681bc300e35",
+    "V24__cart_recommendation_telemetry.sql": "96a878746f6ed0318d22ea0998179cbbe247362d31ee3965c872654cf60fc470"
+  },
+  "protectedSHA256": {
+    "docs\\diagrams\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs\\diagrams\\README.md": "3462c4d091cef9ba10d86d62e17c8550b52b4f225517719a8be2c4851ffe5c19",
+    "docs\\diagrams\\activity\\01-order-fulfillment.puml": "ea585ff61927a8b7e413bbf9efedbdafbfe4f1ed90b582946c459383cf103950",
+    "docs\\diagrams\\activity\\02-payment-webhook-reconciliation.puml": "eceed5cf94aa877b070c86ddc2956b8e14dfa58cdc5fadd9fd445c4738b3f70e",
+    "docs\\diagrams\\activity\\03-simple-order-return.puml": "e158dc7f1325cad86fed17059f28b8e028dd8f706b8206cbc764c01e9028ad54",
+    "docs\\diagrams\\activity\\04-recommendation-exposure.puml": "a512e760d6ce27583399709da1d801f660de18be6c7ed123723dec8fe1466882",
+    "docs\\diagrams\\activity\\05-admin-product-publishing.puml": "4a9bd2b5a5adce2cc9d66cdb8abbca9ef4f9a968d5fda508697dd8ce3f1646b8",
+    "docs\\diagrams\\activity\\06-customer-purchase-journey.puml": "d2014684c32eb6a5fb7ce4a6c20ceed63d7521dd31f75cb5e5d61574acdb9563",
+    "docs\\diagrams\\activity\\07-admin-order-workbench.puml": "2bf8adb64bdf4a51de331530566d54e74f59443b80a9f4123b6a2ddb4a8c36e2",
+    "docs\\diagrams\\activity\\08-account-recovery.puml": "f2734b8a3f1cc068988862d031be8cfd60e456f44de98b9267d13c176b586a33",
+    "docs\\diagrams\\activity\\09-backup-restore-drill.puml": "869b8427f26c5303d896b20e774a1ee4730cc2821159c81394d42634f96eff5b",
+    "docs\\diagrams\\activity\\README.md": "4e270a64d1a6bc0cc0c4d18adc83ac1b67c0a0bfa52ca1fe9c25a7974f5bd0b7",
+    "docs\\diagrams\\analysis\\01-functional-decomposition.puml": "57231ea6b09d9957db66ef51cbba774898c2de2a1aeb17b484e6a6ce8c8512f6",
+    "docs\\diagrams\\analysis\\02-requirements-test-traceability.puml": "511e2283b2c08cb4d2416e8fec4c12ff095ba76aa31210eab65c25555320edc2",
+    "docs\\diagrams\\analysis\\README.md": "db66971edb088c4d4fdfa10193017def2106eef6d82fadea62e07f167eca4d47",
+    "docs\\diagrams\\analysis\\drawio\\00-functional-decomposition-A4.drawio": "3f335379d51e739fc5b1107b3a0f1e9fb44b74ba44da5bb0fbdfefaec3f5cac5",
+    "docs\\diagrams\\analysis\\drawio\\00-functional-decomposition.drawio": "18c69b5dcf5675b7865fea20b1448349d717cccb786b8ed077c5f590e3254a8d",
+    "docs\\diagrams\\analysis\\drawio\\01-functional-overview.drawio": "154e4a9488b8308527a82dabcce627f519363b1071f19a58a550cb14959f7e13",
+    "docs\\diagrams\\analysis\\drawio\\02-functional-storefront.drawio": "dd6a176b1cf49a3e6b6e08d713638a7afb4c521c521d39a9c1e3ba0de96bb730",
+    "docs\\diagrams\\analysis\\drawio\\03-functional-admin.drawio": "d81e4226430823d7d97381584318672dad77647d8d53b0ecac484425a2c9430b",
+    "docs\\diagrams\\analysis\\drawio\\04-functional-storefront-a4-1.drawio": "841bb4c2c7593a65f515ed0ea502c8ddc7031b2d533fbc125b2f4886c98a41f3",
+    "docs\\diagrams\\analysis\\drawio\\05-functional-storefront-a4-2.drawio": "18ea23500fb0674f9a4f1209ea64af316fb730fde6f02f2ce883318d23b6b1f6",
+    "docs\\diagrams\\analysis\\drawio\\06-functional-admin-a4-1.drawio": "7bcf25fa07e938d89af1fefa31fc05ef12c08e5b9ad00611734da838478490fb",
+    "docs\\diagrams\\analysis\\drawio\\07-functional-admin-a4-2.drawio": "32f9b454d8ddd70b311f51778e976c7a6caed42172ba49e9fbae88a56fd4c512",
+    "docs\\diagrams\\architecture\\01-system-context.drawio": "49cb62a80e4b0d033641e7eb0171a687ac1dbb1258781d4b10993677806eacd8",
+    "docs\\diagrams\\architecture\\01-system-context.puml": "54a96fff2ff438a64b26bf4f67bcafd7abc8bb91d02f888b44a22b7e9446685a",
+    "docs\\diagrams\\architecture\\02-high-level-architecture.puml": "ccea376e0bdc0bb40c7b2546da824a0be8a73d5e3a22848c931476140e234064",
+    "docs\\diagrams\\architecture\\03-modular-monolith.puml": "ac5606787c49b44e8e9844c1eba17b94470edc7db5cf461bff15d0917f765ce6",
+    "docs\\diagrams\\architecture\\04-erd.puml": "3a8f2bb7f520fec24066308eae9cc925e49ec1f1ec5a515327860f80e15f1c3a",
+    "docs\\diagrams\\architecture\\05-deployment.puml": "c3198a14b52cc6432ac681fd4fb86e6d767fe9ec862cbb50f273f7ee1912c510",
+    "docs\\diagrams\\architecture\\06-security-flow.puml": "dac0d1b12f593fad4321b4a48d54c74ea60d0ab6ed0810308e445857fec59e01",
+    "docs\\diagrams\\architecture\\07-recommendation-data-flow.puml": "687734e5cedd4b23ea8c5478a50faa342f0a352606c76a890d048ad5969aab1b",
+    "docs\\diagrams\\architecture\\08-admin-reporting-data-flow.puml": "bf2b9f4d61c94d0e05bda617a2166ec28d7b80803c864bc5c77fbbc4925d8a4c",
+    "docs\\diagrams\\architecture\\09-phase11-erd.puml": "95c725c7e00bfe4fc4bb5a25dc782c2c79f1c8b82852635b0d4738eaa20f2bdd",
+    "docs\\diagrams\\architecture\\10-demo-azure-vercel.puml": "e77156159714c596651aa54b4f1d2e81b6287ec6e57be2307191ffa6c98dbcda",
+    "docs\\diagrams\\architecture\\11-security-trust-boundaries.puml": "299747e7fc0eb3323197648ffb52707cf29c4caa2ed18e5d825e102334eee428",
+    "docs\\diagrams\\architecture\\12-transaction-consistency.puml": "aa6b7d28bd2a52fb09d8c0c2ba48937aaed2094faf372d8430c0ed0ebacaf208",
+    "docs\\diagrams\\architecture\\13-test-environments.puml": "100db6541da574db328aa97dadc1b24e253c59f116bb4dfc14b548376f4e6258",
+    "docs\\diagrams\\architecture\\14-frontend-components.puml": "0165422014acfaea1e5d9007f5ec80b36f04d5c55a4452479a1ed1bf1c62e00c",
+    "docs\\diagrams\\architecture\\README.md": "144dbe133bdf0e0a054fae4789aab88b83228ed7b7689fd9972c92764a7717ea",
+    "docs\\diagrams\\architecture-20261109\\00-kien-truc-he-thong.drawio": "bd0d1a045504e41e2ef07422c04fb438d21448ed3bd1abbd0ea9e7fdd1fe4d1d",
+    "docs\\diagrams\\architecture-20261109\\2.3.3-api-chinh.csv": "1321b6000d585361849bbb042533fe97d5dc1c7bcb1588bfe7ae45432f297201",
+    "docs\\diagrams\\architecture-20261109\\2.3.3-thiet-ke-api.md": "c25b2a7de4a15ff7188e39bc8c0bcceb60e5c98471bb86a5360056a6303cac8f",
+    "docs\\diagrams\\architecture-20261109\\2.3.5-ma-tran-quyen.csv": "6a56f7f7d35625d7c1d59bfb1a80207b9db2b7d59618076fa444d809c852a3ae",
+    "docs\\diagrams\\architecture-20261109\\2.3.5-phan-quyen.md": "13905b34905c0699cad777803ac5e2b195109bebdba469c48e3e81d79f1cbd4a",
+    "docs\\diagrams\\architecture-20261109\\231-overall.drawio": "31906e0c80c642ac89d72b305257b92994b1055d327f15e615e6884870739965",
+    "docs\\diagrams\\architecture-20261109\\232a-module-map.drawio": "823aaa46f4377e8623b1aa507e83327aecfb4b56acf64c930a454dbffa8b02b1",
+    "docs\\diagrams\\architecture-20261109\\232b-module-links.drawio": "76a5fe07c06f8d03351cc3c964f1f8844a321aaba89be4be4bef76013ab60349",
+    "docs\\diagrams\\architecture-20261109\\233-rest-api.drawio": "d5b1a5d9ae65669262e7092a855b1fe2b6423deef67288c4aa26b28654091238",
+    "docs\\diagrams\\architecture-20261109\\234a-rabbit-topology.drawio": "098aa749df041b38b112c832f24a7941b5a31e4121e0fbd6a1e1749500ae1389",
+    "docs\\diagrams\\architecture-20261109\\234b-rabbit-delivery.drawio": "a18190b62d82a4d4923d46474465645f61214428b197d3c9dd56b0d8f81b8ea7",
+    "docs\\diagrams\\architecture-20261109\\235a-token-lifecycle.drawio": "a77d3f235b2207a2a12345680cc30e1c7ff99592e2df0223d8c627fa8fdf9d44",
+    "docs\\diagrams\\architecture-20261109\\235b-authorization.drawio": "5e3ea6a4f9bf7ecd591d88ccf8e18378fbb05a22b37e268509ddf8a299d36cf6",
+    "docs\\diagrams\\architecture-20261109\\README.md": "1ec6efa442fd8c9f13540b5741f367f13dc5165a70b0b4b7d7fa5f74fc1c58fb",
+    "docs\\diagrams\\architecture-20261109\\source-evidence.json": "9d9290ad8250b4e57f9b2e492d96572849c1fb8767f187207bc40dd5c653988b",
+    "docs\\diagrams\\architecture-20261109\\validation.json": "2cabc5503810766545d2667f0cd21e2f8f2a1cab00143776e7f3a8a5db9899dc",
+    "docs\\diagrams\\behavior-20261109\\2.2.5-bieu-do-hoat-dong.drawio": "1dca82ac3c57ddb8556cf9380f75813cda5d650aea2f7707792c47e0831f9288",
+    "docs\\diagrams\\behavior-20261109\\2.2.6-bieu-do-trinh-tu.drawio": "b7615da01595a70500a36da4e2ba7dcbf50794a4cc818ad4bae3f81cd3b179be",
+    "docs\\diagrams\\behavior-20261109\\README.md": "b579f6f1d9c4c9594151ee64dab0f122c5442f38e554d890190c8114490e4383",
+    "docs\\diagrams\\behavior-20261109\\validation.json": "7c7174721421ca2b2042445013650778fa3d9254cc29a2bee77c6282433afc7d",
+    "docs\\diagrams\\chapter-2\\00-chuong-2-tat-ca.drawio": "a08a6f0e38e6e692640fb92e7601d5e73d3d333185a12264222c158e9034fbad",
+    "docs\\diagrams\\chapter-2\\2.2-phan-tich.drawio": "ff639ed22ffc4c1e06b1e7f00d229bbbb19462bb39b521f893686b64ef7ae6c4",
+    "docs\\diagrams\\chapter-2\\2.3-kien-truc.drawio": "bda05de2404541efeedc4f44a8ac9cd966fef9fac9155004d548a4fffb2294ab",
+    "docs\\diagrams\\chapter-2\\2.4-du-lieu.drawio": "501e0379377aa5f74f8d27de66e7a7659921204776871b05e7789784ff6caa24",
+    "docs\\diagrams\\chapter-2\\2.5-goi-y.drawio": "25128967363e72edaa83e695a7269c6cc8d48b8a999a976a38b7a515505e6b29",
+    "docs\\diagrams\\chapter-2\\catalog.json": "2b248741793c6bd9a5a0efb7c7808e3b741774d61343f94273bf1a50bb8f6163",
+    "docs\\diagrams\\chapter-2\\README.md": "7dd041b5aca766ef33adcfc8056eebea9a25cb39e906aac377a5689a49ca0c81",
+    "docs\\diagrams\\chapter-2\\validation.json": "9b87c75e719bccb5cd93902a62bc3f3b6678c88bf61307505ceb461f480a3300",
+    "docs\\diagrams\\chapter-2\\analysis\\2.2.1-context.drawio": "8758f6b22295b743d68165f32fe12eebf9a1a2ba19a8cb68a72314097c22bd45",
+    "docs\\diagrams\\chapter-2\\analysis\\2.2.2a-functional-overview.drawio": "2a0736763410b05c19a0cbf4c15fb07f32c92a43972a5ff4375bb5ee3568e52e",
+    "docs\\diagrams\\chapter-2\\analysis\\2.2.2b-functional-storefront.drawio": "64ccc958d29bc839b3bc243e76c7b971c2cdd060cc746f6f831a60d9ad7db528",
+    "docs\\diagrams\\chapter-2\\analysis\\2.2.2c-functional-admin.drawio": "600a88e91996d59de6762171e5a57d93916508db3913d047298543314cf1759e",
+    "docs\\diagrams\\chapter-2\\analysis\\catalog.json": "da249635cee2596e33b683311211a45cc5723055c84b10f2af1d0b16a35792f1",
+    "docs\\diagrams\\chapter-2\\analysis\\preview\\2.2.1-context.svg": "c7ec2647287b2a93ea3c25d06ba993c7acdcaec947156b47a917033c27154c1a",
+    "docs\\diagrams\\chapter-2\\analysis\\preview\\2.2.2a-functional-overview.svg": "ae5e1840371d6a54f1e624770572026860cda08066d3cf9ee9a23f6832a3674e",
+    "docs\\diagrams\\chapter-2\\analysis\\preview\\2.2.2b-functional-storefront.svg": "2ba67d27d4101b2ddc9011b685fd4b669402b97e50519dc5353d9ce0c125031b",
+    "docs\\diagrams\\chapter-2\\analysis\\preview\\2.2.2c-functional-admin.svg": "f2cacfc73a8985824817c4b826a3f93844446c997e20181976ca55716d997ae2",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\231-kien-truc-tong-the.drawio": "7a673d5bff4f592dbad6a8b66f28c06e4756fdbb38079fb6b9b03f57002b07a5",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\232-cac-module.drawio": "b977c73ba9c022a256daf210977e76cce58abba46275307360bb67bed8607dad",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\233-restful-api.drawio": "999a9cd587da1833fde6596914fefede7f9f06e6b195618b50e9b965d2496d9b",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\234-rabbitmq.drawio": "fb714c343e5cef2a1d5de73d493a8cae1c2e2fc970ba92c11fbe9dcb6c66328a",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\235-xac-thuc-phan-quyen.drawio": "7fa31c296b813949d3b8d498a81f7732cd06d8bd19b0919eaf5ee29818185f10",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\244-luu-tru-hanh-vi.drawio": "3af84e18dbed7951eb997ff83032cba3b50a4489038ce097260f9603b732e878",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\251-du-lieu-dau-vao.drawio": "6c9260880e5fd033b1eb048a5a931863a0bc33bead0442d1789cebe68cda6d54",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\252-ho-so-so-thich.drawio": "d8a17dfd90cfb91e475955c02c24c66ea5597e0ffdd27df4d48f8a88e5f03829",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\253-tieu-chi-trong-so.drawio": "f05c4a2d9e6cb11aac1ef6b6b30704ae453814c395679a624ec23b40acbba384",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\254-cong-thuc-xep-hang.drawio": "d8f07b3451304b95a9b847b3d3d618937a609eacd15553fdacdba52c94fe6d59",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\255-quy-trinh-tao-goi-y.drawio": "51d1bb95107b6d12d5303aca57c2da8afb8f2ca62edc6d710821066f1a4c0339",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\256-nguoi-dung-moi-khach.drawio": "4fb1618333f5482ce71dd8740341836f55eaca186749be23933aa823aa09ed9c",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\catalog.json": "c343821300a949304e8ab4b4966243451d1fda03ae75f269218f0043d30e743b",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\evidence.md": "3d0fe654c607fb6723626ed8b5ddd19e2059bb1a3a9e00103ed432492ac76f69",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\notes.md": "7f0af57048c308bf23689020a54a5376a8fcd60b4ae53521a86f08b978174ca2",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\validation.json": "7b8a050795c96b8445aeb82e52b50c18fb245884587247ffc9814bf35660f2d1",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\231-kien-truc-tong-the.svg": "660aca7fe74f1fa44f82590dbc16d935de1871b6d4d7a4759423aa565d000fbe",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\232-cac-module.svg": "2edca927f941f01cb4c0fc7c4d0cc331f8860486b43e7b3ed655f1be5d7b1dff",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\233-restful-api.svg": "d986aa671ba95f455596f38c783bc28127d24d84a569c4f8d8a4bea68c29bc18",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\234-rabbitmq.svg": "58104e06751c85cb9b34362ac478d9bcd5811df554ad667b7301d0357b940f75",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\235-xac-thuc-phan-quyen.svg": "1c18300b11966295a96e47f9439656dd15ff63b8cf17847c830468d184574aa5",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\244-luu-tru-hanh-vi.svg": "cf48fa8800a2ca60be50d983b9cef499a3b40b4838d08250b916e0a1ab291439",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\251-du-lieu-dau-vao.svg": "3082ea2065db06590b11984e480327269fbe342a7fc0f8c8495e29ca6a4890c2",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\252-ho-so-so-thich.svg": "642038928ef4abe1a770bcae8ab7cca7c157bc843ae3289e9dea98914a359c35",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\253-tieu-chi-trong-so.svg": "648d7fca3fa1392e63b031d7d1103326a8dac09ff791fc8b1cb55b36d4d28985",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\254-cong-thuc-xep-hang.svg": "783eac18b1a4dbe0b17636bc482cd535366b36dce4a6cd8f8562ee7475f7d104",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\255-quy-trinh-tao-goi-y.svg": "97bc4244611a3052599db9ebfc32a1970c8433d820aac5f26a5bb342cf4b5c71",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\256-nguoi-dung-moi-khach.svg": "d6d7bda6a56b66dabba31c04da08a728131a28c9ab724d99d4cb7669aa58601b",
+    "docs\\diagrams\\chapter-2\\architecture-recommendation\\preview\\contact-sheet.png": "224def3e472bd7951987b850d1df407be35af38c26542013ffc981cb59a56743",
+    "docs\\diagrams\\chapter-2\\business\\223-usecase-overall.drawio": "e5e7e2e6b73a125f5af2050c8b4fe97532aa086232aeac3f864622855d56db94",
+    "docs\\diagrams\\chapter-2\\business\\224-usecase-account.drawio": "4e8891855d2edb0be98f9bbd09921e5b95e82f76df7942b1c89b32af29e07193",
+    "docs\\diagrams\\chapter-2\\business\\224-usecase-admin.drawio": "bc6d1ba63f6d515a55b8773be21cc4744948792958361a5bce39f437f7057d64",
+    "docs\\diagrams\\chapter-2\\business\\224-usecase-orders.drawio": "2ccf5189834ad6f7aec62ad52eca0df3699b4099048c93ac6e722d28dfaca424",
+    "docs\\diagrams\\chapter-2\\business\\224-usecase-shopping.drawio": "e61326807cd441f4ff1d9e8a1960fce4769a04b872cc783f11e4ce4bad776e40",
+    "docs\\diagrams\\chapter-2\\business\\225-activity-checkout.drawio": "dd4ffc583d78f3d16147abf9a55d1c5db2e8f925b1c3f418e9d0955066c8cb1f",
+    "docs\\diagrams\\chapter-2\\business\\225-activity-fulfillment.drawio": "585e2112d0b60351c55ba18fc52902173c85066e8aafe2050f67986b4f6b9f8c",
+    "docs\\diagrams\\chapter-2\\business\\225-activity-return.drawio": "36062269e08d681b1975260cba45ed1332b578bc1105ca9790938b48b81a2f29",
+    "docs\\diagrams\\chapter-2\\business\\226-sequence-checkout.drawio": "fb357f17fbddc6502e5dcaefeac1edfe90c57acd8c68597eb0886ff5b7b7214d",
+    "docs\\diagrams\\chapter-2\\business\\226-sequence-login.drawio": "6d283f840dbd89dfea1f8bcf36afabef7d3da7966e04f63d5703e9b0f2fe8125",
+    "docs\\diagrams\\chapter-2\\business\\226-sequence-return.drawio": "5744d060ac82956940b1605f3296dcdf15d98f9f29e38ebe7fba900d685b1979",
+    "docs\\diagrams\\chapter-2\\business\\catalog.json": "e8b45089a1499314385e951ab0bd1b53a287895f4a4b6324f64dcdf3d022c431",
+    "docs\\diagrams\\chapter-2\\business\\evidence.md": "e534cd7e3af0a06e5a94546afecd7ab8189c1e8079329face8c7c4899cd09ad2",
+    "docs\\diagrams\\chapter-2\\business\\notes.md": "22784cccac4886b2ad4161739c2f8954c18d18d06ca7e232ab860b65d0b2099d",
+    "docs\\diagrams\\chapter-2\\business\\preview\\223-usecase-overall.svg": "aa4cd83372e222d4abf12b7764d7a21601f2b4f5fb10e33e69421e6299775201",
+    "docs\\diagrams\\chapter-2\\business\\preview\\224-usecase-account.svg": "87df26b8d2946dc18004385365dc3de272b2f09887491d695f952df924153199",
+    "docs\\diagrams\\chapter-2\\business\\preview\\224-usecase-admin.svg": "d1fa8c0cb3b4f648a4d4aa92259b3c67da2a0e895a9ede539bba4b947a906c32",
+    "docs\\diagrams\\chapter-2\\business\\preview\\224-usecase-orders.svg": "fe04e674ee771b2555c63481fc2b5543b0309f5100c9ffd5474c337dca36f543",
+    "docs\\diagrams\\chapter-2\\business\\preview\\224-usecase-shopping.svg": "2ef5b6008b3c6a831a026b870bf45fe86382cb1f2b2cf548643aaac489a3c2b0",
+    "docs\\diagrams\\chapter-2\\business\\preview\\225-activity-checkout.svg": "62fb425be4056a7255515094f108e429354526940a1864cf474b0eef9df22be3",
+    "docs\\diagrams\\chapter-2\\business\\preview\\225-activity-fulfillment.svg": "b0b4815033c5bc7c067c5e7fbc4e7d2586ef7935cc71a2a720a07343fd51ea84",
+    "docs\\diagrams\\chapter-2\\business\\preview\\225-activity-return.svg": "b6122a12aee2a1d4c2303eabd4c0e64a330e0bcc7419dd1826ce8f3b03788c68",
+    "docs\\diagrams\\chapter-2\\business\\preview\\226-sequence-checkout.svg": "c43997fa7724434a2e35d2e155e852c0132cbfea1c280abf4a8f99430fae7074",
+    "docs\\diagrams\\chapter-2\\business\\preview\\226-sequence-login.svg": "da2121a6eae0c6e7f7f3551990be145d0d96f0929973f1883e33bed54c4652f7",
+    "docs\\diagrams\\chapter-2\\business\\preview\\226-sequence-return.svg": "18e45c2bbabb35744a79c3d111815a84a0eea069bf52e4d948aeadfe1d17cbae",
+    "docs\\diagrams\\chapter-2\\data\\01-entity-overview.drawio": "ff5d55abcbea13cb9ed30facb556478d54476525e8a33adb0d58290380958caa",
+    "docs\\diagrams\\chapter-2\\data\\02-erd-account.drawio": "2bc440081c44bbfda8ad7ef8350273b68791598e1ad667cb82223e4e258d6485",
+    "docs\\diagrams\\chapter-2\\data\\03-erd-catalog.drawio": "471f9ec3d51593864567e9be982a7adfd3229a8ae3f5cc91f873c4d9ba8c5d60",
+    "docs\\diagrams\\chapter-2\\data\\04-erd-commerce.drawio": "75e9fe852d09d32bc3022c87c28b49f9a03a78423173bbccc3282b62bfab8883",
+    "docs\\diagrams\\chapter-2\\data\\05-erd-after-sales.drawio": "f69e67e6f70574e4352ec920ad308ad3124acff8a313fd73de289bc584f8d653",
+    "docs\\diagrams\\chapter-2\\data\\06-erd-personalization.drawio": "ea224a806872784dced2a4a6bc8ef80fe924ad736f56b85bed3bbcc9c64738cb",
+    "docs\\diagrams\\chapter-2\\data\\07-erd-notifications.drawio": "b1d02b82fcbc321936df29b889f321fd9624dc6a7c0ad18a0f0b1d6d0a2e8d41",
+    "docs\\diagrams\\chapter-2\\data\\catalog.json": "02f6782f2bb696b2bd570d0f9936f59fd39af777aa2cc791a74267500b4bb985",
+    "docs\\diagrams\\chapter-2\\data\\data_dictionary.json": "b9ccdac3cd5a6092208aa556e386f6d32a03f9c47717cb42562abb7c3a0646e4",
+    "docs\\diagrams\\chapter-2\\data\\evidence.md": "165302667d2469e70e71b089eb70591c689353063aab8d90929fda04d9107110",
+    "docs\\diagrams\\chapter-2\\data\\layout-validation.json": "7b9a76c17e798d0bd24f6f71630d49af321e7c8754341ea2fee76963448ed2b9",
+    "docs\\diagrams\\chapter-2\\data\\notes.md": "46f06b87df622f28284dbab9ededddeb05d468b7989a149dc2a5899f24a9e202",
+    "docs\\diagrams\\chapter-2\\data\\table-design.csv": "5fbe706548b62908dcb63e97cb8995359f6d6065cf5cdae5d5f6efa54458cd1c",
+    "docs\\diagrams\\chapter-2\\data\\validation.json": "5aae77ddf47f7a5cca8747e8c2e06e861b2a7f8b198b506d0e9ae39c159cca40",
+    "docs\\diagrams\\chapter-2\\data\\preview\\01-entity-overview.svg": "dba841de85e17a4f0cd721ac4b8e84d8a08dc2b6ff5b99604cd2d4997b05903a",
+    "docs\\diagrams\\chapter-2\\data\\preview\\02-erd-account.svg": "5b72c7a3a9c57d9f42e06a050dc24061a86deb1c12e0d0aae3aab6fedf175e49",
+    "docs\\diagrams\\chapter-2\\data\\preview\\03-erd-catalog.svg": "e42dd7a7824ee3ce1e0b02fe8c34c4443f23f6c6d14fb2815eb755ffac540fab",
+    "docs\\diagrams\\chapter-2\\data\\preview\\04-erd-commerce.svg": "446a8a44ffa1ca8bab23c2029fc80073e6094d61288a7cb67b32887c5a89270d",
+    "docs\\diagrams\\chapter-2\\data\\preview\\05-erd-after-sales.svg": "03706c6f5edb91e5f92f0d71c77ac44107377a080c642b2dafa9326c35e6b5f9",
+    "docs\\diagrams\\chapter-2\\data\\preview\\06-erd-personalization.svg": "73544835a31e211ffb828a6e862df18354db2853ff9cc6cb98d63ca8f8a5079d",
+    "docs\\diagrams\\chapter-2\\data\\preview\\07-erd-notifications.svg": "9553173898f19fa433c98b7f3c7bf14674e3d6111ef2b3b5addf2e9dc660f15f",
+    "docs\\diagrams\\chapter-2\\requirements\\README.md": "748f3fb92613831b206622df0c872f1640cbbadf44a0a091a6fc89a45dd6b648",
+    "docs\\diagrams\\chapter-2\\requirements\\use-cases.csv": "b3924132d4cb233e5104548dadebea0502e4e6500a80f5249b18046925c2a209",
+    "docs\\diagrams\\class\\01-commerce-return-domain.puml": "409d42ca1af3425efbf96ac30763181adb07474c9ce7b4be072d87b29ff1dd8c",
+    "docs\\diagrams\\class\\02-user-session-security.puml": "4b99748661d60e225ad6a8d247c16b17c3d6cf543b93dd897c456fc87160cd4a",
+    "docs\\diagrams\\class\\03-recommendation-pipeline.puml": "ccd3761e4ba46940296a3b0d486fe21d7e45dbb472c17b7d88d3cdae90124c83",
+    "docs\\diagrams\\class\\04-catalog-admin-contracts.puml": "7e2c896fb99cdead1e052786ea95e75c31336c9aa3dd9181c7fcfe6ca26305df",
+    "docs\\diagrams\\class\\05-auth-credentials.puml": "0f007da124c16fa4427d968d9cd6219a2caf41ea54008a97872913465e9f6dc5",
+    "docs\\diagrams\\class\\06-cart-promotion-contracts.puml": "d7517b4493abb8f445ce5eb9ca73cab5ef3cda2308a93c9f0e780c935379df21",
+    "docs\\diagrams\\class\\07-payment-attempt-contracts.puml": "b4477dc3025ba5dfbc924e8d44a855c886cbdf3922e843fa3bdc5c8cc2041a65",
+    "docs\\diagrams\\class\\08-review-moderation-contracts.puml": "57c8722c5cdacad2727412fdb632e9eb42c1f00f0615a5c70ea619e6968c32d6",
+    "docs\\diagrams\\class\\README.md": "13fba85e694ab238afdd6a2cdbe9a49dc20abde13aac6d099a4b4b39fa993a1f",
+    "docs\\diagrams\\data-flow\\01-system-context-dfd.puml": "f184bc9e91eb40d2a1bd3c86a32f6f63026b28705b8949780884f4f8325f97f2",
+    "docs\\diagrams\\data-flow\\02-system-level1-dfd.puml": "8a8bccb7b3aa46c49f3f04ba71589c8112aac9824d80e9eaab9a26e990db695a",
+    "docs\\diagrams\\data-flow\\03-behavior-vs-telemetry.puml": "f29123bb3c4c5611d5c4ec0257c147079e85ad1d48fbd02b6b9de0d348060833",
+    "docs\\diagrams\\data-flow\\04-recommendation-evaluation-protocol.puml": "32e23ef8c8c4d3994e5c9c8db299e2d0a523c6b92793676b02941df824b9503b",
+    "docs\\diagrams\\data-flow\\05-data-lifecycle.puml": "e22df7506003d451bf3c39567b5c3609aa788ace7168419789420e486b8e9686",
+    "docs\\diagrams\\data-flow\\README.md": "62e10db1d2d9b046ad2b313f570aec48f9c14d6fadae993e007aecc911f0a649",
+    "docs\\diagrams\\defense\\README.md": "60ac44c4aacccd4680d799bc2d5969180b120b2773592b3ef168049c947a48bd",
+    "docs\\diagrams\\object\\01-order-return-money-example.puml": "264960fd5c516b74486690be81c9ac96094a506801600f39403b1cff5862c974",
+    "docs\\diagrams\\object\\README.md": "ee78caedcb5ac7b22c5f985b1052072c3e30073fa87550f372ee292f5a7092b2",
+    "docs\\diagrams\\rendered\\activity\\01-order-fulfillment.svg": "d0dccbff210b6874dc135c2d7bc587248af0dc8e5d5b7af8bf54c00c201d5a9d",
+    "docs\\diagrams\\rendered\\activity\\02-payment-webhook-reconciliation.svg": "4f551ea59ce07cd183efc8cefadc4e76c734eeb2fb42e382561bfdff37d6ce29",
+    "docs\\diagrams\\rendered\\activity\\03-simple-order-return.svg": "f17a2af311c0c732d1f7787381111e07a9ba6aac0ab01f9597bca890698f097b",
+    "docs\\diagrams\\rendered\\activity\\04-recommendation-exposure.svg": "b175ce9f45c792625a4062a10b33ac9ff831e57edbe23f06d322bafea961eba5",
+    "docs\\diagrams\\rendered\\activity\\05-admin-product-publishing.svg": "1956415d316023f1d63e049db2e6fc6b1ebb7951011d44ce185de36c4df05d35",
+    "docs\\diagrams\\rendered\\activity\\06-customer-purchase-journey.svg": "737c28272b8231762a95b9d5cc86d9a899e49fa6ff02c387ac20a23aad68f2ff",
+    "docs\\diagrams\\rendered\\activity\\07-admin-order-workbench.svg": "690f1d7ab01d2086e9f0702410794f91615de98ce431e9758db237558ee5cf63",
+    "docs\\diagrams\\rendered\\activity\\08-account-recovery.svg": "6944e0dff55069b5ae4d18762c9e18171afbec3c2c3f7d33cb45dd871a199360",
+    "docs\\diagrams\\rendered\\activity\\09-backup-restore-drill.svg": "140117241a6b738d3274f503bb08ad64112a747aaebb7f6f66488f4d5ae05a58",
+    "docs\\diagrams\\rendered\\analysis\\01-functional-decomposition.svg": "b7b7be103eca30863c3ae190260f26dad30f7b0ffeb6aa2b355b1141d6a87955",
+    "docs\\diagrams\\rendered\\analysis\\02-requirements-test-traceability.svg": "d8521a53b3eeb09f12fa6a124b709cdf8bc68ba95040699341e8dce9636d5f8e",
+    "docs\\diagrams\\rendered\\analysis\\drawio\\01-functional-overview.svg": "a749987c6c4785833bb9018f8decf727207f4bd79a7aae7f6825871101d094b5",
+    "docs\\diagrams\\rendered\\analysis\\drawio\\02-functional-storefront.svg": "604868df77ccb9864ac862bcb54c15b4a2b5021f46e7002202cee408c7601a06",
+    "docs\\diagrams\\rendered\\analysis\\drawio\\03-functional-admin.svg": "db6e8a7ae35c4c737bd1a0c4fba30711e5947188dae637016ef55e3918867cdb",
+    "docs\\diagrams\\rendered\\analysis\\drawio\\04-functional-storefront-a4-1.svg": "c4540d91ee0d52ff1d1b867ab438cfea363e80ef9d3e6b9709e39226a491545a",
+    "docs\\diagrams\\rendered\\analysis\\drawio\\05-functional-storefront-a4-2.svg": "a1a0fcc3deadc5789e0f41164d408a0d9ff4a73fba30c32c0c0bde8b546fce40",
+    "docs\\diagrams\\rendered\\analysis\\drawio\\06-functional-admin-a4-1.svg": "e318f3fe6c33a0f92328784cab3cee6e3ec74d856270a03aeb2aa5d0a90f184c",
+    "docs\\diagrams\\rendered\\analysis\\drawio\\07-functional-admin-a4-2.svg": "4c07857ad737ecaa09fae9ea62cd47ab82fe4ffcf4e2fb3ab83f36e893f96b5a",
+    "docs\\diagrams\\rendered\\architecture\\01-system-context.svg": "20aec35e2611d78c221313bd0e3ea5b8eb5986fcf04574def42a731e1d9aa589",
+    "docs\\diagrams\\rendered\\architecture\\02-high-level-architecture.svg": "f6a83cf73152ba1536c6a4a4057965baddbafd190b6b2b94f50b4ff66225bb6d",
+    "docs\\diagrams\\rendered\\architecture\\03-modular-monolith.svg": "0ada035d79b2431e7926bac4327307c2943f6cda549e4c9a29f2e0b8d3362704",
+    "docs\\diagrams\\rendered\\architecture\\04-erd.svg": "eb5d08b8ad1d38e5bdbb27070eb5b8c9d662827045f408fd60a83e0e733c3db7",
+    "docs\\diagrams\\rendered\\architecture\\05-deployment.svg": "407ec7132f254a9b08864079828261188497a3c1feaff3d7e7f257f9de6dac8b",
+    "docs\\diagrams\\rendered\\architecture\\06-security-flow.svg": "44d6f47d779083308d15fbe58a666d26670dc069b7909b0f74db1308bba03763",
+    "docs\\diagrams\\rendered\\architecture\\07-recommendation-data-flow.svg": "9f470169d76770faeb2959ad684ecce34472ba7ebfad024a9c0eed17536c790d",
+    "docs\\diagrams\\rendered\\architecture\\08-admin-reporting-data-flow.svg": "3b5abff096b15960070c0d2a5d03f2efa6ee7731120c0d5b79e5ffbdc8aeddf1",
+    "docs\\diagrams\\rendered\\architecture\\09-phase11-erd.svg": "a816f4def81f10a1c2fc816856d7fd3fc32815bc732bc8c6a30d427758cf0b90",
+    "docs\\diagrams\\rendered\\architecture\\10-demo-azure-vercel.svg": "3ded01c37a356731328f46ddeec3b86a024c349cb0991d4c0604e699f330ed18",
+    "docs\\diagrams\\rendered\\architecture\\11-security-trust-boundaries.svg": "756900a013d5942619ae82c0ab2b4454719697281a92e533833b670497139e4a",
+    "docs\\diagrams\\rendered\\architecture\\12-transaction-consistency.svg": "428f0d2e110b6cca2f33b60d916340c24245a883f254428cb0d53fb10260aa8d",
+    "docs\\diagrams\\rendered\\architecture\\13-test-environments.svg": "091b4e97984a76effdd2b3946fe0ccd9b78f3c0acf73ca811974a58137a70905",
+    "docs\\diagrams\\rendered\\architecture\\14-frontend-components.svg": "536b5f590bb23f23d672f945d204e84e23b1e09ad6daeb4510437a9ddc40b0ac",
+    "docs\\diagrams\\rendered\\class\\01-commerce-return-domain.svg": "742fb56a4753f68dbfaba3fb564a2cd425f074bfd43b12f527c60884f9c3533b",
+    "docs\\diagrams\\rendered\\class\\02-user-session-security.svg": "fca4b2f6eb2643bac9f7209cb642d21fd2650a0792e33ab506ffeeda1056e521",
+    "docs\\diagrams\\rendered\\class\\03-recommendation-pipeline.svg": "e118f7bd5ca16293b607d192cdca2dd9a0bbc600372e52b4940b50235ade59d8",
+    "docs\\diagrams\\rendered\\class\\04-catalog-admin-contracts.svg": "80735b9c97803a9792888dda3d23c2258b53094656217aabd55e2518e8def01b",
+    "docs\\diagrams\\rendered\\class\\05-auth-credentials.svg": "12d121ef70c11416629def5a85c9cb5bc60e40674dd503eeaa5baae32d4bd1f2",
+    "docs\\diagrams\\rendered\\class\\06-cart-promotion-contracts.svg": "19006c71e01bb53019b2772570e532741561458fe473f973ec47cecce00f75a4",
+    "docs\\diagrams\\rendered\\class\\07-payment-attempt-contracts.svg": "8797215b6fc593ea1e676a95ec90ee4f8df6e3514b116bb036bac5a6e8d90e77",
+    "docs\\diagrams\\rendered\\class\\08-review-moderation-contracts.svg": "e19ac8f93fa126e03251c5def94b1417d91950400087933d49aebdf2b12b1158",
+    "docs\\diagrams\\rendered\\data-flow\\01-system-context-dfd.svg": "e17cde7657cff9fd2e22045057eaf8acf7c2a6bdb391aaef4e020744122e7b36",
+    "docs\\diagrams\\rendered\\data-flow\\02-system-level1-dfd.svg": "a8e33471a1612803b5cfe1d5380c3c2552f97f6a37eea294c413146dda678f40",
+    "docs\\diagrams\\rendered\\data-flow\\03-behavior-vs-telemetry.svg": "6d220fe0482d61dd3e4274dc6ca970efae21778be7eeb8d03c4583f2ab04b40c",
+    "docs\\diagrams\\rendered\\data-flow\\04-recommendation-evaluation-protocol.svg": "f144b160c8aaec6fd9f637c0de24292dc5f91b7c1dccaea22bb46e56f6b78c98",
+    "docs\\diagrams\\rendered\\data-flow\\05-data-lifecycle.svg": "6e9ae5f8cd5f2a3d39c75b40ad97375b662dc6b5de71e63f665edc500c8a8364",
+    "docs\\diagrams\\rendered\\object\\01-order-return-money-example.svg": "0b287dadc6762af83b19ecdb7ad6f6bb62cea433497aeb74e94922523fe68aec",
+    "docs\\diagrams\\rendered\\sequence\\01-login-flow.svg": "53023169192403e8a2244bc4e4171091a9365e23368bc086939b2020a5dddaca",
+    "docs\\diagrams\\rendered\\sequence\\02-add-to-cart-flow.svg": "d40d48e44901e79e0484b75228af8a1a36ba0fa69f20c1ebae13234fe0c13cd9",
+    "docs\\diagrams\\rendered\\sequence\\03-checkout-flow.svg": "18d460b95b31069e5cf3c2532d2e9831805f7ed15319ecb68b7431654b2cbb4a",
+    "docs\\diagrams\\rendered\\sequence\\04-cancel-order-flow.svg": "3ed676e6f611e3bf7971010e0c486aee74c8a3c64b58e3889c43fea35abaf109",
+    "docs\\diagrams\\rendered\\sequence\\05-recommendation-flow.svg": "953312572ae8d21a822f2f2cd923127cf5428adb62664c24f3a07871dd4c68c7",
+    "docs\\diagrams\\rendered\\sequence\\06-review-moderation-flow.svg": "2c6ed7f98d76b59e1a9095755e1e760c31e00e0d0bb8638b933c5bd9233b853f",
+    "docs\\diagrams\\rendered\\sequence\\07-email-verification-flow.svg": "01e23f775a4bd193e0dace73d466a2726b56628f26efe4f808f98d58b7a31646",
+    "docs\\diagrams\\rendered\\sequence\\08-checkout-compensation-flow.svg": "d58720006ebdd1fd5ef991267c2bb2cb6e36dd2eb9a91e981320cb3d03063a1a",
+    "docs\\diagrams\\rendered\\sequence\\09-order-return-flow.svg": "cbe31faa7e781140a23270334e6fe4a34ba9d27c34c3101f41eb646d36422cbd",
+    "docs\\diagrams\\rendered\\sequence\\10-admin-user-status-flow.svg": "3220cb091869100ed91cee6cb4cff5dd59cd0dbd03327e50dce5b66935cae588",
+    "docs\\diagrams\\rendered\\sequence\\11-dashboard-reporting-flow.svg": "9ee3fce6d0e9f927fa18f337cec56e58df3ee111750f746839013fa7f178de9a",
+    "docs\\diagrams\\rendered\\sequence\\12-telemetry-metrics-flow.svg": "e989f67521227512a218cc0972a138e37d8602836d64d75565f8de4db68b0ee3",
+    "docs\\diagrams\\rendered\\sequence\\13-freshness-recompute-flow.svg": "fc2d3aa31243d7fb7396269aabb652a4309e8186fa6113867067131e9d2d6cd0",
+    "docs\\diagrams\\rendered\\sequence\\14-admin-catalog-authoring-flow.svg": "b5a57ee0d34ae8eb73e24d180470ec3459e477d775366dffc039f1b40f07071d",
+    "docs\\diagrams\\rendered\\sequence\\15-admin-catalog-reference-flow.svg": "5def91a70031497762b56501b0114e9660381286411c298de01c49b15132d901",
+    "docs\\diagrams\\rendered\\sequence\\16-catalog-color-image-flow.svg": "76b07ac8e9d655e42fc33d1a19a0112936c834dc0d50f8a901cdd3b367eb00e5",
+    "docs\\diagrams\\rendered\\sequence\\17-refresh-token-rotation.svg": "408af4c6a89f3a1d7263cb1efdb8a56d5b29dff14e80d15fc9bc96a78736fdd4",
+    "docs\\diagrams\\rendered\\sequence\\18-password-reset.svg": "e9600a88094cdbc7cab832fba046d0433d7c203d4c437d426b65b2192c309295",
+    "docs\\diagrams\\rendered\\sequence\\19-avatar-asset-lifecycle.svg": "9b05f7f6b241db37850ce401e301383fafe3812a4162029318229d7fa4ea34fa",
+    "docs\\diagrams\\rendered\\sequence\\20-guest-identity-cart-merge.svg": "be589136fb32d1cda7f81bff439fb0fb128e55e8f1e18a71e725f7f985e2de8c",
+    "docs\\diagrams\\rendered\\sequence\\21-inventory-reservation-concurrency.svg": "1de2f8bc9528c2c5d2e0a1ec3437d24564a7776e214bb2f464f9caea8d055a0e",
+    "docs\\diagrams\\rendered\\sequence\\22-coupon-consume-concurrency.svg": "a4212bf8d4d347be89855e8aa6718edb612368f2524564cfa5e1dc6fb148c793",
+    "docs\\diagrams\\rendered\\sequence\\23-admin-order-workbench.svg": "29ed6815bf31f963023458903229ad99ebc5740d3d0f0073ee42701c8067d335",
+    "docs\\diagrams\\rendered\\sequence\\24-frontend-auth-refresh-single-flight.svg": "4309fa90c82e340b16a2033ea18bff16a74e1fb0aebecb6b7a7b4ccde0b259df",
+    "docs\\diagrams\\rendered\\sequence\\25-recommendation-cold-cache.svg": "da2de00b10deae57d32e8c5ad4c71f3372fca0f0a348a0d2e30c5437b234f00d",
+    "docs\\diagrams\\rendered\\sequence\\26-async-event-delivery.svg": "95d3b5aac8757bb4be8aa925487c600afd774631e52c1414364f7ae91b691ccf",
+    "docs\\diagrams\\rendered\\sequence\\27-cart-recommendation-serving.svg": "87ad79aaa056a9fa0ee623aaea3d9311b9d0abf05eb51c792d64cf5c0ca9f7a5",
+    "docs\\diagrams\\rendered\\sequence\\28-recently-viewed-history.svg": "38d57d951031498438d3c9e5456a4cfd601f6bfcf96fe3eb2cd27ead25fa7f25",
+    "docs\\diagrams\\rendered\\sequence\\29-cart-mutation-locking.svg": "0366a2e32d0e5afce643a130fa672b8625bd4d5bec997d7e4905b9adbf20c690",
+    "docs\\diagrams\\rendered\\state\\01-order-state.svg": "e2d7170f3e5eb8d1ac0b893bc7dc4ae92f3060da9e5eb65ba02c686a970ef60f",
+    "docs\\diagrams\\rendered\\state\\02-payment-state.svg": "0088f6f07a6df82c1c020b3a81b53d90f24c51678c50a7901e7abc0c04e6fb7c",
+    "docs\\diagrams\\rendered\\state\\03-review-state.svg": "e32aec4bc88240c2f6b80d4dee5965e7472dbd62e0bbbad7e050e258a0c2cb98",
+    "docs\\diagrams\\rendered\\state\\04-inventory-reservation-state.svg": "76673a1e0e63ab71a95b1604233dc31e893557ca6e3ca4675b519411c20bd754",
+    "docs\\diagrams\\rendered\\state\\05-order-return-state.svg": "922def96ee6933f0c8c9b86ec17f5a640eda7c85a549949b91b9d02b44aaa18c",
+    "docs\\diagrams\\rendered\\state\\06-user-account-state.svg": "5869a4724c4b8f0c5d5c79f05c286e05fb19283d42a05e1f3645c0111a4064c8",
+    "docs\\diagrams\\rendered\\state\\07-product-publication-state.svg": "1f2ddcb37827f6ca4ad460483e094701e9a2957f4140f99bf2e1c853470ed2ab",
+    "docs\\diagrams\\rendered\\state\\08-frontend-auth-session.svg": "b74f5f0fad7d55d0ba277538c868c27882ac35799bda0086bbcc7f313fbd27a6",
+    "docs\\diagrams\\rendered\\state\\09-recommendation-freshness.svg": "089aecfff7f95ace71b66dd61f56fc73de58c296a7c89fc4aa8593f7b7ae2459",
+    "docs\\diagrams\\rendered\\timing\\01-impression-viewability.svg": "30a9d678b83c1b991ff26da3a6b0687d4cc69bba137e98b7fb4ca84038558b7d",
+    "docs\\diagrams\\rendered\\ui\\01-storefront-navigation.svg": "731c250549575d0ffadc14bfaf44a973e2e66751122592f68efba1163e8fef75",
+    "docs\\diagrams\\rendered\\ui\\02-admin-navigation.svg": "f9254bd5021c161b1b5cc68c2ff001ffa812d8dd8e120c22ed0ffb281d9b4688",
+    "docs\\diagrams\\rendered\\use-case\\01-system-overview.svg": "5c41a9af0f5c89d29ed34edbbca9270c29e6843212e2ddf37d8dbd73c10d6e24",
+    "docs\\diagrams\\rendered\\use-case\\02-guest-use-cases.svg": "33a11aaf5043444f168ad6ca0716036754f2ab74816811414eb1a70c0e2c977a",
+    "docs\\diagrams\\rendered\\use-case\\03-customer-use-cases.svg": "7d2eb80a2c0aa12090b497f93648482af61de8f308f527bca306a08fc37d9735",
+    "docs\\diagrams\\rendered\\use-case\\04-admin-use-cases.svg": "68089229093e95dd6109e171b51c5202476baa967c047bad38af5e9a056fc5d5",
+    "docs\\diagrams\\rendered\\use-case\\05-external-systems.svg": "2e44b7acd7c7e760f541228877e5561b83a3f2293cb9135a75ea1047e7f3a30a",
+    "docs\\diagrams\\sequence\\01-login-flow.puml": "62c13804543b20ca28c10dfbdab3d5ca099054e7497c95d64dfa74d4da9ec2a0",
+    "docs\\diagrams\\sequence\\02-add-to-cart-flow.puml": "cef94bf6e46577df6d136e7d9e5c1407ffbef041862ec9dec9f8e44689b0e7d4",
+    "docs\\diagrams\\sequence\\03-checkout-flow.puml": "26486c3a1f20cfb9d843077ea4f5ffe8d461f76bc5f8d3c89a3e76432a7ec021",
+    "docs\\diagrams\\sequence\\04-cancel-order-flow.puml": "8ef84bd2728f2a0749a8f7b5af157a5dd61807b676a42fef394edca18af04060",
+    "docs\\diagrams\\sequence\\05-recommendation-flow.puml": "4178a5b978170a264f6f95404c90ba82cb92c3e56078d2f86b384c6022eeeb2c",
+    "docs\\diagrams\\sequence\\06-review-moderation-flow.puml": "f343373974183d33d90cd2eb7d76e4fd5018723eea5a217f32948878a066b4fe",
+    "docs\\diagrams\\sequence\\07-email-verification-flow.puml": "1c60193d8dedfcf61cd5872c6f8634a8554336b8443982b9cb4a37f507e8df6d",
+    "docs\\diagrams\\sequence\\08-checkout-compensation-flow.puml": "2aade45912f2082f76beafb6b5aaae6029578ce74eda71a03a7fccae6c4a3490",
+    "docs\\diagrams\\sequence\\09-order-return-flow.puml": "c971ff71c5e0284dfb9175aad464fc65c36d0993d408b76b808ac742bf0cde3b",
+    "docs\\diagrams\\sequence\\10-admin-user-status-flow.puml": "dcb46f0917efb94f75bb672bef57594d7aabb9bad0f6c34e7772cdff722f6dc3",
+    "docs\\diagrams\\sequence\\11-dashboard-reporting-flow.puml": "30b846ead0f96863f2b21a41cee2b3ceb51c352060a5b37171fd6b81dd47dc3a",
+    "docs\\diagrams\\sequence\\12-telemetry-metrics-flow.puml": "a5e665a431e22054b1e66f0d085ce9882c03fce4483e222e1ff19ea2d903c631",
+    "docs\\diagrams\\sequence\\13-freshness-recompute-flow.puml": "78ddece0aa769079211181c089b5eb05a65558e5948ec8e483c0477b6ae23f20",
+    "docs\\diagrams\\sequence\\14-admin-catalog-authoring-flow.puml": "95ee2b95310fe0ae7e00755e63d33ce519988e2bed720209d6983e7a7915a119",
+    "docs\\diagrams\\sequence\\15-admin-catalog-reference-flow.puml": "a26137e2d4f87f48c1d7bbadfe91c123b595ef852ab8bfbb8878f57edb5c4a93",
+    "docs\\diagrams\\sequence\\16-catalog-color-image-flow.puml": "07184a3c4044345d4b9706926cf6979c3c03f61bd11b92b82379f2e58469abd9",
+    "docs\\diagrams\\sequence\\17-refresh-token-rotation.puml": "654d5207137a9234ecb411a326d0b0374f2bb7437ea05968130016d366f766d9",
+    "docs\\diagrams\\sequence\\18-password-reset.puml": "53a1fc39f13379fef5c55cdd65b53dedff7bcdaa06cb9c4fd863fd672d63812a",
+    "docs\\diagrams\\sequence\\19-avatar-asset-lifecycle.puml": "986325d3699c37b3809c901b137e3139894757c8fceea3563b3cb23289d4571a",
+    "docs\\diagrams\\sequence\\20-guest-identity-cart-merge.puml": "7f992651225a6064fc0c8472cf0abe88b737670daa5533996955210a04ddf474",
+    "docs\\diagrams\\sequence\\21-inventory-reservation-concurrency.puml": "7333e250f83f31d32ef6ae84de8c152abc330f0cd039cd773976ea54c25f85da",
+    "docs\\diagrams\\sequence\\22-coupon-consume-concurrency.puml": "a136ad542915599cb5c7663045287a151af60f2293d64af6d4f1775bf02d0719",
+    "docs\\diagrams\\sequence\\23-admin-order-workbench.puml": "6e82e77f618e3d386ef46fec35db5a76d86dca71c542809f201a06b716598351",
+    "docs\\diagrams\\sequence\\24-frontend-auth-refresh-single-flight.puml": "2f736de66332d06b4089c4e762af23a4197e64fb266de42d9452567b5fa47c8f",
+    "docs\\diagrams\\sequence\\25-recommendation-cold-cache.puml": "aa612146d2174c007e8c470414b89e879ec50a755b3c06d256f82f0b9c69e4d7",
+    "docs\\diagrams\\sequence\\26-async-event-delivery.puml": "36a2e43ec5465426cf65c2819b8167825f0e674df8d7beec535e06ec69521561",
+    "docs\\diagrams\\sequence\\27-cart-recommendation-serving.puml": "17bfbfbd57a3a6936b38cdc7d76de097d2e0db418279d5323ef14569524a05b1",
+    "docs\\diagrams\\sequence\\28-recently-viewed-history.puml": "c1d2a1878c0371620c276d5afdb7e6599df6ffce51c6f730a098f142bb7ee824",
+    "docs\\diagrams\\sequence\\29-cart-mutation-locking.puml": "4e59faca832786fe219b8e9c9771054587ba06eda2785adb327d0231709a9834",
+    "docs\\diagrams\\sequence\\README.md": "57004b2f2de2da4b89d218f4910ddbafd03421c583821149cb3ff2ee2307b035",
+    "docs\\diagrams\\state\\01-order-state.puml": "e98904427f588df1b96868df684b039d860adc01016afb94857235a413547875",
+    "docs\\diagrams\\state\\02-payment-state.puml": "7e822c6e4c5f2806759c90a6c6eb8fef9918c232f128c7a591111c42c96b467e",
+    "docs\\diagrams\\state\\03-review-state.puml": "e2a6f1e0cf0fac39545900878dacb68f74e3f8d677f1b9d9d2535798f61a0c90",
+    "docs\\diagrams\\state\\04-inventory-reservation-state.puml": "3307253b8c112d74bc4204d570510add03aad910edeee0309316991c5f95bf21",
+    "docs\\diagrams\\state\\05-order-return-state.puml": "6de3ae0135d4907ce240142b11a61dddabd96f269a35d17370841d0645fdd980",
+    "docs\\diagrams\\state\\06-user-account-state.puml": "753de3cf6be21d9c2b5d553ecc6341282dbe7966573bcc9197bd981fee20f0d9",
+    "docs\\diagrams\\state\\07-product-publication-state.puml": "dd0dd9dce9cac51040bf5b36536c6cfbd00ffe09c762750edba7d3c9d4e0c059",
+    "docs\\diagrams\\state\\08-frontend-auth-session.puml": "33ddda6b156bed167299b9e4137f47c37a64501a2f1fbe29ada5b309d10f7f9e",
+    "docs\\diagrams\\state\\09-recommendation-freshness.puml": "6a61f87afaa4998e5d9f563402da8727b160bc05f709b204664cbfc76a2bb8db",
+    "docs\\diagrams\\state\\README.md": "40c8789ef77c7e8594127e450c4b015f65106e43dcbb78e0d739cddabaa1c078",
+    "docs\\diagrams\\timing\\01-impression-viewability.puml": "0eafd5ebf303240511f2057687cf97ee54e03756f724a6fac85188c18be9ccc3",
+    "docs\\diagrams\\timing\\README.md": "0552d76158f6f9253c9ebfefa5c837ebbea5efd960c1f345fd9b9231b5fcb419",
+    "docs\\diagrams\\ui\\01-storefront-navigation.puml": "ae26e3dfa76b9ee5b74933bd14265803406ec1967a3efe99e91f46155e4ed57e",
+    "docs\\diagrams\\ui\\02-admin-navigation.puml": "54f971e4c0976b5cfe0be941d36d66cd2f2bc5c9a8445b79525176d30c969404",
+    "docs\\diagrams\\ui\\README.md": "7bf67a12569b27472b66eb13386cc773186423a159e5a28fb5e6290f6959f0ad",
+    "docs\\diagrams\\use-case\\01-system-overview.puml": "7ea142177aee331bd0cc4046631cef1904603912f35dbb2ac358bd219548ebe4",
+    "docs\\diagrams\\use-case\\02-guest-use-cases.puml": "f124329481ec7d7cf7c3140c73382294b41b519aeb3a5837a42697d478ed4293",
+    "docs\\diagrams\\use-case\\03-customer-use-cases.puml": "dbb6fc3cadd513f9aba65ae2d60ec46908c488b1d577bd8a2d6bf0db1fe98c0d",
+    "docs\\diagrams\\use-case\\04-admin-use-cases.puml": "043c46daf871e6c6a48d7a730b3febc0d3ed39c7409950f8454f27f7e6a7b15b",
+    "docs\\diagrams\\use-case\\05-external-systems.puml": "a6a78578fa7899f8b0b9d4c341a1568756e02abb12fc34823accfa82b775a29f",
+    "docs\\diagrams\\use-case\\06-text-review.md": "f743a865564184736b3e3ee9502632a205bf7fdf1f5f2039a3caf149fccf3692",
+    "docs\\diagrams\\use-case\\README.md": "0c4bf9da306c2f536cdf3c4ecf5c166fa6269050408e990c6ba035b381e0dc7c",
+    "docs\\diagrams\\use-cases-v2-20261109\\00-use-cases-v2.drawio": "4730a840806271a693cac56eba4db777d122f5e8ec2b5fa6eb5a8924999997d2",
+    "docs\\diagrams\\use-cases-v2-20261109\\01-overall.drawio": "20cb4a1853ae07162de5cf28350036199ce49d4ae1c41e17e1d9618a91b0f5f2",
+    "docs\\diagrams\\use-cases-v2-20261109\\01a-customer-subsystem.drawio": "4a29dd77ae151b20359436819706b74ad596d5d32d0e6067473e9317c27afd54",
+    "docs\\diagrams\\use-cases-v2-20261109\\01b-admin-subsystem.drawio": "3ac77e04512cd83af409fb4eef15bc28b978aaef54f418dd18be3ca0a59b69a8",
+    "docs\\diagrams\\use-cases-v2-20261109\\02-public.drawio": "ca61dd74865fcc54f289f052cfe9bb6b227630872681e1e3e05ffc93b3a6bd8f",
+    "docs\\diagrams\\use-cases-v2-20261109\\03-authentication.drawio": "5ea7b3193e3b2ed40f17b0a45ba2a1da53ec57740c4f7994ccaa8a963e9b5be9",
+    "docs\\diagrams\\use-cases-v2-20261109\\04-account.drawio": "7c52a97a4f4ed1e8d13e3d8d91955e1e73b917c807f8935f4c7eba30eef00b68",
+    "docs\\diagrams\\use-cases-v2-20261109\\05-cart-wishlist.drawio": "ed496647cc5e4f3a37d2b342dae5215765d73cfa9c914ed1e0a893031e8e35be",
+    "docs\\diagrams\\use-cases-v2-20261109\\06-checkout.drawio": "c7fac80ab7ea5393eee7fc89499a7ce099f0ff7c2128533f2a53343f718fe28a",
+    "docs\\diagrams\\use-cases-v2-20261109\\07-order-after-sale.drawio": "c106d16f506fd653b64d79301ec82466615a5d7b55acdd81a374b5d8b9ae1e6c",
+    "docs\\diagrams\\use-cases-v2-20261109\\08-admin-catalog.drawio": "363bbc4bbae961b8fbcc619ad8fd1cc95a1f3cc76530cf74f0cf53388351d194",
+    "docs\\diagrams\\use-cases-v2-20261109\\09-admin-stock-coupon.drawio": "99e5cc032461786416b27333475ce16dd248efd660c9b486cceed6c81a8c9fe4",
+    "docs\\diagrams\\use-cases-v2-20261109\\10-admin-order-return.drawio": "3e599fe220cf307755b4e72415b4f594d6586147d4d74dce0f3d3ba708744225",
+    "docs\\diagrams\\use-cases-v2-20261109\\11-admin-user-review.drawio": "88a524c56cc05462b9ab6cb6f4ea8395f6bc2faa9ccfec7db469d3e70005b10a",
+    "docs\\diagrams\\use-cases-v2-20261109\\12-admin-reports.drawio": "77299c4884420b65b4dcb8c47aae5653ba155fb144f39ccc994f3543bf01fb4a",
+    "docs\\diagrams\\use-cases-v2-20261109\\catalog.json": "6f6b0d01043fe9192ba38128d8eb3b79408e0fd42dcb369cd86ed6c276ee1d43",
+    "docs\\diagrams\\use-cases-v2-20261109\\README.md": "6041bfd5eec2aba82f8f05faeeaa5d0191c26f63db607757e8f3712d5c5e033d",
+    "docs\\diagrams\\use-cases-v2-20261109\\relationships.json": "62c144ba7170f3f59b73f9e895a91f78fbf48b6c5cc161f100a4b11f9dbd25c2",
+    "docs\\diagrams\\use-cases-v2-20261109\\use-case-mapping.csv": "04ee68b4ee501a68b201bf5f012a6e4f69c6654d1fac22ba7f14d88f07c92995",
+    "docs\\diagrams\\use-cases-v2-20261109\\validation.json": "2e964553425ed0e32101f9ebb81c09ed113ffe0c9d28386f88a4020df38a15dd",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\01-overall.svg": "1d59480bf7a35a7ad10000f6526141d123f263680bc210db723bbf9711fbca1a",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\01a-customer-subsystem.svg": "213814e7e194aec67171c7c47b67418150482dbfe66e181929fa22180ffc35e0",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\01b-admin-subsystem.svg": "fbc3615430cbdf2198dd18de071ac2ccabe4d05b94f9711d7bf297497b80f3e0",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\02-public.svg": "a51d2e75ca9bb4a791d7912fb8de490238586d5811c5e2999fcdef32475e7714",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\03-authentication.svg": "b76732d6d22bcd72d9ef23517b3727de5fdc7520fb6d1837799a646cd804fa8e",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\04-account.svg": "eeac6742b4b5495c360b119337261513320178aab31fc05db3815a400b9ce2bd",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\05-cart-wishlist.svg": "3b229bc1e8561a1d611374da66d11de0537264c44f42c91779b6b32fd0b5cf45",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\06-checkout.svg": "31b21526731eff74e4cd8567a029b73c82524bd472d23f0723bb5c8b7289efa9",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\07-order-after-sale.svg": "8c05fcd5adc866088d23dea4fcf870461cec4f97b075bd5fdeec2b5c3e33e47d",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\08-admin-catalog.svg": "33fa57e418f4dd64a16d1b5ed96d47d4e26401bf7ccc3812b92377178666bd76",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\09-admin-stock-coupon.svg": "ecb7f5df1c7f4f7d4254aa2564edd3ed291807c98dbab6cd7f5f8ec8c6bc1bf0",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\10-admin-order-return.svg": "391868dc9059d5438ea641256c371daba82ab50d24247f3b5baf15103dc69a6d",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\11-admin-user-review.svg": "6228a9233f480e5e5346e5d0b065ab0d34dc8d15701044f45328475d23839912",
+    "docs\\diagrams\\use-cases-v2-20261109\\preview\\12-admin-reports.svg": "614e9444b7de106164ceb774958d8dac4d86060ee6d74418c73633bd11b0fd5b"
+  }
+}

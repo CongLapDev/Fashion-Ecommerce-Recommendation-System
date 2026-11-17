@@ -1,0 +1,60 @@
+@startuml
+!pragma useVerticalIf on
+title Hoạt động xử lý đơn hàng của quản trị viên
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+|Quản trị viên|
+start
+:Chọn đơn hàng cần xử lý;
+|Hệ thống bán hàng|
+:Kiểm tra quyền quản trị;\nđọc trạng thái và thông tin thanh toán hiện tại;
+if (Đơn đã thay đổi so với khi mở?) then (Có)
+ :Yêu cầu tải lại đơn hàng;
+ stop
+else (Không)
+endif
+if (Yêu cầu hủy đơn?) then (Có)
+ if (Đơn còn chờ hoặc đã xác nhận?) then (Có)
+  :Hủy đơn, trả hàng đang giữ\nvà hoàn lượt sử dụng mã giảm giá;
+  if (Đã thanh toán?) then (Có)
+   :Ghi nhận nhu cầu hoàn tiền thủ công;
+  endif
+ else (Không)
+  :Từ chối hủy do đơn đã sang bước xử lý;
+ endif
+else (Tiếp tục giao hàng)
+ if (Thanh toán trực tuyến chưa được xác nhận?) then (Có)
+  :Từ chối chuyển bước;\nchờ kết quả thanh toán đã xác minh;
+  stop
+ endif
+ |Quản trị viên|
+ :Xác nhận bước xử lý tiếp theo;
+ |Hệ thống bán hàng|
+ :Kiểm tra chuyển trạng thái hợp lệ;
+ if (Đơn đang chờ?) then (Có)
+  :Đánh dấu đã xác nhận;
+ elseif (Đơn đã xác nhận?) then (Có)
+  :Đánh dấu đang xử lý;
+ elseif (Đơn đang xử lý?) then (Có)
+  :Đánh dấu đang giao hàng;
+ elseif (Đơn đang giao hàng?) then (Có)
+  |Quản trị viên|
+  :Xác nhận đã giao hàng;\nxác nhận đã thu tiền nếu trả khi nhận;
+  |Hệ thống bán hàng|
+  :Trừ hàng đã giao khỏi tồn kho\nvà số lượng đang giữ;
+  :Ghi nhận đã thu tiền với đơn trả khi nhận;\nđánh dấu đã giao thành công;
+ elseif (Đơn đã giao thành công?) then (Có)
+  :Đánh dấu hoàn tất đơn hàng;
+ else (Trạng thái khác)
+  :Từ chối thao tác không hợp lệ;
+  stop
+ endif
+endif
+:Ghi lịch sử xử lý và người thực hiện;\nxác nhận thay đổi dữ liệu;
+:Gửi thông tin thay đổi trạng thái;
+|Quản trị viên|
+:Xem trạng thái mới của đơn;
+stop
+@enduml

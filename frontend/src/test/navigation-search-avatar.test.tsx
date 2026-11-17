@@ -183,7 +183,7 @@ describe('P1 Navigation, Search & Profile Avatar Hardening', () => {
         </AuthProvider>
       </MemoryRouter>
     )
-    expect(await screen.findByText('Thời trang nam')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Thời trang nam' })).toBeInTheDocument()
     unmount()
 
     const { unmount: unmountFemale } = render(
@@ -193,7 +193,7 @@ describe('P1 Navigation, Search & Profile Avatar Hardening', () => {
         </AuthProvider>
       </MemoryRouter>
     )
-    expect(await screen.findByText('Thời trang nữ')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Thời trang nữ' })).toBeInTheDocument()
     unmountFemale()
 
     render(

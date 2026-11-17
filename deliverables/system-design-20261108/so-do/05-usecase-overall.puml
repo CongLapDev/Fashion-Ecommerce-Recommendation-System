@@ -1,0 +1,49 @@
+@startuml
+title Các ca sử dụng tổng quan của HCL Fashion
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam usecaseBackgroundColor #F8FAFC
+skinparam rectangleBackgroundColor #EFF6FF
+skinparam ArrowColor #475569
+
+left to right direction
+actor "Khách vãng lai" as Guest
+actor "Khách hàng\nthành viên" as Customer
+actor "Quản trị viên" as Admin
+actor "ZaloPay" as ZaloPay
+actor "Dịch vụ\nthư điện tử" as Email
+actor "Google" as Google
+rectangle "HỆ THỐNG HCL FASHION" {
+ usecase "Xác thực và quản lý\ntài khoản cá nhân" as Account
+ usecase "Tra cứu sản phẩm;\nquản lý giỏ hàng" as Shopping
+ usecase "Đặt hàng và\nthanh toán" as Checkout
+ usecase "Theo dõi đơn;\nyêu cầu trả hàng" as Orders
+ usecase "Nhận gợi ý sản phẩm" as Experience
+ usecase "Đánh giá sản phẩm đã mua" as Review
+ usecase "Quản trị sản phẩm;\nkho; mã giảm giá" as Catalog
+ usecase "Xử lý đơn hàng;\ntrả hàng" as Fulfillment
+ usecase "Quản lý người dùng;\nkiểm duyệt đánh giá" as Governance
+ usecase "Khai thác báo cáo;\ntheo dõi thông báo" as Reporting
+}
+Guest -- Account
+Guest -- Shopping
+Guest -- Experience
+Customer -- Account
+Customer -- Shopping
+Customer -- Checkout
+Customer -- Orders
+Customer -- Experience
+Customer -- Review
+Admin -- Account
+Admin -- Catalog
+Admin -- Fulfillment
+Admin -- Governance
+Admin -- Reporting
+ZaloPay -- Checkout
+Google -- Account
+Email -- Account
+Email -- Fulfillment
+@enduml

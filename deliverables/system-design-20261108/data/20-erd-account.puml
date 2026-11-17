@@ -1,0 +1,107 @@
+@startuml
+title Mô hình dữ liệu tài khoản và an toàn truy cập
+hide circle
+hide methods
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+
+entity "users" as users {
+  {field} * id : uuid <<PK>>
+  {field} * email : varchar(255)
+  {field} * username : varchar(50)
+  {field} * password_hash : varchar(255)
+  {field} * full_name : varchar(150)
+  {field}   phone : varchar(20)
+  {field}   avatar_url : text
+  {field} * status : varchar(20)
+  {field}   email_verified_at : timestamptz
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+  {field}   avatar_public_id : varchar(255)
+  {field} * security_version : bigint
+  {field}   status_before_ban : varchar(20)
+}
+entity "roles" as roles {
+  {field} * id : uuid <<PK>>
+  {field} * name : varchar(50)
+}
+entity "user_roles" as user_roles {
+  {field} * user_id : uuid <<PK, FK>>
+  {field} * role_id : uuid <<PK, FK>>
+}
+entity "addresses" as addresses {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * full_name : varchar(150)
+  {field} * phone : varchar(20)
+  {field} * province : varchar(100)
+  {field} * district : varchar(100)
+  {field}   ward : varchar(100)
+  {field} * street : varchar(255)
+  {field} * is_default : boolean
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "refresh_tokens" as refresh_tokens {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * token_hash : varchar(255)
+  {field}   device_info : varchar(255)
+  {field} * expires_at : timestamptz
+  {field} * is_revoked : boolean
+  {field} * created_at : timestamptz
+}
+entity "email_verification_tokens" as email_verification_tokens {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * token_hash : varchar(64)
+  {field} * is_used : boolean
+  {field} * expires_at : timestamptz
+  {field} * created_at : timestamptz
+}
+entity "password_reset_tokens" as password_reset_tokens {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * token_hash : varchar(255)
+  {field} * is_used : boolean
+  {field} * expires_at : timestamptz
+  {field} * created_at : timestamptz
+}
+entity "security_audit_logs" as security_audit_logs {
+  {field} * id : uuid <<PK>>
+  {field}   user_id : uuid <<FK>>
+  {field} * event_type : varchar(50)
+  {field}   ip_address : varchar(45)
+  {field}   user_agent : text
+  {field}   metadata : jsonb
+  {field} * created_at : timestamptz
+}
+entity "user_status_history" as user_status_history {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field}   admin_id : uuid <<FK>>
+  {field} * previous_status : varchar(20)
+  {field} * status : varchar(20)
+  {field} * reason : varchar(1000)
+  {field} * security_version : bigint
+  {field} * created_at : timestamptz
+}
+users ||--o{ addresses : user_id
+users ||--o{ email_verification_tokens : user_id
+users ||--o{ password_reset_tokens : user_id
+users ||--o{ refresh_tokens : user_id
+users |o--o{ security_audit_logs : user_id
+roles ||--o{ user_roles : role_id
+users ||--o{ user_roles : user_id
+users |o--o{ user_status_history : admin_id
+users ||--o{ user_status_history : user_id
+legend bottom
+ PK: khóa chính; FK: khóa ngoại; *: trường bắt buộc.
+ Chân quạ: nhiều; vòng tròn: có thể không có; vạch: một.
+ Bảng có nhãn tham chiếu được mô tả đầy đủ ở sơ đồ dữ liệu khác.
+ Quan hệ chỉ thể hiện ràng buộc khóa ngoại; không suy diễn từ tên trường.
+endlegend
+@enduml

@@ -1,0 +1,70 @@
+{
+  "masterSHA256": "4f857206ef2ab85c727de214a93056cc23b7269a91a31fd4f684af578209b18e",
+  "pages": [
+    {
+      "id": "240a-overall-chen",
+      "overlappingEdgePairs": 233
+    },
+    {
+      "id": "240b-overall-38-tables",
+      "overlappingEdgePairs": 274
+    },
+    {
+      "id": "241-entities",
+      "overlappingEdgePairs": 55
+    },
+    {
+      "id": "242a-account",
+      "overlappingEdgePairs": 43
+    },
+    {
+      "id": "242b-catalog",
+      "overlappingEdgePairs": 26
+    },
+    {
+      "id": "242c-commerce",
+      "overlappingEdgePairs": 42
+    },
+    {
+      "id": "242d-after-sales",
+      "overlappingEdgePairs": 62
+    },
+    {
+      "id": "242e-behavior",
+      "overlappingEdgePairs": 32
+    },
+    {
+      "id": "242f-notifications",
+      "overlappingEdgePairs": 9
+    },
+    {
+      "id": "243a-account",
+      "overlappingEdgePairs": 12
+    },
+    {
+      "id": "243b-catalog",
+      "overlappingEdgePairs": 2
+    },
+    {
+      "id": "243c-commerce",
+      "overlappingEdgePairs": 10
+    },
+    {
+      "id": "243d-after-sales",
+      "overlappingEdgePairs": 31
+    },
+    {
+      "id": "243e-behavior",
+      "overlappingEdgePairs": 14
+    },
+    {
+      "id": "243f-notifications",
+      "overlappingEdgePairs": 1
+    },
+    {
+      "id": "244-behavior-storage",
+      "overlappingEdgePairs": 7
+    }
+  ],
+  "totalOverlappingEdgePairs": 853
+}

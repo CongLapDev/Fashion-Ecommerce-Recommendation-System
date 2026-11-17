@@ -1,0 +1,115 @@
+@startuml
+title Mô hình dữ liệu giỏ hàng, đơn hàng và thanh toán
+hide circle
+hide methods
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+
+entity "carts" as carts {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "cart_items" as cart_items {
+  {field} * id : uuid <<PK>>
+  {field} * cart_id : uuid <<FK>>
+  {field} * variant_id : uuid <<FK>>
+  {field} * quantity : integer
+  {field} * added_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "orders" as orders {
+  {field} * id : uuid <<PK>>
+  {field} * order_number : varchar(20)
+  {field} * user_id : uuid <<FK>>
+  {field} * shipping_name : varchar(150)
+  {field} * shipping_phone : varchar(20)
+  {field} * shipping_province : varchar(100)
+  {field} * shipping_district : varchar(100)
+  {field}   shipping_ward : varchar(100)
+  {field} * shipping_street : varchar(255)
+  {field} * shipping_method : varchar(10)
+  {field} * subtotal : numeric(12,2)
+  {field} * shipping_fee : numeric(12,2)
+  {field} * discount_amount : numeric(12,2)
+  {field} * total_amount : numeric(12,2)
+  {field} * payment_method : varchar(30)
+  {field} * payment_status : varchar(20)
+  {field} * status : varchar(30)
+  {field}   coupon_code : varchar(50)
+  {field}   notes : text
+  {field} * ordered_at : timestamptz
+  {field} * updated_at : timestamptz
+  {field}   paid_at : timestamptz
+}
+entity "order_items" as order_items {
+  {field} * id : uuid <<PK>>
+  {field} * order_id : uuid <<FK>>
+  {field}   variant_id : uuid <<FK>>
+  {field} * product_name_snapshot : varchar(300)
+  {field} * variant_sku_snapshot : varchar(100)
+  {field}   variant_size_snapshot : varchar(20)
+  {field}   variant_color_snapshot : varchar(50)
+  {field}   variant_image_snapshot : text
+  {field} * unit_price_snapshot : numeric(12,2)
+  {field} * quantity : integer
+  {field} * subtotal : numeric(12,2)
+  {field}   product_id : uuid <<FK>>
+  {field}   category_id_snapshot : uuid
+  {field}   category_name_snapshot : varchar(150)
+  {field}   net_amount_snapshot : numeric(12,2)
+}
+entity "payment_transactions" as payment_transactions {
+  {field} * id : uuid <<PK>>
+  {field} * order_id : uuid <<FK>>
+  {field} * app_trans_id : varchar(100)
+  {field} * method : varchar(30)
+  {field} * amount : numeric(12,2)
+  {field} * status : varchar(20)
+  {field}   zp_trans_id : varchar(100)
+  {field}   raw_response : jsonb
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "order_status_history" as order_status_history {
+  {field} * id : uuid <<PK>>
+  {field} * order_id : uuid <<FK>>
+  {field} * status : varchar(30)
+  {field}   note : text
+  {field}   changed_by : uuid <<FK>>
+  {field} * created_at : timestamptz
+}
+entity "order_daily_counters" as order_daily_counters {
+  {field} * order_date : date <<PK>>
+  {field} * last_value : integer
+}
+entity "product_variants" as product_variants <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+entity "products" as products <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+entity "users" as users <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+carts ||--o{ cart_items : cart_id
+product_variants ||--o{ cart_items : variant_id
+users ||--o| carts : user_id
+orders ||--o{ order_items : order_id
+products |o--o{ order_items : product_id
+product_variants |o--o{ order_items : variant_id
+users |o--o{ order_status_history : changed_by
+orders ||--o{ order_status_history : order_id
+users ||--o{ orders : user_id
+orders ||--o| payment_transactions : order_id
+legend bottom
+ PK: khóa chính; FK: khóa ngoại; *: trường bắt buộc.
+ Chân quạ: nhiều; vòng tròn: có thể không có; vạch: một.
+ Bảng có nhãn tham chiếu được mô tả đầy đủ ở sơ đồ dữ liệu khác.
+ Quan hệ chỉ thể hiện ràng buộc khóa ngoại; không suy diễn từ tên trường.
+endlegend
+@enduml

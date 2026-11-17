@@ -1,0 +1,44 @@
+@startuml
+title Tuần tự tiếp nhận kết quả thanh toán trực tuyến
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+autonumber
+participant "ZaloPay" as Z
+control "Tiếp nhận kết quả thanh toán" as P
+database "Dữ liệu giao dịch thanh toán" as D
+control "Quản lý đơn hàng" as O
+database "Dữ liệu đơn hàng" as OD
+participant "Gửi thông tin thanh toán" as N
+Z -> P : Nội dung kết quả và chữ ký xác minh
+P -> P : Kiểm tra chữ ký thông báo
+alt Chữ ký không hợp lệ
+ P --> Z : Từ chối thông báo
+else Chữ ký hợp lệ
+ P -> D : Khóa giao dịch theo mã tham chiếu
+ D --> P : Giao dịch, số tiền và trạng thái
+ alt Không tìm thấy giao dịch hoặc sai số tiền
+  P --> Z : Chưa ghi nhận; yêu cầu kiểm tra hoặc gửi lại
+ else Giao dịch đã thành công
+  P --> Z : Xác nhận đã xử lý; không cập nhật lặp
+ else Giao dịch đang chờ hoặc từng ghi nhận thất bại
+  P -> D : Ghi nhận giao dịch thành công
+  P -> O : Chuyển kết quả thành công đã xác minh
+  O -> OD : Khóa đơn; đối chiếu số tiền
+  alt Đơn đã bị hủy
+   O -> OD : Giữ nguyên trạng thái hủy;\nghi nhận nhu cầu hoàn tiền thủ công
+  else Đơn đang chờ hoặc đã xác nhận
+   O -> OD : Ghi nhận đã thanh toán;\nxác nhận đơn đang chờ và lưu lịch sử
+  end
+  O --> P : Hoàn tất cập nhật nghiệp vụ
+  P -> D : Xác nhận giao dịch dữ liệu
+  O -> N : Chuyển thông tin thanh toán sau khi dữ liệu được xác nhận
+  P --> Z : Xác nhận đã tiếp nhận thành công
+ end
+end
+note over D,OD
+Cập nhật thanh toán và đơn tham gia cùng giao dịch dữ liệu cục bộ.
+Lỗi cập nhật trước xác nhận phải hủy toàn bộ thay đổi của lần xử lý.
+end note
+@enduml

@@ -1,5 +1,9 @@
 # Sơ đồ phân tích và thiết kế hiện hành
 
+## Bộ Draw.io theo Chương 2 — 08/11/2026
+
+[Mở bộ 34 trang Draw.io](chapter-2/00-chuong-2-tat-ca.drawio) · [Đối chiếu mục lục và hướng dẫn xuất](chapter-2/README.md). Bộ này dùng cho lượt chỉnh báo cáo hiện tại: ba sơ đồ phân rã, ngữ cảnh, Use Case, hoạt động, trình tự, kiến trúc, ERD và sáu góc nhìn gợi ý. Chỉnh sửa được từng đối tượng, không cần chuyển từ PlantUML. Các mục bên dưới ghi nhận các bộ nguồn và lần cập nhật trước.
+
 ## Hiệu chỉnh phân rã chức năng — 06/11/2026
 
 [Sơ đồ phân rã chức năng](analysis/01-functional-decomposition.puml) được tổ chức lại thành 14 nhóm công việc và các chức năng con, dùng tên tiếng Việt theo nghiệp vụ. Bổ sung lịch sử xem, gợi ý theo giỏ, thông báo quản trị và chi tiết quản lý bán hàng; bỏ nhãn kỹ thuật và công việc phát triển phần mềm khỏi cây chức năng. [Phạm vi đối chiếu](../progress/2026-11-06-functional-decomposition-correction.md). Các hình khác giữ nguyên nội dung và thời điểm nguồn.
@@ -52,7 +56,7 @@ Cập nhật24/10/2026, source `d123adf`, nhánh `feature/admin-catalog-refactor
 
 | Nguồn | Hình | Nội dung |
 |---|---|---|
-| [01-system-context](architecture/01-system-context.puml) | [SVG](rendered/architecture/01-system-context.svg) | HCL Fashion — bối cảnh hệ thống hiện hành 22/10/2026 |
+| [01-system-context.drawio](architecture/01-system-context.drawio) | [SVG](rendered/architecture/01-system-context.svg) | Ngữ cảnh hệ thống HCL Fashion — bản Draw.io bố trí thủ công, 08/11/2026 |
 | [02-high-level-architecture](architecture/02-high-level-architecture.puml) | [SVG](rendered/architecture/02-high-level-architecture.svg) | Kiến trúc tổng thể — source Phase 11, 22/10/2026 |
 | [03-modular-monolith](architecture/03-modular-monolith.puml) | [SVG](rendered/architecture/03-modular-monolith.svg) | 03-modular-monolith |
 | [04-erd](architecture/04-erd.puml) | [SVG](rendered/architecture/04-erd.svg) | ERD vật lý V22 — 36 bảng (22/10/2026) |

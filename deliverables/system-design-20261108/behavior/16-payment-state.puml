@@ -1,0 +1,29 @@
+@startuml
+title Chuyển trạng thái giao dịch thanh toán trực tuyến
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+hide empty description
+state "Chờ kết quả" as Cho
+state "Thành công" as ThanhCong
+state "Thất bại" as ThatBai
+[*] --> Cho : Ghi nhận giao dịch thanh toán
+Cho --> ThanhCong : Thông báo hoặc đối soát\nxác minh thành công và đúng số tiền
+Cho --> ThatBai : Đối soát xác định thất bại\nhoặc đóng giao dịch của đơn đã hủy
+Cho --> Cho : Kết quả vẫn đang chờ
+ThatBai --> ThanhCong : Thông báo thành công hợp lệ đến muộn
+ThanhCong --> ThanhCong : Nhận lại kết quả đã thành công\n/ không cập nhật lặp
+ThatBai --> ThatBai : Nhận lại kết quả thất bại\n/ không cập nhật lặp
+note right of ThanhCong
+Thành công là kết quả giao dịch tại cổng thanh toán.
+Nếu đơn đã hủy, hệ thống không giao lại hàng
+và ghi nhận nhu cầu hoàn tiền thủ công.
+end note
+note bottom of Cho
+Trang kết quả của khách không tự quyết định thành công.
+Đơn có trạng thái thanh toán riêng: chờ, đã trả tiền,
+thất bại hoặc ghi nhận xử lý hoàn tiền thủ công.
+Không đồng nhất trạng thái đó với vòng đời giao dịch này.
+end note
+@enduml

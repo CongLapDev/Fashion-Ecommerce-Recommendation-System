@@ -1,0 +1,38 @@
+[
+  {
+    "id": "2.2.1-context",
+    "name": "2.2.1 Ngữ cảnh hệ thống",
+    "section": "2.2.1",
+    "source": "2.2.1-context.drawio",
+    "preview": "preview/2.2.1-context.svg",
+    "width": 1360.0,
+    "height": 950.0
+  },
+  {
+    "id": "2.2.2a-functional-overview",
+    "name": "2.2.2a Phân rã tổng quát",
+    "section": "2.2.2",
+    "source": "2.2.2a-functional-overview.drawio",
+    "preview": "preview/2.2.2a-functional-overview.svg",
+    "width": 1080.0,
+    "height": 866.0
+  },
+  {
+    "id": "2.2.2b-functional-storefront",
+    "name": "2.2.2b Phân hệ người dùng",
+    "section": "2.2.2",
+    "source": "2.2.2b-functional-storefront.drawio",
+    "preview": "preview/2.2.2b-functional-storefront.svg",
+    "width": 1850.0,
+    "height": 816.0
+  },
+  {
+    "id": "2.2.2c-functional-admin",
+    "name": "2.2.2c Phân hệ quản trị",
+    "section": "2.2.2",
+    "source": "2.2.2c-functional-admin.drawio",
+    "preview": "preview/2.2.2c-functional-admin.svg",
+    "width": 1850.0,
+    "height": 900.0
+  }
+]

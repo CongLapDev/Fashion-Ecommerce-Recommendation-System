@@ -1,0 +1,47 @@
+@startuml
+title Phân luồng màn hình quản trị và vận hành
+left to right direction
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+rectangle "Đăng nhập với quyền quản trị" as LOGIN
+rectangle "Không gian quản trị\nThanh điều hướng và thông báo" as SHELL
+package "Sản phẩm và hàng hóa" {
+ rectangle "Danh sách sản phẩm" as PRODUCTS
+ rectangle "Thêm hoặc chỉnh sửa sản phẩm\nThông tin, ảnh, màu sắc và kích cỡ" as EDIT
+ rectangle "Danh mục, thương hiệu và nhãn" as REFS
+ rectangle "Tồn kho" as STOCK
+ rectangle "Mã giảm giá" as COUPONS
+}
+package "Giao dịch và khách hàng" {
+ rectangle "Danh sách và chi tiết đơn hàng" as ORDERS
+ rectangle "Danh sách yêu cầu trả hàng" as RETURNS
+ rectangle "Chi tiết và quyết định trả hàng" as RETURN
+ rectangle "Đánh giá chờ kiểm duyệt" as REVIEWS
+ rectangle "Danh sách người dùng" as USERS
+ rectangle "Chi tiết người dùng\nKhóa, mở khóa và cập nhật gợi ý" as USER
+}
+package "Báo cáo" {
+ rectangle "Tổng quan kinh doanh\nDoanh thu, đơn hàng và xuất báo cáo" as DASH
+ rectangle "Hiệu quả gợi ý sản phẩm" as METRICS
+}
+LOGIN --> SHELL : xác thực và kiểm tra quyền
+SHELL --> PRODUCTS
+PRODUCTS --> EDIT : thêm mới hoặc chọn sản phẩm
+SHELL --> REFS
+SHELL --> STOCK
+SHELL --> COUPONS
+SHELL --> ORDERS
+SHELL --> RETURNS
+RETURNS --> RETURN : chọn yêu cầu
+SHELL --> REVIEWS
+SHELL --> USERS
+USERS --> USER : chọn người dùng
+SHELL --> DASH
+SHELL --> METRICS
+note bottom of SHELL
+Các mục được truy cập bằng thanh điều hướng dùng chung.
+Thông báo đưa người quản trị tới công việc liên quan.
+Mở chi tiết đơn và thông báo có thể dùng bảng bên hoặc hộp thoại.
+end note
+@enduml
