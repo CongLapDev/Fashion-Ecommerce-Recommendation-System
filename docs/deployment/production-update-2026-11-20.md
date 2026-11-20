@@ -394,6 +394,38 @@ git status --short
 - Master được fast-forward qua remote master hiện có và commit mới trên dev, giữ toàn bộ lịch sử mà không ghi đè nhánh.
 - Cuối quy trình, bốn ref phải cùng SHA; divergence từng cặp local/remote phải `0/0`, diff hai nhánh phải rỗng và working tree sạch.
 
+Thực tế khi checkout master cũ, Windows không cho unlink file Word đang mở `deliverables/Bao_cao_do_an_HCL_Fashion_Hoan_chinh_20261110.docx`, nên merge đã dừng trước khi ghi đè file. File trên ổ có blob hash **trùng hoàn toàn** với bản dev: `640d3a4124aeb826c7e5d0d3280c5cd5bc33517b`. Đã xử lý bằng cách chỉ khôi phục index rồi trở về dev, không ghi/xóa/di chuyển file Word:
+
+```powershell
+$syncDoc = 'deliverables/Bao_cao_do_an_HCL_Fashion_Hoan_chinh_20261110.docx'
+$syncDocExpected = git rev-parse "dev:$syncDoc"
+$syncDocActual = git hash-object -- $syncDoc
+if ($syncDocExpected -ne $syncDocActual) { throw 'Word file content differs; preserve it without switching' }
+git restore --source=dev --staged -- $syncDoc
+git switch dev
+git status --short
+git hash-object -- $syncDoc
+git rev-parse "dev:$syncDoc"
+```
+
+Sau khi ghi nhận cách xử lý này vào báo cáo và commit tài liệu trên dev, master được fast-forward mà không checkout:
+
+```powershell
+git push origin dev
+git merge-base --is-ancestor master dev
+git fetch . dev:master
+git push origin master
+git fetch --prune origin
+git rev-parse dev origin/dev master origin/master
+git ls-remote origin refs/heads/dev refs/heads/master
+git rev-list --left-right --count dev...origin/dev
+git rev-list --left-right --count master...origin/master
+git diff --exit-code dev master
+git status --short
+```
+
+`git fetch . dev:master` lấy ref dev từ chính repository local và cập nhật master bằng fast-forward; không có dấu `+`, không force-push và không checkout working tree. `merge-base --is-ancestor` phải exit 0 trước bước này. Vì thế file Word đang mở không bị tác động, trong khi lịch sử và tree cuối của hai nhánh vẫn giống nhau.
+
 ## 8.1. File kết quả để học và kiểm tra lại
 
 - `.local/production-4f60483-notification-backend-verify.log`: verify cuối sau hotfix.
