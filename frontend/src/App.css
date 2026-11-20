@@ -796,6 +796,7 @@ section.reveal-item {
 
 .quantity-control {
   display: flex;
+  width: fit-content;
   align-items: center;
   border: 1px solid var(--color-line);
   background: var(--color-canvas);
