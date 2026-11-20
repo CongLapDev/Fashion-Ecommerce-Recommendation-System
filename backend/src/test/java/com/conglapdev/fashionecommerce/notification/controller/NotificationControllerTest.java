@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -54,7 +54,7 @@ class NotificationControllerTest {
                 .thenReturn(pageResponse);
 
         mockMvc.perform(get("/v1/notifications")
-                        .with(user(TEST_USER_ID.toString())))
+                        .with(jwt().jwt(token -> token.subject(TEST_USER_ID.toString()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.content").isArray())
@@ -68,7 +68,7 @@ class NotificationControllerTest {
         when(notificationService.getUnreadCount(TEST_USER_ID)).thenReturn(5L);
 
         mockMvc.perform(get("/v1/notifications/unread-count")
-                        .with(user(TEST_USER_ID.toString())))
+                        .with(jwt().jwt(token -> token.subject(TEST_USER_ID.toString()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.count").value(5));
@@ -81,7 +81,7 @@ class NotificationControllerTest {
         UUID notificationId = UUID.randomUUID();
 
         mockMvc.perform(put("/v1/notifications/" + notificationId + "/read")
-                        .with(user(TEST_USER_ID.toString())))
+                        .with(jwt().jwt(token -> token.subject(TEST_USER_ID.toString()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -91,7 +91,7 @@ class NotificationControllerTest {
     @Test
     void markAllAsRead_returnsSuccess() throws Exception {
         mockMvc.perform(put("/v1/notifications/read-all")
-                        .with(user(TEST_USER_ID.toString())))
+                        .with(jwt().jwt(token -> token.subject(TEST_USER_ID.toString()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
