@@ -1,0 +1,48 @@
+@startuml
+title Tuần tự đặt hàng qua cổng thanh toán ZaloPay
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+autonumber
+actor "Khách hàng" as U
+boundary "Màn hình thanh toán" as UI
+control "Điều phối đặt hàng" as O
+control "Quản lý hàng và ưu đãi" as I
+database "Dữ liệu bán hàng" as D
+control "Xử lý thanh toán" as P
+participant "ZaloPay" as Z
+U -> UI : Xác nhận địa chỉ, mặt hàng và thanh toán
+UI -> O : Yêu cầu đặt hàng
+group Giao dịch dữ liệu đặt hàng
+ O -> D : Khóa giỏ hàng; kiểm tra địa chỉ thuộc khách hàng
+ O -> I : Kiểm tra giá; giữ hàng; ghi lượt dùng mã
+ I -> D : Kiểm tra và cập nhật số lượng, ưu đãi
+ O -> D : Lưu đơn chờ xác nhận, chi tiết, lịch sử;\nlàm trống giỏ và xác nhận giao dịch dữ liệu
+end
+O -> P : Khởi tạo thanh toán cho đơn đã lập
+P -> D : Ghi nhận giao dịch thanh toán chờ xử lý;\nxác nhận giao dịch dữ liệu riêng
+group Giai đoạn khởi tạo thanh toán
+ P -> D : Khóa đơn và đọc giao dịch thanh toán
+ P -> Z : Gửi yêu cầu thanh toán có xác thực
+ alt Khởi tạo thành công
+  Z --> P : Địa chỉ thanh toán và thông tin giao dịch
+  P -> D : Lưu thông tin trả về; xác nhận giao dịch
+  P --> O : Thông tin tiếp tục thanh toán
+  O --> UI : Kết quả đặt hàng và địa chỉ thanh toán
+  UI --> U : Chuyển đến trang thanh toán ZaloPay
+ else Bị từ chối hoặc hết thời gian chờ
+  Z --> P : Kết quả lỗi hoặc không có phản hồi
+  P -> D : Hủy thay đổi dữ liệu khởi tạo chưa xác nhận
+  P --> O : Không thể hoàn tất khởi tạo
+  O -> D : Nếu đơn còn chờ: hủy đơn, trả hàng giữ,\nhoàn lượt dùng mã và khôi phục giỏ\ntrong giao dịch dữ liệu riêng
+  O --> UI : Thông báo chưa hoàn tất thanh toán
+ end
+end
+note over O,Z
+Giao dịch đặt hàng và giao dịch khởi tạo thanh toán là hai giai đoạn riêng.
+Không có giao dịch phân tán bảo đảm đồng thời với cổng thanh toán.
+Yêu cầu khởi tạo giữ khóa đơn trong giao dịch dữ liệu riêng.
+Xử lý bù sau lỗi sử dụng một giao dịch dữ liệu khác.
+end note
+@enduml

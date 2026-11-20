@@ -67,3 +67,11 @@ logging:
     root: WARN
     com.conglapdev.fashionecommerce: INFO
     org.springframework.security: WARN
+
+app:
+  recommendation:
+    freshness:
+      enabled: ${RECOMMENDATION_FRESHNESS_ENABLED:true}
+      view-threshold: ${RECOMMENDATION_FRESHNESS_VIEW_THRESHOLD:3}
+      cooldown-seconds: ${RECOMMENDATION_FRESHNESS_COOLDOWN_SECONDS:60}
+      new-user-cooldown-seconds: ${RECOMMENDATION_FRESHNESS_NEW_USER_COOLDOWN_SECONDS:10}

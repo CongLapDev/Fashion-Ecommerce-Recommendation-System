@@ -1,0 +1,192 @@
+{
+  "verifiedAt": "2026-11-05T18:06:45+07:00",
+  "sourceCommit": "5548359c0ed62a96a10c3c8976c79e8a764786ba",
+  "scope": "docs and diagrams only; no application tests, DB access or deployment",
+  "plantumlVersion": "1.2025.2",
+  "syntaxCheck": {
+    "sourceCount": 85,
+    "exitCode": 0
+  },
+  "render": {
+    "updatedCount": 17,
+    "addedSources": 3,
+    "existingSourcesUpdated": 14,
+    "totalSvgCount": 85,
+    "exitCode": 0,
+    "svgXmlValid": 85,
+    "errorSvgCount": 0
+  },
+  "links": {
+    "checkedLocalTargets": 1104,
+    "missing": []
+  },
+  "diffCheckExitCode": 0,
+  "changedFiles": [
+    "docs/README.md",
+    "docs/api/01-current-api.md",
+    "docs/architecture/07-recommendation-data-flow.md",
+    "docs/architecture/09-two-tier-recommendation-engine.md",
+    "docs/current-system.md",
+    "docs/design/sitemap.md",
+    "docs/detailed_design.md",
+    "docs/diagrams/README.md",
+    "docs/diagrams/activity/04-recommendation-exposure.puml",
+    "docs/diagrams/activity/06-customer-purchase-journey.puml",
+    "docs/diagrams/activity/README.md",
+    "docs/diagrams/analysis/README.md",
+    "docs/diagrams/architecture/07-recommendation-data-flow.puml",
+    "docs/diagrams/architecture/14-frontend-components.puml",
+    "docs/diagrams/architecture/README.md",
+    "docs/diagrams/class/03-recommendation-pipeline.puml",
+    "docs/diagrams/class/06-cart-promotion-contracts.puml",
+    "docs/diagrams/class/README.md",
+    "docs/diagrams/data-flow/README.md",
+    "docs/diagrams/defense/README.md",
+    "docs/diagrams/object/README.md",
+    "docs/diagrams/rendered/activity/04-recommendation-exposure.svg",
+    "docs/diagrams/rendered/activity/06-customer-purchase-journey.svg",
+    "docs/diagrams/rendered/architecture/07-recommendation-data-flow.svg",
+    "docs/diagrams/rendered/architecture/14-frontend-components.svg",
+    "docs/diagrams/rendered/class/03-recommendation-pipeline.svg",
+    "docs/diagrams/rendered/class/06-cart-promotion-contracts.svg",
+    "docs/diagrams/rendered/sequence/02-add-to-cart-flow.svg",
+    "docs/diagrams/rendered/sequence/12-telemetry-metrics-flow.svg",
+    "docs/diagrams/rendered/sequence/20-guest-identity-cart-merge.svg",
+    "docs/diagrams/rendered/sequence/24-frontend-auth-refresh-single-flight.svg",
+    "docs/diagrams/rendered/sequence/27-cart-recommendation-serving.svg",
+    "docs/diagrams/rendered/sequence/28-recently-viewed-history.svg",
+    "docs/diagrams/rendered/sequence/29-cart-mutation-locking.svg",
+    "docs/diagrams/rendered/timing/01-impression-viewability.svg",
+    "docs/diagrams/rendered/ui/01-storefront-navigation.svg",
+    "docs/diagrams/rendered/use-case/02-guest-use-cases.svg",
+    "docs/diagrams/rendered/use-case/03-customer-use-cases.svg",
+    "docs/diagrams/sequence/02-add-to-cart-flow.puml",
+    "docs/diagrams/sequence/12-telemetry-metrics-flow.puml",
+    "docs/diagrams/sequence/20-guest-identity-cart-merge.puml",
+    "docs/diagrams/sequence/24-frontend-auth-refresh-single-flight.puml",
+    "docs/diagrams/sequence/27-cart-recommendation-serving.puml",
+    "docs/diagrams/sequence/28-recently-viewed-history.puml",
+    "docs/diagrams/sequence/29-cart-mutation-locking.puml",
+    "docs/diagrams/sequence/README.md",
+    "docs/diagrams/state/README.md",
+    "docs/diagrams/timing/01-impression-viewability.puml",
+    "docs/diagrams/timing/README.md",
+    "docs/diagrams/ui/01-storefront-navigation.puml",
+    "docs/diagrams/ui/README.md",
+    "docs/diagrams/use-case/02-guest-use-cases.puml",
+    "docs/diagrams/use-case/03-customer-use-cases.puml",
+    "docs/diagrams/use-case/README.md",
+    "docs/progress/2026-11-05-cart-upgrade-docs-sync.md",
+    "docs/progress/evidence/cart-upgrade-docs-sync/validation.json",
+    "docs/requirements/07-use-case-catalog.md",
+    "docs/requirements/08-traceability-matrix.md",
+    "docs/requirements/10-cart-recommendation-upgrade.md",
+    "docs/thesis/02-recommendation-evaluation.md",
+    "docs/user-guide/01-customer-guide.md"
+  ],
+  "changedDiagrams": [
+    {
+      "source": "docs/diagrams/activity/04-recommendation-exposure.puml",
+      "sourceSha256": "a512e760d6ce27583399709da1d801f660de18be6c7ed123723dec8fe1466882",
+      "svg": "docs/diagrams/rendered/activity/04-recommendation-exposure.svg",
+      "svgSha256": "b175ce9f45c792625a4062a10b33ac9ff831e57edbe23f06d322bafea961eba5"
+    },
+    {
+      "source": "docs/diagrams/activity/06-customer-purchase-journey.puml",
+      "sourceSha256": "d2014684c32eb6a5fb7ce4a6c20ceed63d7521dd31f75cb5e5d61574acdb9563",
+      "svg": "docs/diagrams/rendered/activity/06-customer-purchase-journey.svg",
+      "svgSha256": "737c28272b8231762a95b9d5cc86d9a899e49fa6ff02c387ac20a23aad68f2ff"
+    },
+    {
+      "source": "docs/diagrams/architecture/07-recommendation-data-flow.puml",
+      "sourceSha256": "d557c918ce20990311b4b4de14f15d079d69f71466c9d2dc62a57bce553a29eb",
+      "svg": "docs/diagrams/rendered/architecture/07-recommendation-data-flow.svg",
+      "svgSha256": "b0e4676bae3401c663284001a7b60e5ccc23d316ef386389c740386c41a8241e"
+    },
+    {
+      "source": "docs/diagrams/architecture/14-frontend-components.puml",
+      "sourceSha256": "f2cd3969c3c6165fb2b3a31e3fb32809377e6da38cada7cd4bb53235d6b2b612",
+      "svg": "docs/diagrams/rendered/architecture/14-frontend-components.svg",
+      "svgSha256": "536b5f590bb23f23d672f945d204e84e23b1e09ad6daeb4510437a9ddc40b0ac"
+    },
+    {
+      "source": "docs/diagrams/class/03-recommendation-pipeline.puml",
+      "sourceSha256": "0630a0f6fa19e130615e396ca74636d940e6158008cb27edfd9a7ffabafe55c6",
+      "svg": "docs/diagrams/rendered/class/03-recommendation-pipeline.svg",
+      "svgSha256": "5f2e937dda0cb80b104850f00c4667fc4a2437190543f8d296babd92c057671f"
+    },
+    {
+      "source": "docs/diagrams/class/06-cart-promotion-contracts.puml",
+      "sourceSha256": "d7517b4493abb8f445ce5eb9ca73cab5ef3cda2308a93c9f0e780c935379df21",
+      "svg": "docs/diagrams/rendered/class/06-cart-promotion-contracts.svg",
+      "svgSha256": "19006c71e01bb53019b2772570e532741561458fe473f973ec47cecce00f75a4"
+    },
+    {
+      "source": "docs/diagrams/sequence/02-add-to-cart-flow.puml",
+      "sourceSha256": "a38634e675638a9fed5a1f08a2f2dfcc84c9e35393cc67d1a03c3246f5fa97a4",
+      "svg": "docs/diagrams/rendered/sequence/02-add-to-cart-flow.svg",
+      "svgSha256": "d40d48e44901e79e0484b75228af8a1a36ba0fa69f20c1ebae13234fe0c13cd9"
+    },
+    {
+      "source": "docs/diagrams/sequence/12-telemetry-metrics-flow.puml",
+      "sourceSha256": "a5e665a431e22054b1e66f0d085ce9882c03fce4483e222e1ff19ea2d903c631",
+      "svg": "docs/diagrams/rendered/sequence/12-telemetry-metrics-flow.svg",
+      "svgSha256": "e989f67521227512a218cc0972a138e37d8602836d64d75565f8de4db68b0ee3"
+    },
+    {
+      "source": "docs/diagrams/sequence/20-guest-identity-cart-merge.puml",
+      "sourceSha256": "470a0481e882c2351961be6eb62498774b30ddb300362be2725fffd3314837d0",
+      "svg": "docs/diagrams/rendered/sequence/20-guest-identity-cart-merge.svg",
+      "svgSha256": "be589136fb32d1cda7f81bff439fb0fb128e55e8f1e18a71e725f7f985e2de8c"
+    },
+    {
+      "source": "docs/diagrams/sequence/24-frontend-auth-refresh-single-flight.puml",
+      "sourceSha256": "2f736de66332d06b4089c4e762af23a4197e64fb266de42d9452567b5fa47c8f",
+      "svg": "docs/diagrams/rendered/sequence/24-frontend-auth-refresh-single-flight.svg",
+      "svgSha256": "4309fa90c82e340b16a2033ea18bff16a74e1fb0aebecb6b7a7b4ccde0b259df"
+    },
+    {
+      "source": "docs/diagrams/sequence/27-cart-recommendation-serving.puml",
+      "sourceSha256": "ea6a1af16c3d5ff9bd897ebb401f86a36d98fa02fd8ce874b40eeb9c301c7757",
+      "svg": "docs/diagrams/rendered/sequence/27-cart-recommendation-serving.svg",
+      "svgSha256": "87ad79aaa056a9fa0ee623aaea3d9311b9d0abf05eb51c792d64cf5c0ca9f7a5"
+    },
+    {
+      "source": "docs/diagrams/sequence/28-recently-viewed-history.puml",
+      "sourceSha256": "4b1d863f14679a317382b271675f60baf87bbff4ac4d203be04194e971773073",
+      "svg": "docs/diagrams/rendered/sequence/28-recently-viewed-history.svg",
+      "svgSha256": "38d57d951031498438d3c9e5456a4cfd601f6bfcf96fe3eb2cd27ead25fa7f25"
+    },
+    {
+      "source": "docs/diagrams/sequence/29-cart-mutation-locking.puml",
+      "sourceSha256": "c59e53aa4e9800fceba923cebcd43ca369b985a3d322368a7599696c32bfbe24",
+      "svg": "docs/diagrams/rendered/sequence/29-cart-mutation-locking.svg",
+      "svgSha256": "0366a2e32d0e5afce643a130fa672b8625bd4d5bec997d7e4905b9adbf20c690"
+    },
+    {
+      "source": "docs/diagrams/timing/01-impression-viewability.puml",
+      "sourceSha256": "96995f97038c9cc4410322dbefa1718b8f1c13afb388f27a60280721c887262f",
+      "svg": "docs/diagrams/rendered/timing/01-impression-viewability.svg",
+      "svgSha256": "30a9d678b83c1b991ff26da3a6b0687d4cc69bba137e98b7fb4ca84038558b7d"
+    },
+    {
+      "source": "docs/diagrams/ui/01-storefront-navigation.puml",
+      "sourceSha256": "890aecff4c61e1d65ea5c8eb5bcb64bba5e0669c63fba02f90e3e4e60857b17b",
+      "svg": "docs/diagrams/rendered/ui/01-storefront-navigation.svg",
+      "svgSha256": "731c250549575d0ffadc14bfaf44a973e2e66751122592f68efba1163e8fef75"
+    },
+    {
+      "source": "docs/diagrams/use-case/02-guest-use-cases.puml",
+      "sourceSha256": "f124329481ec7d7cf7c3140c73382294b41b519aeb3a5837a42697d478ed4293",
+      "svg": "docs/diagrams/rendered/use-case/02-guest-use-cases.svg",
+      "svgSha256": "33a11aaf5043444f168ad6ca0716036754f2ab74816811414eb1a70c0e2c977a"
+    },
+    {
+      "source": "docs/diagrams/use-case/03-customer-use-cases.puml",
+      "sourceSha256": "dbb6fc3cadd513f9aba65ae2d60ec46908c488b1d577bd8a2d6bf0db1fe98c0d",
+      "svg": "docs/diagrams/rendered/use-case/03-customer-use-cases.svg",
+      "svgSha256": "7d2eb80a2c0aa12090b497f93648482af61de8f308f527bca306a08fc37d9735"
+    }
+  ],
+  "visualPreview": "Chrome local SVG preview inspected: cart/sales sequence, mutation locking, frontend architecture; previews under gitignored backups/cart-docs-review"
+}

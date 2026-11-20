@@ -1,0 +1,100 @@
+{
+  "pages": [
+    {
+      "parent": "p1",
+      "children": [
+        "1.1",
+        "1.2",
+        "1.3",
+        "1.4"
+      ],
+      "flows": 18,
+      "parent_interfaces_expected": 11,
+      "parent_interfaces_covered": 11,
+      "edge_node_collisions": [],
+      "label_node_collisions": [],
+      "label_overlaps": []
+    },
+    {
+      "parent": "p2",
+      "children": [
+        "2.1",
+        "2.2",
+        "2.3",
+        "2.4"
+      ],
+      "flows": 19,
+      "parent_interfaces_expected": 9,
+      "parent_interfaces_covered": 9,
+      "edge_node_collisions": [],
+      "label_node_collisions": [],
+      "label_overlaps": []
+    },
+    {
+      "parent": "p3",
+      "children": [
+        "3.1",
+        "3.2",
+        "3.3",
+        "3.4"
+      ],
+      "flows": 18,
+      "parent_interfaces_expected": 13,
+      "parent_interfaces_covered": 13,
+      "edge_node_collisions": [],
+      "label_node_collisions": [],
+      "label_overlaps": []
+    },
+    {
+      "parent": "p4",
+      "children": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "4.4"
+      ],
+      "flows": 18,
+      "parent_interfaces_expected": 8,
+      "parent_interfaces_covered": 8,
+      "edge_node_collisions": [],
+      "label_node_collisions": [],
+      "label_overlaps": []
+    },
+    {
+      "parent": "p5",
+      "children": [
+        "5.1",
+        "5.2",
+        "5.3",
+        "5.4",
+        "5.5"
+      ],
+      "flows": 30,
+      "parent_interfaces_expected": 12,
+      "parent_interfaces_covered": 12,
+      "edge_node_collisions": [],
+      "label_node_collisions": [],
+      "label_overlaps": []
+    },
+    {
+      "parent": "p6",
+      "children": [
+        "6.1",
+        "6.2",
+        "6.3",
+        "6.4",
+        "6.5",
+        "6.6"
+      ],
+      "flows": 21,
+      "parent_interfaces_expected": 10,
+      "parent_interfaces_covered": 10,
+      "edge_node_collisions": [],
+      "label_node_collisions": [],
+      "label_overlaps": []
+    }
+  ],
+  "child_processes": 27,
+  "parent_file_unchanged": true,
+  "parent_sha256": "da3c0c95fe2ef461eca561b8ea4a82da7c67bc17206a35c77b101603b3075a8d"
+}

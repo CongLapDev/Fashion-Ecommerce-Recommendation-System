@@ -1,0 +1,26 @@
+@startuml
+title Chuyển trạng thái yêu cầu trả hàng
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+hide empty description
+state "Chờ xét duyệt" as Cho
+state "Đã chấp nhận" as ChapNhan
+state "Đã từ chối" as TuChoi
+[*] --> Cho : Khách hàng gửi yêu cầu hợp lệ\n[đơn đã giao hoặc hoàn tất, đã thanh toán,\ntrong 7 ngày từ lần giao thành công đầu tiên]
+Cho --> ChapNhan : Quản trị viên xác nhận đã nhận đủ hàng đạt yêu cầu\n/ cập nhật đơn đã trả hàng, hoàn tồn kho và lượt dùng mã
+Cho --> TuChoi : Quản trị viên từ chối\n[lý do bắt buộc]
+ChapNhan --> [*]
+TuChoi --> [*]
+note right of Cho
+Mỗi đơn chỉ có một hồ sơ trả toàn bộ đơn.
+Yêu cầu đúng hạn có thể được xét duyệt sau thời hạn 7 ngày.
+Quản trị viên phải đối chiếu phiên bản hồ sơ trước khi quyết định.
+end note
+note bottom of ChapNhan
+Các thay đổi đơn, tồn kho và lượt dùng mã được xác nhận cùng nhau.
+Trạng thái thanh toán của đơn vẫn là đã thanh toán.
+Đã chấp nhận trả hàng không đồng nghĩa đã chuyển tiền hoàn lại.
+end note
+@enduml

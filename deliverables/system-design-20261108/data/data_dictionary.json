@@ -1,0 +1,3006 @@
+{
+  "title": "Từ điển dữ liệu hệ thống HCL Fashion",
+  "tableCount": 38,
+  "tables": [
+    {
+      "name": "addresses",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "full_name",
+          "type": "varchar(150)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "phone",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "province",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "district",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "ward",
+          "type": "varchar(100)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "street",
+          "type": "varchar(255)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_default",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Địa chỉ nhận hàng"
+    },
+    {
+      "name": "brands",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "name",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "slug",
+          "type": "varchar(120)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "logo_url",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Thương hiệu sản phẩm"
+    },
+    {
+      "name": "cart_items",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "cart_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "carts"
+          ]
+        },
+        {
+          "name": "variant_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "product_variants"
+          ]
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "added_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Sản phẩm và số lượng trong giỏ"
+    },
+    {
+      "name": "carts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Giỏ hàng của tài khoản"
+    },
+    {
+      "name": "categories",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "parent_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "categories"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "slug",
+          "type": "varchar(120)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "image_url",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "sort_order",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Danh mục sản phẩm phân cấp"
+    },
+    {
+      "name": "coupon_categories",
+      "columns": [
+        {
+          "name": "coupon_id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": [
+            "coupons"
+          ]
+        },
+        {
+          "name": "category_id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": [
+            "categories"
+          ]
+        }
+      ],
+      "meaning": "Danh mục được áp dụng mã giảm giá"
+    },
+    {
+      "name": "coupon_return_receipts",
+      "columns": [
+        {
+          "name": "return_id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": [
+            "order_returns"
+          ]
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "orders"
+          ]
+        },
+        {
+          "name": "coupon_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "coupons"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Xác nhận hoàn lại lượt dùng mã"
+    },
+    {
+      "name": "coupons",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "code",
+          "type": "varchar(50)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "type",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "value",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "min_order_amount",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "max_discount_amount",
+          "type": "numeric(12,2)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "max_uses",
+          "type": "integer",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "used_count",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "starts_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Mã giảm giá và điều kiện sử dụng"
+    },
+    {
+      "name": "email_verification_tokens",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "token_hash",
+          "type": "varchar(64)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_used",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Thông tin xác minh địa chỉ thư điện tử"
+    },
+    {
+      "name": "inventory",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "variant_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "product_variants"
+          ]
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "reserved_quantity",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "reorder_threshold",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Số lượng tồn kho và số lượng đang giữ"
+    },
+    {
+      "name": "inventory_return_receipts",
+      "columns": [
+        {
+          "name": "return_id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": [
+            "order_returns"
+          ]
+        },
+        {
+          "name": "items_fingerprint",
+          "type": "varchar(64)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Xác nhận hoàn lại tồn kho"
+    },
+    {
+      "name": "notifications",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "type",
+          "type": "varchar(30)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "title",
+          "type": "varchar(255)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_read",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "ref_type",
+          "type": "varchar(30)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "ref_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "read_at",
+          "type": "timestamptz",
+          "required": false,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Thông báo của người dùng"
+    },
+    {
+      "name": "order_daily_counters",
+      "columns": [
+        {
+          "name": "order_date",
+          "type": "date",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "last_value",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Bộ đếm phục vụ đánh số đơn theo ngày"
+    },
+    {
+      "name": "order_items",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "orders"
+          ]
+        },
+        {
+          "name": "variant_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "product_variants"
+          ]
+        },
+        {
+          "name": "product_name_snapshot",
+          "type": "varchar(300)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "variant_sku_snapshot",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "variant_size_snapshot",
+          "type": "varchar(20)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "variant_color_snapshot",
+          "type": "varchar(50)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "variant_image_snapshot",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "unit_price_snapshot",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "subtotal",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "products"
+          ]
+        },
+        {
+          "name": "category_id_snapshot",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "category_name_snapshot",
+          "type": "varchar(150)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "net_amount_snapshot",
+          "type": "numeric(12,2)",
+          "required": false,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Chi tiết hàng hóa và giá tại thời điểm đặt"
+    },
+    {
+      "name": "order_returns",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "orders"
+          ]
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "reason",
+          "type": "varchar(1000)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "admin_note",
+          "type": "varchar(1000)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "requested_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Yêu cầu trả toàn bộ đơn hàng"
+    },
+    {
+      "name": "order_status_history",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "orders"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "varchar(30)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "changed_by",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Lịch sử xử lý đơn hàng"
+    },
+    {
+      "name": "orders",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "order_number",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "shipping_name",
+          "type": "varchar(150)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "shipping_phone",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "shipping_province",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "shipping_district",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "shipping_ward",
+          "type": "varchar(100)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "shipping_street",
+          "type": "varchar(255)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "shipping_method",
+          "type": "varchar(10)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "subtotal",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "shipping_fee",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "discount_amount",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "total_amount",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "payment_method",
+          "type": "varchar(30)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "payment_status",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "status",
+          "type": "varchar(30)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "coupon_code",
+          "type": "varchar(50)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "ordered_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "paid_at",
+          "type": "timestamptz",
+          "required": false,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Đơn hàng và thông tin giao nhận"
+    },
+    {
+      "name": "password_reset_tokens",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "token_hash",
+          "type": "varchar(255)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_used",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Thông tin khôi phục mật khẩu"
+    },
+    {
+      "name": "payment_transactions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "orders"
+          ]
+        },
+        {
+          "name": "app_trans_id",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "method",
+          "type": "varchar(30)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "amount",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "zp_trans_id",
+          "type": "varchar(100)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "raw_response",
+          "type": "jsonb",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Giao dịch thanh toán trực tuyến"
+    },
+    {
+      "name": "product_images",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "products"
+          ]
+        },
+        {
+          "name": "image_url",
+          "type": "text",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "sort_order",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_primary",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "cloudinary_public_id",
+          "type": "varchar(255)",
+          "required": false,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Hình ảnh sản phẩm"
+    },
+    {
+      "name": "product_tags",
+      "columns": [
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": [
+            "products"
+          ]
+        },
+        {
+          "name": "tag_id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": [
+            "tags"
+          ]
+        }
+      ],
+      "meaning": "Phân loại sản phẩm theo nhãn"
+    },
+    {
+      "name": "product_variants",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "products"
+          ]
+        },
+        {
+          "name": "sku",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "size",
+          "type": "varchar(20)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "color",
+          "type": "varchar(50)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "color_hex",
+          "type": "varchar(7)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "price",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "original_price",
+          "type": "numeric(12,2)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "image_url",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Lựa chọn màu sắc, kích cỡ và giá bán"
+    },
+    {
+      "name": "products",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "category_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "categories"
+          ]
+        },
+        {
+          "name": "brand_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "brands"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "varchar(300)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "slug",
+          "type": "varchar(350)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "gender",
+          "type": "varchar(20)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "style",
+          "type": "varchar(50)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "material",
+          "type": "varchar(100)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "base_price",
+          "type": "numeric(12,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "avg_rating",
+          "type": "numeric(3,2)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "review_count",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "total_sold",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Sản phẩm kinh doanh"
+    },
+    {
+      "name": "recommendation_logs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "type",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "source",
+          "type": "varchar(30)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "product_ids",
+          "type": "jsonb",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "clicked_product_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "products"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Lịch sử tương tác gợi ý trước đây"
+    },
+    {
+      "name": "recommendation_telemetry",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "response_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "render_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "recommendation_telemetry"
+          ]
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "recommendation_telemetry",
+            "users"
+          ]
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "recommendation_telemetry"
+          ]
+        },
+        {
+          "name": "placement",
+          "type": "varchar(32)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "pool_source",
+          "type": "varchar(24)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "fallback_reason",
+          "type": "varchar(64)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "item_origin",
+          "type": "varchar(24)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "event_type",
+          "type": "varchar(10)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_implicit",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "impression_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "recommendation_telemetry"
+          ]
+        },
+        {
+          "name": "provenance",
+          "type": "varchar(16)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Lượt hiển thị và lượt nhấp gợi ý có liên kết"
+    },
+    {
+      "name": "refresh_tokens",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "token_hash",
+          "type": "varchar(255)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "device_info",
+          "type": "varchar(255)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "is_revoked",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Thông tin duy trì phiên đăng nhập"
+    },
+    {
+      "name": "reviews",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "products"
+          ]
+        },
+        {
+          "name": "order_item_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "order_items"
+          ]
+        },
+        {
+          "name": "rating",
+          "type": "smallint",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Đánh giá và kết quả kiểm duyệt"
+    },
+    {
+      "name": "roles",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "name",
+          "type": "varchar(50)",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Vai trò sử dụng hệ thống"
+    },
+    {
+      "name": "security_audit_logs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "event_type",
+          "type": "varchar(50)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "ip_address",
+          "type": "varchar(45)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "user_agent",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Nhật ký an toàn tài khoản"
+    },
+    {
+      "name": "tags",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "name",
+          "type": "varchar(50)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "slug",
+          "type": "varchar(60)",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Nhãn sản phẩm"
+    },
+    {
+      "name": "user_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "session_id",
+          "type": "varchar(64)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "event_type",
+          "type": "varchar(30)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "products"
+          ]
+        },
+        {
+          "name": "category_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "categories"
+          ]
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Hoạt động phục vụ xác định sở thích"
+    },
+    {
+      "name": "user_preference_snapshots",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "category_scores",
+          "type": "jsonb",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "brand_scores",
+          "type": "jsonb",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "tag_scores",
+          "type": "jsonb",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "avg_price_min",
+          "type": "numeric(12,2)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "avg_price_max",
+          "type": "numeric(12,2)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "preferred_price_center",
+          "type": "numeric(12,2)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "style_preferences",
+          "type": "jsonb",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "computed_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "price_preference",
+          "type": "jsonb",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "interaction_count",
+          "type": "bigint",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "last_computed_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "schema_version",
+          "type": "integer",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Kết quả tổng hợp sở thích người dùng"
+    },
+    {
+      "name": "user_roles",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "role_id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": [
+            "roles"
+          ]
+        }
+      ],
+      "meaning": "Phân công vai trò cho người dùng"
+    },
+    {
+      "name": "user_status_history",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "admin_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "previous_status",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "reason",
+          "type": "varchar(1000)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "security_version",
+          "type": "bigint",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Lịch sử trạng thái tài khoản"
+    },
+    {
+      "name": "users",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "username",
+          "type": "varchar(50)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "password_hash",
+          "type": "varchar(255)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "full_name",
+          "type": "varchar(150)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "phone",
+          "type": "varchar(20)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "avatar_url",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "email_verified_at",
+          "type": "timestamptz",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "avatar_public_id",
+          "type": "varchar(255)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "security_version",
+          "type": "bigint",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "status_before_ban",
+          "type": "varchar(20)",
+          "required": false,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Tài khoản người dùng"
+    },
+    {
+      "name": "wishlist_items",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "products"
+          ]
+        },
+        {
+          "name": "added_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Sản phẩm yêu thích của người dùng"
+    },
+    {
+      "name": "admin_notifications",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "type",
+          "type": "varchar(50)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "title",
+          "type": "varchar(255)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "ref_type",
+          "type": "varchar(30)",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "ref_id",
+          "type": "uuid",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "source_event_id",
+          "type": "varchar(100)",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Nội dung thông báo nghiệp vụ quản trị"
+    },
+    {
+      "name": "admin_notification_recipients",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "pk": true,
+          "references": []
+        },
+        {
+          "name": "notification_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "admin_notifications"
+          ]
+        },
+        {
+          "name": "admin_id",
+          "type": "uuid",
+          "required": true,
+          "pk": false,
+          "references": [
+            "users"
+          ]
+        },
+        {
+          "name": "is_read",
+          "type": "boolean",
+          "required": true,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "read_at",
+          "type": "timestamptz",
+          "required": false,
+          "pk": false,
+          "references": []
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "pk": false,
+          "references": []
+        }
+      ],
+      "meaning": "Người nhận và trạng thái đọc thông báo"
+    }
+  ],
+  "relationships": [
+    {
+      "parent": "users",
+      "child": "addresses",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "carts",
+      "child": "cart_items",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "cart_id"
+      ]
+    },
+    {
+      "parent": "product_variants",
+      "child": "cart_items",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "variant_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "carts",
+      "parentCardinality": "1",
+      "childCardinality": "0..1",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "categories",
+      "child": "categories",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "parent_id"
+      ]
+    },
+    {
+      "parent": "categories",
+      "child": "coupon_categories",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "category_id"
+      ]
+    },
+    {
+      "parent": "coupons",
+      "child": "coupon_categories",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "coupon_id"
+      ]
+    },
+    {
+      "parent": "coupons",
+      "child": "coupon_return_receipts",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "coupon_id"
+      ]
+    },
+    {
+      "parent": "orders",
+      "child": "coupon_return_receipts",
+      "parentCardinality": "1",
+      "childCardinality": "0..1",
+      "columns": [
+        "order_id"
+      ]
+    },
+    {
+      "parent": "order_returns",
+      "child": "coupon_return_receipts",
+      "parentCardinality": "1",
+      "childCardinality": "0..1",
+      "columns": [
+        "return_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "email_verification_tokens",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "product_variants",
+      "child": "inventory",
+      "parentCardinality": "1",
+      "childCardinality": "0..1",
+      "columns": [
+        "variant_id"
+      ]
+    },
+    {
+      "parent": "order_returns",
+      "child": "inventory_return_receipts",
+      "parentCardinality": "1",
+      "childCardinality": "0..1",
+      "columns": [
+        "return_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "notifications",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "orders",
+      "child": "order_items",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "order_id"
+      ]
+    },
+    {
+      "parent": "products",
+      "child": "order_items",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "product_id"
+      ]
+    },
+    {
+      "parent": "product_variants",
+      "child": "order_items",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "variant_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "order_returns",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "decided_by"
+      ]
+    },
+    {
+      "parent": "orders",
+      "child": "order_returns",
+      "parentCardinality": "1",
+      "childCardinality": "0..1",
+      "columns": [
+        "order_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "order_returns",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "order_status_history",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "changed_by"
+      ]
+    },
+    {
+      "parent": "orders",
+      "child": "order_status_history",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "order_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "orders",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "password_reset_tokens",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "orders",
+      "child": "payment_transactions",
+      "parentCardinality": "1",
+      "childCardinality": "0..1",
+      "columns": [
+        "order_id"
+      ]
+    },
+    {
+      "parent": "products",
+      "child": "product_images",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "product_id"
+      ]
+    },
+    {
+      "parent": "products",
+      "child": "product_tags",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "product_id"
+      ]
+    },
+    {
+      "parent": "tags",
+      "child": "product_tags",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "tag_id"
+      ]
+    },
+    {
+      "parent": "products",
+      "child": "product_variants",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "product_id"
+      ]
+    },
+    {
+      "parent": "brands",
+      "child": "products",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "brand_id"
+      ]
+    },
+    {
+      "parent": "categories",
+      "child": "products",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "category_id"
+      ]
+    },
+    {
+      "parent": "products",
+      "child": "recommendation_logs",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "clicked_product_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "recommendation_logs",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "recommendation_telemetry",
+      "child": "recommendation_telemetry",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..1",
+      "columns": [
+        "impression_id",
+        "user_id",
+        "render_id",
+        "product_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "recommendation_telemetry",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "refresh_tokens",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "order_items",
+      "child": "reviews",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..1",
+      "columns": [
+        "order_item_id"
+      ]
+    },
+    {
+      "parent": "products",
+      "child": "reviews",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "product_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "reviews",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "security_audit_logs",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "categories",
+      "child": "user_events",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "category_id"
+      ]
+    },
+    {
+      "parent": "products",
+      "child": "user_events",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "product_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "user_events",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "user_preference_snapshots",
+      "parentCardinality": "1",
+      "childCardinality": "0..1",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "roles",
+      "child": "user_roles",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "role_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "user_roles",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "user_status_history",
+      "parentCardinality": "0..1",
+      "childCardinality": "0..*",
+      "columns": [
+        "admin_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "user_status_history",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "products",
+      "child": "wishlist_items",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "product_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "wishlist_items",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "parent": "admin_notifications",
+      "child": "admin_notification_recipients",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "notification_id"
+      ]
+    },
+    {
+      "parent": "users",
+      "child": "admin_notification_recipients",
+      "parentCardinality": "1",
+      "childCardinality": "0..*",
+      "columns": [
+        "admin_id"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "order_reporting_facts",
+      "meaning": "Tổng hợp bằng chứng thanh toán, giao hàng và thời điểm ghi nhận doanh thu."
+    },
+    {
+      "name": "order_reporting_lines",
+      "meaning": "Phân bổ giá trị giảm giá trên các dòng hàng để lập báo cáo."
+    },
+    {
+      "name": "catalog_active_skus",
+      "meaning": "Danh sách lựa chọn sản phẩm đang được phép bán."
+    },
+    {
+      "name": "order_reporting_events",
+      "meaning": "Các phát sinh bán hàng và trả hàng dùng cho báo cáo."
+    },
+    {
+      "name": "order_reporting_line_events",
+      "meaning": "Các phát sinh báo cáo theo dòng hàng."
+    },
+    {
+      "name": "recommendation_eligible_customers",
+      "meaning": "Tập khách hàng đủ điều kiện đo lường gợi ý."
+    }
+  ],
+  "note": "Dấu bắt buộc và khóa phản ánh cấu trúc định nghĩa. Không bao gồm dữ liệu cá nhân, mật khẩu thực, khóa bí mật hoặc dữ liệu giao dịch. Các bảng liên kết có khóa chính ghép được giữ nguyên."
+}

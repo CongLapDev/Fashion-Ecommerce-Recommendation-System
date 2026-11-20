@@ -13,7 +13,8 @@ rectangle "Customer đăng nhập" {
  usecase "C4 Danh sách / chi tiết / hủy đơn" as ORD
  usecase "C5 Viết review" as REVIEW
  usecase "Kiểm tra giao dịch đủ điều kiện" as ELIG
- usecase "C6 Xem gợi ý Home / PDP" as REC
+ usecase "C6 Gợi ý Home/PDP/popup/cart, bán chạy" as REC
+ usecase "C10 Lịch sử xem local + server chính mình" as HISTORY
  usecase "C7 Gửi yêu cầu hoàn toàn đơn" as RET
  usecase "Kiểm tra ownership / giao-PAID / cửa sổ7 ngày" as WINDOW
  usecase "C8 Xem trạng thái / lý do quyết định hoàn" as RESULT
@@ -25,6 +26,7 @@ Customer --> CHECK
 Customer --> ORD
 Customer --> REVIEW
 Customer --> REC
+Customer --> HISTORY
 Customer --> RET
 Customer --> RESULT
 Customer --> NOTIF

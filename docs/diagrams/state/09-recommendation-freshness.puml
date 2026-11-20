@@ -1,9 +1,9 @@
 @startuml
-title DirtyState freshness — mô hình RAM, enabled=false mặc định
+title DirtyState freshness — mô hình RAM, enabled=true mặc định (08/11/2026)
 [*] --> Disabled : flag false
 [*] --> Idle : flag true
 Idle --> Pending : VIEW / CART / WISHLIST mới
-Pending --> Pending : chưa threshold/cooldown hoặc lastDirtyAt quá mới
+Pending --> Pending : chưa threshold/cooldown
 Pending --> Computing : eligible + enqueue accepted
 Pending --> Pending : lock busy / enqueue rejected
 Computing --> Computing : event mới giữ pending
@@ -13,7 +13,7 @@ Computing --> Pending : computed; còn tín hiệu mới
 Pending --> Computing : sweeper60s + đủ điều kiện
 legend bottom
  markDirty kiểm eligible theo lastRequested/lastComputed.
- Sweeper còn kiểm lastDirtyAt + cooldown, không scan DB toàn bộ.
+ Sweeper dùng cooldown enqueue/compute, không chờ idle từ lastDirtyAt; không scan DB toàn bộ.
  initialState/onComputed có đọc snapshot; không nói tracker tuyệt đối không đọc DB.
  Restart mất map; chưa eviction/fencing lease đầy đủ.
 endlegend

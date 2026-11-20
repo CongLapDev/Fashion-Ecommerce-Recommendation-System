@@ -1,0 +1,149 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="05-cart-wishlist" name="Giỏ hàng và sản phẩm yêu thích">
+    <mxGraphModel dx="3500" dy="2110.0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="3500" pageHeight="2110.0" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="link-0" edge="1" parent="1" source="customer" target="guest" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=block;endFill=0;startFill=0;endSize=17;exitX=0;exitY=0.4;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0;entryY=0.4;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;" umlRelation="generalization" rationale="Chuyên biệt hóa vai trò hoặc phương thức; không phải thứ tự thực hiện.">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="25" y="1396.0" />
+              <mxPoint x="25" y="526.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-1" edge="1" parent="1" source="guest" target="view" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=none;endFill=1;startFill=0;endSize=9;exitX=0.5;exitY=0.3888888888888889;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.2865598084950744;entryY=0.9521540496891969;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;" umlRelation="association" rationale="Tác nhân tham gia mục tiêu này.">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-2" edge="1" parent="1" source="guest" target="add" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=none;endFill=1;startFill=0;endSize=9;exitX=0.5;exitY=0.3888888888888889;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.10583817112742105;entryY=0.8076303831870705;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;" umlRelation="association" rationale="Tác nhân tham gia mục tiêu này.">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-3" edge="1" parent="1" source="guest" target="rec" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=none;endFill=1;startFill=0;endSize=9;exitX=0.5;exitY=0.3888888888888889;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.20388803856169485;entryY=0.09711328354839027;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;" umlRelation="association" rationale="Tác nhân tham gia mục tiêu này.">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-4" edge="1" parent="1" source="customer" target="wish" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=none;endFill=1;startFill=0;endSize=9;exitX=0.5;exitY=0.3888888888888889;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.0003219858330754666;entryY=0.5179410746110354;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;" umlRelation="association" rationale="Tác nhân tham gia mục tiêu này.">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-5" edge="1" parent="1" source="customer" target="wish-add" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=none;endFill=1;startFill=0;endSize=9;exitX=0.5;exitY=0.3888888888888889;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.015811069167790348;entryY=0.3752559449931112;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;" umlRelation="association" rationale="Tác nhân tham gia mục tiêu này.">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="493.0" y="1323.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-6" edge="1" parent="1" source="quantity" target="view" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=0.18222579903028358;exitY=0.11396948670078122;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.8177742009697164;entryY=0.8860305132992188;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" umlRelation="extend" rationale="Xem giỏ vẫn hoàn chỉnh khi không thay đổi số lượng." condition="chọn đổi số lượng" extensionPoint="Chỉnh sửa mục giỏ">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-7" edge="1" parent="1" source="remove" target="view" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=0.3096933464089505;exitY=0.037632854109446556;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.6903066535910495;entryY=0.9623671458905534;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" umlRelation="extend" rationale="Xóa là lựa chọn khi quản lý giỏ, không phải bước bắt buộc." condition="chọn xóa sản phẩm" extensionPoint="Chỉnh sửa mục giỏ">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-8" edge="1" parent="1" source="add" target="variant" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" umlRelation="include" rationale="Thêm giỏ phải đúng biến thể và số lượng hợp lệ; chưa giữ kho." condition="" extensionPoint="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-9" edge="1" parent="1" source="quantity" target="variant" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=0.7782637670426779;exitY=0.08458541678075576;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.22173623295732214;entryY=0.9154145832192442;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" umlRelation="include" rationale="Thay đổi số lượng phải được kiểm tra." condition="" extensionPoint="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-10" edge="1" parent="1" source="wish-remove" target="wish" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=0.18222579903028358;exitY=0.11396948670078122;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.8177742009697164;entryY=0.8860305132992188;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" umlRelation="extend" rationale="Xem danh sách không bắt buộc bỏ sản phẩm." condition="chọn bỏ sản phẩm" extensionPoint="Quản lý yêu thích">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-11" edge="1" parent="1" source="wish-add" target="wish-check" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" umlRelation="include" rationale="Chỉ lưu sản phẩm hợp lệ theo quy tắc dịch vụ." condition="" extensionPoint="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link-12" edge="1" parent="1" source="rec" target="exclusion" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=0.9170008602170616;exitY=0.22411907898836037;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.08299913978293832;entryY=0.22411907898836037;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" umlRelation="include" rationale="Gợi ý theo giỏ không đưa lại sản phẩm thuộc tập giỏ đầy đủ." condition="" extensionPoint="">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1825.0" y="700.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="system" value="HCL FASHION" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=22;fontColor=#0f172a;fontStyle=1;align=center;verticalAlign=middle;shadow=0;spacing=6;verticalAlign=top;spacingTop=8;align=left;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="360" y="100" width="2780" height="1795.0" />
+        </mxCell>
+        <mxCell id="guest" value="" style="shape=umlActor;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=16;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;strokeColor=#475569;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="115.0" y="490.0" width="80" height="90" />
+        </mxCell>
+        <mxCell id="guest-label" value="Khách truy cập&#10;(Guest)" style="text;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=18;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40.0" y="606.0" width="230" height="72" />
+        </mxCell>
+        <mxCell id="customer" value="" style="shape=umlActor;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=16;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;strokeColor=#475569;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="115.0" y="1360.0" width="80" height="90" />
+        </mxCell>
+        <mxCell id="customer-label" value="Khách hàng&#10;(Customer)" style="text;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=18;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40.0" y="1476.0" width="230" height="72" />
+        </mxCell>
+        <mxCell id="uml-note" value="Nét liền: tham gia. Tam giác rỗng: kế thừa/chuyên biệt. «include»: hành vi bắt buộc. «extend»: hành vi bổ sung theo điều kiện trong ngoặc vuông.&#10;Phiên và quyền hợp lệ là tiền điều kiện của nghiệp vụ được bảo vệ; không bắt đăng nhập lại trong từng chức năng." style="text;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=18;fontColor=#0f172a;fontStyle=0;align=left;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="200" y="1995.0" width="3100" height="90" />
+        </mxCell>
+        <mxCell id="view" value="Xem giỏ hàng" style="ellipse;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java" extensionPoints="Chỉnh sửa mục giỏ">
+          <mxGeometry as="geometry" x="155.0" y="85.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="wish" value="Xem danh sách yêu thích" style="ellipse;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java" extensionPoints="Quản lý yêu thích">
+          <mxGeometry as="geometry" x="155.0" y="1245.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="add" value="Thêm sản phẩm vào giỏ" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="1175.0" y="85.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="quantity" value="Đổi số lượng trong giỏ" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="1175.0" y="375.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="remove" value="Xóa sản phẩm khỏi giỏ" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="1175.0" y="665.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="variant" value="Kiểm tra biến thể và số lượng" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="2005.0" y="85.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="wish-add" value="Lưu sản phẩm yêu thích" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="1175.0" y="1245.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="wish-remove" value="Bỏ sản phẩm yêu thích" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="1175.0" y="1535.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="wish-check" value="Kiểm tra sản phẩm được phép lưu" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="2005.0" y="1245.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="rec" value="Xem gợi ý theo giỏ hàng" style="ellipse;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="455.0" y="665.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="exclusion" value="Loại sản phẩm đang có trong giỏ" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system" useCaseSources="backend\src\main\java\com\conglapdev\fashionecommerce\cart\service\CartService.java;backend\src\main\java\com\conglapdev\fashionecommerce\cart\controller\CartController.java;backend\src\main\java\com\conglapdev\fashionecommerce\wishlist\service\WishlistService.java">
+          <mxGeometry as="geometry" x="2005.0" y="665.0" width="470" height="110" />
+        </mxCell>
+        <mxCell id="link-6-uml-label" value="«extend»&#10;[chọn đổi số lượng]" vertex="1" connectable="0" parent="link-6" style="edgeLabel;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontColor=#0f172a;labelBackgroundColor=#ffffff;fillColor=#ffffff;strokeColor=none;spacing=3;">
+          <mxGeometry as="geometry" x="0.0" y="0" relative="1" width="245" height="52">
+            <mxPoint as="offset" x="0" y="32.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-7-uml-label" value="«extend»&#10;[chọn xóa sản phẩm]" vertex="1" connectable="0" parent="link-7" style="edgeLabel;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontColor=#0f172a;labelBackgroundColor=#ffffff;fillColor=#ffffff;strokeColor=none;spacing=3;">
+          <mxGeometry as="geometry" x="0.0" y="0" relative="1" width="245" height="52">
+            <mxPoint as="offset" x="0" y="-32.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-8-uml-label" value="«include»" vertex="1" connectable="0" parent="link-8" style="edgeLabel;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontColor=#0f172a;labelBackgroundColor=#ffffff;fillColor=#ffffff;strokeColor=none;spacing=3;">
+          <mxGeometry as="geometry" x="0.0" y="0" relative="1" width="245" height="30">
+            <mxPoint as="offset" x="0" y="-21.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-9-uml-label" value="«include»" vertex="1" connectable="0" parent="link-9" style="edgeLabel;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontColor=#0f172a;labelBackgroundColor=#ffffff;fillColor=#ffffff;strokeColor=none;spacing=3;">
+          <mxGeometry as="geometry" x="0.0" y="0" relative="1" width="245" height="30">
+            <mxPoint as="offset" x="0" y="-21.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-10-uml-label" value="«extend»&#10;[chọn bỏ sản phẩm]" vertex="1" connectable="0" parent="link-10" style="edgeLabel;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontColor=#0f172a;labelBackgroundColor=#ffffff;fillColor=#ffffff;strokeColor=none;spacing=3;">
+          <mxGeometry as="geometry" x="0.0" y="0" relative="1" width="245" height="52">
+            <mxPoint as="offset" x="0" y="-32.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-11-uml-label" value="«include»" vertex="1" connectable="0" parent="link-11" style="edgeLabel;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontColor=#0f172a;labelBackgroundColor=#ffffff;fillColor=#ffffff;strokeColor=none;spacing=3;">
+          <mxGeometry as="geometry" x="0.0" y="0" relative="1" width="245" height="30">
+            <mxPoint as="offset" x="0" y="-21.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-12-uml-label" value="«include»" vertex="1" connectable="0" parent="link-12" style="edgeLabel;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontColor=#0f172a;labelBackgroundColor=#ffffff;fillColor=#ffffff;strokeColor=none;spacing=3;">
+          <mxGeometry as="geometry" x="0.1499999999999999" y="0" relative="1" width="245" height="30">
+            <mxPoint as="offset" x="0" y="-21.0" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

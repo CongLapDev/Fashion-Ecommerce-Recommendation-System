@@ -1,0 +1,80 @@
+{
+  "diagrams": 9,
+  "syntax": "PASS",
+  "xml": "PASS",
+  "pythonAst": "PASS",
+  "models": [
+    {
+      "id": 20,
+      "source": "20-erd-account.puml",
+      "svg": "20-erd-account.svg",
+      "width": "1303px",
+      "height": "625px",
+      "sha256": "9728163c56fb6a1017b64f27e99b2496db158d4262ec99b8d49ba73212d533e3"
+    },
+    {
+      "id": 21,
+      "source": "21-erd-catalog.puml",
+      "svg": "21-erd-catalog.svg",
+      "width": "610px",
+      "height": "1109px",
+      "sha256": "edb86ea99a2a06b87cd5a5d6e7ac2b7e656afba7d36439ba0d670137d33b4643"
+    },
+    {
+      "id": 22,
+      "source": "22-erd-commerce.puml",
+      "svg": "22-erd-commerce.svg",
+      "width": "815px",
+      "height": "909px",
+      "sha256": "8134869de1c07e9f6c155615d6f3c00957d2d5ed394db1e10a143ec9c9cc4edb"
+    },
+    {
+      "id": 23,
+      "source": "23-erd-after-sales.puml",
+      "svg": "23-erd-after-sales.svg",
+      "width": "987px",
+      "height": "647px",
+      "sha256": "5dd8b360bc9750971e1ab66e5c8b4128a71a06c8c0f99daf840c3e0f22c5f103"
+    },
+    {
+      "id": 24,
+      "source": "24-erd-personalization.puml",
+      "svg": "24-erd-personalization.svg",
+      "width": "895px",
+      "height": "554px",
+      "sha256": "2dcb93dbad072a77440f69bdd9df9ed154fac83cb27922812aff43b24d45c181"
+    },
+    {
+      "id": 25,
+      "source": "25-screen-storefront.puml",
+      "svg": "25-screen-storefront.svg",
+      "width": "695px",
+      "height": "847px",
+      "sha256": "3c78b639dd815ab1f7145be2ca2bb8e1a578287b87b96652eb7d5c4eb08679a8"
+    },
+    {
+      "id": 26,
+      "source": "26-screen-admin.puml",
+      "svg": "26-screen-admin.svg",
+      "width": "1317px",
+      "height": "872px",
+      "sha256": "861a28f5e19dfad96ba5616ec2f5c8f7f6eeb373b3688f0d617c2e19e1e02deb"
+    },
+    {
+      "id": 27,
+      "source": "27-deployment.puml",
+      "svg": "27-deployment.svg",
+      "width": "1452px",
+      "height": "1058px",
+      "sha256": "a348c1a8458a1b4d1a1df0fcb17dbd4de5cd6a57bfc04bcba1171f1ee71a289e"
+    },
+    {
+      "id": 28,
+      "source": "28-erd-notifications.puml",
+      "svg": "28-erd-notifications.svg",
+      "width": "502px",
+      "height": "528px",
+      "sha256": "8690a5359aafff64ba3eab34511a409fb48ca45cdf2820f2d9ceefa11a0d0609"
+    }
+  ]
+}

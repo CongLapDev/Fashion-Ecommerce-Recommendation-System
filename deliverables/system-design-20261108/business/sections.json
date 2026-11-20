@@ -1,0 +1,240 @@
+[
+  {
+    "id": "B01",
+    "title": "Sơ đồ ngữ cảnh hệ thống",
+    "file": "01-context-dfd.puml",
+    "purpose": "Xác định ranh giới hệ thống, các tác nhân ngoài và các nhóm thông tin trao đổi. Toàn bộ xử lý bên trong được biểu diễn bằng một tiến trình duy nhất.",
+    "components": [
+      [
+        "Tiến trình 0",
+        "Toàn bộ hệ thống bán hàng HCL Fashion."
+      ],
+      [
+        "Khách vãng lai",
+        "Tra cứu, đăng ký, đăng nhập và sử dụng giỏ hàng chưa gắn tài khoản."
+      ],
+      [
+        "Khách hàng thành viên",
+        "Thực hiện mua hàng và quản lý dữ liệu thuộc tài khoản."
+      ],
+      [
+        "Quản trị viên",
+        "Cung cấp dữ liệu quản trị, quyết định xử lý và khai thác báo cáo."
+      ],
+      [
+        "ZaloPay",
+        "Tiếp nhận giao dịch và cung cấp kết quả thanh toán."
+      ],
+      [
+        "Thư điện tử; Google",
+        "Hai dịch vụ ngoài hỗ trợ thông báo và xác thực định danh."
+      ]
+    ],
+    "assessment": "Ranh giới rõ ràng giúp phân biệt dữ liệu do người dùng cung cấp với kết quả do dịch vụ ngoài xác nhận. Luồng mang tên dữ liệu, không mô tả lời gọi xử lý.",
+    "limits": "Sử dụng quy ước Yourdon–DeMarco: hình tròn là tiến trình, hình chữ nhật là tác nhân ngoài. Không có kho dữ liệu ở mức ngữ cảnh. Luồng Google mô tả quan hệ định danh ở mức lôgic, không yêu cầu giao tiếp mạng mới cho từng lần đăng nhập; kết quả tiếp nhận thư không đồng nghĩa người nhận đã đọc thư."
+  },
+  {
+    "id": "B02",
+    "title": "Sơ đồ phân rã chức năng tổng thể",
+    "file": "02-bfd-overview.puml",
+    "purpose": "Thiết lập cấu trúc chức năng có thứ bậc, phân định hai khối người dùng và quản trị. Các nhánh chi tiết được triển khai ở hai sơ đồ tiếp theo.",
+    "components": [
+      [
+        "Mức hệ thống",
+        "Hệ thống HCL Fashion."
+      ],
+      [
+        "Khối người dùng",
+        "Các hoạt động trước, trong và sau mua hàng."
+      ],
+      [
+        "Khối quản trị",
+        "Quản trị dữ liệu, thực hiện nghiệp vụ và giám sát hoạt động."
+      ],
+      [
+        "Nhánh chức năng",
+        "Một nhóm công việc cùng mục đích nghiệp vụ."
+      ]
+    ],
+    "assessment": "Cây phân rã cho phép kiểm tra phạm vi theo từng khối mà không trộn lẫn tác vụ phát triển phần mềm với chức năng của hệ thống.",
+    "limits": "Đường nối thể hiện quan hệ bao hàm chức năng, không phải thứ tự xử lý hoặc luồng dữ liệu. Cấp khối là cấp tổ chức phạm vi; mức 0–1–2 của từng khối được chi tiết hóa bên dưới."
+  },
+  {
+    "id": "B03",
+    "title": "Phân rã chức năng khối người dùng",
+    "file": "03-bfd-storefront.puml",
+    "purpose": "Phân rã khối người dùng từ phạm vi chung đến các nghiệp vụ lớn và chức năng chi tiết, bao quát khách vãng lai và khách hàng thành viên.",
+    "components": [
+      [
+        "Mức 0",
+        "Khối người dùng."
+      ],
+      [
+        "Mức 1",
+        "Sáu nhóm từ quản lý tài khoản đến đánh giá và gợi ý."
+      ],
+      [
+        "Mức 2",
+        "Các chức năng thực hiện mục tiêu mua sắm cụ thể."
+      ],
+      [
+        "Giỏ hàng; lịch sử xem",
+        "Có thể sử dụng trước đăng nhập; quyền và cách lưu phụ thuộc trạng thái tài khoản."
+      ]
+    ],
+    "assessment": "Phân rã theo hành trình mua sắm làm rõ chức năng trước mua, giao dịch và sau mua. Gợi ý sản phẩm được xem là tiện ích hỗ trợ, không phải điều kiện để đặt hàng.",
+    "limits": "Khách vãng lai phải đăng nhập trước khi đặt hàng. Mô hình không bổ sung xác thực OTP, theo dõi vận đơn của hãng vận chuyển hay phát hành hóa đơn điện tử."
+  },
+  {
+    "id": "B04",
+    "title": "Phân rã chức năng khối quản trị",
+    "file": "04-bfd-admin.puml",
+    "purpose": "Làm rõ phạm vi điều hành cửa hàng từ quản trị dữ liệu đến xử lý giao dịch, giám sát và tiếp nhận cảnh báo.",
+    "components": [
+      [
+        "Mức 0",
+        "Khối quản trị."
+      ],
+      [
+        "Mức 1",
+        "Sáu nhóm quản trị dữ liệu, giao dịch và vận hành."
+      ],
+      [
+        "Mức 2",
+        "Các chức năng quản trị chi tiết theo quyền truy cập."
+      ],
+      [
+        "Thông báo vận hành",
+        "Gắn với đơn cần xử lý, yêu cầu trả hàng, đánh giá chờ duyệt và tồn kho thấp."
+      ]
+    ],
+    "assessment": "Chức năng điều chỉnh kho, xử lý đơn và trả hàng được tách biệt để tránh nhầm lẫn giữa dữ liệu tồn kho và trạng thái thực hiện đơn. Thông báo hỗ trợ điều hướng tới công việc cần xử lý.",
+    "limits": "Chấp nhận trả hàng không tự động chuyển tiền hoàn trả qua cổng thanh toán. Mô hình hiện tại không có quản lý nhà cung cấp, phiếu nhập kho hoặc nhiều cửa hàng."
+  },
+  {
+    "id": "B05",
+    "title": "Sơ đồ ca sử dụng tổng quan",
+    "file": "05-usecase-overall.puml",
+    "purpose": "Cung cấp góc nhìn phạm vi và tác nhân trước khi đi vào ca sử dụng chi tiết của từng phân hệ.",
+    "components": [
+      [
+        "Khách vãng lai",
+        "Tra cứu, giỏ hàng và nhận gợi ý chưa yêu cầu tài khoản."
+      ],
+      [
+        "Khách hàng thành viên",
+        "Thực hiện đặt hàng, theo dõi đơn, gửi trả hàng và đánh giá."
+      ],
+      [
+        "Quản trị viên",
+        "Quản trị và quyết định xử lý các nghiệp vụ được phân quyền."
+      ],
+      [
+        "Dịch vụ ngoài",
+        "Google hỗ trợ định danh; ZaloPay xử lý thanh toán; thư điện tử chuyển thông báo."
+      ]
+    ],
+    "assessment": "Tách người sử dụng và dịch vụ hỗ trợ làm rõ trách nhiệm tại ranh giới hệ thống. Các mục trên là nhóm mục tiêu; quan hệ bắt buộc và mở rộng được thể hiện ở sơ đồ chi tiết.",
+    "limits": "Không suy diễn khách vãng lai có quyền đặt hàng hoặc quản trị viên có quyền thay mặt khách sử dụng mọi dữ liệu cá nhân. “Hệ thống” không được vẽ như một tác nhân đứng ngoài chính nó."
+  },
+  {
+    "id": "B06",
+    "title": "Ca sử dụng xác thực và tài khoản",
+    "file": "06-usecase-account.puml",
+    "purpose": "Mô tả mục tiêu đăng ký, xác thực và quản lý dữ liệu cá nhân; phân biệt hai hình thức đăng nhập hiện có.",
+    "components": [
+      [
+        "Khách vãng lai",
+        "Chưa có phiên đăng nhập hợp lệ."
+      ],
+      [
+        "Người dùng đã đăng nhập",
+        "Khách hàng hoặc quản trị viên thao tác trên hồ sơ của chính mình."
+      ],
+      [
+        "«include»",
+        "Khôi phục mật khẩu luôn kiểm tra liên kết trước khi cho phép thay đổi."
+      ],
+      [
+        "«extend»",
+        "Gửi lại thư là nhánh bổ sung khi quá trình xác minh không thể tiếp tục với thư cũ."
+      ]
+    ],
+    "assessment": "Quy trình xác minh email được tách khỏi đăng ký để phản ánh việc người dùng mở thư ở một thời điểm khác. Cập nhật hồ sơ không trao quyền cập nhật hồ sơ của người khác.",
+    "limits": "Đăng nhập hiện có bằng mật khẩu hoặc Google; không mô tả OTP. Gửi lại thư cũng có thể được khởi tạo trực tiếp, không bắt buộc phải hoàn tất ca xác minh trước đó. Bảo vệ phiên và kiểm tra quyền là điều kiện chung, không nhân bản thành quan hệ bao hàm ở mọi ca sử dụng."
+  },
+  {
+    "id": "B07",
+    "title": "Ca sử dụng danh mục và mua sắm",
+    "file": "07-usecase-shopping.puml",
+    "purpose": "Phân định chức năng mua sắm chung với các mục tiêu yêu cầu tài khoản: yêu thích, đặt hàng và đánh giá sản phẩm đã mua.",
+    "components": [
+      [
+        "Người mua",
+        "Tác nhân khái quát cho khách vãng lai và khách hàng thành viên."
+      ],
+      [
+        "Quan hệ khái quát hóa",
+        "Hai loại người mua kế thừa các ca tra cứu, giỏ hàng, lịch sử xem và gợi ý."
+      ],
+      [
+        "Chức năng thành viên",
+        "Quản lý yêu thích, đặt hàng và đánh giá theo điều kiện."
+      ]
+    ],
+    "assessment": "Kế thừa tác nhân thể hiện khả năng chung mà không gán quyền thành viên cho khách vãng lai. Không dùng quan hệ bao hàm để diễn tả việc chuyển từ một màn hình sang màn hình khác.",
+    "limits": "Đăng nhập là tiền điều kiện của giao dịch tài khoản. Các chi tiết thanh toán và đơn hàng được mô tả ở sơ đồ tiếp theo; gợi ý lỗi không làm mất khả năng quản lý giỏ hàng."
+  },
+  {
+    "id": "B09",
+    "title": "Ca sử dụng thanh toán và đơn hàng",
+    "file": "09-usecase-payment-orders.puml",
+    "purpose": "Mô tả các nghiệp vụ tạo đơn, thanh toán, theo dõi và yêu cầu trả hàng của khách hàng thành viên.",
+    "components": [
+      [
+        "Khách hàng thành viên",
+        "Thực hiện giao dịch trên tài khoản và đơn hàng thuộc quyền sở hữu."
+      ],
+      [
+        "Kiểm tra giá và tồn kho",
+        "Bắt buộc trước khi hình thành đơn."
+      ],
+      [
+        "Phương thức thanh toán",
+        "Các nhánh lựa chọn trả tiền khi nhận hàng hoặc thanh toán qua ZaloPay."
+      ],
+      [
+        "Yêu cầu trả hàng",
+        "Đề nghị trả toàn bộ đơn khi thỏa các điều kiện nghiệp vụ."
+      ]
+    ],
+    "assessment": "Phân biệt bước xác nhận giá và kho bắt buộc với ưu đãi tùy chọn. Kết quả thanh toán phải được kiểm tra độc lập với dữ liệu chuyển hướng từ trình duyệt.",
+    "limits": "Hai phương thức là các chuyên biệt hóa của việc đặt hàng, không phải hai bước bắt buộc nối tiếp. Chỉ chọn một phương thức cho mỗi đơn. Chưa có hóa đơn điện tử, tra cứu vận đơn tích hợp hoặc hoàn tiền tự động qua cổng thanh toán. Hủy đơn và trả hàng là mục tiêu riêng, có tiền điều kiện, không phải luôn được mở rộng từ ca theo dõi đơn."
+  },
+  {
+    "id": "B08",
+    "title": "Ca sử dụng quản trị và vận hành",
+    "file": "08-usecase-admin.puml",
+    "purpose": "Xác định các mục tiêu quản trị và các ràng buộc khi quyết định xử lý nghiệp vụ.",
+    "components": [
+      [
+        "Quản trị viên",
+        "Tác nhân có quyền thực hiện chức năng quản trị theo điều kiện nghiệp vụ."
+      ],
+      [
+        "Kiểm tra điều kiện chuyển trạng thái",
+        "Bắt buộc trước khi ghi nhận bước xử lý đơn."
+      ],
+      [
+        "Xuất báo cáo",
+        "Mở rộng tùy chọn của việc khai thác báo cáo kinh doanh."
+      ],
+      [
+        "Thông báo quản trị",
+        "Hỗ trợ nhận diện và truy cập công việc cần xử lý."
+      ]
+    ],
+    "assessment": "Phân hệ thể hiện cả quản trị dữ liệu lẫn giám sát hoạt động. Kiểm tra điều kiện trước chuyển trạng thái giảm nguy cơ xác nhận đơn chưa đủ điều kiện thanh toán.",
+    "limits": "Cập nhật gợi ý cho một khách hàng là chức năng chủ động của quản trị viên; cập nhật tự động theo hành vi là xử lý nội bộ. Chỉ chấp nhận trả hàng không chứng minh tiền đã được hoàn; báo cáo lượt nhấp không tự chứng minh tăng doanh thu."
+  }
+]

@@ -20,6 +20,10 @@ import com.conglapdev.fashionecommerce.shared.exception.AppException;
 import com.conglapdev.fashionecommerce.shared.messaging.OrderCreatedMessage;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -188,6 +192,47 @@ class OrderCheckoutPostgresIntegrationTest {
         jdbc.update("INSERT INTO carts(id, user_id) VALUES (?, ?)", cartId, userId);
         jdbc.update("INSERT INTO cart_items(cart_id, variant_id, quantity) VALUES (?, ?, 2)", cartId, variantId);
         return new Fixture(userId, addressId, variantId, cartId);
+    }
+
+    @Test
+    void twoCustomersCheckingOutTheLastUnitProduceOneOrderAndOneInsufficientStock() throws Exception {
+        Fixture first = fixture();
+        jdbc.update("UPDATE inventory SET quantity=1 WHERE variant_id=?", first.variantId());
+        jdbc.update("UPDATE cart_items SET quantity=1 WHERE cart_id=?", first.cartId());
+        Fixture second = anotherCustomer(first.variantId());
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var a = workers.submit(() -> lastUnitAttempt(first, ready, start));
+            var b = workers.submit(() -> lastUnitAttempt(second, ready, start));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            assertThat(List.of(a.get(15, TimeUnit.SECONDS), b.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder("SUCCESS", "INSUFFICIENT_STOCK");
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM orders", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT reserved_quantity FROM inventory WHERE variant_id=?", Integer.class, first.variantId())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cart_items", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT quantity FROM cart_items", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT quantity-reserved_quantity FROM inventory WHERE variant_id=?", Integer.class, first.variantId())).isZero();
+    }
+
+    private String lastUnitAttempt(Fixture fixture, CountDownLatch ready, CountDownLatch start) throws Exception {
+        ready.countDown();
+        if (!start.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("Start timeout");
+        try {
+            checkout.checkout(fixture.userId(), new CheckoutRequest(fixture.addressId(), PaymentMethod.COD, ShippingMethod.STANDARD, null, null, null));
+            return "SUCCESS";
+        } catch (AppException failure) { return failure.code(); }
+    }
+
+    private Fixture anotherCustomer(UUID variant) {
+        UUID user=UUID.randomUUID(), address=UUID.randomUUID(), cart=UUID.randomUUID();
+        jdbc.update("INSERT INTO users(id,email,username,password_hash,full_name,status) VALUES (?,?,?,'hash','Last Unit Customer','ACTIVE')", user, user+"@example.com", user.toString());
+        jdbc.update("INSERT INTO addresses(id,user_id,full_name,phone,province,district,ward,street,is_default) VALUES (?,?,'Receiver','0900000000','HCM','District 1','Ward 1','Test street',true)", address,user);
+        jdbc.update("INSERT INTO carts(id,user_id) VALUES (?,?)", cart,user);
+        jdbc.update("INSERT INTO cart_items(cart_id,variant_id,quantity) VALUES (?,?,1)", cart,variant);
+        return new Fixture(user,address,variant,cart);
     }
 
     private record Fixture(UUID userId, UUID addressId, UUID variantId, UUID cartId) {}

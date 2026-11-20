@@ -1,29 +1,47 @@
 @startuml
-title Login merge — identity, events và cart độc lập
+title Login/logout — behavior, cart và history độc lập
 autonumber
 actor Guest
-participant "AuthContext / storage" as FE
+participant "LoginPage / AuthProvider" as FE
 participant AuthController as AUTH
 participant AuthEventMergeService as MERGE
 database user_events as EVENTS
 participant CartService as CART
-database "carts/cart_items" as DB
-Guest -> FE : login; có session UUID và guest cart
-FE -> AUTH : credential + X-Session-Id
-AUTH -> AUTH : auth transaction commit → tokens
-AUTH -> MERGE : mergeBestEffort(user, session)
-MERGE -> EVENTS : guest rows user_id IS NULL\ntransaction độc lập / idempotent
-MERGE --> AUTH : result hoặc caught error
-AUTH --> FE : token response
-FE -> FE : identity change; invalidate rec requests
-opt có guest cart
- FE -> CART : POST /cart/merge với JWT
- CART -> CART : active/stock; max(server,guest), cap
- CART -> DB : merge server cart
- CART --> FE : cart / skipped items hoặc lỗi retry
+database localStorage as LOCAL
+participant CartProvider as STATE
+Guest -> FE : Password/Google login với session UUID
+FE -> AUTH : Credential + X-Session-Id
+AUTH -> MERGE : mergeBestEffort(user,session)
+MERGE -> EVENTS : Guest rows user_id IS NULL -> user
+MERGE --> AUTH : Result hoặc caught error
+AUTH --> FE : Token response
+FE -> LOCAL : accept: transfer guest history -> account cache
+note right of LOCAL
+ Không replay VIEW; chỉ xóa guest history
+ sau khi ghi account cache thành công.
+end note
+FE -> STATE : Identity đổi: ẩn state, loại request cũ
+opt Có guest cart v2/v3
+ FE -> CART : POST /cart/merge, JWT; không auto replay
+ CART -> CART : Khóa parent, tải items; active/stock/cap
+ CART -> CART : max(server,guest), không cộng
+ CART --> FE : CartResponse + skippedItems
+ alt Thành công
+  FE -> LOCAL : Clear guest cart
+  FE -> STATE : notifyCartChanged -> reload
+  FE --> Guest : Báo dòng bỏ qua / kiểm tra giỏ
+ else Lỗi
+  FE --> Guest : Giữ login + guest cart; retry có chủ đích
+ end
 end
+Guest -> FE : Logout / đổi account
+FE -> FE : Clear local auth ngay; rotate session
+FE -> STATE : Ẩn giỏ/dialog/history account trước
+FE -> LOCAL : Không copy account history sang guest
+FE -> AUTH : Revoke refresh best effort
 legend bottom
- Không gộp event merge/cart merge thành transaction login.
- Logout rotate session; refresh cùng identity không tự refetch.
+ Late refresh kiểm tra token hiện hành trước accept.
+ History chờ auth ready trước lưu namespace.
+ Behavior merge/cart merge không phải một transaction login.
 endlegend
 @enduml

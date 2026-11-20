@@ -1,0 +1,44 @@
+@startwbs
+title Khối quản trị — mức 0, mức 1 và mức 2
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+* 2. Khối quản trị
+** 2.1. Quản trị\nsản phẩm
+*** Tra cứu; thêm; sửa sản phẩm
+*** Quản lý ảnh; màu sắc; kích cỡ
+*** Mở bán; ngừng bán
+*** Quản lý danh mục
+*** Quản lý thương hiệu; nhãn
+** 2.2. Quản lý tồn kho\nvà mã giảm giá
+*** Tra cứu; điều chỉnh tồn kho
+*** Theo dõi hàng sắp hết
+*** Tạo; sửa mã giảm giá
+*** Thiết lập điều kiện; thời hạn
+*** Bật; tắt; theo dõi lượt dùng
+** 2.3. Xử lý đơn hàng\nvà trả hàng
+*** Tra cứu; xác nhận đơn
+*** Chuẩn bị; giao; hoàn tất
+*** Xác nhận thu tiền khi giao
+*** Hủy đơn; ghi lý do
+*** Duyệt; từ chối yêu cầu trả
+*** Hoàn kho; điều chỉnh lượt mã
+** 2.4. Quản lý người dùng\nvà đánh giá
+*** Tra cứu tài khoản; lịch sử đơn
+*** Khóa; mở khóa tài khoản
+*** Xem lịch sử trạng thái
+*** Tra cứu đánh giá cần duyệt
+*** Duyệt; từ chối đánh giá
+** 2.5. Thống kê và\ngiám sát gợi ý
+*** Tổng hợp doanh thu; đơn hàng
+*** Thống kê sản phẩm; khách hàng
+*** Lọc thời gian; xuất báo cáo
+*** Thống kê hiển thị; nhấp gợi ý
+*** Cập nhật gợi ý cho khách hàng
+** 2.6. Theo dõi\nthông báo vận hành
+*** Tiếp nhận thông báo cần xử lý
+*** Xem nội dung; mở nghiệp vụ
+*** Lọc thông báo chưa đọc
+*** Đánh dấu đã đọc
+*** Xem số thông báo chưa đọc
+@endwbs

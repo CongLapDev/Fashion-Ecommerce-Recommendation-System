@@ -1,0 +1,33 @@
+@startdot
+digraph HCL {
+ graph [label="Sơ đồ ngữ cảnh hệ thống HCL Fashion", labelloc=t,
+        rankdir=LR, nodesep=0.8, ranksep=1.5, splines=polyline,
+        bgcolor="white", fontname="Arial", fontsize=18];
+ node [shape=box, fontname="Arial", fontsize=14,
+       color="#475569", style=filled, fillcolor="#EFF6FF", margin="0.2,0.15"];
+ edge [fontname="Arial", fontsize=12, color="#475569", arrowsize=0.8];
+ Guest [label="Khách vãng lai"];
+ Customer [label="Khách hàng thành viên"];
+ Admin [label="Quản trị viên"];
+ System [shape=circle, label="0\nHỆ THỐNG\nHCL FASHION", width=2.8, height=2.8, fixedsize=true];
+ Payment [label="Cổng thanh toán\nZaloPay"];
+ Email [label="Dịch vụ\nthư điện tử"];
+ Google [label="Dịch vụ xác thực\nGoogle"];
+ {rank=same; Guest; Customer; Admin;}
+ {rank=same; Payment; Email; Google;}
+ Guest -> Customer -> Admin [style=invis];
+ Payment -> Email -> Google [style=invis];
+ Guest -> System [label="Tiêu chí sản phẩm;\nthông tin đăng ký, đăng nhập;\ngiỏ hàng"];
+ System -> Guest [label="Thông tin sản phẩm;\nkết quả xác thực; gợi ý", constraint=false];
+ Customer -> System [label="Thông tin tài khoản, đặt hàng;\nyêu cầu trả hàng; đánh giá"];
+ System -> Customer [label="Hồ sơ; thông tin đơn hàng;\nkết quả thanh toán, trả hàng", constraint=false];
+ Admin -> System [label="Dữ liệu quản trị;\nđiều kiện báo cáo;\nquyết định xử lý"];
+ System -> Admin [label="Danh sách nghiệp vụ;\nbáo cáo; thông báo", constraint=false];
+ System -> Payment [label="Thông tin giao dịch;\nthông tin tra soát thanh toán"];
+ Payment -> System [label="Thông tin giao dịch khởi tạo;\nkết quả thanh toán đã xác thực", constraint=false];
+ System -> Email [label="Địa chỉ nhận; nội dung thư"];
+ Email -> System [label="Kết quả tiếp nhận gửi thư", constraint=false];
+ System -> Google [label="Thông tin phục vụ\nkiểm tra định danh"];
+ Google -> System [label="Thông tin định danh có chữ ký", constraint=false];
+}
+@enddot

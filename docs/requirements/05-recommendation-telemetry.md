@@ -1,5 +1,13 @@
 # Phase 11E — Exposure telemetry và hiệu quả recommendation
 
+## Mở rộng 05/11/2026 — Cart và sales
+
+Phần Phase 11E bên dưới là baseline HOME/PDP. Nâng cấp giỏ thêm ADD_TO_CART/CART/CART_BESTSELLER, pool BESTSELLER và origin SALES_RANKING qua V24, placement VARCHAR(32); giữ dữ liệu V22. GET legacy giữ source personalized/trending và ranking cũ. Sales có presentation adapter source bestseller/discovery; discovery giữ CATALOG_FALLBACK/POOL, không gán zero sales thành BESTSELLER. [Contract](10-cart-recommendation-upgrade.md), [API](../api/01-current-api.md).
+
+Server hydrate public cards trước khi ký vị trí cuối. Bestseller reconcile lấy response/token mới; frontend không đánh lại position hoặc xóa impression đã ghi. Metrics/admin filter nhận placement/pool mới; Customer-only eligibility và TTL/rate/unique keys giữ nguyên. Recent views không vào CTR. ADD_TO_CART behavioral event tách khỏi impression/click, chỉ phát sau mutation thành công; các chỉ số này không chứng minh attribution doanh thu.
+
+Hook suspend/reset dwell thẻ nền khi bất kỳ modal che nội dung: chọn variant, xác nhận, gallery/auth. Chỉ thẻ trong modal trên cùng có thể qualify. Đóng/unmount/đổi response loại timer cũ; card ngoài overflow không đủ visibility. Browser real HTTP/PostgreSQL/Redis cô lập kiểm tra các điều kiện này cùng signed CART/BESTSELLER click/impression; [bằng chứng](../progress/2026-11-05-cart-recommendation-upgrade.md). Migration test nâng V23 có dữ liệu HOME/PDP sang V24; chưa áp dụng DB dev.
+
 Trang `/admin/recommendations`; dữ liệu đo từ Home và khối RecommendationSection dùng chung trên PDP. Không thay five-factor, scoring/diversity/interleaving, eligibility stock/purchased hoặc thứ tự item. Telemetry tách khỏi `user_events`, không tạo attribution giỏ hàng/mua hàng trong bản này.
 
 ## Serving metadata và phạm vi người dùng

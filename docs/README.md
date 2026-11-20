@@ -1,4 +1,8 @@
-# Tài liệu phân tích, thiết kế và báo cáo đồ án — 24/10/2026
+# Tài liệu phân tích, thiết kế và báo cáo đồ án
+
+**Đồng bộ Cart upgrade 05/11/2026 — source `5548359`:** [as built](requirements/10-cart-recommendation-upgrade.md), [API context/exclusion](api/01-current-api.md), [85 sơ đồ nguồn/SVG](diagrams/README.md), [biên bản kiểm tra docs](progress/2026-11-05-cart-upgrade-docs-sync.md). Cập nhật luồng giỏ/popup/gợi ý/sales/history/telemetry và quyết định không thêm EntityGraph vào mutation. Không sửa ứng dụng, migration, test hoặc DB; không coi render/đối chiếu source là test runtime. Các số source/schema/route và trạng thái Git ngày24/10 bên dưới là snapshot lịch sử; source hiện có V1–V24, không xác nhận deployment/migration môi trường thật.
+
+## Snapshot bộ tài liệu 24/10/2026
 
 **Bộ tài liệu đồ án và phản biện:** bắt đầu tại [docs/thesis/README.md](thesis/README.md). Bổ sung35 use case, RTM/NFR, hướng dẫn sử dụng/demo/vận hành, transaction/security/data/event, phương pháp đánh giá gợi ý và42 câu hỏi phản biện. [82 sơ đồ nguồn + SVG](diagrams/README.md), gồm34 sơ đồ bổ sung; [biên bản kiểm tra](progress/2026-10-24-thesis-documentation-expansion.md). Source `d123adf`; lượt này chỉ làm docs, chưa commit/push và không tái nghiệm thu runtime.
 

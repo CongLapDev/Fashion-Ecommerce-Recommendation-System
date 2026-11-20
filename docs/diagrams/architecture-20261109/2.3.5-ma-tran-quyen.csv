@@ -1,0 +1,12 @@
+﻿Nhóm chức năng,Guest,Customer,Admin,Điều kiện thực tế,Nguồn
+"Duyệt danh mục, xem sản phẩm",Có,Có,Có,Public; Bearer được gửi vẫn phải hợp lệ,SecurityConfig; CatalogController
+Gợi ý Home/PDP và gợi ý theo giỏ,Có,Có,Có,Giỏ Guest từ payload; có JWT dùng giỏ principal,SecurityConfig; RecommendationController; CartRecommendationController
+"Đăng ký, đăng nhập, làm mới",Theo điều kiện,Theo điều kiện,Theo điều kiện,Public URL không bỏ qua kiểm tra credential/refresh; không cần đăng nhập lại khi phiên còn dùng được,AuthController; AuthService
+Hồ sơ và địa chỉ tài khoản,Không,Của mình,Của mình,JWT và principal; API không chỉ bảo vệ bằng nút trên UI,UserController; SecurityConfig
+Giỏ server và yêu thích,Không,Của mình,Của mình,"Authenticated, không phải yêu cầu ROLE_CUSTOMER riêng; Guest có giỏ local",CartController; WishlistController
+"Đặt, xem, hủy, yêu cầu trả đơn của mình",Không,Theo điều kiện,Theo điều kiện,Guard JWT + ownership + trạng thái; API hiện không chặn riêng ROLE_ADMIN,OrderController; OrderCheckoutTransaction; OrderReturnService
+Quản trị catalog/kho/mã/đơn/returns/users,Không,Không,Có,ROLE_ADMIN và các guard nghiệp vụ; không được bỏ qua expectedStatus / expectedVersion phù hợp,SecurityConfig; AdminOrderController; AdminReturnController
+"Báo cáo kinh doanh, hiệu quả gợi ý, tính lại gợi ý",Không,Không,Có,"ROLE_ADMIN; recompute có single-flight, có thể trả conflict",SecurityConfig; RecommendationAdminController; RecommendationMetricsController
+Thông báo quản trị / SSE,Không,Không,Có,ROLE_ADMIN; dữ liệu người nhận và quyền trong dịch vụ,AdminNotificationController; AdminNotificationService
+Gửi telemetry hiển thị/nhấp,Không,Có điều kiện,Không,"Có ROLE_CUSTOMER, không có ROLE_ADMIN, token danh sách hợp lệ; tài khoản có cả hai role vẫn bị chặn",TelemetryController; TelemetryIngestionService
+Callback / verify-return ZaloPay,Không dùng role,Không dùng role,Không dùng role,Public endpoint; chữ ký và đối chiếu provider/transaction; dữ liệu trình duyệt không tự quyết PAID,ZaloPayCallbackController; ZaloPayReturnService

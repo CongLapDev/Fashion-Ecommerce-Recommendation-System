@@ -1,0 +1,872 @@
+[
+  {
+    "key": "f01",
+    "source": "p1-buyer",
+    "target": "p1",
+    "text": "Thông tin đăng ký,\nđăng nhập, hồ sơ",
+    "a": [
+      245.0,
+      568.0
+    ],
+    "b": [
+      442.9483117471898,
+      568.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f02",
+    "source": "p1",
+    "target": "p1-buyer",
+    "text": "Kết quả xác thực,\nthông tin tài khoản",
+    "a": [
+      442.9483117471898,
+      532.0
+    ],
+    "b": [
+      245.0,
+      532.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f03",
+    "source": "p1-google",
+    "target": "p1",
+    "text": "Khóa công khai\nxác minh danh tính",
+    "a": [
+      222.88531752975373,
+      288.0
+    ],
+    "b": [
+      472.89427626543664,
+      493.48681539919147
+    ],
+    "main": false
+  },
+  {
+    "key": "f04",
+    "source": "p1",
+    "target": "p1-google",
+    "text": "Yêu cầu khóa\nxác minh danh tính",
+    "a": [
+      507.6166061452591,
+      475.4262386369968
+    ],
+    "b": [
+      279.58134913691293,
+      288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f05",
+    "source": "p1-mail",
+    "target": "p1",
+    "text": "Kết quả tiếp nhận\nthư điện tử",
+    "a": [
+      860.418650863087,
+      288.0
+    ],
+    "b": [
+      632.3833938547409,
+      475.4262386369968
+    ],
+    "main": false
+  },
+  {
+    "key": "f06",
+    "source": "p1",
+    "target": "p1-mail",
+    "text": "Địa chỉ, nội dung\nthư xác minh / đặt lại",
+    "a": [
+      667.1057237345633,
+      493.48681539919147
+    ],
+    "b": [
+      917.1146824702463,
+      288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f07",
+    "source": "p1-account",
+    "target": "p1",
+    "text": "Danh tính, quyền,\nhồ sơ đã lưu",
+    "a": [
+      552.0,
+      223.0
+    ],
+    "b": [
+      552.0,
+      465.81873600912974
+    ],
+    "main": false
+  },
+  {
+    "key": "f08",
+    "source": "p1",
+    "target": "p1-account",
+    "text": "Hồ sơ, thông tin\nxác thực cập nhật",
+    "a": [
+      588.0,
+      465.81873600912974
+    ],
+    "b": [
+      588.0,
+      223.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f09",
+    "source": "p1-admin",
+    "target": "p1",
+    "text": "Thông tin quản lý\ntài khoản, quyền",
+    "a": [
+      895.0,
+      532.0
+    ],
+    "b": [
+      697.0516882528102,
+      532.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f10",
+    "source": "p1",
+    "target": "p1-admin",
+    "text": "Danh sách, trạng thái\ntài khoản",
+    "a": [
+      697.0516882528102,
+      568.0
+    ],
+    "b": [
+      895.0,
+      568.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f11",
+    "source": "p2-buyer",
+    "target": "p2",
+    "text": "Tiêu chí tra cứu,\nsản phẩm cần xem",
+    "a": [
+      1395.0,
+      568.0
+    ],
+    "b": [
+      1592.9483117471898,
+      568.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f12",
+    "source": "p2",
+    "target": "p2-buyer",
+    "text": "Danh sách, chi tiết\nsản phẩm",
+    "a": [
+      1592.9483117471898,
+      532.0
+    ],
+    "b": [
+      1395.0,
+      532.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f13",
+    "source": "p2-admin",
+    "target": "p2",
+    "text": "Dữ liệu hàng hóa,\nđiều chỉnh tồn kho",
+    "a": [
+      1372.8853175297536,
+      288.0
+    ],
+    "b": [
+      1622.8942762654365,
+      493.48681539919147
+    ],
+    "main": false
+  },
+  {
+    "key": "f14",
+    "source": "p2",
+    "target": "p2-admin",
+    "text": "Thông tin hàng hóa,\nsố lượng tồn",
+    "a": [
+      1657.616606145259,
+      475.4262386369968
+    ],
+    "b": [
+      1429.581349136913,
+      288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f15",
+    "source": "p2-cloud",
+    "target": "p2",
+    "text": "Địa chỉ, kết quả\nlưu / xóa ảnh",
+    "a": [
+      1702.0,
+      223.0
+    ],
+    "b": [
+      1702.0,
+      465.81873600912974
+    ],
+    "main": false
+  },
+  {
+    "key": "f16",
+    "source": "p2",
+    "target": "p2-cloud",
+    "text": "Ảnh, thông tin\nlưu / xóa ảnh",
+    "a": [
+      1738.0,
+      465.81873600912974
+    ],
+    "b": [
+      1738.0,
+      223.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f17",
+    "source": "p2-catalog",
+    "target": "p2",
+    "text": "Thông tin hàng hóa,\ngiá, lượng khả dụng",
+    "a": [
+      1738.0,
+      877.0
+    ],
+    "b": [
+      1738.0,
+      634.1812639908703
+    ],
+    "main": false
+  },
+  {
+    "key": "f18",
+    "source": "p2",
+    "target": "p2-catalog",
+    "text": "Danh mục, biến thể,\nảnh, tồn kho cập nhật",
+    "a": [
+      1702.0,
+      634.1812639908703
+    ],
+    "b": [
+      1702.0,
+      877.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f19",
+    "source": "p6-buyer",
+    "target": "p6",
+    "text": "Ngữ cảnh, hành vi,\ntương tác hiển thị",
+    "a": [
+      2852.0,
+      223.0
+    ],
+    "b": [
+      2852.0,
+      465.81873600912974
+    ],
+    "main": false
+  },
+  {
+    "key": "f20",
+    "source": "p6",
+    "target": "p6-buyer",
+    "text": "Danh sách\nsản phẩm gợi ý",
+    "a": [
+      2888.0,
+      465.81873600912974
+    ],
+    "b": [
+      2888.0,
+      223.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f21",
+    "source": "p6-admin",
+    "target": "p6",
+    "text": "Tiêu chí thống kê\nhiệu quả gợi ý",
+    "a": [
+      3160.4186508630874,
+      288.0
+    ],
+    "b": [
+      2932.383393854741,
+      475.4262386369968
+    ],
+    "main": false
+  },
+  {
+    "key": "f22",
+    "source": "p6",
+    "target": "p6-admin",
+    "text": "Số liệu hiển thị,\nnhấp, độ bao phủ",
+    "a": [
+      2967.105723734563,
+      493.48681539919147
+    ],
+    "b": [
+      3217.114682470246,
+      288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f23",
+    "source": "p6-profile",
+    "target": "p6",
+    "text": "Hồ sơ, dữ liệu\nđo lường đã lưu",
+    "a": [
+      3195.0,
+      532.0
+    ],
+    "b": [
+      2997.0516882528104,
+      532.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f24",
+    "source": "p6",
+    "target": "p6-profile",
+    "text": "Hồ sơ tổng hợp,\nbản ghi đo lường",
+    "a": [
+      2997.0516882528104,
+      568.0
+    ],
+    "b": [
+      3195.0,
+      568.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f25",
+    "source": "p6-events",
+    "target": "p6",
+    "text": "Lịch sử\ntương tác",
+    "a": [
+      3217.114682470246,
+      812.0
+    ],
+    "b": [
+      2967.105723734563,
+      606.5131846008086
+    ],
+    "main": false
+  },
+  {
+    "key": "f26",
+    "source": "p6",
+    "target": "p6-events",
+    "text": "Sự kiện hành vi\nđã kiểm tra",
+    "a": [
+      2932.383393854741,
+      624.5737613630032
+    ],
+    "b": [
+      3160.4186508630874,
+      812.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f27",
+    "source": "p3-buyer",
+    "target": "p3",
+    "text": "Giỏ, địa chỉ chọn,\nthông tin đặt hàng",
+    "a": [
+      245.0,
+      1568.0
+    ],
+    "b": [
+      442.9483117471898,
+      1568.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f28",
+    "source": "p3",
+    "target": "p3-buyer",
+    "text": "Thông tin giỏ,\nkết quả đặt hàng",
+    "a": [
+      442.9483117471898,
+      1532.0
+    ],
+    "b": [
+      245.0,
+      1532.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f29",
+    "source": "p3-cart",
+    "target": "p3",
+    "text": "Sản phẩm, biến thể,\nsố lượng đã chọn",
+    "a": [
+      222.88531752975373,
+      1288.0
+    ],
+    "b": [
+      472.89427626543664,
+      1493.4868153991915
+    ],
+    "main": false
+  },
+  {
+    "key": "f30",
+    "source": "p3",
+    "target": "p3-cart",
+    "text": "Giỏ, danh sách\nyêu thích cập nhật",
+    "a": [
+      507.6166061452591,
+      1475.4262386369967
+    ],
+    "b": [
+      279.58134913691293,
+      1288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f31",
+    "source": "p3",
+    "target": "p3-orders",
+    "text": "Đơn, chi tiết,\nbản chụp giao dịch",
+    "a": [
+      650.9316945786265,
+      1483.4807989764713
+    ],
+    "b": [
+      888.7666666666667,
+      1288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f32",
+    "source": "p3-catalog",
+    "target": "p3",
+    "text": "Giá, trạng thái bán,\nlượng khả dụng",
+    "a": [
+      279.58134913691293,
+      1812.0
+    ],
+    "b": [
+      507.6166061452591,
+      1624.5737613630033
+    ],
+    "main": false
+  },
+  {
+    "key": "f33",
+    "source": "p3",
+    "target": "p3-catalog",
+    "text": "Số lượng\nđang giữ cập nhật",
+    "a": [
+      472.89427626543664,
+      1606.5131846008085
+    ],
+    "b": [
+      222.88531752975373,
+      1812.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f34",
+    "source": "p3-coupon",
+    "target": "p3",
+    "text": "Điều kiện, lượt mã\ncòn sử dụng",
+    "a": [
+      917.1146824702463,
+      1812.0
+    ],
+    "b": [
+      667.1057237345633,
+      1606.5131846008085
+    ],
+    "main": false
+  },
+  {
+    "key": "f35",
+    "source": "p3",
+    "target": "p3-coupon",
+    "text": "Lượt dùng mã\nđã ghi nhận",
+    "a": [
+      632.3833938547409,
+      1624.5737613630033
+    ],
+    "b": [
+      860.418650863087,
+      1812.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f36",
+    "source": "p3-mail",
+    "target": "p3",
+    "text": "Kết quả tiếp nhận\nthư điện tử",
+    "a": [
+      588.0,
+      1877.0
+    ],
+    "b": [
+      588.0,
+      1634.1812639908703
+    ],
+    "main": false
+  },
+  {
+    "key": "f37",
+    "source": "p3",
+    "target": "p3-mail",
+    "text": "Địa chỉ, nội dung\nthư đơn hàng",
+    "a": [
+      552.0,
+      1634.1812639908703
+    ],
+    "b": [
+      552.0,
+      1877.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f38",
+    "source": "p4-orders",
+    "target": "p4",
+    "text": "Thông tin đơn,\ngiao dịch hiện có",
+    "a": [
+      1702.0,
+      1223.0
+    ],
+    "b": [
+      1702.0,
+      1465.8187360091297
+    ],
+    "main": false
+  },
+  {
+    "key": "f39",
+    "source": "p4",
+    "target": "p4-orders",
+    "text": "Kết quả, trạng thái\ngiao dịch",
+    "a": [
+      1738.0,
+      1465.8187360091297
+    ],
+    "b": [
+      1738.0,
+      1223.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f40",
+    "source": "p4-buyer",
+    "target": "p4",
+    "text": "Thông tin tiếp tục /\nkiểm tra thanh toán",
+    "a": [
+      1372.8853175297536,
+      1288.0
+    ],
+    "b": [
+      1622.8942762654365,
+      1493.4868153991915
+    ],
+    "main": false
+  },
+  {
+    "key": "f41",
+    "source": "p4",
+    "target": "p4-buyer",
+    "text": "Đường dẫn, kết quả\nthanh toán",
+    "a": [
+      1657.616606145259,
+      1475.4262386369967
+    ],
+    "b": [
+      1429.581349136913,
+      1288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f42",
+    "source": "p4-gateway",
+    "target": "p4",
+    "text": "Kết quả khởi tạo,\ncallback / tra soát",
+    "a": [
+      1738.0,
+      1877.0
+    ],
+    "b": [
+      1738.0,
+      1634.1812639908703
+    ],
+    "main": false
+  },
+  {
+    "key": "f43",
+    "source": "p4",
+    "target": "p4-gateway",
+    "text": "Thông tin giao dịch,\ndữ liệu tra soát",
+    "a": [
+      1702.0,
+      1634.1812639908703
+    ],
+    "b": [
+      1702.0,
+      1877.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f44",
+    "source": "p5-buyer",
+    "target": "p5",
+    "text": "Tra cứu, hủy đơn,\ntrả hàng, đánh giá",
+    "a": [
+      2522.885317529754,
+      1288.0
+    ],
+    "b": [
+      2772.894276265437,
+      1493.4868153991915
+    ],
+    "main": false
+  },
+  {
+    "key": "f45",
+    "source": "p5",
+    "target": "p5-buyer",
+    "text": "Trạng thái đơn,\nkết quả sau mua",
+    "a": [
+      2807.616606145259,
+      1475.4262386369967
+    ],
+    "b": [
+      2579.5813491369126,
+      1288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f46",
+    "source": "p5-admin",
+    "target": "p5",
+    "text": "Quyết định xử lý,\ntiêu chí thống kê",
+    "a": [
+      3160.4186508630874,
+      1288.0
+    ],
+    "b": [
+      2932.383393854741,
+      1475.4262386369967
+    ],
+    "main": false
+  },
+  {
+    "key": "f47",
+    "source": "p5",
+    "target": "p5-admin",
+    "text": "Đơn, yêu cầu sau mua,\nbáo cáo, thông báo",
+    "a": [
+      2967.105723734563,
+      1493.4868153991915
+    ],
+    "b": [
+      3217.114682470246,
+      1288.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f48",
+    "source": "p5-aftersale",
+    "target": "p5",
+    "text": "Hồ sơ, trạng thái\nsau mua đã lưu",
+    "a": [
+      3195.0,
+      1532.0
+    ],
+    "b": [
+      2997.0516882528104,
+      1532.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f49",
+    "source": "p5",
+    "target": "p5-aftersale",
+    "text": "Hồ sơ trả, biên nhận,\nđánh giá cập nhật",
+    "a": [
+      2997.0516882528104,
+      1568.0
+    ],
+    "b": [
+      3195.0,
+      1568.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f50",
+    "source": "p5",
+    "target": "p5-catalog",
+    "text": "Số lượng giao / trả,\nđánh giá tổng hợp",
+    "a": [
+      2789.0683054213737,
+      1616.5192010235287
+    ],
+    "b": [
+      2551.233333333333,
+      1812.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f51",
+    "source": "p5",
+    "target": "p5-coupon",
+    "text": "Lượt dùng mã hoàn lại\nkhi hủy / duyệt trả",
+    "a": [
+      2950.9316945786263,
+      1616.5192010235287
+    ],
+    "b": [
+      3188.766666666667,
+      1812.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f52",
+    "source": "p5-orders",
+    "target": "p5",
+    "text": "Đơn, lịch sử,\nthông tin thanh toán",
+    "a": [
+      2888.0,
+      1877.0
+    ],
+    "b": [
+      2888.0,
+      1634.1812639908703
+    ],
+    "main": false
+  },
+  {
+    "key": "f53",
+    "source": "p5",
+    "target": "p5-orders",
+    "text": "Trạng thái,\nlịch sử xử lý đơn",
+    "a": [
+      2852.0,
+      1634.1812639908703
+    ],
+    "b": [
+      2852.0,
+      1877.0
+    ],
+    "main": false
+  },
+  {
+    "key": "f54",
+    "source": "p1",
+    "target": "p3",
+    "text": "Danh tính khách hàng,\nthông tin địa chỉ",
+    "a": [
+      570.0,
+      635.0
+    ],
+    "b": [
+      570.0,
+      1465.0
+    ],
+    "main": true
+  },
+  {
+    "key": "f55",
+    "source": "p2",
+    "target": "p6",
+    "text": "Thuộc tính sản phẩm,\ngiá, khả năng bán",
+    "a": [
+      1850.0,
+      550.0
+    ],
+    "b": [
+      2740.0,
+      550.0
+    ],
+    "main": true
+  },
+  {
+    "key": "f56",
+    "source": "p3",
+    "target": "p4",
+    "text": "Mã đơn, phương thức,\nsố tiền thanh toán",
+    "a": [
+      700.0,
+      1550.0
+    ],
+    "b": [
+      1590.0,
+      1550.0
+    ],
+    "main": true
+  },
+  {
+    "key": "f57",
+    "source": "p4",
+    "target": "p5",
+    "text": "Kết quả thanh toán\nđã xác minh",
+    "a": [
+      1850.0,
+      1550.0
+    ],
+    "b": [
+      2740.0,
+      1550.0
+    ],
+    "main": true
+  },
+  {
+    "key": "f58",
+    "source": "p5",
+    "target": "p6",
+    "text": "Dữ liệu mua hàng,\nđánh giá hợp lệ",
+    "a": [
+      2870.0,
+      1465.0
+    ],
+    "b": [
+      2870.0,
+      635.0
+    ],
+    "main": true
+  }
+]

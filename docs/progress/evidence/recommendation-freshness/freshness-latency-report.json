@@ -1,0 +1,19 @@
+{
+  "measuredAt" : "2026-11-07T18:44:36.285027500Z",
+  "cooldownSeconds" : 60,
+  "newUserCooldownSeconds" : 10,
+  "viewThreshold" : 3,
+  "contextTtlSeconds" : 300,
+  "precondition" : "Existing account; warm personalized pool; previous compute cooldown elapsed; isolated Redis DB 14",
+  "publicationLatencyMs" : 2239,
+  "firstServedSetChangeMs" : 2239,
+  "publicationUnder90Seconds" : true,
+  "servedSetChanged" : true,
+  "servedSetChangeCount" : 1,
+  "sourceBefore" : "personalized",
+  "sourceAfter" : "personalized",
+  "beforeProductIds" : [ "11edc3d0-098c-481a-a120-06074a984aac", "4c90a93b-5787-45d4-ad71-6e07fd67f1d4", "fe555506-55bb-4bd3-816c-74cdc84bfd12", "1caf3023-a56b-469d-90eb-71efc9690ef3", "d5a45e26-50c2-4906-8165-17efe9357b7b", "0ba7337a-61c1-4c26-a7fd-d7943a29fe7b", "f84b73d5-917e-48cf-b9c1-07fdccbb1403", "37216fc0-9d90-46fe-a5de-c057cc86c3d6", "fbb5a8c1-ce30-4225-b542-e093f8987bd2", "53f4fda4-860d-429e-a720-63cab21e67fe", "7cabd755-059e-40a9-86cc-98d8faf3f2dd", "4f528d90-4507-411a-b4d7-a9b9245acfa7" ],
+  "afterProductIds" : [ "1caf3023-a56b-469d-90eb-71efc9690ef3", "4c90a93b-5787-45d4-ad71-6e07fd67f1d4", "fe555506-55bb-4bd3-816c-74cdc84bfd12", "03f9b0ae-78bb-41de-a0c4-e351dd4f3d31", "11edc3d0-098c-481a-a120-06074a984aac", "37216fc0-9d90-46fe-a5de-c057cc86c3d6", "b5c9c435-a5e1-4e5e-8e6a-e9e16670e026", "53f4fda4-860d-429e-a720-63cab21e67fe", "f84b73d5-917e-48cf-b9c1-07fdccbb1403", "7cabd755-059e-40a9-86cc-98d8faf3f2dd", "0ba7337a-61c1-4c26-a7fd-d7943a29fe7b", "fbb5a8c1-ce30-4225-b542-e093f8987bd2" ],
+  "publishedComputedAtBefore" : "2026-11-07T18:43:32.610640400Z",
+  "publishedComputedAtAfter" : "2026-11-07T18:44:34.184160Z"
+}

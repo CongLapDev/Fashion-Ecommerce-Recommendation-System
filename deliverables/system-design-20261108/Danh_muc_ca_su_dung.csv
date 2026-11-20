@@ -1,0 +1,40 @@
+﻿Mã,Tên ca sử dụng,Tác nhân chính,Mô tả
+UC01,Đăng ký tài khoản,Khách vãng lai,Tạo tài khoản và gửi thư xác minh.
+UC02,Xác minh email,Khách vãng lai,Xác nhận quyền sở hữu email bằng liên kết hợp lệ.
+UC03,Đăng nhập bằng mật khẩu,Khách vãng lai,Xác thực bằng email và mật khẩu.
+UC04,Đăng nhập bằng Google,Khách vãng lai,Sử dụng định danh Google đã được xác minh.
+UC05,Đăng xuất,Người dùng đã đăng nhập,Kết thúc phiên trên thiết bị đang sử dụng.
+UC06,Khôi phục mật khẩu,Khách vãng lai,Đặt lại mật khẩu bằng liên kết gửi qua email.
+UC07,Cập nhật hồ sơ và ảnh đại diện,Người dùng đã đăng nhập,Cập nhật thông tin và hình ảnh cá nhân.
+UC08,Quản lý địa chỉ nhận hàng,Người dùng đã đăng nhập,"Thêm, sửa, xóa và chọn địa chỉ mặc định."
+UC09,Đổi mật khẩu,Người dùng đã đăng nhập,Thay đổi mật khẩu sau khi kiểm tra mật khẩu hiện tại.
+UC10,Gửi lại thư xác minh,Khách vãng lai,Nhận liên kết xác minh mới khi cần.
+UC11,Tra cứu sản phẩm,Người mua,"Duyệt, tìm kiếm, lọc và sắp xếp sản phẩm."
+UC12,Xem chi tiết sản phẩm,Người mua,"Xem ảnh, giá, đánh giá; chọn màu và kích cỡ."
+UC13,Quản lý giỏ hàng,Người mua,"Thêm hàng, sửa số lượng, xóa hàng và gộp khi đăng nhập."
+UC14,Quản lý yêu thích,Khách hàng thành viên,Lưu hoặc bỏ sản phẩm yêu thích.
+UC15,Xem lịch sử sản phẩm,Người mua,Xem lại các sản phẩm đã truy cập.
+UC16,Nhận gợi ý sản phẩm,Người mua,"Nhận gợi ý tại trang chủ, chi tiết và giỏ hàng."
+UC17,Xem sản phẩm bán chạy,Người mua,Xem sản phẩm có số liệu bán hoặc danh sách khám phá thay thế.
+UC18,Đặt hàng,Khách hàng thành viên,"Xác nhận địa chỉ, giỏ hàng và tổng tiền để tạo đơn."
+UC19,Sử dụng mã giảm giá,Khách hàng thành viên,Kiểm tra và áp dụng ưu đãi đủ điều kiện.
+UC20,Đặt hàng trả tiền khi nhận hàng,Khách hàng thành viên,Chọn phương thức thanh toán khi giao hàng.
+UC21,Đặt hàng thanh toán qua ZaloPay,Khách hàng thành viên,Khởi tạo giao dịch và thực hiện thanh toán trực tuyến.
+UC22,Xem và tiếp tục thanh toán,Khách hàng thành viên,Xem kết quả đã xác minh hoặc tiếp tục giao dịch còn hợp lệ.
+UC23,Theo dõi đơn hàng,Khách hàng thành viên,"Xem danh sách, chi tiết và lịch sử xử lý đơn của mình."
+UC24,Hủy đơn hàng,Khách hàng thành viên,Hủy đơn thuộc quyền sở hữu khi còn đủ điều kiện.
+UC25,Yêu cầu trả hàng,Khách hàng thành viên,Đề nghị trả toàn bộ đơn hàng và theo dõi kết quả.
+UC26,Đánh giá sản phẩm,Khách hàng thành viên,Gửi điểm và nội dung đánh giá cho sản phẩm đã mua.
+UC27,Quản trị sản phẩm,Quản trị viên,"Quản lý thông tin, hình ảnh, lựa chọn màu/kích cỡ và trạng thái bán."
+UC28,"Quản trị danh mục, thương hiệu và nhãn",Quản trị viên,Quản lý dữ liệu phân loại sản phẩm.
+UC29,Quản lý tồn kho,Quản trị viên,"Tra cứu, điều chỉnh số lượng và theo dõi hàng sắp hết."
+UC30,Quản lý mã giảm giá,Quản trị viên,"Quản lý điều kiện, thời hạn và hạn mức sử dụng mã."
+UC31,Xử lý đơn hàng,Quản trị viên,"Xác nhận, chuẩn bị, giao, hoàn tất hoặc hủy đơn theo điều kiện."
+UC32,Xử lý yêu cầu trả hàng,Quản trị viên,Chấp nhận hoặc từ chối; xử lý hoàn kho và lượt dùng mã khi phù hợp.
+UC33,Quản lý người dùng,Quản trị viên,"Tra cứu hồ sơ, lịch sử đơn; khóa và mở khóa tài khoản."
+UC34,Kiểm duyệt đánh giá,Quản trị viên,Xem và chấp nhận hoặc từ chối đánh giá.
+UC35,Tổng hợp báo cáo kinh doanh,Quản trị viên,"Khai thác doanh thu, đơn hàng, sản phẩm và khách hàng theo kỳ."
+UC36,Xuất báo cáo,Quản trị viên,Kết xuất báo cáo kinh doanh thành tệp dữ liệu.
+UC37,Theo dõi hiệu quả gợi ý sản phẩm,Quản trị viên,"Phân tích lượt hiển thị, lượt nhấp, tỷ lệ nhấp và độ bao phủ."
+UC38,Cập nhật gợi ý cho khách hàng,Quản trị viên,Yêu cầu tính lại danh sách gợi ý cho tài khoản được chọn.
+UC39,Theo dõi thông báo và đánh dấu đã đọc,Quản trị viên,Xem công việc phát sinh và quản lý trạng thái đã đọc.

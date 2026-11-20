@@ -1,0 +1,43 @@
+@startwbs
+title Khối người dùng — mức 0, mức 1 và mức 2
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+* 1. Khối người dùng
+** 1.1. Xác thực và\nquản lý tài khoản
+*** Đăng ký; xác minh email
+*** Đăng nhập; đăng xuất
+*** Khôi phục; đổi mật khẩu
+*** Cập nhật hồ sơ; ảnh đại diện
+*** Quản lý địa chỉ nhận hàng
+** 1.2. Tra cứu và\nlựa chọn sản phẩm
+*** Xem danh sách sản phẩm
+*** Tìm kiếm; lọc; sắp xếp
+*** Xem thông tin và hình ảnh
+*** Chọn màu sắc; kích cỡ
+*** Xem lại sản phẩm đã xem
+** 1.3. Quản lý giỏ hàng\nvà yêu thích
+*** Thêm; sửa số lượng; xóa hàng
+*** Xem giỏ hàng và tạm tính
+*** Gộp giỏ hàng khi đăng nhập
+*** Lưu; bỏ sản phẩm yêu thích
+** 1.4. Đặt hàng\nvà thanh toán
+*** Chọn địa chỉ; ghi chú đơn
+*** Kiểm tra mã giảm giá
+*** Xác nhận đặt hàng
+*** Trả tiền khi nhận hàng
+*** Thanh toán qua ZaloPay
+*** Xem; tiếp tục thanh toán
+** 1.5. Theo dõi đơn hàng\nvà trả hàng
+*** Xem đơn hàng; lịch sử xử lý
+*** Hủy đơn đủ điều kiện
+*** Yêu cầu trả toàn bộ đơn
+*** Xem kết quả trả hàng
+** 1.6. Đánh giá và\ntiếp nhận gợi ý
+*** Đánh giá sản phẩm đã mua
+*** Xem đánh giá được duyệt
+*** Nhận gợi ý trên trang chủ
+*** Nhận gợi ý theo sản phẩm
+*** Nhận gợi ý theo giỏ hàng
+*** Xem sản phẩm bán chạy
+@endwbs

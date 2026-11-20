@@ -1,26 +1,121 @@
-@startwbs
-title Phân rã chức năng hiện hành — d123adf / 24-10-2026
-* HCL Fashion
-** Khách hàng
-*** Auth / profile / địa chỉ / avatar
-*** Catalog / search / PDP / màu-size
-*** Giỏ Guest / Customer / wishlist
-*** Checkout COD / ZaloPay
-*** Đơn / hủy / yêu cầu trả toàn đơn
-*** Review đủ điều kiện
-** Quản trị
-*** Catalog một trang / references
-*** Kho / coupon
-*** Workbench đơn / return inbox
-*** Review moderation
-*** Users / ban-restore / recompute
-*** Dashboard / CSV / metrics gợi ý
-** Gợi ý và đo lường
-*** Hành vi / snapshot / candidates Tầng1
-*** Serving / session / diversity Tầng2
-*** Exposure-click riêng / CTR-cohort
-** Hỗ trợ hệ thống
-*** Notification API và email consumer
-*** Jobs opt-in / expiration / cleanup
-*** Config / migration / audit / tests
-@endwbs
+@startmindmap
+title Phân rã chức năng hệ thống HCL Fashion
+<style>
+mindmapDiagram {
+  node {
+    BackgroundColor white
+    LineColor #475569
+    FontName Arial
+    FontSize 15
+    RoundCorner 0
+    Padding 8
+  }
+  rootNode {
+    BackgroundColor #DBEAFE
+    FontSize 19
+    FontStyle bold
+  }
+  :depth(1) {
+    BackgroundColor #EFF6FF
+    FontStyle bold
+  }
+}
+</style>
+* HỆ THỐNG BÁN HÀNG\nTHỜI TRANG HCL FASHION
+** 1. Quản lý tài khoản cá nhân
+*** 1.1. Đăng ký và xác minh email
+*** 1.2. Đăng nhập và đăng xuất
+*** 1.3. Khôi phục và đổi mật khẩu
+*** 1.4. Cập nhật thông tin cá nhân
+*** 1.5. Thay đổi hoặc xóa ảnh đại diện
+*** 1.6. Thêm, sửa và xóa địa chỉ nhận hàng
+*** 1.7. Chọn địa chỉ nhận hàng mặc định
+** 2. Tra cứu sản phẩm
+*** 2.1. Xem danh sách sản phẩm
+*** 2.2. Tìm sản phẩm theo từ khóa
+*** 2.3. Lọc theo danh mục, thương hiệu và giá
+*** 2.4. Sắp xếp danh sách sản phẩm
+*** 2.5. Xem thông tin, hình ảnh và đánh giá
+*** 2.6. Chọn màu sắc, kích cỡ và số lượng
+*** 2.7. Xem lại sản phẩm đã xem
+** 3. Quản lý giỏ hàng và sản phẩm yêu thích
+*** 3.1. Thêm sản phẩm vào giỏ hàng
+*** 3.2. Xem giỏ hàng và số tiền tạm tính
+*** 3.3. Thay đổi số lượng hoặc xóa sản phẩm
+*** 3.4. Gộp giỏ hàng khi đăng nhập
+*** 3.5. Xem, lưu và bỏ sản phẩm yêu thích
+** 4. Đặt hàng và thanh toán
+*** 4.1. Chọn địa chỉ nhận hàng
+*** 4.2. Nhập ghi chú cho đơn hàng
+*** 4.3. Kiểm tra và sử dụng mã giảm giá
+*** 4.4. Xem tiền hàng, phí giao hàng và tổng tiền
+*** 4.5. Đặt hàng và trả tiền khi nhận hàng
+*** 4.6. Đặt hàng và thanh toán qua ZaloPay
+*** 4.7. Xem kết quả và tiếp tục thanh toán
+** 5. Theo dõi đơn hàng và yêu cầu trả hàng
+*** 5.1. Xem danh sách và chi tiết đơn hàng
+*** 5.2. Theo dõi trạng thái và lịch sử xử lý
+*** 5.3. Hủy đơn khi đủ điều kiện
+*** 5.4. Gửi yêu cầu trả toàn bộ đơn hàng
+*** 5.5. Xem kết quả xử lý yêu cầu trả hàng
+** 6. Gợi ý sản phẩm
+*** 6.1. Ghi nhận việc xem, thêm giỏ, yêu thích và mua
+*** 6.2. Gợi ý sản phẩm trên trang chủ
+*** 6.3. Gợi ý khi xem chi tiết sản phẩm
+*** 6.4. Gợi ý theo sản phẩm trong giỏ hàng
+*** 6.5. Giới thiệu sản phẩm bán chạy hoặc sản phẩm khác
+*** 6.6. Cập nhật danh sách gợi ý cho người dùng
+*** 6.7. Ghi nhận lượt hiển thị và nhấp vào gợi ý
+** 7. Quản lý sản phẩm
+*** 7.1. Tra cứu và xem thông tin sản phẩm
+*** 7.2. Thêm, sửa và xóa sản phẩm theo điều kiện
+*** 7.3. Quản lý hình ảnh sản phẩm
+*** 7.4. Quản lý lựa chọn màu sắc và kích cỡ
+*** 7.5. Mở bán hoặc ngừng bán sản phẩm
+*** 7.6. Quản lý danh mục, thương hiệu và nhãn sản phẩm
+left side
+** 8. Quản lý tồn kho
+*** 8.1. Tra cứu số lượng hàng trong kho
+*** 8.2. Xem hàng còn bán được và hàng đang giữ cho đơn
+*** 8.3. Điều chỉnh số lượng tồn kho
+*** 8.4. Theo dõi sản phẩm sắp hết hàng
+*** 8.5. Giữ, trừ hoặc trả lại hàng theo xử lý đơn
+** 9. Quản lý mã giảm giá
+*** 9.1. Tra cứu mã giảm giá
+*** 9.2. Tạo, sửa và xóa mã theo điều kiện
+*** 9.3. Thiết lập thời hạn và điều kiện sử dụng
+*** 9.4. Bật hoặc tắt mã giảm giá
+*** 9.5. Theo dõi số lượt và giới hạn sử dụng
+** 10. Xử lý đơn hàng và hoàn hàng
+*** 10.1. Tra cứu và xem đơn cần xử lý
+*** 10.2. Xác nhận, giao hàng và hoàn tất đơn
+*** 10.3. Xác nhận đã thu tiền khi giao hàng
+*** 10.4. Hủy đơn và ghi nhận lý do
+*** 10.5. Xem yêu cầu trả hàng và thông tin liên quan
+*** 10.6. Chấp nhận hoặc từ chối yêu cầu trả hàng
+*** 10.7. Hoàn lại tồn kho và lượt dùng mã khi phù hợp
+** 11. Quản lý người dùng
+*** 11.1. Tìm kiếm và lọc danh sách người dùng
+*** 11.2. Xem hồ sơ và đơn hàng của người dùng
+*** 11.3. Khóa hoặc mở khóa tài khoản
+*** 11.4. Xem lịch sử thay đổi trạng thái tài khoản
+** 12. Quản lý đánh giá sản phẩm
+*** 12.1. Kiểm tra quyền đánh giá sản phẩm đã mua
+*** 12.2. Gửi điểm số và nội dung đánh giá
+*** 12.3. Xem danh sách và chi tiết đánh giá cần duyệt
+*** 12.4. Chấp nhận hoặc từ chối đánh giá
+*** 12.5. Tổng hợp điểm và số lượng đánh giá được duyệt
+** 13. Thống kê và báo cáo
+*** 13.1. Xem doanh thu và tình hình đơn hàng
+*** 13.2. Xem sản phẩm và khách hàng mua nhiều
+*** 13.3. Theo dõi khách hàng và công việc cần xử lý
+*** 13.4. Lọc báo cáo theo khoảng thời gian
+*** 13.5. Xuất dữ liệu báo cáo ra tệp
+*** 13.6. Xem lượt hiển thị, lượt nhấp và tỷ lệ nhấp gợi ý
+** 14. Gửi và theo dõi thông báo
+*** 14.1. Gửi email xác minh và khôi phục tài khoản
+*** 14.2. Gửi email về đơn hàng và thay đổi mật khẩu
+*** 14.3. Báo cho quản trị viên khi có việc cần xử lý
+*** 14.4. Xem thông báo và số thông báo chưa đọc
+*** 14.5. Đánh dấu một hoặc tất cả thông báo đã đọc
+@endmindmap

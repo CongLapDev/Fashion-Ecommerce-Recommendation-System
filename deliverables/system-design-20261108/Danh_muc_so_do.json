@@ -1,0 +1,198 @@
+[
+  {
+    "number": 1,
+    "title": "Sơ đồ ngữ cảnh hệ thống",
+    "source": "so-do/01-context-dfd.puml",
+    "image": "hinh-ve/01-context-dfd.svg",
+    "sourceSha256": "7081111a0c86017d860d83599db2e9a3f7fbcba0bf9c8793076323cc8f02915e"
+  },
+  {
+    "number": 2,
+    "title": "Sơ đồ phân rã chức năng tổng thể",
+    "source": "so-do/02-bfd-overview.puml",
+    "image": "hinh-ve/02-bfd-overview.svg",
+    "sourceSha256": "706e082e353c8682db5d955bca17d92c34e4d421db9732b4d8212778cc4739b0"
+  },
+  {
+    "number": 3,
+    "title": "Phân rã chức năng khối người dùng",
+    "source": "so-do/03-bfd-storefront.puml",
+    "image": "hinh-ve/03-bfd-storefront.svg",
+    "sourceSha256": "30d7e587a614a2147100d8bcdae2aa0d6655763eb8149f7690cede9092eaf19a"
+  },
+  {
+    "number": 4,
+    "title": "Phân rã chức năng khối quản trị",
+    "source": "so-do/04-bfd-admin.puml",
+    "image": "hinh-ve/04-bfd-admin.svg",
+    "sourceSha256": "98908174a514216cfb53f3c6de8ec964931ad778845b0f45275634890a7267b7"
+  },
+  {
+    "number": 5,
+    "title": "Sơ đồ ca sử dụng tổng quan",
+    "source": "so-do/05-usecase-overall.puml",
+    "image": "hinh-ve/05-usecase-overall.svg",
+    "sourceSha256": "1217c156d3517b3e1caf43b36a7b641f29270d31fcd7912de446cca9c16efc35"
+  },
+  {
+    "number": 6,
+    "title": "Ca sử dụng xác thực và tài khoản",
+    "source": "so-do/06-usecase-account.puml",
+    "image": "hinh-ve/06-usecase-account.svg",
+    "sourceSha256": "5b159defc4f8fc259bb6eff8b67a05d1b7cf8a30ee1818de44b72b2202c54586"
+  },
+  {
+    "number": 7,
+    "title": "Ca sử dụng danh mục và mua sắm",
+    "source": "so-do/07-usecase-shopping.puml",
+    "image": "hinh-ve/07-usecase-shopping.svg",
+    "sourceSha256": "49dc873f7d8345c86caa438163a1467ce7e7787ba87f208e0d4b662f204cef90"
+  },
+  {
+    "number": 8,
+    "title": "Ca sử dụng thanh toán và đơn hàng",
+    "source": "so-do/08-usecase-payment-orders.puml",
+    "image": "hinh-ve/08-usecase-payment-orders.svg",
+    "sourceSha256": "ffb25560a3ec005702870164f9a1490b4d09aca15e5033ff0b0a763366105232"
+  },
+  {
+    "number": 9,
+    "title": "Ca sử dụng quản trị và vận hành",
+    "source": "so-do/09-usecase-admin.puml",
+    "image": "hinh-ve/09-usecase-admin.svg",
+    "sourceSha256": "8fd004b450fd90fb0841fe5d12ef2a389cf1a856ff8ec59fe6e17ab99722f160"
+  },
+  {
+    "number": 10,
+    "title": "Hoạt động đặt hàng và thanh toán",
+    "source": "so-do/10-checkout-activity.puml",
+    "image": "hinh-ve/10-checkout-activity.svg",
+    "sourceSha256": "3efac73314041e793725f77f3ab98f431cae8fb492ed1b5831771d1bdf960bd8"
+  },
+  {
+    "number": 11,
+    "title": "Hoạt động xác minh và đối soát thanh toán",
+    "source": "so-do/11-payment-result-activity.puml",
+    "image": "hinh-ve/11-payment-result-activity.svg",
+    "sourceSha256": "bb58e1ca9ac4423d1030b5f240cee8227a3b4f49bcf8bf8e485f9a0c435c94d4"
+  },
+  {
+    "number": 12,
+    "title": "Hoạt động xử lý đơn hàng của quản trị viên",
+    "source": "so-do/12-fulfillment-activity.puml",
+    "image": "hinh-ve/12-fulfillment-activity.svg",
+    "sourceSha256": "5f18bfb49d9cd7ade77ddbcd85909dbe6e984aa37ac23fb8f2cc0a4eb508f71e"
+  },
+  {
+    "number": 13,
+    "title": "Tuần tự đăng nhập và xác thực quyền truy cập",
+    "source": "so-do/13-authentication-sequence.puml",
+    "image": "hinh-ve/13-authentication-sequence.svg",
+    "sourceSha256": "e0c3dfe23b3f954a86a240f676e542f918c7c7cc5b4d961cfb959d56e1bc0760"
+  },
+  {
+    "number": 14,
+    "title": "Tuần tự đặt hàng qua cổng thanh toán ZaloPay",
+    "source": "so-do/14-checkout-sequence.puml",
+    "image": "hinh-ve/14-checkout-sequence.svg",
+    "sourceSha256": "67e6aa34b624e62bbf9443b372321a79e4cfc88728b0615f4ba8876bee2ee084"
+  },
+  {
+    "number": 15,
+    "title": "Tuần tự tiếp nhận kết quả thanh toán trực tuyến",
+    "source": "so-do/15-payment-callback-sequence.puml",
+    "image": "hinh-ve/15-payment-callback-sequence.svg",
+    "sourceSha256": "675533641baba896c2831a723015d4fb599d3d566338a59c8967ebaedec39c4a"
+  },
+  {
+    "number": 16,
+    "title": "Chuyển trạng thái đơn hàng",
+    "source": "so-do/16-order-state.puml",
+    "image": "hinh-ve/16-order-state.svg",
+    "sourceSha256": "20a8b627062cc5b3ca534e03d48fa3aaf1410f2eff6bb633d2b34a08017356d7"
+  },
+  {
+    "number": 17,
+    "title": "Chuyển trạng thái giao dịch thanh toán trực tuyến",
+    "source": "so-do/17-payment-state.puml",
+    "image": "hinh-ve/17-payment-state.svg",
+    "sourceSha256": "1ec170da7f120b53d3e2206549ed08470faafd831e466e22ec6c38c5bb2540f4"
+  },
+  {
+    "number": 18,
+    "title": "Chuyển trạng thái yêu cầu trả hàng",
+    "source": "so-do/18-return-state.puml",
+    "image": "hinh-ve/18-return-state.svg",
+    "sourceSha256": "f5066e5b18a1d6b57aed35857a95f0e284ef2517e9a2480d12c13ee4a06c6dfa"
+  },
+  {
+    "number": 19,
+    "title": "Tuần tự cập nhật gợi ý theo hoạt động mua sắm",
+    "source": "so-do/19-recommendation-freshness-sequence.puml",
+    "image": "hinh-ve/19-recommendation-freshness-sequence.svg",
+    "sourceSha256": "70301497480870d1563490c681bba25b99a0dec4879d433cbead1e24fc29fcdd"
+  },
+  {
+    "number": 20,
+    "title": "Mô hình dữ liệu tài khoản và an toàn truy cập",
+    "source": "so-do/20-erd-account.puml",
+    "image": "hinh-ve/20-erd-account.svg",
+    "sourceSha256": "9728163c56fb6a1017b64f27e99b2496db158d4262ec99b8d49ba73212d533e3"
+  },
+  {
+    "number": 21,
+    "title": "Mô hình dữ liệu danh mục sản phẩm và tồn kho",
+    "source": "so-do/21-erd-catalog.puml",
+    "image": "hinh-ve/21-erd-catalog.svg",
+    "sourceSha256": "edb86ea99a2a06b87cd5a5d6e7ac2b7e656afba7d36439ba0d670137d33b4643"
+  },
+  {
+    "number": 22,
+    "title": "Mô hình dữ liệu giỏ hàng, đơn hàng và thanh toán",
+    "source": "so-do/22-erd-commerce.puml",
+    "image": "hinh-ve/22-erd-commerce.svg",
+    "sourceSha256": "8134869de1c07e9f6c155615d6f3c00957d2d5ed394db1e10a143ec9c9cc4edb"
+  },
+  {
+    "number": 23,
+    "title": "Mô hình dữ liệu giảm giá, trả hàng và đánh giá",
+    "source": "so-do/23-erd-after-sales.puml",
+    "image": "hinh-ve/23-erd-after-sales.svg",
+    "sourceSha256": "5dd8b360bc9750971e1ab66e5c8b4128a71a06c8c0f99daf840c3e0f22c5f103"
+  },
+  {
+    "number": 24,
+    "title": "Mô hình dữ liệu hành vi và gợi ý sản phẩm",
+    "source": "so-do/24-erd-personalization.puml",
+    "image": "hinh-ve/24-erd-personalization.svg",
+    "sourceSha256": "2dcb93dbad072a77440f69bdd9df9ed154fac83cb27922812aff43b24d45c181"
+  },
+  {
+    "number": 25,
+    "title": "Mô hình dữ liệu thông báo nghiệp vụ",
+    "source": "so-do/25-erd-notifications.puml",
+    "image": "hinh-ve/25-erd-notifications.svg",
+    "sourceSha256": "8690a5359aafff64ba3eab34511a409fb48ca45cdf2820f2d9ceefa11a0d0609"
+  },
+  {
+    "number": 26,
+    "title": "Phân luồng màn hình mua sắm và tài khoản",
+    "source": "so-do/26-screen-storefront.puml",
+    "image": "hinh-ve/26-screen-storefront.svg",
+    "sourceSha256": "3c78b639dd815ab1f7145be2ca2bb8e1a578287b87b96652eb7d5c4eb08679a8"
+  },
+  {
+    "number": 27,
+    "title": "Phân luồng màn hình quản trị và vận hành",
+    "source": "so-do/27-screen-admin.puml",
+    "image": "hinh-ve/27-screen-admin.svg",
+    "sourceSha256": "861a28f5e19dfad96ba5616ec2f5c8f7f6eeb373b3688f0d617c2e19e1e02deb"
+  },
+  {
+    "number": 28,
+    "title": "Mô hình triển khai hệ thống HCL Fashion",
+    "source": "so-do/28-deployment.puml",
+    "image": "hinh-ve/28-deployment.svg",
+    "sourceSha256": "a348c1a8458a1b4d1a1df0fcb17dbd4de5cd6a57bfc04bcba1171f1ee71a289e"
+  }
+]

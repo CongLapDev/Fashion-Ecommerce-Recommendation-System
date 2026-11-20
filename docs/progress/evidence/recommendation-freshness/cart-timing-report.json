@@ -1,0 +1,10 @@
+{
+  "maxMs" : 83.4178,
+  "scope" : "Local HTTP warm measurements, 6 cart adds and 3 concurrent distinct views; no checkout/payment/load test",
+  "medianMs" : 47.4542505,
+  "poolPublishedDuringBurst" : true,
+  "allUnder2000Ms" : true,
+  "medianUnder500Ms" : true,
+  "allSuccessful" : true,
+  "responseTimesMs" : [ 83.4178, 59.2445, 47.203601, 47.7049, 44.203201, 35.001801 ]
+}

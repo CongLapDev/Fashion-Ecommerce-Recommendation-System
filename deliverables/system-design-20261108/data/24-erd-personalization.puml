@@ -1,0 +1,87 @@
+@startuml
+title Mô hình dữ liệu hành vi và gợi ý sản phẩm
+hide circle
+hide methods
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+
+entity "user_events" as user_events {
+  {field} * id : uuid <<PK>>
+  {field}   user_id : uuid <<FK>>
+  {field}   session_id : varchar(64)
+  {field} * event_type : varchar(30)
+  {field}   product_id : uuid <<FK>>
+  {field}   category_id : uuid <<FK>>
+  {field}   metadata : jsonb
+  {field} * created_at : timestamptz
+}
+entity "user_preference_snapshots" as user_preference_snapshots {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * category_scores : jsonb
+  {field} * brand_scores : jsonb
+  {field} * tag_scores : jsonb
+  {field}   avg_price_min : numeric(12,2)
+  {field}   avg_price_max : numeric(12,2)
+  {field}   preferred_price_center : numeric(12,2)
+  {field}   style_preferences : jsonb
+  {field} * computed_at : timestamptz
+  {field} * price_preference : jsonb
+  {field} * interaction_count : bigint
+  {field} * last_computed_at : timestamptz
+  {field} * schema_version : integer
+}
+entity "recommendation_logs" as recommendation_logs {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * type : varchar(20)
+  {field}   source : varchar(30)
+  {field}   product_ids : jsonb
+  {field}   clicked_product_id : uuid <<FK>>
+  {field} * created_at : timestamptz
+}
+entity "recommendation_telemetry" as recommendation_telemetry {
+  {field} * id : uuid <<PK>>
+  {field} * response_id : uuid
+  {field} * render_id : uuid <<FK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * product_id : uuid <<FK>>
+  {field} * placement : varchar(32)
+  {field} * pool_source : varchar(24)
+  {field}   fallback_reason : varchar(64)
+  {field} * item_origin : varchar(24)
+  {field} * position : integer
+  {field} * event_type : varchar(10)
+  {field} * is_implicit : boolean
+  {field}   impression_id : uuid <<FK>>
+  {field} * provenance : varchar(16)
+  {field} * occurred_at : timestamptz
+  {field} * created_at : timestamptz
+}
+entity "categories" as categories <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+entity "products" as products <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+entity "users" as users <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+products |o--o{ recommendation_logs : clicked_product_id
+users ||--o{ recommendation_logs : user_id
+recommendation_telemetry |o--o| recommendation_telemetry : impression_id, user_id, render_id, product_id
+users ||--o{ recommendation_telemetry : user_id
+categories |o--o{ user_events : category_id
+products |o--o{ user_events : product_id
+users |o--o{ user_events : user_id
+users ||--o| user_preference_snapshots : user_id
+legend bottom
+ PK: khóa chính; FK: khóa ngoại; *: trường bắt buộc.
+ Chân quạ: nhiều; vòng tròn: có thể không có; vạch: một.
+ Bảng có nhãn tham chiếu được mô tả đầy đủ ở sơ đồ dữ liệu khác.
+ Quan hệ chỉ thể hiện ràng buộc khóa ngoại; không suy diễn từ tên trường.
+endlegend
+@enduml

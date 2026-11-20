@@ -1,0 +1,54 @@
+@startuml
+!pragma useVerticalIf on
+title Hoạt động đặt hàng và thanh toán
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+|Khách hàng|
+start
+:Chọn địa chỉ, phương thức thanh toán;\nnhập ghi chú và mã giảm giá nếu có;
+|Hệ thống bán hàng|
+:Xác thực khách hàng và quyền sử dụng địa chỉ;
+:Kiểm tra lại sản phẩm, giá bán,\nsố lượng và điều kiện mã giảm giá;
+if (Thông tin hợp lệ và đủ hàng?) then (Có)
+ :Giữ hàng, ghi nhận lượt dùng mã,\nlập đơn và lưu thông tin giá, địa chỉ;
+ :Ghi lịch sử đặt hàng và làm trống giỏ;\nxác nhận giao dịch dữ liệu đặt hàng;
+else (Không)
+ :Thông báo nguyên nhân;\nkhông ghi nhận đơn đặt hàng;
+ stop
+endif
+if (Thanh toán khi nhận hàng?) then (Có)
+ |Khách hàng|
+ :Nhận kết quả đặt hàng;\nchờ cửa hàng xác nhận;
+ stop
+else (Qua ZaloPay)
+ |Hệ thống bán hàng|
+ :Ghi nhận giao dịch thanh toán chờ xử lý;\nxác nhận giao dịch dữ liệu riêng;
+ :Khóa dữ liệu đơn và gửi yêu cầu\nkhởi tạo thanh toán trong giao dịch riêng;
+ |ZaloPay|
+ :Tiếp nhận yêu cầu và trả kết quả khởi tạo;
+ |Hệ thống bán hàng|
+ if (Khởi tạo thành công?) then (Có)
+  :Lưu kết quả khởi tạo và địa chỉ thanh toán;\nxác nhận giao dịch dữ liệu;
+  |Khách hàng|
+  :Thực hiện thanh toán trên ZaloPay;
+  |ZaloPay|
+  :Gửi thông báo kết quả cho hệ thống;
+  |Hệ thống bán hàng|
+  :Xác minh và xử lý kết quả thanh toán;\náp dụng quy trình đối soát riêng;
+  |Khách hàng|
+  :Xem kết quả được hệ thống xác minh;
+ else (Không hoặc quá thời gian chờ)
+  :Hủy giao dịch dữ liệu khởi tạo vừa lỗi;
+  if (Đơn vẫn chờ xác nhận?) then (Có)
+   :Trong giao dịch dữ liệu riêng:\nhủy đơn, trả hàng đang giữ, hoàn lượt dùng mã,\nkhôi phục giỏ hàng;
+  else (Đã thay đổi)
+   :Giữ trạng thái đã được xử lý;
+  endif
+  |Khách hàng|
+  :Nhận thông báo chưa hoàn tất thanh toán;
+ endif
+endif
+stop
+@enduml

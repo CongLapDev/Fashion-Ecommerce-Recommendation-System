@@ -17,7 +17,7 @@ function InventoryStatus({ item }: { item: InventoryItem }) {
   if (item.lowStock) {
     return <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Sắp hết</span>
   }
-  return <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Ổn</span>
+  return <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Còn hàng</span>
 }
 
 function variantLabel(item: InventoryItem) {
@@ -140,7 +140,7 @@ export function AdminInventoryPage() {
               onChange={event => setSearchInput(event.target.value)} placeholder="Ví dụ: SKU-001 hoặc Áo sơ mi" />
           </label>
           <button className="rounded-md bg-primary px-4 py-2 font-semibold text-white" type="submit">Tìm kiếm</button>
-          <label className="text-sm font-semibold">Trạng thái tồn kho<select aria-label="Trạng thái tồn kho" className={`${controlClass} mt-1 block`} value={stockStatus ?? (lowStock ? 'LOW_OR_OUT' : '')} onChange={event => changeFilters({ stockStatus: event.target.value === 'LOW_OR_OUT' ? undefined : event.target.value || undefined, lowStock: event.target.value === 'LOW_OR_OUT' ? 'true' : undefined })}><option value="">Tất cả tồn kho</option><option value="LOW">Sắp hết hàng (còn hàng)</option><option value="OUT_OF_STOCK">Hết hàng</option><option value="HEALTHY">Tồn kho ổn định</option>{lowStock && <option value="LOW_OR_OUT">Sắp hết hoặc hết hàng</option>}</select></label>
+          <label className="text-sm font-semibold">Trạng thái tồn kho<select aria-label="Trạng thái tồn kho" className={`${controlClass} mt-1 block`} value={stockStatus ?? (lowStock ? 'LOW_OR_OUT' : '')} onChange={event => changeFilters({ stockStatus: event.target.value === 'LOW_OR_OUT' ? undefined : event.target.value || undefined, lowStock: event.target.value === 'LOW_OR_OUT' ? 'true' : undefined })}><option value="">Tất cả tồn kho</option><option value="LOW">Sắp hết hàng (còn hàng)</option><option value="OUT_OF_STOCK">Hết hàng</option><option value="HEALTHY">Còn hàng</option>{lowStock && <option value="LOW_OR_OUT">Sắp hết hoặc hết hàng</option>}</select></label>
           <label className={`${controlClass} flex items-center gap-2`}><input type="checkbox" checked={activeOnly} onChange={event => changeFilters({ activeOnly: event.target.checked ? 'true' : undefined })} />Chỉ SKU đang bán</label>
         </form>
       </div>

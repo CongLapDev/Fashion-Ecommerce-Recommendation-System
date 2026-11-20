@@ -1,0 +1,310 @@
+[
+  {
+    "id": 9,
+    "title": "Hoạt động đặt hàng và thanh toán",
+    "file": "09-checkout-activity.puml",
+    "purpose": "Mô tả toàn bộ hoạt động từ xác nhận giỏ hàng đến nhận kết quả đặt hàng, phân biệt thanh toán khi nhận hàng với thanh toán trực tuyến.",
+    "components": [
+      [
+        "Khách hàng",
+        "Chọn thông tin nhận hàng, phương thức thanh toán và thực hiện trả tiền."
+      ],
+      [
+        "Hệ thống bán hàng",
+        "Kiểm tra dữ liệu, giữ hàng, lập đơn và điều phối thanh toán."
+      ],
+      [
+        "ZaloPay",
+        "Khởi tạo phiên thanh toán và cung cấp kết quả giao dịch."
+      ],
+      [
+        "Giao dịch dữ liệu đặt hàng",
+        "Bảo đảm đơn, số lượng đang giữ, lượt dùng mã và giỏ hàng được cập nhật nhất quán."
+      ],
+      [
+        "Xử lý bù",
+        "Khôi phục các tài nguyên nếu khởi tạo thanh toán thất bại và đơn còn chờ xử lý."
+      ]
+    ],
+    "assessment": "Việc kiểm tra lại giá và hàng tồn tại thời điểm đặt hàng ngăn dữ liệu giỏ hàng cũ quyết định giao dịch. Giao dịch đặt hàng được xác nhận trước khi liên hệ cổng thanh toán; xử lý bù được dùng khi hai phía không thể hoàn thành đồng thời. Việc giữ khóa đơn trong lúc khởi tạo thanh toán có thể làm tăng thời gian chờ khi dịch vụ bên ngoài phản hồi chậm.",
+    "limits": "Không tồn tại giao dịch dữ liệu phân tán bao trùm hệ thống bán hàng và ZaloPay. Hết thời gian chờ không chứng minh phía cổng thanh toán chưa thu tiền. Sau xử lý bù, bản ghi thanh toán có thể còn chờ xử lý và cần đối soát; sơ đồ không khẳng định đã hoàn tiền."
+  },
+  {
+    "id": 10,
+    "title": "Hoạt động xác minh và đối soát thanh toán",
+    "file": "10-payment-result-activity.puml",
+    "purpose": "Phân biệt thông báo thanh toán từ cổng dịch vụ với kết quả truy vấn đối soát, đồng thời mô tả các nhánh trùng lặp, đang chờ và thành công đến muộn.",
+    "components": [
+      [
+        "Chữ ký xác minh",
+        "Xác định thông báo có xuất phát từ nguồn được tin cậy và nội dung không bị sửa."
+      ],
+      [
+        "Mã giao dịch và số tiền",
+        "Hai thông tin bắt buộc phải khớp trước khi ghi nhận kết quả thành công."
+      ],
+      [
+        "Xử lý lặp an toàn",
+        "Thông báo đã ghi nhận không làm phát sinh lần cập nhật nghiệp vụ thứ hai."
+      ],
+      [
+        "Kết quả đang chờ",
+        "Trạng thái chưa đủ căn cứ xác định thành công hoặc thất bại."
+      ],
+      [
+        "Thành công đến muộn",
+        "Thanh toán được xác minh sau khi đơn đã hủy; không được tự giao lại hàng."
+      ]
+    ],
+    "assessment": "Kết quả từ trình duyệt không được dùng làm bằng chứng đã thanh toán. Kiểm tra chữ ký, số tiền và khóa dữ liệu giúp ngăn giả mạo, nhầm giao dịch và cập nhật đồng thời. Nhánh thành công đến muộn bảo toàn quyết định hủy đơn, đồng thời tạo dấu hiệu để nhân viên xử lý tiền.",
+    "limits": "Dấu hiệu hoàn tiền thủ công không xác nhận tiền đã về khách hàng. Đối soát định kỳ phụ thuộc cấu hình vận hành; không giả định luôn được bật. Kết quả truy vấn đang chờ không làm giảm trạng thái đã thành công."
+  },
+  {
+    "id": 11,
+    "title": "Hoạt động xử lý đơn hàng của quản trị viên",
+    "file": "11-fulfillment-activity.puml",
+    "purpose": "Mô tả các hành động của quản trị viên trong xác nhận, xử lý, giao hàng, hoàn tất và hủy đơn.",
+    "components": [
+      [
+        "Đối chiếu trạng thái",
+        "Phát hiện đơn đã thay đổi trong khi quản trị viên đang xem."
+      ],
+      [
+        "Điều kiện thanh toán",
+        "Đơn thanh toán trực tuyến phải được xác minh đã trả tiền trước khi xử lý giao hàng."
+      ],
+      [
+        "Đã giao thành công",
+        "Thời điểm trừ hàng đã giữ và ghi nhận tiền đối với phương thức trả khi nhận."
+      ],
+      [
+        "Hoàn tất đơn hàng",
+        "Bước xác nhận tiếp theo do quản trị viên thực hiện sau khi giao thành công."
+      ],
+      [
+        "Hủy đơn",
+        "Chỉ cho phép trước khi đơn chuyển sang đang xử lý."
+      ]
+    ],
+    "assessment": "Chuyển trạng thái theo trình tự giúp cửa hàng kiểm soát trách nhiệm và lịch sử giao hàng. Đối chiếu trạng thái trước cập nhật giảm rủi ro hai nhân viên xử lý cùng đơn theo thông tin cũ. Điều chỉnh tồn kho được gắn với sự kiện nghiệp vụ rõ ràng thay vì mỗi lần xem hoặc sửa đơn.",
+    "limits": "Trạng thái đang giao là thông tin do cửa hàng cập nhật, không phải dữ liệu vận đơn lấy từ hãng vận chuyển. Hoàn tất đơn hàng hiện là thao tác quản trị, không khẳng định có tự động hoàn tất sau một số ngày. Trả hàng được quản lý bằng quy trình riêng."
+  },
+  {
+    "id": 12,
+    "title": "Tuần tự đăng nhập và xác thực quyền truy cập",
+    "file": "12-authentication-sequence.puml",
+    "purpose": "Mô tả đăng nhập bằng mật khẩu hoặc danh tính Google và cách hệ thống kiểm soát những lần truy cập tiếp theo.",
+    "components": [
+      [
+        "Người dùng",
+        "Cung cấp thông tin đăng nhập và yêu cầu sử dụng chức năng."
+      ],
+      [
+        "Phân hệ xác thực",
+        "Xác minh danh tính và cấp chứng thực phiên."
+      ],
+      [
+        "Dịch vụ danh tính Google",
+        "Nguồn danh tính bên ngoài được xác minh độc lập."
+      ],
+      [
+        "Dữ liệu tài khoản và phiên",
+        "Lưu trạng thái tài khoản, quyền và thông tin kiểm chứng phiên."
+      ],
+      [
+        "Kiểm soát truy cập",
+        "Kiểm tra chứng thực còn hiệu lực, tài khoản hoạt động và quyền sử dụng."
+      ]
+    ],
+    "assessment": "Đối chiếu tài khoản khi truy cập giúp việc khóa tài khoản có hiệu lực với các chứng thực cũ. Chứng thực làm mới được thay thế sau mỗi lần dùng, giảm khả năng sử dụng lặp. Lỗi gộp giỏ hàng sau đăng nhập không được biến lần đăng nhập hợp lệ thành thất bại.",
+    "limits": "Sơ đồ không đưa đăng nhập bằng mã dùng một lần vào phạm vi hiện có. Đăng xuất thu hồi khả năng làm mới phiên nhưng không đồng nghĩa mọi chứng thực truy cập đã cấp đều bị thu hồi tức thì. Việc đổi hoặc khôi phục mật khẩu có giới hạn khác thao tác khóa tài khoản."
+  },
+  {
+    "id": 13,
+    "title": "Tuần tự đặt hàng qua cổng thanh toán ZaloPay",
+    "file": "13-checkout-sequence.puml",
+    "purpose": "Làm rõ thứ tự tương tác giữa đặt hàng, tồn kho, dữ liệu bán hàng và cổng thanh toán, nhất là trường hợp khởi tạo thanh toán thất bại.",
+    "components": [
+      [
+        "Điều phối đặt hàng",
+        "Đảm nhiệm kiểm tra giỏ, lập đơn và quyết định xử lý bù."
+      ],
+      [
+        "Quản lý hàng và ưu đãi",
+        "Giữ hàng và sử dụng mã giảm giá sau khi kiểm tra lại điều kiện."
+      ],
+      [
+        "Dữ liệu bán hàng",
+        "Lưu thông tin đơn, chi tiết giá, địa chỉ và lịch sử tại thời điểm đặt."
+      ],
+      [
+        "Xử lý thanh toán",
+        "Tạo bản ghi chờ xử lý, liên hệ ZaloPay và lưu thông tin trả về."
+      ],
+      [
+        "Xử lý bù",
+        "Khôi phục tài nguyên của đơn khi khởi tạo thất bại, với điều kiện trạng thái đơn còn phù hợp."
+      ]
+    ],
+    "assessment": "Giữ bản ghi thanh toán trước khi gọi bên ngoài giúp nhận diện giao dịch khi có thông báo trả về bất đồng bộ. Thông tin giá và địa chỉ được lưu riêng theo đơn để lịch sử mua hàng không thay đổi khi khách sửa hồ sơ hoặc cửa hàng sửa sản phẩm. Hệ thống vẫn cần xử lý quá thời gian chờ như một tình huống chưa chắc chắn.",
+    "limits": "Giai đoạn liên hệ ZaloPay hiện có thể giữ khóa dữ liệu đơn trong lúc chờ phản hồi. Hết thời gian chờ không bảo đảm giao dịch bên ngoài chưa tồn tại. Xử lý bù không xác nhận đã hoàn tiền và không sửa mọi trạng thái thanh toán ngay lập tức."
+  },
+  {
+    "id": 14,
+    "title": "Tuần tự tiếp nhận kết quả thanh toán trực tuyến",
+    "file": "14-payment-callback-sequence.puml",
+    "purpose": "Thể hiện giao tiếp bất đồng bộ giữa cổng thanh toán và hệ thống bán hàng, bao gồm kiểm chứng dữ liệu, chống cập nhật lặp và cập nhật đơn.",
+    "components": [
+      [
+        "Thông báo từ ZaloPay",
+        "Kết quả gửi trực tiếp từ cổng thanh toán, độc lập với việc khách còn mở trình duyệt hay không."
+      ],
+      [
+        "Khóa giao dịch",
+        "Tuần tự hóa việc xử lý các thông báo đồng thời cho cùng thanh toán."
+      ],
+      [
+        "Quản lý đơn hàng",
+        "Đối chiếu số tiền và quyết định có xác nhận đơn hay giữ nguyên đơn đã hủy."
+      ],
+      [
+        "Thông tin sau xác nhận dữ liệu",
+        "Chỉ chuyển thông tin thanh toán thành công sau khi thay đổi nghiệp vụ được xác nhận."
+      ]
+    ],
+    "assessment": "Cơ chế nhận kết quả không phụ thuộc vào việc khách quay lại trang kết quả. Việc kiểm tra trùng lặp ngăn nhiều thông báo cùng một giao dịch tạo nhiều lần cập nhật. Trường hợp thanh toán đến muộn được xử lý riêng để không tự tạo lại nghĩa vụ giao hàng cho đơn đã hủy.",
+    "limits": "Việc chuyển thông tin sang dịch vụ thông báo không có cơ chế lưu phát tin bền vững gắn nguyên tử với giao dịch dữ liệu, nên lỗi hạ tầng có thể làm mất tác vụ gửi thông tin. Cần quy trình kiểm tra và đối soát; không coi tín hiệu yêu cầu hoàn tiền thủ công là bằng chứng đã hoàn tiền."
+  },
+  {
+    "id": 15,
+    "title": "Chuyển trạng thái đơn hàng",
+    "file": "15-order-state.puml",
+    "purpose": "Mô hình hóa vòng đời đơn hàng và các điều kiện chuyển trạng thái, tách biệt tiến trình giao hàng với kết quả thu tiền.",
+    "components": [
+      [
+        "Chờ xác nhận hoặc thanh toán",
+        "Trạng thái mới lập; đơn trả tiền khi nhận chờ xác nhận, đơn trực tuyến chờ kết quả thanh toán."
+      ],
+      [
+        "Đã xác nhận",
+        "Đơn được chấp nhận để chuẩn bị xử lý; chưa hàm ý đã thu tiền với mọi phương thức."
+      ],
+      [
+        "Đang xử lý và đang giao",
+        "Các bước tiếp nhận, chuẩn bị và giao hàng do cửa hàng cập nhật."
+      ],
+      [
+        "Đã giao thành công",
+        "Đã giao hàng; trừ hàng giữ và thu tiền đối với phương thức trả khi nhận."
+      ],
+      [
+        "Hoàn tất đơn hàng",
+        "Bước kết thúc vận hành do quản trị viên xác nhận sau giao thành công."
+      ],
+      [
+        "Đã trả hàng",
+        "Đơn đã được chấp nhận trả toàn bộ theo quy trình trả hàng."
+      ]
+    ],
+    "assessment": "Máy trạng thái giúp ngăn bỏ qua bước, hủy sai giai đoạn và nhầm lẫn giữa đã xác nhận với đã thanh toán. Trạng thái đã giao thành công được giữ riêng với hoàn tất để thể hiện chính xác quá trình vận hành và điều kiện trả hàng.",
+    "limits": "Hết hạn chờ thanh toán phụ thuộc tác vụ vận hành được cấu hình. Không có trạng thái đơn mang tên đã thanh toán hoặc hoàn tiền; hai khái niệm này thuộc dữ liệu thanh toán. Chấp nhận trả hàng không gọi cổng dịch vụ để hoàn tiền tự động."
+  },
+  {
+    "id": 16,
+    "title": "Chuyển trạng thái giao dịch thanh toán trực tuyến",
+    "file": "16-payment-state.puml",
+    "purpose": "Mô tả trạng thái của giao dịch thanh toán với cổng bên ngoài và khả năng hiệu chỉnh khi kết quả thành công được xác minh muộn.",
+    "components": [
+      [
+        "Chờ kết quả",
+        "Đã có mã giao dịch nhưng chưa có kết quả cuối cùng đáng tin cậy."
+      ],
+      [
+        "Thành công",
+        "Thông báo hoặc đối soát xác định đúng giao dịch đã thanh toán."
+      ],
+      [
+        "Thất bại",
+        "Có kết quả thất bại hoặc giao dịch của đơn hủy được đóng theo quy trình."
+      ],
+      [
+        "Thành công đến muộn",
+        "Kết quả xác minh hợp lệ có thể đến sau khi giao dịch đã được đánh dấu thất bại."
+      ],
+      [
+        "Xử lý lặp an toàn",
+        "Thông báo cùng kết quả không gây lặp tác động nghiệp vụ."
+      ]
+    ],
+    "assessment": "Việc cho phép thất bại chuyển thành thành công phản ánh tính bất đồng bộ của cổng thanh toán. Hệ thống tránh mất dấu khoản tiền đến muộn, đồng thời không đảo ngược kết quả thành công bằng một thông báo thất bại về sau.",
+    "limits": "Sơ đồ này mô tả giao dịch cổng thanh toán, không thay thế trạng thái thanh toán lưu trên đơn. Dấu hiệu cần hoàn tiền sau hủy đơn không làm giao dịch cổng chuyển sang trạng thái đã hoàn tiền; chức năng hoàn tiền tự động chưa được xác lập."
+  },
+  {
+    "id": 17,
+    "title": "Chuyển trạng thái yêu cầu trả hàng",
+    "file": "17-return-state.puml",
+    "purpose": "Mô tả điều kiện tạo hồ sơ trả hàng, các quyết định xét duyệt và hệ quả nghiệp vụ của mỗi quyết định.",
+    "components": [
+      [
+        "Chờ xét duyệt",
+        "Hồ sơ trả toàn bộ đơn được gửi đúng điều kiện sở hữu, thanh toán và thời hạn."
+      ],
+      [
+        "Đã chấp nhận",
+        "Quản trị viên xác nhận đủ điều kiện nhận lại hàng; cập nhật đơn, kho và mã giảm giá."
+      ],
+      [
+        "Đã từ chối",
+        "Quyết định không chấp nhận, phải ghi lý do."
+      ],
+      [
+        "Thời hạn 7 ngày",
+        "Tính từ lần đầu ghi nhận giao thành công đến thời điểm khách gửi yêu cầu."
+      ],
+      [
+        "Đối chiếu phiên bản",
+        "Ngăn hai quản trị viên ghi đè các quyết định khác nhau dựa trên hồ sơ cũ."
+      ]
+    ],
+    "assessment": "Tách hồ sơ trả hàng khỏi đơn hàng cho phép lưu nguyên yêu cầu và quyết định xét duyệt. Việc cập nhật tồn kho và lượt dùng mã cùng giao dịch giúp tránh hoàn lặp hoặc hoàn thiếu tài nguyên. Yêu cầu gửi đúng hạn vẫn có thể được xử lý sau thời hạn tiếp nhận.",
+    "limits": "Không hỗ trợ trả một phần hoặc đổi sang sản phẩm khác trong phạm vi này. Quyết định đã chấp nhận và đã từ chối không chuyển đổi qua lại. Quy trình chuyển tiền hoàn lại cần được cửa hàng xử lý riêng; sơ đồ không khẳng định có hoàn tiền tự động."
+  },
+  {
+    "id": 18,
+    "title": "Tuần tự cập nhật gợi ý theo hoạt động mua sắm",
+    "file": "18-recommendation-freshness-sequence.puml",
+    "purpose": "Giải thích cách hoạt động mua sắm dẫn đến cập nhật danh sách gợi ý và cách chia sẻ dữ liệu chung để giảm công việc tổng hợp lặp.",
+    "components": [
+      [
+        "Ghi nhận hoạt động",
+        "Chỉ những hoạt động hợp lệ và mới được dùng để xác định nhu cầu cập nhật."
+      ],
+      [
+        "Kho dữ liệu nghiệp vụ",
+        "Cung cấp thông tin sản phẩm, thống kê chung và lịch sử hoạt động của người dùng."
+      ],
+      [
+        "Điều phối cập nhật",
+        "Áp dụng ngưỡng hoạt động, khoảng chờ và hàng chờ xử lý để tránh tính lại quá dày."
+      ],
+      [
+        "Dữ liệu dùng chung",
+        "Thông tin sản phẩm và thống kê chung được sử dụng lại tối đa 5 phút."
+      ],
+      [
+        "Xếp hạng theo người dùng",
+        "Đọc lịch sử mới của từng người dùng kết hợp với dữ liệu chung."
+      ],
+      [
+        "Cung cấp gợi ý",
+        "Đọc danh sách đã tính, kết hợp ngữ cảnh, lọc điều kiện mua và chọn nguồn thay thế khi cần."
+      ],
+      [
+        "Giao diện mua sắm",
+        "Gửi yêu cầu đến phân hệ cung cấp gợi ý; không truy cập trực tiếp kho dữ liệu."
+      ]
+    ],
+    "assessment": "Tách hoạt động mua sắm khỏi tác vụ tính gợi ý giúp hạn chế tác động đến thao tác thêm giỏ. Dùng chung dữ liệu tổng hợp giúp giảm xử lý lặp giữa nhiều công việc gần nhau. Ngưỡng và khoảng chờ giới hạn tần suất tính lại, đồng thời vẫn cho phép hồ sơ ít dữ liệu được cập nhật sớm.",
+    "limits": "Khoảng chờ không phải cam kết thời gian hoàn tất: còn thời gian đến lượt kiểm tra, xếp hàng và tính toán. Nhu cầu đang chờ và dữ liệu tổng hợp trong bộ nhớ có thể mất khi khởi động lại. Không có cơ chế tự đẩy danh sách mới vào trang đang mở; dữ liệu chung có thể cũ trong cửa sổ 5 phút. Cập nhật theo hoạt động mặc định bật, còn tính lại toàn bộ định kỳ phụ thuộc cấu hình riêng."
+  }
+]

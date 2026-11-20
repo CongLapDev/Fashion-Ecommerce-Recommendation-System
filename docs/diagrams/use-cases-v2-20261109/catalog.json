@@ -1,0 +1,324 @@
+[
+  {
+    "id": "01-overall",
+    "name": "Use Case tổng quát",
+    "source": "01-overall.drawio",
+    "section": "2.2.3",
+    "actors": {
+      "guest": "Khách truy cập\n(Guest)",
+      "customer": "Khách hàng\n(Customer)",
+      "admin": "Quản trị viên\n(Admin)",
+      "google": "Google",
+      "email": "Dịch vụ email",
+      "cloud": "Dịch vụ lưu trữ ảnh\n(Cloudinary)",
+      "zalopay": "ZaloPay"
+    },
+    "goals": 39,
+    "layout": {
+      "edges": 45,
+      "straightEdges": 35,
+      "oneBendEdges": 9,
+      "twoBendEdges": 1,
+      "maximumBends": 2
+    },
+    "association": 29,
+    "generalization": 2,
+    "include": 5,
+    "extend": 9
+  },
+  {
+    "id": "01a-customer-subsystem",
+    "name": "Phân hệ Customer",
+    "source": "01a-customer-subsystem.drawio",
+    "section": "2.2.3",
+    "actors": {
+      "customer": "Khách hàng\n(Customer)",
+      "zalopay": "ZaloPay"
+    },
+    "goals": 16,
+    "layout": {
+      "edges": 17,
+      "straightEdges": 14,
+      "oneBendEdges": 3,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 7,
+    "extend": 8,
+    "include": 2
+  },
+  {
+    "id": "01b-admin-subsystem",
+    "name": "Phân hệ Admin",
+    "source": "01b-admin-subsystem.drawio",
+    "section": "2.2.3",
+    "actors": {
+      "admin": "Quản trị viên\n(Admin)",
+      "cloud": "Dịch vụ lưu trữ ảnh\n(Cloudinary)"
+    },
+    "goals": 18,
+    "layout": {
+      "edges": 19,
+      "straightEdges": 14,
+      "oneBendEdges": 5,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 11,
+    "include": 2,
+    "extend": 6
+  },
+  {
+    "id": "02-public",
+    "name": "Tra cứu và khám phá sản phẩm",
+    "source": "02-public.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "guest": "Khách truy cập\n(Guest)",
+      "customer": "Khách hàng\n(Customer)"
+    },
+    "goals": 7,
+    "layout": {
+      "edges": 9,
+      "straightEdges": 6,
+      "oneBendEdges": 2,
+      "twoBendEdges": 1,
+      "maximumBends": 2
+    },
+    "generalization": 1,
+    "association": 3,
+    "extend": 5
+  },
+  {
+    "id": "03-authentication",
+    "name": "Đăng ký, đăng nhập và khôi phục tài khoản",
+    "source": "03-authentication.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "guest": "Khách chưa đăng nhập\n(Guest)",
+      "email": "Dịch vụ email",
+      "google": "Google"
+    },
+    "goals": 19,
+    "layout": {
+      "edges": 24,
+      "straightEdges": 18,
+      "oneBendEdges": 6,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 9,
+    "include": 11,
+    "generalization": 2,
+    "extend": 2
+  },
+  {
+    "id": "04-account",
+    "name": "Hồ sơ, địa chỉ và bảo mật tài khoản",
+    "source": "04-account.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "customer": "Khách hàng\n(Customer)",
+      "admin": "Quản trị viên\n(Admin)",
+      "cloud": "Dịch vụ lưu trữ ảnh\n(Cloudinary)"
+    },
+    "goals": 14,
+    "layout": {
+      "edges": 21,
+      "straightEdges": 17,
+      "oneBendEdges": 4,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 10,
+    "extend": 6,
+    "include": 5
+  },
+  {
+    "id": "05-cart-wishlist",
+    "name": "Giỏ hàng và sản phẩm yêu thích",
+    "source": "05-cart-wishlist.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "guest": "Khách truy cập\n(Guest)",
+      "customer": "Khách hàng\n(Customer)"
+    },
+    "goals": 11,
+    "layout": {
+      "edges": 13,
+      "straightEdges": 10,
+      "oneBendEdges": 2,
+      "twoBendEdges": 1,
+      "maximumBends": 2
+    },
+    "generalization": 1,
+    "association": 5,
+    "extend": 3,
+    "include": 4
+  },
+  {
+    "id": "06-checkout",
+    "name": "Đặt hàng và thanh toán",
+    "source": "06-checkout.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "customer": "Khách hàng\n(Customer)",
+      "zalopay": "ZaloPay"
+    },
+    "goals": 15,
+    "layout": {
+      "edges": 21,
+      "straightEdges": 17,
+      "oneBendEdges": 4,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 8,
+    "generalization": 2,
+    "include": 10,
+    "extend": 1
+  },
+  {
+    "id": "07-order-after-sale",
+    "name": "Theo dõi đơn hàng và sau mua",
+    "source": "07-order-after-sale.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "customer": "Khách hàng\n(Customer)"
+    },
+    "goals": 11,
+    "layout": {
+      "edges": 14,
+      "straightEdges": 12,
+      "oneBendEdges": 2,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 3,
+    "extend": 4,
+    "include": 7
+  },
+  {
+    "id": "08-admin-catalog",
+    "name": "Quản trị sản phẩm, biến thể và ảnh",
+    "source": "08-admin-catalog.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "admin": "Quản trị viên\n(Admin)",
+      "cloud": "Dịch vụ lưu trữ ảnh\n(Cloudinary)"
+    },
+    "goals": 14,
+    "layout": {
+      "edges": 17,
+      "straightEdges": 12,
+      "oneBendEdges": 5,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 8,
+    "extend": 6,
+    "include": 3
+  },
+  {
+    "id": "09-admin-stock-coupon",
+    "name": "Tồn kho và mã giảm giá",
+    "source": "09-admin-stock-coupon.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "admin": "Quản trị viên\n(Admin)"
+    },
+    "goals": 10,
+    "layout": {
+      "edges": 11,
+      "straightEdges": 9,
+      "oneBendEdges": 2,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 3,
+    "extend": 5,
+    "include": 3
+  },
+  {
+    "id": "10-admin-order-return",
+    "name": "Xử lý đơn hàng và quyết định trả hàng",
+    "source": "10-admin-order-return.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "admin": "Quản trị viên\n(Admin)"
+    },
+    "goals": 16,
+    "layout": {
+      "edges": 20,
+      "straightEdges": 15,
+      "oneBendEdges": 5,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 2,
+    "extend": 9,
+    "include": 9
+  },
+  {
+    "id": "11-admin-user-review",
+    "name": "Người dùng, kiểm duyệt và thông báo",
+    "source": "11-admin-user-review.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "admin": "Quản trị viên\n(Admin)"
+    },
+    "goals": 14,
+    "layout": {
+      "edges": 16,
+      "straightEdges": 15,
+      "oneBendEdges": 1,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 3,
+    "extend": 8,
+    "include": 5
+  },
+  {
+    "id": "12-admin-reports",
+    "name": "Báo cáo kinh doanh và quản trị gợi ý",
+    "source": "12-admin-reports.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "admin": "Quản trị viên\n(Admin)"
+    },
+    "goals": 10,
+    "layout": {
+      "edges": 11,
+      "straightEdges": 8,
+      "oneBendEdges": 3,
+      "twoBendEdges": 0,
+      "maximumBends": 1
+    },
+    "association": 4,
+    "include": 3,
+    "extend": 4
+  },
+  {
+    "id": "13-recommendation",
+    "name": "Gợi ý sản phẩm theo người dùng và ngữ cảnh",
+    "source": "13-recommendation.drawio",
+    "section": "2.2.4",
+    "actors": {
+      "guest": "Khách truy cập\n(Guest)",
+      "customer": "Khách hàng\n(Customer)"
+    },
+    "goals": 13,
+    "layout": {
+      "edges": 16,
+      "straightEdges": 14,
+      "oneBendEdges": 1,
+      "twoBendEdges": 1,
+      "maximumBends": 2
+    },
+    "generalization": 4,
+    "association": 5,
+    "include": 4,
+    "extend": 3
+  }
+]

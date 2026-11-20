@@ -45,6 +45,6 @@ Ngày24/10/2026, source `d123adf`.34 hình bổ sung vào48 nguồn đã có, t�
 - [35 use case](../../requirements/07-use-case-catalog.md), [screen catalog](../../design/01-screen-behavior-catalog.md), [guides/demo](../../user-guide/03-demo-and-troubleshooting.md), [runbook](../../deployment/operations-runbook.md).
 - [Đánh giá gợi ý](../../thesis/02-recommendation-evaluation.md), [42 câu hỏi](../../thesis/03-design-decisions-and-defense.md), [test report](../../testing/01-comprehensive-testing-report.md).
 
-Chương chính chọn khoảng12–18 hình theo mạch context/module/use case/ERD rút gọn/checkout/return/order state/recommendation/security/UI/tests, tùy mẫu trường. Đưa ERD lớn, bảng API và sequence chi tiết vào phụ lục. Không cần đặt cả82 hình vào thân bài.
+Chương chính chọn khoảng12–18 hình theo mạch context/module/use case/ERD rút gọn/checkout/return/order state/recommendation/security/UI/tests, tùy mẫu trường. Đưa ERD lớn, bảng API và sequence chi tiết vào phụ lục. Không cần đặt cả85 hình vào thân bài.
 
 Mỗi hình ghi nguồn/commit và nhãn hiện trạng, minh họa hay đề xuất; giải thích invariant/quyết định thay vì đọc từng mũi tên. Render thành công không tự chứng minh đúng nghiệp vụ.

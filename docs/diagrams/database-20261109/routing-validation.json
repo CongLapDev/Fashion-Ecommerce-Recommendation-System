@@ -1,0 +1,260 @@
+{
+  "pages": [
+    {
+      "id": "240a-overall-chen",
+      "edges": 158,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "240b-overall-38-tables",
+      "edges": 52,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": [
+        {
+          "table": "categories",
+          "side": "right",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 159.2
+        },
+        {
+          "table": "order_items",
+          "side": "left",
+          "connections": 4,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 148.8
+        },
+        {
+          "table": "order_returns",
+          "side": "left",
+          "connections": 4,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 123.2
+        },
+        {
+          "table": "orders",
+          "side": "left",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 312.8
+        },
+        {
+          "table": "orders",
+          "side": "right",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 312.8
+        },
+        {
+          "table": "product_variants",
+          "side": "right",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 184.8
+        },
+        {
+          "table": "products",
+          "side": "left",
+          "connections": 7,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 78.67
+        },
+        {
+          "table": "products",
+          "side": "right",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 236.0
+        },
+        {
+          "table": "users",
+          "side": "left",
+          "connections": 4,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 140.27
+        },
+        {
+          "table": "users",
+          "side": "right",
+          "connections": 17,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 26.3
+        }
+      ]
+    },
+    {
+      "id": "241-entities",
+      "edges": 58,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "242a-account",
+      "edges": 45,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "242b-catalog",
+      "edges": 40,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "242c-commerce",
+      "edges": 57,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "242d-after-sales",
+      "edges": 66,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "242e-behavior",
+      "edges": 45,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "242f-notifications",
+      "edges": 21,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "243a-account",
+      "edges": 9,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": [
+        {
+          "table": "users",
+          "side": "left",
+          "connections": 4,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 140.27
+        },
+        {
+          "table": "users",
+          "side": "right",
+          "connections": 4,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 140.27
+        }
+      ]
+    },
+    {
+      "id": "243b-catalog",
+      "edges": 8,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": [
+        {
+          "table": "categories",
+          "side": "right",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 159.2
+        },
+        {
+          "table": "products",
+          "side": "right",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 236.0
+        }
+      ]
+    },
+    {
+      "id": "243c-commerce",
+      "edges": 10,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "243d-after-sales",
+      "edges": 14,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": [
+        {
+          "table": "order_returns",
+          "side": "right",
+          "connections": 4,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 123.2
+        },
+        {
+          "table": "users",
+          "side": "left",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 210.4
+        }
+      ]
+    },
+    {
+      "id": "243e-behavior",
+      "edges": 8,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": [
+        {
+          "table": "recommendation_telemetry",
+          "side": "right",
+          "connections": 3,
+          "edgeSpanFraction": 0.8,
+          "minimumPortGapPx": 258.4
+        }
+      ]
+    },
+    {
+      "id": "243f-notifications",
+      "edges": 3,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    },
+    {
+      "id": "244-behavior-storage",
+      "edges": 11,
+      "overlappingEdgePairs": 0,
+      "shapeIntersections": 0,
+      "lineJumps": "arc",
+      "tablePortDistribution": []
+    }
+  ],
+  "totalOverlappingEdgePairs": 0,
+  "totalShapeIntersections": 0,
+  "geometrySource": "exported XML",
+  "beforeOverlappingEdgePairs": 853
+}

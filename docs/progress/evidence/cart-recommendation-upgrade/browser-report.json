@@ -1,0 +1,28 @@
+{
+  "mode": "Chrome + Vite + real Spring HTTP + isolated PostgreSQL/Redis; only fixture images intercepted, plus one explicit recommendation fault injection",
+  "checks": [
+    "Guest PDP White/M quantity2: correct confirmation, four public contextual suggestions, readonly cards, focus/scroll restored",
+    "Catalog card: keyboard-visible quick add, real detail lookup, explicit Black/S selection, one modal at a time",
+    "Local A-B-A history order, no views from rendering rails and no Guest recommendation telemetry",
+    "Legacy v2 hydration, real password login, merge max(3,2)=3 and visible OUT_OF_STOCK skipped-item feedback",
+    "Signed CART and BESTSELLER impressions/clicks travel through real HTTP ingestion with the original server placement/pool/position",
+    "Correct banner/cart/history/recommendation/bestseller/footer order, real public/stock/exclusion filtering and no duplicated recommendation/sales cards",
+    "Real second-tab mutation refreshes cart beneath variant dialog; new background render IDs get no covered impressions and resume after close",
+    "Add from cart rail updates real account cart/totals/badge; one mutation and confirmation does not count newly covered background cards",
+    "360/390px layouts and actual IntersectionObserver ratios: offscreen horizontal cards do not count, newly visible cards count once after dwell",
+    "Injected recommendation503 leaves real cart mutation, confirmation and CTA usable; closing never reopens the popup",
+    "Logout immediately hides account cart/history; account B sees only its own seeded cart and server view history"
+  ],
+  "errors": [],
+  "behaviorCounts": {
+    "views": 6,
+    "cart": 5
+  },
+  "telemetryCounts": {
+    "HOME": 0,
+    "PDP": 0,
+    "ADD_TO_CART": 6,
+    "CART": 17,
+    "CART_BESTSELLER": 9
+  }
+}

@@ -1,0 +1,11 @@
+﻿Lớp,Yếu tố,Trọng số,Diễn giải
+Hành vi,VIEW_PRODUCT,1,Xem sản phẩm
+Hành vi,ADD_TO_CART,3,Thêm sản phẩm vào giỏ
+Hành vi,ADD_TO_WISHLIST,4,Lưu sản phẩm yêu thích
+Hành vi,REVIEW,5,Đánh giá
+Hành vi,PURCHASE,"6 × min(q,3)",Mua hàng
+Tiêu chí,Danh mục,0.3,Điểm theo danh mục của sản phẩm / điểm danh mục lớn nhất
+Tiêu chí,Thương hiệu,0.2,Điểm theo thương hiệu / điểm thương hiệu lớn nhất
+Tiêu chí,Tương tác,0.2,Đóng góp lịch sử của sản phẩm; không tính sản phẩm đã mua vào mẫu số đủ điều kiện
+Tiêu chí,Phổ biến,0.15,log(1+độ phổ biến) / log(1+giá trị lớn nhất)
+Tiêu chí,Đánh giá,0.15,"Điểm làm trơn theo số đánh giá và trung bình danh mục, chia 5"

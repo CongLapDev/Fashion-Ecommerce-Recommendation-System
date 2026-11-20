@@ -41,7 +41,7 @@ class CartServiceTest {
         UUID variantId = UUID.randomUUID();
         Cart cart = new Cart(userId);
         cart.addItem(variantId, 7, Instant.now());
-        when(carts.findByUserId(userId)).thenReturn(Optional.of(cart));
+        when(carts.findForMutation(userId)).thenReturn(Optional.of(cart));
         availableVariant(variantId, 9);
 
         var result = service.merge(userId, merge(item(variantId, 3)));
@@ -54,9 +54,7 @@ class CartServiceTest {
     void mergeCapsQuantityByBackendCapAndAvailability() {
         UUID cappedAtTen = UUID.randomUUID();
         UUID cappedAtStock = UUID.randomUUID();
-        when(carts.findByUserId(userId)).thenReturn(Optional.empty());
-        when(carts.save(org.mockito.ArgumentMatchers.any(Cart.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(carts.findForMutation(userId)).thenReturn(Optional.of(new Cart(userId)));
         availableVariant(cappedAtTen, 50);
         availableVariant(cappedAtStock, 4);
 
@@ -70,9 +68,7 @@ class CartServiceTest {
         UUID missing = UUID.randomUUID();
         UUID inactive = UUID.randomUUID();
         UUID outOfStock = UUID.randomUUID();
-        when(carts.findByUserId(userId)).thenReturn(Optional.empty());
-        when(carts.save(org.mockito.ArgumentMatchers.any(Cart.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(carts.findForMutation(userId)).thenReturn(Optional.of(new Cart(userId)));
         when(catalog.findVariant(missing)).thenReturn(Optional.empty());
         when(catalog.findVariant(inactive)).thenReturn(Optional.of(variant(inactive, false)));
         when(catalog.findVariant(outOfStock)).thenReturn(Optional.of(variant(outOfStock, true)));

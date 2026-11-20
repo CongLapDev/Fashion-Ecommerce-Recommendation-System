@@ -1,5 +1,18 @@
 # Ma trận truy vết yêu cầu → thiết kế → source → test
 
+## Bổ sung Cart upgrade — source5548359,05/11/2026
+
+Đối chiếu source và danh mục test, không chạy lại test ứng dụng trong lượt docs. [Ma trận nghiệm thu chi tiết F01–F21/R1–R6](../testing/cart-recommendation-upgrade.md) và [kết quả lịch sử có ngày chạy](../progress/2026-11-05-cart-recommendation-upgrade.md) được giữ tách biệt.
+
+| FR/UC mở rộng | Source / thiết kế | Test đại diện |
+|---|---|---|
+| 10 Cart/merge/identity | CartProvider, CartService/Repository; [sequence mutation](../diagrams/sequence/29-cart-mutation-locking.puml) | CartMutationPostgresIntegrationTest, cart-provider, guest-cart-upgrade, cart-dialogs, cart-page |
+| 20 Gợi ý popup/cart và sales | CartRecommendationService/Policy, BestsellerService; [sequence serving](../diagrams/sequence/27-cart-recommendation-serving.puml) | CartRecommendationPolicyTest/ServiceTest, CartExperiencePostgresIntegrationTest, cart-recommendations |
+| 21 History/VIEW | UserEventPersistenceService, RecentlyViewedService, useRecentlyViewed; [history](../diagrams/sequence/28-recently-viewed-history.puml) | recently-viewed, history-identity, behavior-tracking-ui, CartExperiencePostgresIntegrationTest |
+| 22/33 Telemetry/metrics | V24, token/metrics services, telemetry hook, admin filters; [sequence telemetry](../diagrams/sequence/12-telemetry-metrics-flow.puml) | CartTelemetryMigrationTest, CartExperiencePostgresIntegrationTest, recommendation-telemetry và browser overlay/overflow |
+
+## Snapshot truy vết 24/10/2026
+
 Mốc `d123adf`,24/10/2026. Đây là truy vết **hiện trạng có source/test**, không đánh dấu PASS mới. FR01–FR35 ghép UC cùng số trong [đặc tả](07-use-case-catalog.md). Bảng chỉ đến source và test đại diện; không chứng minh mọi dòng/nhánh của yêu cầu đã phủ.
 
 ## Yêu cầu chức năng

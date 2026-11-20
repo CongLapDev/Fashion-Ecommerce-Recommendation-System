@@ -1,0 +1,123 @@
+[
+  {
+    "id": "223-usecase-overall",
+    "name": "2.2.3. Ca sử dụng tổng quát",
+    "section": "2.2.3",
+    "source": "223-usecase-overall.drawio",
+    "preview": "preview/223-usecase-overall.svg",
+    "nodes": 15,
+    "edges": 14,
+    "width": 1480,
+    "height": 1240
+  },
+  {
+    "id": "224-usecase-account",
+    "name": "2.2.4. Xác thực và tài khoản",
+    "section": "2.2.4",
+    "source": "224-usecase-account.drawio",
+    "preview": "preview/224-usecase-account.svg",
+    "nodes": 12,
+    "edges": 11,
+    "width": 1440,
+    "height": 1120
+  },
+  {
+    "id": "224-usecase-shopping",
+    "name": "2.2.4. Tra cứu và mua sắm",
+    "section": "2.2.4",
+    "source": "224-usecase-shopping.drawio",
+    "preview": "preview/224-usecase-shopping.svg",
+    "nodes": 10,
+    "edges": 12,
+    "width": 1390,
+    "height": 1140
+  },
+  {
+    "id": "224-usecase-orders",
+    "name": "2.2.4. Đơn hàng và thanh toán",
+    "section": "2.2.4",
+    "source": "224-usecase-orders.drawio",
+    "preview": "preview/224-usecase-orders.svg",
+    "nodes": 16,
+    "edges": 13,
+    "width": 1570,
+    "height": 1180
+  },
+  {
+    "id": "224-usecase-admin",
+    "name": "2.2.4. Quản trị và vận hành",
+    "section": "2.2.4",
+    "source": "224-usecase-admin.drawio",
+    "preview": "preview/224-usecase-admin.svg",
+    "nodes": 14,
+    "edges": 12,
+    "width": 1450,
+    "height": 1590
+  },
+  {
+    "id": "225-activity-checkout",
+    "name": "2.2.5. Đặt hàng và thanh toán",
+    "section": "2.2.5",
+    "source": "225-activity-checkout.drawio",
+    "preview": "preview/225-activity-checkout.svg",
+    "nodes": 28,
+    "edges": 17,
+    "width": 1400,
+    "height": 1570
+  },
+  {
+    "id": "225-activity-fulfillment",
+    "name": "2.2.5. Xử lý đơn hàng",
+    "section": "2.2.5",
+    "source": "225-activity-fulfillment.drawio",
+    "preview": "preview/225-activity-fulfillment.svg",
+    "nodes": 35,
+    "edges": 22,
+    "width": 1430,
+    "height": 1810
+  },
+  {
+    "id": "225-activity-return",
+    "name": "2.2.5. Yêu cầu và xét duyệt trả hàng",
+    "section": "2.2.5",
+    "source": "225-activity-return.drawio",
+    "preview": "preview/225-activity-return.svg",
+    "nodes": 26,
+    "edges": 17,
+    "width": 1400,
+    "height": 1670
+  },
+  {
+    "id": "226-sequence-login",
+    "name": "2.2.6. Đăng nhập và kiểm soát truy cập",
+    "section": "2.2.6",
+    "source": "226-sequence-login.drawio",
+    "preview": "preview/226-sequence-login.svg",
+    "nodes": 22,
+    "edges": 20,
+    "width": 1590,
+    "height": 1460
+  },
+  {
+    "id": "226-sequence-checkout",
+    "name": "2.2.6. Đặt hàng và thanh toán ZaloPay",
+    "section": "2.2.6",
+    "source": "226-sequence-checkout.drawio",
+    "preview": "preview/226-sequence-checkout.svg",
+    "nodes": 24,
+    "edges": 24,
+    "width": 1950,
+    "height": 1690
+  },
+  {
+    "id": "226-sequence-return",
+    "name": "2.2.6. Chấp nhận yêu cầu trả hàng",
+    "section": "2.2.6",
+    "source": "226-sequence-return.drawio",
+    "preview": "preview/226-sequence-return.svg",
+    "nodes": 19,
+    "edges": 19,
+    "width": 1640,
+    "height": 1430
+  }
+]

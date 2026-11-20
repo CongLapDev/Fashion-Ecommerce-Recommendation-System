@@ -5,6 +5,7 @@ import { AuthContext, decodeRoles, decodeUserId, type AuthState, type RequireAut
 import { SessionExpiredModal } from '../components/SessionExpiredModal'
 import { AuthRequiredDialog } from '../components/AuthRequiredDialog'
 import { rotateSessionId } from '../api/session'
+import { transferGuestHistory } from '../utils/recentlyViewed'
 
 const INTENT_MESSAGES: Record<string, string> = {
   wishlist: 'Đăng nhập để lưu sản phẩm yêu thích.',
@@ -99,11 +100,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       roles,
       accept(pair: TokenPair) {
+        transferGuestHistory(decodeUserId(pair.accessToken))
         tokens.set(pair)
       },
       async logout() {
-        notifyLogoutStarted()
         const refreshToken = tokens.refresh()
+        notifyLogoutStarted()
+        rotateSessionId()
+        tokens.clear('LOGOUT')
         try {
           if (refreshToken) {
             await api('/v1/auth/logout', {
@@ -113,9 +117,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         } catch (error) {
           if (import.meta.env.DEV) console.warn(getErrorMessage(error))
-        } finally {
-          rotateSessionId()
-          tokens.clear('LOGOUT')
         }
       },
       requireAuth,

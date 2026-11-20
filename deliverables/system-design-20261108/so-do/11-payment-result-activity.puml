@@ -1,0 +1,59 @@
+@startuml
+!pragma useVerticalIf on
+title Hoạt động xác minh và đối soát thanh toán
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+|Nguồn kết quả|
+start
+if (Thông báo từ ZaloPay?) then (Có)
+ :Chuyển nội dung kết quả và chữ ký xác minh;
+ |Hệ thống bán hàng|
+ :Kiểm tra chữ ký thông báo;
+ if (Chữ ký hợp lệ?) then (Không)
+  :Từ chối thông báo;
+  stop
+ else (Có)
+ endif
+else (Truy vấn kết quả)
+ |Hệ thống bán hàng|
+ :Xác minh dữ liệu quay về nếu có;\ntruy vấn kết quả giao dịch tại ZaloPay;
+endif
+:Xác định giao dịch và khóa bản ghi thanh toán;
+if (Xác định được giao dịch?) then (Không)
+ :Không cập nhật trạng thái;\nyêu cầu kiểm tra hoặc gửi lại phù hợp;
+ stop
+else (Có)
+endif
+if (Kết quả thành công?) then (Có)
+ if (Số tiền thanh toán phù hợp?) then (Không)
+  :Không ghi nhận thành công;\nyêu cầu kiểm tra hoặc gửi lại phù hợp;
+  stop
+ else (Có)
+ endif
+ if (Đã ghi nhận thành công trước đó?) then (Có)
+  :Trả kết quả đã xử lý;\nkhông cập nhật lặp;
+ else (Chưa)
+  :Ghi nhận thanh toán thành công;
+  if (Đơn đã bị hủy?) then (Có)
+   :Giữ nguyên đơn đã hủy;\nghi nhận nhu cầu hoàn tiền thủ công;
+  else (Chưa)
+   :Ghi nhận đơn đã thanh toán;\nxác nhận đơn nếu đang chờ;
+  endif
+  :Xác nhận thay đổi dữ liệu;\nphát thông tin thanh toán thành công;
+ endif
+else (Không)
+ if (Kết quả thất bại đã xác định?) then (Có)
+  if (Giao dịch còn chờ xử lý?) then (Có)
+   :Ghi nhận giao dịch thất bại;
+   :Cập nhật thanh toán của đơn;\nhủy đơn đang chờ, trả hàng đang giữ\nvà hoàn lượt dùng mã;
+  else (Không)
+   :Giữ nguyên kết quả đã xác định;
+  endif
+ else (Còn chờ)
+  :Giữ trạng thái chờ;\nkhông suy diễn thành thất bại;
+ endif
+endif
+stop
+@enduml

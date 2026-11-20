@@ -34,6 +34,19 @@ beforeEach(() => {
 afterEach(() => { cleanup(); tokens.clear('LOGOUT'); vi.unstubAllGlobals() })
 
 describe('Đăng nhập lại sau khi hết hạn phiên', () => {
+  it('shows skipped merge items before leaving login', async () => {
+    localStorage.setItem('hcl_guest_cart', JSON.stringify(guestCart))
+    vi.mocked(fetch).mockImplementation(async url => String(url).endsWith('/v1/auth/login') ? response(pair) :
+      response({ cart: { items: [], subtotal: 0 }, skippedItems: [{ variantId: 'variant-1', reason: 'OUT_OF_STOCK' }] }))
+    mount('/login', { returnTo: '/' })
+    submitLogin()
+    expect(await screen.findByText(/1 biến thể không thể chuyển vào giỏ/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kiểm tra giỏ hàng' })).toBeInTheDocument()
+    expect(screen.queryByText('Trang chủ sản phẩm')).not.toBeInTheDocument()
+    expect(localStorage.getItem('hcl_guest_cart')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }))
+    expect(await screen.findByText('Trang chủ sản phẩm')).toBeInTheDocument()
+  })
   it('returns home after expiry redirects a protected page to login before the modal is clicked', async () => {
     tokens.set(pair)
     mount('/account/profile')

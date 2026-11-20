@@ -1,0 +1,117 @@
+{
+  "diagrams": 12,
+  "sections": [
+    "2.3.1",
+    "2.3.2",
+    "2.3.3",
+    "2.3.4",
+    "2.3.5",
+    "2.4.4",
+    "2.5.1",
+    "2.5.2",
+    "2.5.3",
+    "2.5.4",
+    "2.5.5",
+    "2.5.6"
+  ],
+  "connector_node_intersections": 0,
+  "checks": [
+    {
+      "section": "2.3.1",
+      "file": "231-kien-truc-tong-the.drawio",
+      "vertices": 11,
+      "edges": 9,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.3.2",
+      "file": "232-cac-module.drawio",
+      "vertices": 15,
+      "edges": 3,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.3.3",
+      "file": "233-restful-api.drawio",
+      "vertices": 6,
+      "edges": 6,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.3.4",
+      "file": "234-rabbitmq.drawio",
+      "vertices": 13,
+      "edges": 15,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.3.5",
+      "file": "235-xac-thuc-phan-quyen.drawio",
+      "vertices": 9,
+      "edges": 11,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.4.4",
+      "file": "244-luu-tru-hanh-vi.drawio",
+      "vertices": 10,
+      "edges": 6,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.5.1",
+      "file": "251-du-lieu-dau-vao.drawio",
+      "vertices": 8,
+      "edges": 10,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.5.2",
+      "file": "252-ho-so-so-thich.drawio",
+      "vertices": 6,
+      "edges": 7,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.5.3",
+      "file": "253-tieu-chi-trong-so.drawio",
+      "vertices": 6,
+      "edges": 5,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.5.4",
+      "file": "254-cong-thuc-xep-hang.drawio",
+      "vertices": 5,
+      "edges": 4,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.5.5",
+      "file": "255-quy-trinh-tao-goi-y.drawio",
+      "vertices": 15,
+      "edges": 11,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    },
+    {
+      "section": "2.5.6",
+      "file": "256-nguoi-dung-moi-khach.drawio",
+      "vertices": 15,
+      "edges": 11,
+      "xml": "pass",
+      "embedded_svg_matches": "pass"
+    }
+  ],
+  "browser_import_export": "not run; user exports on web"
+}

@@ -5,11 +5,21 @@ export type GuestCartItem = {
   productName: string
   thumbnailUrl: string | null
   price: number
+  productId?: string | null
+  productSlug?: string | null
+  color?: string | null
+  size?: string | null
+  sku?: string | null
 }
 
 export type GuestCart = {
-  version: 2
+  version: 2 | 3
   items: GuestCartItem[]
+}
+
+export type GuestVariantMetadata = {
+  variantId: string; productId: string; productName: string; productSlug: string
+  sku: string | null; size: string | null; color: string | null; imageUrl: string | null; price: number
 }
 
 export type CartMergePayload = {

@@ -117,7 +117,7 @@ class UserFreshnessTrackerTest {
         now = now.plusSeconds(30);
         tracker.markDirty(user, UserEventType.ADD_TO_WISHLIST);
         clearInvocations(snapshots);
-        now = now.plusSeconds(59); tracker.sweepPending();
+        now = now.plusSeconds(29); tracker.sweepPending();
         verify(coordinator).enqueue(user);
         now = now.plusSeconds(1); tracker.sweepPending(); tracker.sweepPending();
         verify(coordinator, times(2)).enqueue(user);
@@ -147,5 +147,30 @@ class UserFreshnessTrackerTest {
         now = now.plusSeconds(60);
         tracker.sweepPending();
         verify(coordinator, times(2)).enqueue(user);
+    }
+
+    @Test void pendingViewsRunAtTheComputeCooldownWithoutWaitingForAnotherIdlePeriod() {
+        when(snapshots.findByUserId(user)).thenReturn(Optional.of(new PreferenceSnapshot(user, Map.of(), Map.of(),
+                PricePreference.empty(), 10, now)));
+        now = now.plusSeconds(30);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        verifyNoInteractions(coordinator);
+        now = now.plusSeconds(30);
+        tracker.sweepPending();
+        verify(coordinator).enqueue(user);
+    }
+
+    @Test void successfulComputeResetsCoveredViewsInsteadOfTriggeringAnotherJob() {
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        tracker.onComputed(new RecommendationPrecomputeCoordinator.RecomputeResult("RECOMPUTED", user, 150, now));
+        now = now.plusSeconds(120);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        tracker.markDirty(user, UserEventType.VIEW_PRODUCT);
+        tracker.sweepPending();
+        verify(coordinator).enqueue(user);
     }
 }

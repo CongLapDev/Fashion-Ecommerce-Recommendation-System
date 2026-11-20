@@ -1,0 +1,34 @@
+﻿Route,Vai trò qua wrapper,Các sơ đồ sử dụng
+/,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/products,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/products/:slug,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/cart,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/login,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/register,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/verify-email,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/resend-verification,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/forgot-password,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/reset-password,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/payment/return,"GUEST, CUSTOMER, ADMIN",260-screen-overview
+/account/profile,"CUSTOMER, ADMIN",260-screen-overview
+/account/addresses,"CUSTOMER, ADMIN",260-screen-overview
+/account/password,"CUSTOMER, ADMIN",260-screen-overview
+/wishlist,"CUSTOMER, ADMIN",260-screen-overview
+/checkout,"CUSTOMER, ADMIN",260-screen-overview
+/account/orders,"CUSTOMER, ADMIN",260-screen-overview
+/account/orders/:id,"CUSTOMER, ADMIN",260-screen-overview
+/admin,ADMIN,260-screen-overview
+/admin/recommendations,ADMIN,260-screen-overview
+/admin/users,ADMIN,260-screen-overview
+/admin/users/:id,ADMIN,260-screen-overview
+/admin/returns,ADMIN,260-screen-overview
+/admin/returns/:id,ADMIN,260-screen-overview
+/admin/catalog,ADMIN,260-screen-overview
+/admin/catalog/products,ADMIN,260-screen-overview
+/admin/catalog/products/new,ADMIN,260-screen-overview
+/admin/catalog/products/:id/edit,ADMIN,260-screen-overview
+/admin/catalog/references,ADMIN,260-screen-overview
+/admin/inventory,ADMIN,260-screen-overview
+/admin/coupons,ADMIN,260-screen-overview
+/admin/orders,ADMIN,260-screen-overview
+/admin/reviews,ADMIN,260-screen-overview

@@ -28,6 +28,9 @@ else network /5xx
 end
 legend bottom
  Auth endpoints không refresh-intercept chính nó.
+ Cart add/update/remove/merge bypass refresh/replay, không tự lặp mutation.
+ Refresh response chỉ accept nếu token hiện hành vẫn khớp;
+ logout/account switch không bị late refresh khôi phục identity cũ.
  Single-flight trong context browser, không distributed giữa mọi tab.
 endlegend
 @enduml

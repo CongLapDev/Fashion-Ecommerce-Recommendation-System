@@ -1,0 +1,48 @@
+[
+  {
+    "name": "react",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/react/react-original.svg",
+    "file": "react.svg"
+  },
+  {
+    "name": "spring",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/spring/spring-original.svg",
+    "file": "spring.svg"
+  },
+  {
+    "name": "postgresql",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/postgresql/postgresql-original.svg",
+    "file": "postgresql.svg"
+  },
+  {
+    "name": "redis",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/redis/redis-original.svg",
+    "file": "redis.svg"
+  },
+  {
+    "name": "rabbitmq",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/rabbitmq/rabbitmq-original.svg",
+    "file": "rabbitmq.svg"
+  },
+  {
+    "name": "google",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/google/google-original.svg",
+    "file": "google.svg"
+  },
+  {
+    "name": "cloudinary",
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/cloudinary.svg",
+    "file": "cloudinary.svg"
+  },
+  {
+    "name": "brevo",
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/brevo.svg",
+    "file": "brevo.svg"
+  },
+  {
+    "name": "zalopay",
+    "url": "https://simg.zalopay.com.vn/zlp-website/assets/new_logo_6c5db2d21b.svg",
+    "file": "zalopay.svg",
+    "reference": "https://zalopay.vn/huong-dan-su-dung-thuong-hieu"
+  }
+]

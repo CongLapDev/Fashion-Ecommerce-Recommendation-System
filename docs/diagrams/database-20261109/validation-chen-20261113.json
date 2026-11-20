@@ -1,0 +1,100 @@
+{
+  "pages": 17,
+  "conceptualPagesRedrawn": 9,
+  "physical38TablePagePreserved": true,
+  "allPhysicalPagesPreserved": true,
+  "schemaUnchanged": true,
+  "protectedFiles": 94,
+  "records": [
+    {
+      "id": "240a-overall-chen",
+      "entities": 12,
+      "attributes": 0,
+      "relationships": 12,
+      "edges": 24,
+      "straightEdges": 22,
+      "maxBends": 1,
+      "shapeIntersections": 0
+    },
+    {
+      "id": "241-entities",
+      "entities": 7,
+      "attributes": 30,
+      "relationships": 6,
+      "edges": 42,
+      "straightEdges": 42,
+      "maxBends": 0,
+      "shapeIntersections": 0
+    },
+    {
+      "id": "242a-account",
+      "entities": 8,
+      "attributes": 29,
+      "relationships": 7,
+      "edges": 43,
+      "straightEdges": 43,
+      "maxBends": 0,
+      "shapeIntersections": 0
+    },
+    {
+      "id": "242b-catalog",
+      "entities": 7,
+      "attributes": 26,
+      "relationships": 7,
+      "edges": 40,
+      "straightEdges": 37,
+      "maxBends": 1,
+      "shapeIntersections": 0
+    },
+    {
+      "id": "242c-commerce",
+      "entities": 8,
+      "attributes": 31,
+      "relationships": 8,
+      "edges": 47,
+      "straightEdges": 47,
+      "maxBends": 0,
+      "shapeIntersections": 0
+    },
+    {
+      "id": "242d-after-sales",
+      "entities": 9,
+      "attributes": 33,
+      "relationships": 9,
+      "edges": 51,
+      "straightEdges": 50,
+      "maxBends": 2,
+      "shapeIntersections": 0
+    },
+    {
+      "id": "242e-behavior",
+      "entities": 6,
+      "attributes": 26,
+      "relationships": 6,
+      "edges": 38,
+      "straightEdges": 36,
+      "maxBends": 1,
+      "shapeIntersections": 0
+    },
+    {
+      "id": "242f-notifications",
+      "entities": 4,
+      "attributes": 15,
+      "relationships": 3,
+      "edges": 21,
+      "straightEdges": 21,
+      "maxBends": 0,
+      "shapeIntersections": 0
+    },
+    {
+      "id": "242g-order-payment-return",
+      "entities": 9,
+      "attributes": 35,
+      "relationships": 8,
+      "edges": 51,
+      "straightEdges": 51,
+      "maxBends": 0,
+      "shapeIntersections": 0
+    }
+  ]
+}

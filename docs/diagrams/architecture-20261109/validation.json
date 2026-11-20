@@ -1,0 +1,97 @@
+{
+  "diagrams": 8,
+  "modulePackages": 14,
+  "selectedAPIContracts": 25,
+  "permissionRows": 11,
+  "imageExports": 0,
+  "xml": "PASS",
+  "nativeObjects": "PASS",
+  "bounds": "PASS",
+  "cardOverlaps": 0,
+  "connectorCardIntersections": 0,
+  "minimumFont": 16,
+  "protectedFiles": 157,
+  "protectedChanged": [],
+  "pages": [
+    {
+      "id": "231-overall",
+      "name": "2.3.1 Kiến trúc tổng thể",
+      "section": "2.3.1",
+      "source": "231-overall.drawio",
+      "cards": 12,
+      "edges": 17,
+      "width": 1700,
+      "height": 1370
+    },
+    {
+      "id": "232a-module-map",
+      "name": "2.3.2a Bản đồ module",
+      "section": "2.3.2",
+      "source": "232a-module-map.drawio",
+      "cards": 14,
+      "edges": 0,
+      "width": 1640,
+      "height": 1160
+    },
+    {
+      "id": "232b-module-links",
+      "name": "2.3.2b Phối hợp liên module",
+      "section": "2.3.2",
+      "source": "232b-module-links.drawio",
+      "cards": 13,
+      "edges": 13,
+      "width": 1800,
+      "height": 1460
+    },
+    {
+      "id": "233-rest-api",
+      "name": "2.3.3 Cấu trúc và xử lý REST API",
+      "section": "2.3.3",
+      "source": "233-rest-api.drawio",
+      "cards": 12,
+      "edges": 8,
+      "width": 1680,
+      "height": 1310
+    },
+    {
+      "id": "234a-rabbit-topology",
+      "name": "2.3.4a Định tuyến sự kiện RabbitMQ",
+      "section": "2.3.4",
+      "source": "234a-rabbit-topology.drawio",
+      "cards": 15,
+      "edges": 16,
+      "width": 1900,
+      "height": 1420
+    },
+    {
+      "id": "234b-rabbit-delivery",
+      "name": "2.3.4b Sau commit, retry và DLQ",
+      "section": "2.3.4",
+      "source": "234b-rabbit-delivery.drawio",
+      "cards": 11,
+      "edges": 13,
+      "width": 1800,
+      "height": 1140
+    },
+    {
+      "id": "235a-token-lifecycle",
+      "name": "2.3.5a Xác thực và vòng đời token",
+      "section": "2.3.5",
+      "source": "235a-token-lifecycle.drawio",
+      "cards": 12,
+      "edges": 13,
+      "width": 1740,
+      "height": 1370
+    },
+    {
+      "id": "235b-authorization",
+      "name": "2.3.5b Các lớp kiểm soát truy cập",
+      "section": "2.3.5",
+      "source": "235b-authorization.drawio",
+      "cards": 9,
+      "edges": 12,
+      "width": 1640,
+      "height": 1160
+    }
+  ]
+}

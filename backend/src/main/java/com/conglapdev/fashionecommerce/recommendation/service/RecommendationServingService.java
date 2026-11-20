@@ -89,6 +89,19 @@ public class RecommendationServingService {
         return recommend(userId, sessionId, excludeProductId, null, k);
     }
 
+    record CandidatePool(List<CandidateRecord> candidates, String source) {}
+
+    CandidatePool readCartPool(UUID userId, Instant evaluationTime) {
+        if (userId != null) {
+            try {
+                var personalized = valid(cache.readUser(userId));
+                if (!personalized.isEmpty()) return new CandidatePool(personalized, "personalized");
+            } catch (RuntimeException failure) { log.warn("Cart personalized cache unavailable userId={}", userId); }
+            if (snapshots.findByUserId(userId).isPresent() || !behavior.findRecentByUser(userId, 1).isEmpty()) coordinator.enqueue(userId);
+        }
+        return new CandidatePool(trending(evaluationTime), "trending");
+    }
+
     private List<OnlineRanking.ScoredCandidate> interleave(List<OnlineRanking.ScoredCandidate> eligible,
             Set<UUID> originalIds, EventCatalogReader.EventProductSnapshot context, int k) {
         var contextRemaining = new ArrayList<>(eligible.stream().filter(candidate ->

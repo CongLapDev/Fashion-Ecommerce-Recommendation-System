@@ -1,0 +1,38 @@
+@startuml
+title Phân hệ danh mục và mua sắm
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam usecaseBackgroundColor #F8FAFC
+skinparam rectangleBackgroundColor #EFF6FF
+skinparam ArrowColor #475569
+
+left to right direction
+actor "Người mua" as Buyer
+actor "Khách vãng lai" as Guest
+actor "Khách hàng\nthành viên" as Customer
+Guest --|> Buyer
+Customer --|> Buyer
+rectangle "DANH MỤC VÀ MUA SẮM" {
+ usecase "UC11 Tra cứu sản phẩm" as Search
+ usecase "UC12 Xem chi tiết sản phẩm" as Detail
+ usecase "UC13 Quản lý giỏ hàng" as Cart
+ usecase "UC14 Quản lý yêu thích" as Wish
+ usecase "UC15 Xem lịch sử sản phẩm" as History
+ usecase "UC16 Nhận gợi ý sản phẩm" as Rec
+ usecase "UC17 Xem sản phẩm bán chạy" as Best
+ usecase "UC18 Đặt hàng" as Order
+ usecase "UC26 Đánh giá sản phẩm" as Review
+}
+Buyer -- Search
+Buyer -- Detail
+Buyer -- Cart
+Buyer -- History
+Buyer -- Rec
+Buyer -- Best
+Customer -- Wish
+Customer -- Order
+Customer -- Review
+@enduml

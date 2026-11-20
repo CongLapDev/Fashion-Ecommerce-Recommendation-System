@@ -33,7 +33,7 @@ Backend import .env root hoặc ../.env theo cwd; frontend envDir='..'. VITE_API
 
 GOOGLE_OAUTH_CLIENT_ID/VITE_GOOGLE_CLIENT_ID và Google authorized origins phải khớp popup ID-token flow hiện có; không hướng dẫn một callback OAuth authorization-code chưa có. Cloudinary/Brevo/ZaloPay cần credential thực từ môi trường, không đưa vào docs/commit. Brevo SMTP host/port/STARTTLS xem application-dev.yml.
 
-Scheduler recommendation và freshness mặc định false; backfill false. Expiration job mặc định true; ZaloPay/reconciliation false. [README](../../README.md) và .env.example nêu biến; không suy ra mọi cờ đã bật từ việc code tồn tại.
+Scheduler recommendation và backfill mặc định false; freshness mặc định true từ 08/11/2026, có thể đặt `RECOMMENDATION_FRESHNESS_ENABLED=false` để tắt. Expiration job mặc định true; ZaloPay/reconciliation false. [README](../../README.md) và .env.example nêu biến; giá trị env đã triển khai có thể ghi đè mặc định source. Lượt freshness này chưa deploy.
 
 ## Khởi động và lỗi
 

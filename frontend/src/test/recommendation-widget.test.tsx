@@ -166,9 +166,9 @@ describe('recommendation best-effort widget', () => {
 
   it('shows four skeletons then uses existing cards in serving order with trending label', async () => {
     let resolveRequest!: (value: unknown) => void
-    vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => url.includes('/recommendations')
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string, options: RequestInit) => url.includes('/recommendations')
       ? new Promise(resolve => { resolveRequest = resolve })
-      : Promise.resolve(response(product(url.split('/').pop()!)))))
+      : Promise.resolve(response({ products: JSON.parse(String(options.body)).productIds.map(product), availableProductIds: [] }))))
     widget()
     expect(screen.getByRole('status', { name: 'Đang tải gợi ý' }).children).toHaveLength(4)
     resolveRequest(response(result(['b', 'a'], 'trending')))
@@ -178,10 +178,10 @@ describe('recommendation best-effort widget', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('skips failed product details and defensively excludes the current product', async () => {
+  it('skips unavailable batch products and defensively excludes the current product with one card request', async () => {
     const mock = vi.fn().mockImplementation((url: string) => {
       if (url.includes('/recommendations')) return Promise.resolve(response(result(['current', 'bad', 'good'], 'trending')))
-      return Promise.resolve(response(product('good'), url.endsWith('/bad') ? 500 : 200))
+      return Promise.resolve(response({ products: [product('good')], availableProductIds: ['good'] }))
     })
     vi.stubGlobal('fetch', mock)
     widget('Có thể bạn cũng thích')
@@ -190,6 +190,7 @@ describe('recommendation best-effort widget', () => {
     expect(screen.getByText('Xu hướng')).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
     expect(mock.mock.calls.some(([url]) => url.endsWith('/products/current'))).toBe(false)
+    expect(mock).toHaveBeenCalledTimes(2)
   })
 
   it.each(['empty', 'detail-error'])('renders no section for %s', async mode => {

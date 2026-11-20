@@ -1,5 +1,9 @@
 # Decision log — Recommendation
 
+## REC-FRESHNESS — Accepted, 2026-11-08
+
+Freshness chuyển mặc định sang enabled=true, env=false vẫn tắt được; quyết định này thay mặc định opt-in của REC-IMPROVEMENT-C bên dưới. Scheduler6h/trending10m giữ opt-in=false. Không thay Hybrid Scoring. Pending sweeper dùng cooldown enqueue/compute, bỏ idle window từ lastDirtyAt. Coordinator chia sẻ global context RAM TTL5 phút cho job đơn lẻ/Admin, coalesce build bằng future/continuation; batch xây riêng. Chấp nhận global catalog/popularity có thể cũ trong cửa sổ này để giảm full-history/catalog reads, lịch sử user vẫn đọc theo job. Giữ giới hạn state RAM và lease hiện tại. [Bằng chứng và phạm vi](../progress/2026-11-08-recommendation-freshness.md).
+
 ## DEC-10F-01 — Accepted, 2026-10-15
 
 Nguồn sự thật: [Spec 09 §6, §8, §16/TV-14](09-two-tier-recommendation-engine.md).

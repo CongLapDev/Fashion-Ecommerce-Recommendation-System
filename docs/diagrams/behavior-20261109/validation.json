@@ -1,0 +1,122 @@
+{
+  "activityPages": 7,
+  "sequencePages": 7,
+  "imageExports": 0,
+  "protectedFiles": 153,
+  "protectedChanged": [],
+  "checks": "XML, IDs, endpoints, bounds, flow reachability, branch count",
+  "pages": [
+    {
+      "id": "a01-register",
+      "name": "Đăng ký và xác minh email",
+      "vertices": 26,
+      "edges": 16,
+      "width": 1320,
+      "height": 1980
+    },
+    {
+      "id": "a02-login-cart",
+      "name": "Đăng nhập và gộp giỏ Guest",
+      "vertices": 25,
+      "edges": 18,
+      "width": 1320,
+      "height": 2355
+    },
+    {
+      "id": "a03-checkout",
+      "name": "Đặt hàng COD hoặc ZaloPay",
+      "vertices": 29,
+      "edges": 18,
+      "width": 1320,
+      "height": 2355
+    },
+    {
+      "id": "a04-payment-result",
+      "name": "Xác minh kết quả thanh toán",
+      "vertices": 29,
+      "edges": 22,
+      "width": 1320,
+      "height": 2480
+    },
+    {
+      "id": "a05-fulfillment",
+      "name": "Quản trị viên xử lý đơn hàng",
+      "vertices": 36,
+      "edges": 26,
+      "width": 1320,
+      "height": 2480
+    },
+    {
+      "id": "a06-return",
+      "name": "Yêu cầu và xét duyệt trả hàng",
+      "vertices": 39,
+      "edges": 27,
+      "width": 1320,
+      "height": 2605
+    },
+    {
+      "id": "a07-recommendations",
+      "name": "Nhận danh sách sản phẩm gợi ý",
+      "vertices": 26,
+      "edges": 19,
+      "width": 1320,
+      "height": 2355
+    },
+    {
+      "id": "s01-register",
+      "name": "Đăng ký và xác minh email",
+      "vertices": 78,
+      "edges": 24,
+      "width": 1830,
+      "height": 2204
+    },
+    {
+      "id": "s02-login-cart",
+      "name": "Đăng nhập và gộp giỏ Guest",
+      "vertices": 86,
+      "edges": 24,
+      "width": 1570,
+      "height": 2682
+    },
+    {
+      "id": "s03-checkout",
+      "name": "Đặt hàng COD hoặc ZaloPay",
+      "vertices": 100,
+      "edges": 30,
+      "width": 1830,
+      "height": 2907
+    },
+    {
+      "id": "s04-payment-result",
+      "name": "Xác minh kết quả thanh toán",
+      "vertices": 134,
+      "edges": 35,
+      "width": 1830,
+      "height": 4415
+    },
+    {
+      "id": "s05-fulfillment",
+      "name": "Quản trị viên xử lý đơn hàng",
+      "vertices": 75,
+      "edges": 22,
+      "width": 1830,
+      "height": 2158
+    },
+    {
+      "id": "s06-return",
+      "name": "Yêu cầu và xét duyệt trả hàng",
+      "vertices": 127,
+      "edges": 33,
+      "width": 1830,
+      "height": 3866
+    },
+    {
+      "id": "s07-recommendations",
+      "name": "Nhận danh sách sản phẩm gợi ý",
+      "vertices": 86,
+      "edges": 22,
+      "width": 1830,
+      "height": 2621
+    }
+  ]
+}

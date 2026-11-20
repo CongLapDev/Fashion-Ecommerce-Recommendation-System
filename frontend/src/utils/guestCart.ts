@@ -2,9 +2,14 @@ import type { CartMergePayload, GuestCart, GuestCartItem } from '../types/commer
 
 const STORAGE_KEY = 'hcl_guest_cart'
 const CART_CHANGED_EVENT = 'hcl:cart-changed'
+const CART_REVISION_KEY = 'hcl_cart_revision'
 export const MAX_QUANTITY_PER_VARIANT = 10
 
-const emptyCart = (): GuestCart => ({ version: 2, items: [] })
+const emptyCart = (): GuestCart => ({ version: 3, items: [] })
+
+function storageFailure() {
+  return Object.assign(new Error('Guest cart storage failed'), { errorCode: 'CART_STORAGE_FAILED' })
+}
 
 function isItem(value: unknown): value is GuestCartItem {
   if (!value || typeof value !== 'object') return false
@@ -22,47 +27,71 @@ function isItem(value: unknown): value is GuestCartItem {
     && item.price >= 0
 }
 
-export function readGuestCart(): GuestCart {
+export function readGuestCart(strict = false): GuestCart {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as unknown
-    if (!value || typeof value !== 'object') return emptyCart()
+    if (value === null) return emptyCart()
+    if (!value || typeof value !== 'object') {
+      if (strict) throw storageFailure()
+      return emptyCart()
+    }
     const cart = value as Partial<GuestCart>
-    if (cart.version !== 2 || !Array.isArray(cart.items) || !cart.items.every(isItem)) return emptyCart()
-    return { version: 2, items: cart.items }
+    if ((cart.version !== 2 && cart.version !== 3) || !Array.isArray(cart.items) || !cart.items.every(isItem)) {
+      if (strict) throw storageFailure()
+      return emptyCart()
+    }
+    return { version: 3, items: cart.items.map(item => ({ ...item,
+      productId: typeof item.productId === 'string' ? item.productId : null,
+      productSlug: typeof item.productSlug === 'string' ? item.productSlug : null,
+      color: typeof item.color === 'string' ? item.color : null,
+      size: typeof item.size === 'string' ? item.size : null,
+      sku: typeof item.sku === 'string' ? item.sku : null,
+    })) }
   } catch {
+    if (strict) throw storageFailure()
     return emptyCart()
   }
 }
 
 export function writeGuestCart(cart: GuestCart) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(cart))
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...cart, version: 3 })) }
+  catch { throw storageFailure() }
   notifyCartChanged()
 }
 
 export function addGuestCartItem(item: Omit<GuestCartItem, 'quantity' | 'addedAt'>, quantity = 1) {
-  const cart = readGuestCart()
-  const existing = cart.items.find(candidate => candidate.variantId === item.variantId)
-  if (existing) {
-    existing.quantity = Math.min(MAX_QUANTITY_PER_VARIANT, existing.quantity + quantity)
-    existing.productName = item.productName
-    existing.thumbnailUrl = item.thumbnailUrl
-    existing.price = item.price
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY_PER_VARIANT) {
+    throw Object.assign(new Error('Invalid quantity'), { errorCode: 'VALIDATION_ERROR' })
   }
-  else cart.items.push({ ...item, quantity: Math.min(MAX_QUANTITY_PER_VARIANT, quantity), addedAt: new Date().toISOString() })
+  const cart = readGuestCart(true)
+  const existing = cart.items.find(candidate => candidate.variantId === item.variantId)
+  const quantityAdded = Math.min(quantity, MAX_QUANTITY_PER_VARIANT - (existing?.quantity ?? 0))
+  if (quantityAdded === 0) return { cart, quantityAdded: 0, reachedLimit: true }
+  if (existing) {
+    Object.assign(existing, item, { quantity: existing.quantity + quantityAdded })
+  }
+  else cart.items.push({ ...item, quantity: quantityAdded, addedAt: new Date().toISOString() })
   writeGuestCart(cart)
+  return { cart, quantityAdded, reachedLimit: quantityAdded < quantity }
 }
 
 export function updateGuestCartItem(variantId: string, quantity: number) {
-  const cart = readGuestCart()
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY_PER_VARIANT) {
+    throw Object.assign(new Error('Invalid quantity'), { errorCode: 'VALIDATION_ERROR' })
+  }
+  const cart = readGuestCart(true)
   const item = cart.items.find(candidate => candidate.variantId === variantId)
-  if (!item) return
+  if (!item) return cart
   item.quantity = Math.max(1, Math.min(MAX_QUANTITY_PER_VARIANT, quantity))
   writeGuestCart(cart)
+  return cart
 }
 
 export function removeGuestCartItem(variantId: string) {
-  const cart = readGuestCart()
-  writeGuestCart({ version: 2, items: cart.items.filter(item => item.variantId !== variantId) })
+  const cart = readGuestCart(true)
+  const next: GuestCart = { version: 3, items: cart.items.filter(item => item.variantId !== variantId) }
+  writeGuestCart(next)
+  return next
 }
 
 export function toCartMergePayload(cart: GuestCart): CartMergePayload {
@@ -73,7 +102,8 @@ export function toCartMergePayload(cart: GuestCart): CartMergePayload {
 }
 
 export function clearGuestCart() {
-  localStorage.removeItem(STORAGE_KEY)
+  try { localStorage.removeItem(STORAGE_KEY) }
+  catch { throw storageFailure() }
   notifyCartChanged()
 }
 
@@ -81,15 +111,22 @@ export function guestCartCount() {
   return readGuestCart().items.reduce((total, item) => total + item.quantity, 0)
 }
 
-export function notifyCartChanged() {
+export function notifyCartChanged(broadcast = false) {
+  if (broadcast) {
+    try { localStorage.setItem(CART_REVISION_KEY, `${Date.now()}:${Math.random()}`) }
+    catch { /* Account cart is already persisted on the server. */ }
+  }
   window.dispatchEvent(new Event(CART_CHANGED_EVENT))
 }
 
 export function onCartChanged(listener: () => void) {
+  const storage = (event: StorageEvent) => {
+    if (event.key === null || event.key === STORAGE_KEY || event.key === CART_REVISION_KEY) listener()
+  }
   window.addEventListener(CART_CHANGED_EVENT, listener)
-  window.addEventListener('storage', listener)
+  window.addEventListener('storage', storage)
   return () => {
     window.removeEventListener(CART_CHANGED_EVENT, listener)
-    window.removeEventListener('storage', listener)
+    window.removeEventListener('storage', storage)
   }
 }

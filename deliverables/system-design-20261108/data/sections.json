@@ -1,0 +1,300 @@
+[
+  {
+    "id": 20,
+    "title": "Mô hình dữ liệu tài khoản và an toàn truy cập",
+    "file": "20-erd-account.puml",
+    "purpose": "Mô tả cấu trúc lưu trữ, khóa định danh và quan hệ dữ liệu của nhóm tài khoản và an toàn truy cập.",
+    "components": [
+      [
+        "users",
+        "Tài khoản người dùng"
+      ],
+      [
+        "roles",
+        "Vai trò sử dụng hệ thống"
+      ],
+      [
+        "user_roles",
+        "Phân công vai trò cho người dùng"
+      ],
+      [
+        "addresses",
+        "Địa chỉ nhận hàng"
+      ],
+      [
+        "refresh_tokens",
+        "Thông tin duy trì phiên đăng nhập"
+      ],
+      [
+        "email_verification_tokens",
+        "Thông tin xác minh địa chỉ thư điện tử"
+      ],
+      [
+        "password_reset_tokens",
+        "Thông tin khôi phục mật khẩu"
+      ],
+      [
+        "security_audit_logs",
+        "Nhật ký an toàn tài khoản"
+      ],
+      [
+        "user_status_history",
+        "Lịch sử trạng thái tài khoản"
+      ]
+    ],
+    "assessment": "Tách bảng chính và bảng liên kết giúp hạn chế lặp dữ liệu; khóa ngoại bảo vệ liên kết và các ràng buộc duy nhất giới hạn số bản ghi theo đúng quan hệ một–một hoặc nhiều–nhiều.",
+    "limits": "Mô hình phản ánh định nghĩa dữ liệu được khảo sát, không xác nhận trạng thái của một cơ sở dữ liệu đang vận hành. Cột tham chiếu nghiệp vụ không có ràng buộc khóa ngoại không được vẽ thành quan hệ vật lý."
+  },
+  {
+    "id": 21,
+    "title": "Mô hình dữ liệu danh mục sản phẩm và tồn kho",
+    "file": "21-erd-catalog.puml",
+    "purpose": "Mô tả cấu trúc lưu trữ, khóa định danh và quan hệ dữ liệu của nhóm danh mục sản phẩm và tồn kho.",
+    "components": [
+      [
+        "categories",
+        "Danh mục sản phẩm phân cấp"
+      ],
+      [
+        "brands",
+        "Thương hiệu sản phẩm"
+      ],
+      [
+        "products",
+        "Sản phẩm kinh doanh"
+      ],
+      [
+        "product_variants",
+        "Lựa chọn màu sắc, kích cỡ và giá bán"
+      ],
+      [
+        "product_images",
+        "Hình ảnh sản phẩm"
+      ],
+      [
+        "tags",
+        "Nhãn sản phẩm"
+      ],
+      [
+        "product_tags",
+        "Phân loại sản phẩm theo nhãn"
+      ],
+      [
+        "inventory",
+        "Số lượng tồn kho và số lượng đang giữ"
+      ]
+    ],
+    "assessment": "Tách bảng chính và bảng liên kết giúp hạn chế lặp dữ liệu; khóa ngoại bảo vệ liên kết và các ràng buộc duy nhất giới hạn số bản ghi theo đúng quan hệ một–một hoặc nhiều–nhiều.",
+    "limits": "Mô hình phản ánh định nghĩa dữ liệu được khảo sát, không xác nhận trạng thái của một cơ sở dữ liệu đang vận hành. Cột tham chiếu nghiệp vụ không có ràng buộc khóa ngoại không được vẽ thành quan hệ vật lý."
+  },
+  {
+    "id": 22,
+    "title": "Mô hình dữ liệu giỏ hàng, đơn hàng và thanh toán",
+    "file": "22-erd-commerce.puml",
+    "purpose": "Mô tả cấu trúc lưu trữ, khóa định danh và quan hệ dữ liệu của nhóm giỏ hàng, đơn hàng và thanh toán.",
+    "components": [
+      [
+        "carts",
+        "Giỏ hàng của tài khoản"
+      ],
+      [
+        "cart_items",
+        "Sản phẩm và số lượng trong giỏ"
+      ],
+      [
+        "orders",
+        "Đơn hàng và thông tin giao nhận"
+      ],
+      [
+        "order_items",
+        "Chi tiết hàng hóa và giá tại thời điểm đặt"
+      ],
+      [
+        "payment_transactions",
+        "Giao dịch thanh toán trực tuyến"
+      ],
+      [
+        "order_status_history",
+        "Lịch sử xử lý đơn hàng"
+      ],
+      [
+        "order_daily_counters",
+        "Bộ đếm phục vụ đánh số đơn theo ngày"
+      ]
+    ],
+    "assessment": "Thông tin hàng hóa, địa chỉ và giá trị tiền của đơn được lưu tại thời điểm đặt, giúp bảo toàn lịch sử khi danh mục thay đổi. Một đơn có nhiều dòng hàng và tối đa một giao dịch thanh toán trực tuyến theo ràng buộc duy nhất.",
+    "limits": "Mô hình phản ánh định nghĩa dữ liệu được khảo sát, không xác nhận trạng thái của một cơ sở dữ liệu đang vận hành. Cột tham chiếu nghiệp vụ không có ràng buộc khóa ngoại không được vẽ thành quan hệ vật lý. Mã giảm giá trên đơn và thông tin danh mục lưu theo thời điểm đặt không phải khóa ngoại. Giỏ của khách chưa đăng nhập nằm trên thiết bị, không phải một bảng bổ sung."
+  },
+  {
+    "id": 23,
+    "title": "Mô hình dữ liệu giảm giá, trả hàng và đánh giá",
+    "file": "23-erd-after-sales.puml",
+    "purpose": "Mô tả cấu trúc lưu trữ, khóa định danh và quan hệ dữ liệu của nhóm giảm giá, trả hàng và đánh giá.",
+    "components": [
+      [
+        "coupons",
+        "Mã giảm giá và điều kiện sử dụng"
+      ],
+      [
+        "coupon_categories",
+        "Danh mục được áp dụng mã giảm giá"
+      ],
+      [
+        "order_returns",
+        "Yêu cầu trả toàn bộ đơn hàng"
+      ],
+      [
+        "inventory_return_receipts",
+        "Xác nhận hoàn lại tồn kho"
+      ],
+      [
+        "coupon_return_receipts",
+        "Xác nhận hoàn lại lượt dùng mã"
+      ],
+      [
+        "reviews",
+        "Đánh giá và kết quả kiểm duyệt"
+      ],
+      [
+        "wishlist_items",
+        "Sản phẩm yêu thích của người dùng"
+      ]
+    ],
+    "assessment": "Tách bảng chính và bảng liên kết giúp hạn chế lặp dữ liệu; khóa ngoại bảo vệ liên kết và các ràng buộc duy nhất giới hạn số bản ghi theo đúng quan hệ một–một hoặc nhiều–nhiều.",
+    "limits": "Mô hình phản ánh định nghĩa dữ liệu được khảo sát, không xác nhận trạng thái của một cơ sở dữ liệu đang vận hành. Cột tham chiếu nghiệp vụ không có ràng buộc khóa ngoại không được vẽ thành quan hệ vật lý."
+  },
+  {
+    "id": 24,
+    "title": "Mô hình dữ liệu hành vi và gợi ý sản phẩm",
+    "file": "24-erd-personalization.puml",
+    "purpose": "Mô tả cấu trúc lưu trữ, khóa định danh và quan hệ dữ liệu của nhóm hành vi và gợi ý sản phẩm.",
+    "components": [
+      [
+        "user_events",
+        "Hoạt động phục vụ xác định sở thích"
+      ],
+      [
+        "user_preference_snapshots",
+        "Kết quả tổng hợp sở thích người dùng"
+      ],
+      [
+        "recommendation_logs",
+        "Lịch sử tương tác gợi ý trước đây"
+      ],
+      [
+        "recommendation_telemetry",
+        "Lượt hiển thị và lượt nhấp gợi ý có liên kết"
+      ]
+    ],
+    "assessment": "Tách hoạt động dùng để xác định sở thích khỏi số liệu đánh giá hiển thị gợi ý giúp tránh nhầm mục đích dữ liệu. Lượt nhấp liên kết về lượt hiển thị cùng người dùng, lần hiển thị và sản phẩm thông qua khóa ngoại ghép.",
+    "limits": "Mô hình phản ánh định nghĩa dữ liệu được khảo sát, không xác nhận trạng thái của một cơ sở dữ liệu đang vận hành. Cột tham chiếu nghiệp vụ không có ràng buộc khóa ngoại không được vẽ thành quan hệ vật lý. Mã sản phẩm trong bảng đo lường gợi ý không có khóa ngoại đến danh mục. Một số trường JSON lưu cấu trúc linh hoạt; không được diễn giải chúng thành bảng quan hệ độc lập."
+  },
+  {
+    "id": 25,
+    "title": "Phân luồng màn hình mua sắm và tài khoản",
+    "file": "25-screen-storefront.puml",
+    "purpose": "Thể hiện các tuyến thao tác chính từ tìm kiếm sản phẩm đến đặt hàng và theo dõi đơn, đồng thời phân biệt màn hình với hộp thoại.",
+    "components": [
+      [
+        "Trang chủ và danh sách sản phẩm",
+        "Điểm bắt đầu khám phá và tìm kiếm hàng hóa."
+      ],
+      [
+        "Chi tiết và xác nhận thêm vào giỏ",
+        "Chọn đúng sản phẩm trước khi xác nhận; hộp thoại không phải một trang riêng."
+      ],
+      [
+        "Giỏ hàng và thanh toán",
+        "Tổng hợp hàng hóa, yêu cầu đăng nhập và kiểm tra trước khi đặt."
+      ],
+      [
+        "Kết quả và đơn hàng",
+        "Phản hồi thanh toán được xác minh rồi dẫn tới thông tin đơn."
+      ],
+      [
+        "Hồ sơ và yêu thích",
+        "Các màn hình dành cho tài khoản đã đăng nhập."
+      ]
+    ],
+    "assessment": "Đường mua hàng có điểm chuyển rõ ràng và cho phép quay lại sản phẩm. Việc xác nhận thêm vào giỏ độc lập với việc tải gợi ý, giúp thao tác mua sắm tiếp tục khi gợi ý chưa sẵn sàng.",
+    "limits": "Mũi tên mô tả tuyến trải nghiệm chính, không biểu diễn mọi liên kết có thể nhấp. Xem kết quả trên trình duyệt không tự xác nhận thanh toán thành công."
+  },
+  {
+    "id": 26,
+    "title": "Phân luồng màn hình quản trị và vận hành",
+    "file": "26-screen-admin.puml",
+    "purpose": "Tổ chức các màn hình quản trị theo nhóm công việc và xác định tuyến đi từ danh sách đến trang hoặc vùng chi tiết.",
+    "components": [
+      [
+        "Không gian quản trị",
+        "Thanh điều hướng, tài khoản và thông báo được dùng chung."
+      ],
+      [
+        "Sản phẩm và hàng hóa",
+        "Quản lý sản phẩm, thông tin phân loại, tồn kho và mã giảm giá."
+      ],
+      [
+        "Giao dịch và khách hàng",
+        "Xử lý đơn, trả hàng, đánh giá và trạng thái người dùng."
+      ],
+      [
+        "Báo cáo",
+        "Tổng hợp tình hình kinh doanh và hiệu quả hiển thị gợi ý."
+      ]
+    ],
+    "assessment": "Tập trung điều hướng giúp quản trị viên chuyển công việc mà vẫn theo dõi thông báo. Tách danh sách và chi tiết giảm mật độ thông tin, còn quyền xử lý tiếp tục được kiểm tra ở mỗi yêu cầu.",
+    "limits": "Sơ đồ mô tả cấu trúc màn hình; số ô không tương đương số địa chỉ truy cập. Các thao tác nhạy cảm cần xác nhận, điều kiện nghiệp vụ và dữ liệu mới nhất."
+  },
+  {
+    "id": 27,
+    "title": "Mô hình triển khai hệ thống HCL Fashion",
+    "file": "27-deployment.puml",
+    "purpose": "Xác định nơi thực thi các thành phần, kênh giao tiếp và ranh giới mạng giữa thiết bị, nền tảng giao diện, máy chủ ứng dụng và dịch vụ bên ngoài.",
+    "components": [
+      [
+        "Thiết bị người dùng và Vercel",
+        "Trình duyệt tải giao diện web tĩnh qua kết nối mã hóa."
+      ],
+      [
+        "Caddy và dịch vụ ứng dụng",
+        "Điểm tiếp nhận công khai kết thúc TLS và chuyển tiếp tới ứng dụng trong mạng riêng."
+      ],
+      [
+        "PostgreSQL, Redis và RabbitMQ",
+        "Lần lượt quản lý dữ liệu nghiệp vụ, dữ liệu truy xuất nhanh và thông điệp bất đồng bộ."
+      ],
+      [
+        "Google, ZaloPay, Cloudinary và dịch vụ thư",
+        "Cung cấp xác minh đăng nhập, thanh toán, lưu ảnh và gửi email."
+      ],
+      [
+        "Vùng lưu trữ bền vững",
+        "Giữ dữ liệu khi dịch vụ được khởi động lại; cần có chính sách sao lưu riêng."
+      ]
+    ],
+    "assessment": "Một điểm vào công khai giúp thu hẹp bề mặt truy cập và thống nhất mã hóa kết nối. Tách bộ nhớ đệm và hàng đợi khỏi dữ liệu nghiệp vụ cho phép điều chỉnh tài nguyên theo tải. Tuy nhiên các dịch vụ nội bộ cùng nằm trên một máy chủ nên chưa có khả năng chịu lỗi khi cả máy chủ ngừng hoạt động.",
+    "limits": "Mô hình mô tả cấu trúc triển khai được lựa chọn, không xác nhận nhà cung cấp đang sẵn sàng hay các thành phần đã đạt tính sẵn sàng cao. Dữ liệu ảnh của bên ngoài và thông điệp chờ không được mặc nhiên coi là đã nằm trong bản sao lưu cơ sở dữ liệu."
+  },
+  {
+    "id": 28,
+    "title": "Mô hình dữ liệu thông báo nghiệp vụ",
+    "file": "28-erd-notifications.puml",
+    "purpose": "Mô tả cấu trúc lưu trữ, khóa định danh và quan hệ dữ liệu của nhóm thông báo nghiệp vụ.",
+    "components": [
+      [
+        "notifications",
+        "Thông báo của người dùng"
+      ],
+      [
+        "admin_notifications",
+        "Nội dung thông báo nghiệp vụ quản trị"
+      ],
+      [
+        "admin_notification_recipients",
+        "Người nhận và trạng thái đọc thông báo"
+      ]
+    ],
+    "assessment": "Tách bảng chính và bảng liên kết giúp hạn chế lặp dữ liệu; khóa ngoại bảo vệ liên kết và các ràng buộc duy nhất giới hạn số bản ghi theo đúng quan hệ một–một hoặc nhiều–nhiều.",
+    "limits": "Mô hình phản ánh định nghĩa dữ liệu được khảo sát, không xác nhận trạng thái của một cơ sở dữ liệu đang vận hành. Cột tham chiếu nghiệp vụ không có ràng buộc khóa ngoại không được vẽ thành quan hệ vật lý."
+  }
+]

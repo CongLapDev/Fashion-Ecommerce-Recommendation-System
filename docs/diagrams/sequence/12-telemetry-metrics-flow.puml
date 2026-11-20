@@ -11,10 +11,10 @@ participant "Token / audience / rate limiter" as GUARD
 database Redis
 database "PostgreSQL recommendation_telemetry" as DB
 participant RecommendationMetricsService as MET
-Customer -> PRESENT : GET recommendations (Home/PDP)
+Customer -> PRESENT : GET HOME/PDP hoặc POST cart/sales
 PRESENT -> GUARD : Customer-only audience; HMAC token TTL15m
 PRESENT --> FE : Legacy source + responseId/renderId + signed item metadata
-alt Loaded/visible card >=50% liên tục >=1s
+alt Loaded/visible card >=50% liên tục >=1s, không bị modal che
  FE -> FE : IMPRESSION, reset timer khi ẩn/ra viewport
 else Fast click trước dwell
  FE -> FE : CLICK implicit=true; giữ navigation
@@ -36,7 +36,11 @@ MET -> DB : LIVE impressions trong kỳ; linked click tới asOf
 MET --> Admin : CTR=sum(clicked IMP)/sum(IMP); null khi0 IMP\nTop min20 mặc định; coverage schema2 eligible audience
 note over FE,MET
  Guest/Admin không token/telemetry; không ghi impression/click vào user_events.
- poolSource tách PERSONALIZED/TRENDING/CATALOG_FALLBACK; PDP context có itemOrigin.
+ V24: HOME/PDP/ADD_TO_CART/CART/CART_BESTSELLER, pool thêm BESTSELLER.
+ SALES_RANKING cho sales; discovery là CATALOG_FALLBACK, không giả sales.
+ Mọi modal suspend/reset dwell nền; overflow chưa visible không tính.
+ Reconcile sales lấy response/token mới, không sửa position frontend.
+ History không vào CTR; sales catalog/seed không chứng minh causal uplift.
  Legacy logs/TEST không đưa vào metrics; best effort có thể mất log, không causal uplift.
 end note
 @enduml

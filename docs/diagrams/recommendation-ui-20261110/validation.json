@@ -1,0 +1,22 @@
+{
+  "pages": 4,
+  "recommendationDiagrams": 3,
+  "screenFlows": 1,
+  "routes": 33,
+  "allRoutesRepresented": true,
+  "minimumFont": 16,
+  "xml": "PASS",
+  "shapeOverlaps": 0,
+  "protectedFiles": 378,
+  "protectedChanged": 0,
+  "imageExports": 0,
+  "routingPagesChecked": 4,
+  "overlappingEdgePairs": 0,
+  "exportedShapeIntersections": 0,
+  "roleNavigationPages": 1,
+  "legendsBelowDiagram": 1,
+  "roleColors": 3,
+  "roleScopeChecks": "PASS",
+  "connectedScreenComponents": 1,
+  "sharedPublicScreensDrawnOnce": true
+}

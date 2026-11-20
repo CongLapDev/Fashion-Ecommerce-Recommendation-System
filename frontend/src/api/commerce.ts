@@ -6,16 +6,16 @@ export const cartApi = {
   add: (variantId: string, quantity: number) => api<Cart>('/v1/cart/items', {
     method: 'POST',
     body: JSON.stringify({ variantId, quantity }),
-  }),
+  }, true),
   update: (itemId: string, quantity: number) => api<Cart>(`/v1/cart/items/${itemId}`, {
     method: 'PUT',
     body: JSON.stringify({ quantity }),
-  }),
-  remove: (itemId: string) => api<void>(`/v1/cart/items/${itemId}`, { method: 'DELETE' }),
+  }, true),
+  remove: (itemId: string) => api<void>(`/v1/cart/items/${itemId}`, { method: 'DELETE' }, true),
   merge: (guestCart: CartMergePayload) => api<CartMergeResponse>('/v1/cart/merge', {
     method: 'POST',
     body: JSON.stringify(guestCart),
-  }),
+  }, true),
 }
 
 export const wishlistApi = {

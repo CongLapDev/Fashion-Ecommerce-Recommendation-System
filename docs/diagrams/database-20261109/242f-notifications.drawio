@@ -1,0 +1,155 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="242f-notifications" name="Thông báo nghiệp vụ">
+    <mxGraphModel dx="2540" dy="2300" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2540" pageHeight="2300" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cluster-users" vertex="1" parent="1" style="group;">
+          <mxGeometry x="931.4555379091703" y="279.507707522404" width="757.0889241816594" height="277.492292477596" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster-notifications" vertex="1" parent="1" style="group;">
+          <mxGeometry x="181.4555379091704" y="929.507707522404" width="757.0889241816592" height="277.49229247759604" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster-admin_notification_recipients" vertex="1" parent="1" style="group;">
+          <mxGeometry x="1920.715820983887" y="938.7538034183689" width="466.120656981145" height="384.0422895284188" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster-admin_notifications" vertex="1" parent="1" style="group;">
+          <mxGeometry x="1681.4555379091703" y="1783" width="757.0889241816594" height="277.49229247759604" as="geometry" />
+        </mxCell>
+        <mxCell id="users" value="NGƯỜI DÙNG" vertex="1" parent="cluster-users" style="rounded=0;fillColor=#e2efdc;strokeColor=#86a575;fontSize=21;fontStyle=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="users">
+          <mxGeometry x="248.5444620908297" y="203.49229247759598" width="260" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="notifications" value="THÔNG BÁO NGƯỜI&#10;DÙNG" vertex="1" parent="cluster-notifications" style="rounded=0;fillColor=#e2efdc;strokeColor=#86a575;fontSize=21;fontStyle=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="notifications">
+          <mxGeometry x="248.5444620908296" y="203.49229247759604" width="260" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notification_recipients" value="NGƯỜI NHẬN THÔNG&#10;BÁO" vertex="1" parent="cluster-admin_notification_recipients" style="rounded=0;fillColor=#e2efdc;strokeColor=#86a575;fontSize=21;fontStyle=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="admin_notification_recipients">
+          <mxGeometry x="9.284179016113058" y="194.24619658163112" width="260" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notifications" value="THÔNG BÁO QUẢN TRỊ" vertex="1" parent="cluster-admin_notifications" style="rounded=0;fillColor=#e2efdc;strokeColor=#86a575;fontSize=21;fontStyle=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="admin_notifications">
+          <mxGeometry x="248.5444620908297" y="0" width="260" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="relation-0" value="Nhận" vertex="1" parent="1" style="rhombus;fillColor=#fff3df;strokeColor=#c7a66c;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaRelation="{&quot;kind&quot;: &quot;foreign-key&quot;, &quot;table&quot;: &quot;notifications&quot;, &quot;columns&quot;: [&quot;user_id&quot;], &quot;parent&quot;: &quot;users&quot;}">
+          <mxGeometry x="853.0" y="802.0" width="164" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="relation-1" value="Được phân phối" vertex="1" parent="1" style="rhombus;fillColor=#fff3df;strokeColor=#c7a66c;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaRelation="{&quot;kind&quot;: &quot;foreign-key&quot;, &quot;table&quot;: &quot;admin_notification_recipients&quot;, &quot;columns&quot;: [&quot;admin_id&quot;], &quot;parent&quot;: &quot;users&quot;}">
+          <mxGeometry x="1603.0" y="802.0" width="164" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="relation-2" value="Có người nhận" vertex="1" parent="1" style="rhombus;fillColor=#fff3df;strokeColor=#c7a66c;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaRelation="{&quot;kind&quot;: &quot;foreign-key&quot;, &quot;table&quot;: &quot;admin_notification_recipients&quot;, &quot;columns&quot;: [&quot;notification_id&quot;], &quot;parent&quot;: &quot;admin_notifications&quot;}">
+          <mxGeometry x="1978.0" y="1452.0" width="164" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="users-attr-id" value="Mã định danh" vertex="1" parent="cluster-users" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;fontStyle=4;" schemaTable="users" schemaColumn="id">
+          <mxGeometry x="0.0" y="124.47510303362537" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="users-attr-email" value="Email" vertex="1" parent="cluster-users" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="users" schemaColumn="email">
+          <mxGeometry x="159.65284954312824" y="0.0" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="users-attr-full_name" value="Họ tên" vertex="1" parent="cluster-users" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="users" schemaColumn="full_name">
+          <mxGeometry x="385.4360746385312" y="5.684341886080802e-14" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="users-attr-status" value="Trạng thái" vertex="1" parent="cluster-users" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="users" schemaColumn="status">
+          <mxGeometry x="545.0889241816594" y="124.47510303362537" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="notifications-attr-id" value="Mã định danh" vertex="1" parent="cluster-notifications" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;fontStyle=4;" schemaTable="notifications" schemaColumn="id">
+          <mxGeometry x="0.0" y="124.47510303362537" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="notifications-attr-title" value="Tiêu đề" vertex="1" parent="cluster-notifications" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="notifications" schemaColumn="title">
+          <mxGeometry x="159.65284954312818" y="0.0" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="notifications-attr-type" value="Loại" vertex="1" parent="cluster-notifications" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="notifications" schemaColumn="type">
+          <mxGeometry x="385.4360746385312" y="1.1368683772161603e-13" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="notifications-attr-is_read" value="Đã đọc" vertex="1" parent="cluster-notifications" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="notifications" schemaColumn="is_read">
+          <mxGeometry x="545.0889241816592" y="124.47510303362537" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notification_recipients-attr-id" value="Mã định danh" vertex="1" parent="cluster-admin_notification_recipients" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;fontStyle=4;" schemaTable="admin_notification_recipients" schemaColumn="id">
+          <mxGeometry x="0.0" y="0.0" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notification_recipients-attr-is_read" value="Đã đọc" vertex="1" parent="cluster-admin_notification_recipients" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="admin_notification_recipients" schemaColumn="is_read">
+          <mxGeometry x="254.12065698114498" y="100.74619658163112" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notification_recipients-attr-read_at" value="Thời điểm đọc" vertex="1" parent="cluster-admin_notification_recipients" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="admin_notification_recipients" schemaColumn="read_at">
+          <mxGeometry x="235.5892807903781" y="328.0422895284188" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notifications-attr-id" value="Mã định danh" vertex="1" parent="cluster-admin_notifications" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;fontStyle=4;" schemaTable="admin_notifications" schemaColumn="id">
+          <mxGeometry x="545.0889241816594" y="97.01718944397066" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notifications-attr-title" value="Tiêu đề" vertex="1" parent="cluster-admin_notifications" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="admin_notifications" schemaColumn="title">
+          <mxGeometry x="385.4360746385314" y="221.49229247759604" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notifications-attr-type" value="Loại" vertex="1" parent="cluster-admin_notifications" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="admin_notifications" schemaColumn="type">
+          <mxGeometry x="159.65284954312824" y="221.49229247759604" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_notifications-attr-source_event_id" value="Mã sự kiện nguồn" vertex="1" parent="cluster-admin_notifications" style="ellipse;fillColor=#ffffff;strokeColor=#87939e;fontSize=17;html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#263238;strokeWidth=1.3;align=center;verticalAlign=middle;spacing=4;" schemaTable="admin_notifications" schemaColumn="source_event_id">
+          <mxGeometry x="0.0" y="97.01718944397066" width="212" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-0" source="users" target="users-attr-id" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.05934546767052917;exitY=0;exitPerimeter=0;entryX=0.8165630858740159;entryY=0.8870243050015338;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" source="users" target="users-attr-email" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.42439563489460985;exitY=0;exitPerimeter=0;entryX=0.5694873359530598;entryY=0.9951479679269084;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" source="users" target="users-attr-full_name" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.5756043651053901;exitY=0;exitPerimeter=0;entryX=0.43051266404694016;entryY=0.9951479679269083;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-3" source="users" target="users-attr-status" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.9406545323294708;exitY=0;exitPerimeter=0;entryX=0.18343691412598406;entryY=0.8870243050015338;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-4" source="notifications" target="notifications-attr-id" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.05934546767052967;exitY=0;exitPerimeter=0;entryX=0.8165630858740158;entryY=0.8870243050015341;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-5" source="notifications" target="notifications-attr-title" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.4243956348946099;exitY=0;exitPerimeter=0;entryX=0.5694873359530598;entryY=0.9951479679269083;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-6" source="notifications" target="notifications-attr-type" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.5756043651053903;exitY=0;exitPerimeter=0;entryX=0.4305126640469401;entryY=0.9951479679269082;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-7" source="notifications" target="notifications-attr-is_read" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.9406545323294704;exitY=0;exitPerimeter=0;entryX=0.18343691412598417;entryY=0.8870243050015341;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-8" source="admin_notification_recipients" target="admin_notification_recipients-attr-id" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.4766952849017434;exitY=0;exitPerimeter=0;entryX=0.5216088488715613;entryY=0.9995328394114306;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-9" source="admin_notification_recipients" target="admin_notification_recipients-attr-is_read" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.8066022395762169;exitY=0;exitPerimeter=0;entryX=0.2526891999725346;entryY=0.9345542177792951;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-10" source="admin_notification_recipients" target="admin_notification_recipients-attr-read_at" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.7306928966746113;exitY=1;exitPerimeter=0;entryX=0.30318024407402533;entryY=0.040367555891406115;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-11" source="admin_notifications" target="admin_notifications-attr-id" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.9406545323294706;exitY=1;exitPerimeter=0;entryX=0.18343691412598406;entryY=0.11297569499846594;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-12" source="admin_notifications" target="admin_notifications-attr-title" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.5756043651053903;exitY=1;exitPerimeter=0;entryX=0.43051266404694005;entryY=0.0048520320730917055;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-13" source="admin_notifications" target="admin_notifications-attr-type" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.42439563489460985;exitY=1;exitPerimeter=0;entryX=0.5694873359530598;entryY=0.0048520320730917055;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-14" source="admin_notifications" target="admin_notifications-attr-source_event_id" edge="1" parent="1" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.05934546767052945;exitY=1;exitPerimeter=0;entryX=0.8165630858740159;entryY=0.11297569499846594;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-15" source="users" target="relation-0" edge="1" parent="1" value="1" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.33579881656804733;exitY=1;exitPerimeter=0;entryX=0.6884862653419053;entryY=0.18848626534190532;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-16" source="relation-0" target="notifications" edge="1" parent="1" value="N" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.31151373465809473;exitY=0.8115137346580947;exitPerimeter=0;entryX=0.6642011834319527;entryY=0;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-17" source="users" target="relation-1" edge="1" parent="1" value="1" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.6642011834319527;exitY=1;exitPerimeter=0;entryX=0.31151373465809473;entryY=0.18848626534190532;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-18" source="relation-1" target="admin_notification_recipients" edge="1" parent="1" value="N" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.6884862653419053;exitY=0.8115137346580947;exitPerimeter=0;entryX=0.33579881656804733;entryY=0;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-19" source="admin_notifications" target="relation-2" edge="1" parent="1" value="1" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="-0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-20" source="relation-2" target="admin_notification_recipients" edge="1" parent="1" value="N" style="edgeStyle=none;rounded=0;html=0;strokeColor=#64716f;strokeWidth=1.2;startArrow=none;endArrow=none;exitX=0.5;exitY=5.551115123125783e-17;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;jumpStyle=arc;jumpSize=7;fontFamily=Arial;fontSize=17;fontColor=#334155;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" x="0.65" y="-12" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="Thuộc tính định danh được gạch chân. 1: một · N: nhiều · 0..1: tùy chọn. Bảng vật lý đầy đủ được giữ ở các trang riêng." vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#64748b;align=center;strokeColor=none;fillColor=none;">
+          <mxGeometry x="60" y="2255" width="2420" height="35" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

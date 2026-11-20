@@ -1,0 +1,46 @@
+@startuml
+title Phân hệ quản trị và vận hành
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam usecaseBackgroundColor #F8FAFC
+skinparam rectangleBackgroundColor #EFF6FF
+skinparam ArrowColor #475569
+
+left to right direction
+actor "Quản trị viên" as Admin
+actor "Dịch vụ\nthư điện tử" as Email
+rectangle "QUẢN TRỊ VÀ VẬN HÀNH" {
+ usecase "UC27 Quản trị sản phẩm" as Product
+ usecase "UC28 Quản trị danh mục,\nthương hiệu và nhãn" as Reference
+ usecase "UC29 Quản lý tồn kho" as Inventory
+ usecase "UC30 Quản lý mã giảm giá" as Coupon
+ usecase "UC31 Xử lý đơn hàng" as Order
+ usecase "Kiểm tra điều kiện\nchuyển trạng thái" as Guard
+ usecase "UC32 Xử lý yêu cầu trả hàng" as Return
+ usecase "UC33 Quản lý người dùng" as User
+ usecase "UC34 Kiểm duyệt đánh giá" as Review
+ usecase "UC35 Tổng hợp báo cáo\nkinh doanh" as Report
+ usecase "UC36 Xuất báo cáo" as Export
+ usecase "UC37 Theo dõi hiệu quả\ngợi ý sản phẩm" as Metrics
+ usecase "UC38 Cập nhật gợi ý\ncho khách hàng" as Recompute
+ usecase "UC39 Theo dõi thông báo\nvà đánh dấu đã đọc" as Notification
+}
+Admin -- Product
+Admin -- Reference
+Admin -- Inventory
+Admin -- Coupon
+Admin -- Order
+Admin -- Return
+Admin -- User
+Admin -- Review
+Admin -- Report
+Admin -- Metrics
+Admin -- Recompute
+Admin -- Notification
+Order ..> Guard : <<include>>
+Export ..> Report : <<extend>>\n[cần tệp báo cáo]
+Email -- Order
+@enduml

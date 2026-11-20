@@ -26,6 +26,14 @@ Guest thêm giỏ ở `/cart`: dữ liệu nằm trên browser. Sau login, giỏ
 
 Wishlist `/wishlist` cần login. Khi chưa đăng nhập, dialog dẫn vào login rồi quay lại vị trí được hỗ trợ; không gọi API mutation thành công giả. Quick-add trên card cần tìm variant đang active; summary không có variants không có nghĩa tự động hết hàng.
 
+### Cart upgrade (source5548359,05/11/2026)
+
+PDP chọn màu/size và số lượng; card nhiều biến thể mở bộ chọn thay vì tự lấy variant đầu. Thêm thành công mở popup đúng ảnh/màu/size/lượng thực thêm và hai nút: “Xem giỏ hàng” tới /cart, “Tiếp tục mua sắm” đóng popup giữ trang nền. Gợi ý trong popup chỉ mở chi tiết; tải chậm/lỗi không chặn xác nhận. Guest đạt10/biến thể hoặc storage lỗi không được báo vừa thêm thành công.
+
+Icon giỏ đi thẳng /cart. Thứ tự trang: banner cảnh báo tĩnh không link → dòng hàng/tạm tính → đã xem gần đây → gợi ý theo giỏ → bán chạy → tiếp tục mua sắm. Guest vẫn có gợi ý context/trending/fallback, lịch sử local và sales nếu có dữ liệu. Account dùng giỏ server; kiểm tra thông báo skippedItems sau login merge max. Không checkout khi giỏ rỗng/không khả dụng/đang thay đổi.
+
+“Đã xem” giữ thứ tự, tối đa8 thẻ readonly, không tạo lượt xem mới chỉ vì render. Logout/đổi tài khoản ẩn lịch sử cũ; cache Guest không nhận history account. Local giữ20 món/30ngày, server có thể trả cũ hơn và thứ tự đa thiết bị có thể lệch vì dedup5phút. Bán chạy dùng totalSold catalog/seed trong demo; khi không có sales dương, khối có thể mang tên “Khám phá sản phẩm”. [Contract và giới hạn](../requirements/10-cart-recommendation-upgrade.md).
+
 ## 4. Địa chỉ và checkout
 
 1. Quản lý `/account/addresses`, có một địa chỉ mặc định theo service; kiểm tên/điện thoại/tỉnh/quận/phường/đường.

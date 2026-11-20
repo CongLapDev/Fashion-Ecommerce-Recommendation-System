@@ -1,0 +1,105 @@
+@startuml
+title Mô hình dữ liệu danh mục sản phẩm và tồn kho
+hide circle
+hide methods
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+
+entity "categories" as categories {
+  {field} * id : uuid <<PK>>
+  {field}   parent_id : uuid <<FK>>
+  {field} * name : varchar(100)
+  {field} * slug : varchar(120)
+  {field}   description : text
+  {field}   image_url : text
+  {field} * sort_order : integer
+  {field} * is_active : boolean
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "brands" as brands {
+  {field} * id : uuid <<PK>>
+  {field} * name : varchar(100)
+  {field} * slug : varchar(120)
+  {field}   description : text
+  {field}   logo_url : text
+  {field} * is_active : boolean
+  {field} * created_at : timestamptz
+}
+entity "products" as products {
+  {field} * id : uuid <<PK>>
+  {field} * category_id : uuid <<FK>>
+  {field} * brand_id : uuid <<FK>>
+  {field} * name : varchar(300)
+  {field} * slug : varchar(350)
+  {field}   description : text
+  {field} * status : varchar(20)
+  {field}   gender : varchar(20)
+  {field}   style : varchar(50)
+  {field}   material : varchar(100)
+  {field} * base_price : numeric(12,2)
+  {field} * avg_rating : numeric(3,2)
+  {field} * review_count : integer
+  {field} * total_sold : integer
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "product_variants" as product_variants {
+  {field} * id : uuid <<PK>>
+  {field} * product_id : uuid <<FK>>
+  {field} * sku : varchar(100)
+  {field}   size : varchar(20)
+  {field}   color : varchar(50)
+  {field}   color_hex : varchar(7)
+  {field} * price : numeric(12,2)
+  {field}   original_price : numeric(12,2)
+  {field}   image_url : text
+  {field} * is_active : boolean
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "product_images" as product_images {
+  {field} * id : uuid <<PK>>
+  {field} * product_id : uuid <<FK>>
+  {field} * image_url : text
+  {field} * sort_order : integer
+  {field} * is_primary : boolean
+  {field} * created_at : timestamptz
+  {field}   cloudinary_public_id : varchar(255)
+}
+entity "tags" as tags {
+  {field} * id : uuid <<PK>>
+  {field} * name : varchar(50)
+  {field} * slug : varchar(60)
+}
+entity "product_tags" as product_tags {
+  {field} * product_id : uuid <<PK, FK>>
+  {field} * tag_id : uuid <<PK, FK>>
+}
+entity "inventory" as inventory {
+  {field} * id : uuid <<PK>>
+  {field} * variant_id : uuid <<FK>>
+  {field} * quantity : integer
+  {field} * reserved_quantity : integer
+  {field} * reorder_threshold : integer
+  {field} * updated_at : timestamptz
+  {field} * version : bigint
+}
+categories |o--o{ categories : parent_id
+product_variants ||--o| inventory : variant_id
+products ||--o{ product_images : product_id
+products ||--o{ product_tags : product_id
+tags ||--o{ product_tags : tag_id
+products ||--o{ product_variants : product_id
+brands ||--o{ products : brand_id
+categories ||--o{ products : category_id
+legend bottom
+ PK: khóa chính; FK: khóa ngoại; *: trường bắt buộc.
+ Chân quạ: nhiều; vòng tròn: có thể không có; vạch: một.
+ Bảng có nhãn tham chiếu được mô tả đầy đủ ở sơ đồ dữ liệu khác.
+ Quan hệ chỉ thể hiện ràng buộc khóa ngoại; không suy diễn từ tên trường.
+endlegend
+@enduml

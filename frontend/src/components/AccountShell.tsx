@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
+import { BrandLogo } from './BrandLogo'
 
 export function AccountShell({ title, children }: { title: string; children: ReactNode }) {
   const auth = useAuth()
@@ -10,7 +11,7 @@ export function AccountShell({ title, children }: { title: string; children: Rea
   return (
     <main className="account-shell">
       <aside>
-        <a className="wordmark" href="/">HCL Fashion</a>
+        <Link className="wordmark" to="/"><BrandLogo /></Link>
 
         {/* ── Nav tài khoản (Customer + Admin) ────────────────── */}
         <nav aria-label="Tài khoản">

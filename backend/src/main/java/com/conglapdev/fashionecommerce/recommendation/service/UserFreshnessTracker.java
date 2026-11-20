@@ -23,7 +23,7 @@ public class UserFreshnessTracker {
 
     @Autowired
     public UserFreshnessTracker(RecommendationPrecomputeCoordinator coordinator, PreferenceSnapshotStore snapshots,
-            @Value("${app.recommendation.freshness.enabled:false}") boolean enabled,
+            @Value("${app.recommendation.freshness.enabled:true}") boolean enabled,
             @Value("${app.recommendation.freshness.view-threshold:3}") int threshold,
             @Value("${app.recommendation.freshness.cooldown-seconds:60}") long cooldown,
             @Value("${app.recommendation.freshness.new-user-cooldown-seconds:10}") long newUserCooldown) {
@@ -58,8 +58,6 @@ public class UserFreshnessTracker {
         for (DirtyState state : states.values()) {
             synchronized (state) {
                 if (state.computing || (state.pendingViewCount < viewThreshold && state.pendingHighValueCount == 0)) continue;
-                long seconds = state.newUser ? newUserCooldownSeconds : cooldownSeconds;
-                if (state.lastDirtyAt != null && clock.instant().isBefore(state.lastDirtyAt.plusSeconds(seconds))) continue;
                 if (!eligible(state)) continue;
                 try { enqueue(state); }
                 catch (RuntimeException failure) {

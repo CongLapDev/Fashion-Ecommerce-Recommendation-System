@@ -86,6 +86,24 @@ public class EventCatalogReadService implements EventCatalogReader {
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.Map<UUID, EventProductSnapshot> findVariantProducts(java.util.Collection<UUID> variantIds) {
+        var result = new java.util.LinkedHashMap<UUID, EventProductSnapshot>();
+        var ids = List.copyOf(new java.util.LinkedHashSet<>(variantIds));
+        var named = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        for (int offset = 0; offset < ids.size(); offset += 500) {
+            named.query("""
+                    SELECT v.id variant_id,p.id,p.category_id,p.brand_id,p.base_price
+                    FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.id IN (:ids)
+                    """, java.util.Map.of("ids", ids.subList(offset, Math.min(ids.size(), offset + 500))),
+                    (org.springframework.jdbc.core.RowCallbackHandler) row -> result.put(row.getObject("variant_id", UUID.class),
+                            new EventProductSnapshot(row.getObject("id", UUID.class), row.getObject("category_id", UUID.class),
+                                    row.getObject("brand_id", UUID.class), row.getBigDecimal("base_price"))));
+        }
+        return java.util.Map.copyOf(result);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ScoringProductSnapshot> findContextCandidates(UUID categoryId, UUID brandId, int limit) {
         if (limit <= 0 || (categoryId == null && brandId == null)) return List.of();
         return jdbc.query("""

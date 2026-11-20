@@ -1,0 +1,49 @@
+@startuml
+title Mô hình triển khai hệ thống HCL Fashion
+left to right direction
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+node "Thiết bị người dùng" as DEVICE {
+ artifact "Trình duyệt máy tính\nhoặc trình duyệt di động" as BROWSER
+}
+cloud "Nền tảng Vercel" as VERCEL {
+ artifact "Ứng dụng web React / Vite\nTệp giao diện tĩnh" as WEB
+}
+node "Máy chủ ảo Azure\nUbuntu / Docker Compose" as VM {
+ node "Điểm vào công khai" {
+  artifact "Caddy\nTLS và chuyển tiếp yêu cầu" as PROXY
+ }
+ node "Mạng dịch vụ nội bộ" {
+  artifact "Dịch vụ ứng dụng\nSpring Boot" as APP
+  database "PostgreSQL 16\nDữ liệu nghiệp vụ" as PG
+  database "Redis 7\nBộ nhớ đệm, phiên và khóa" as REDIS
+  queue "RabbitMQ 4.2\nHàng đợi thông điệp" as MQ
+ }
+ artifact "Các vùng lưu trữ bền vững\nDữ liệu, thông điệp và chứng thư" as VOLUMES
+}
+cloud "Google\nXác minh đăng nhập" as GOOGLE
+cloud "ZaloPay\nXử lý thanh toán" as PAY
+cloud "Cloudinary\nLưu trữ hình ảnh" as IMG
+cloud "Brevo / SMTP\nGửi thư điện tử" as MAIL
+BROWSER --> WEB : HTTPS: tải giao diện
+BROWSER --> PROXY : HTTPS: yêu cầu nghiệp vụ
+PROXY --> APP : HTTP nội bộ: 8080
+APP --> PG : SQL: 5432
+APP --> REDIS : giao thức Redis: 6379
+APP --> MQ : AMQP: 5672
+APP --> GOOGLE : HTTPS
+APP --> PAY : HTTPS
+PAY --> PROXY : HTTPS: thông báo kết quả thanh toán
+APP --> IMG : HTTPS
+APP --> MAIL : SMTP có mã hóa
+PG -- VOLUMES
+REDIS -- VOLUMES
+MQ -- VOLUMES
+note bottom of VM
+Chỉ điểm vào công khai cung cấp cổng 80/443 cho người dùng.
+Các dịch vụ dữ liệu không mở cổng trực tiếp ra Internet.
+Mô hình thể hiện cấu trúc triển khai, không xác nhận
+tình trạng hoạt động trực tiếp tại thời điểm lập báo cáo.
+end note
+@enduml

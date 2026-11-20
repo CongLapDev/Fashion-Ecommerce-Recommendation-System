@@ -1,0 +1,60 @@
+{
+  "diagrams": 10,
+  "syntax": "PASS",
+  "render": "PASS",
+  "svgXml": "PASS",
+  "forbiddenReportTerms": "PASS",
+  "records": [
+    {
+      "file": "09-checkout-activity.puml",
+      "width": "2460px",
+      "height": "1222px"
+    },
+    {
+      "file": "10-payment-result-activity.puml",
+      "width": "2084px",
+      "height": "1407px"
+    },
+    {
+      "file": "11-fulfillment-activity.puml",
+      "width": "1750px",
+      "height": "1787px"
+    },
+    {
+      "file": "12-authentication-sequence.puml",
+      "width": "1653px",
+      "height": "1199px"
+    },
+    {
+      "file": "13-checkout-sequence.puml",
+      "width": "1994px",
+      "height": "1125px"
+    },
+    {
+      "file": "14-payment-callback-sequence.puml",
+      "width": "1413px",
+      "height": "990px"
+    },
+    {
+      "file": "15-order-state.puml",
+      "width": "1287px",
+      "height": "1101px"
+    },
+    {
+      "file": "16-payment-state.puml",
+      "width": "1009px",
+      "height": "504px"
+    },
+    {
+      "file": "17-return-state.puml",
+      "width": "947px",
+      "height": "503px"
+    },
+    {
+      "file": "18-recommendation-freshness-sequence.puml",
+      "width": "2514px",
+      "height": "1216px"
+    }
+  ],
+  "independentReview": "Revised diagram18: business data source and application serving control; no direct UI data-store access"
+}

@@ -1,7 +1,7 @@
 import { api } from './client'
 
 export type PublicEventType = 'VIEW_PRODUCT' | 'ADD_TO_CART' | 'ADD_TO_WISHLIST'
-export type EventSource = 'homepage' | 'product-detail' | 'catalog' | 'search' | 'recommendation'
+export type EventSource = 'homepage' | 'product-detail' | 'catalog' | 'search' | 'recommendation' | 'cart-recommendation' | 'cart-bestseller'
 
 export type EventResult = {
   eventId: string | null

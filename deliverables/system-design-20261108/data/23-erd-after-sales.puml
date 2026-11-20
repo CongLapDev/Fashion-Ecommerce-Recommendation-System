@@ -1,0 +1,108 @@
+@startuml
+title Mô hình dữ liệu giảm giá, trả hàng và đánh giá
+hide circle
+hide methods
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+
+entity "coupons" as coupons {
+  {field} * id : uuid <<PK>>
+  {field} * code : varchar(50)
+  {field} * type : varchar(20)
+  {field} * value : numeric(12,2)
+  {field} * min_order_amount : numeric(12,2)
+  {field}   max_discount_amount : numeric(12,2)
+  {field}   max_uses : integer
+  {field} * used_count : integer
+  {field} * starts_at : timestamptz
+  {field} * expires_at : timestamptz
+  {field} * is_active : boolean
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+  {field} * version : bigint
+}
+entity "coupon_categories" as coupon_categories {
+  {field} * coupon_id : uuid <<PK, FK>>
+  {field} * category_id : uuid <<PK, FK>>
+}
+entity "order_returns" as order_returns {
+  {field} * id : uuid <<PK>>
+  {field} * order_id : uuid <<FK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * status : varchar(20)
+  {field} * reason : varchar(1000)
+  {field}   admin_note : varchar(1000)
+  {field} * requested_at : timestamptz
+  {field}   decided_at : timestamptz
+  {field}   decided_by : uuid <<FK>>
+  {field} * version : bigint
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "inventory_return_receipts" as inventory_return_receipts {
+  {field} * return_id : uuid <<PK, FK>>
+  {field} * items_fingerprint : varchar(64)
+  {field} * created_at : timestamptz
+}
+entity "coupon_return_receipts" as coupon_return_receipts {
+  {field} * return_id : uuid <<PK, FK>>
+  {field} * order_id : uuid <<FK>>
+  {field} * coupon_id : uuid <<FK>>
+  {field} * created_at : timestamptz
+}
+entity "reviews" as reviews {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * product_id : uuid <<FK>>
+  {field}   order_item_id : uuid <<FK>>
+  {field} * rating : smallint
+  {field}   content : text
+  {field} * status : varchar(20)
+  {field} * created_at : timestamptz
+  {field} * updated_at : timestamptz
+}
+entity "wishlist_items" as wishlist_items {
+  {field} * id : uuid <<PK>>
+  {field} * user_id : uuid <<FK>>
+  {field} * product_id : uuid <<FK>>
+  {field} * added_at : timestamptz
+}
+entity "categories" as categories <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+entity "order_items" as order_items <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+entity "orders" as orders <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+entity "products" as products <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+entity "users" as users <<tham chiếu>> {
+  {field} * id : uuid <<PK>>
+}
+categories ||--o{ coupon_categories : category_id
+coupons ||--o{ coupon_categories : coupon_id
+coupons ||--o{ coupon_return_receipts : coupon_id
+orders ||--o| coupon_return_receipts : order_id
+order_returns ||--o| coupon_return_receipts : return_id
+order_returns ||--o| inventory_return_receipts : return_id
+users |o--o{ order_returns : decided_by
+orders ||--o| order_returns : order_id
+users ||--o{ order_returns : user_id
+order_items |o--o| reviews : order_item_id
+products ||--o{ reviews : product_id
+users ||--o{ reviews : user_id
+products ||--o{ wishlist_items : product_id
+users ||--o{ wishlist_items : user_id
+legend bottom
+ PK: khóa chính; FK: khóa ngoại; *: trường bắt buộc.
+ Chân quạ: nhiều; vòng tròn: có thể không có; vạch: một.
+ Bảng có nhãn tham chiếu được mô tả đầy đủ ở sơ đồ dữ liệu khác.
+ Quan hệ chỉ thể hiện ràng buộc khóa ngoại; không suy diễn từ tên trường.
+endlegend
+@enduml

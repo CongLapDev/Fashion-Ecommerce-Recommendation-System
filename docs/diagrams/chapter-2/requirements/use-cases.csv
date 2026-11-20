@@ -1,0 +1,36 @@
+﻿Mã,Mục tiêu theo danh mục gốc,Tác nhân theo danh mục gốc
+UC01,Đăng ký tài khoản,Guest
+UC02,Xác minh và gửi lại email,Guest/Customer chưa xác minh
+UC03,Đăng nhập password hoặc Google,Guest
+UC04,Duy trì phiên và đăng xuất,Customer/Admin
+UC05,Quên và đặt lại mật khẩu,Guest/Customer
+UC06,Cập nhật hồ sơ và avatar,Customer/Admin trên hồ sơ mình
+UC07,Quản lý địa chỉ và đổi mật khẩu,Customer/Admin trên dữ liệu mình
+UC08,"Duyệt, tìm và lọc catalog",Guest/Customer/Admin public view
+UC09,"Xem PDP, chọn màu/size và ảnh",Guest/Customer
+UC10,Giỏ hàng và merge Guest,Guest/Customer
+UC11,Wishlist,Customer
+UC12,Kiểm tra coupon,Customer
+UC13,Checkout COD,Customer
+UC14,Checkout ZaloPay,Customer + gateway sandbox
+UC15,Xác minh kết quả và tiếp tục thanh toán,Customer/Provider/System
+UC16,Xem danh sách và lịch sử đơn,Customer
+UC17,Hủy đơn Customer,Customer
+UC18,Yêu cầu trả toàn bộ đơn,Customer
+UC19,Tạo review sản phẩm đã mua,Customer
+UC20,Nhận gợi ý Home/PDP,Guest/Customer
+UC21,Ghi hành vi phục vụ scoring,Guest/Customer + System event producers
+UC22,Ghi impression/click gợi ý,Customer đủ audience
+UC23,Soạn và xuất bản sản phẩm,Admin
+UC24,Quản lý reference catalog,Admin
+UC25,Quản lý tồn kho,Admin; Inventory operations từ Order
+UC26,Quản lý coupon,Admin
+UC27,Xử lý đơn bằng workbench,Admin
+UC28,Duyệt hoặc từ chối return,Admin
+UC29,Kiểm duyệt review,Admin
+UC30,Quản lý và khóa/mở khóa tài khoản,Admin
+UC31,Recompute gợi ý một người dùng,Admin
+UC32,Dashboard kinh doanh và CSV,Admin
+UC33,Báo cáo hiệu quả hiển thị gợi ý,Admin
+UC34,Notification API và gửi email,Customer/API client; System consumer
+UC35,Tác vụ nền và freshness,System/operator qua cấu hình
