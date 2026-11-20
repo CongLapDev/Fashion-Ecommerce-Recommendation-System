@@ -104,7 +104,7 @@ export function LoginPage() {
     return () => script.remove()
   }, [authenticate])
 
-  return <AuthShell eyebrow="Chào mừng trở lại" title="Đăng nhập"
+  return <AuthShell campaign eyebrow="Chào mừng trở lại" title="Đăng nhập"
     footer={<p>Chưa có tài khoản? <Link to="/register">Tạo tài khoản</Link></p>}>
     <form onSubmit={submit}>
       {sourceMessage && !auth.authenticated && <Notice>{sourceMessage}</Notice>}

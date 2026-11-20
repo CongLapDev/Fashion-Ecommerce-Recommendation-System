@@ -536,6 +536,7 @@
 
 .product-card__name {
   display: -webkit-box;
+  height: 2lh;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -980,6 +981,18 @@ section.reveal-item {
   .brand-panel h2 { @apply max-w-[14ch] text-2xl leading-tight font-bold text-white lg:text-4xl; }
   .brand-panel p { @apply max-w-md text-sm text-primary-soft lg:text-base; }
   .brand-panel small { @apply text-xs font-medium text-primary-soft tracking-wide; }
+  .auth-shell--campaign { @apply grid-rows-[auto_1fr] lg:grid-rows-1; }
+  .auth-shell--campaign .form-panel { @apply items-start lg:items-center; }
+  .brand-panel--campaign {
+    @apply relative block min-h-0 overflow-hidden border-b border-line p-5 text-ink sm:min-h-0 sm:p-6 lg:min-h-screen lg:border-b-0 lg:p-0;
+    background: var(--color-canvas);
+  }
+  .auth-campaign-image { @apply hidden lg:absolute lg:inset-0 lg:block lg:h-full lg:w-full lg:object-cover lg:object-top; }
+  .auth-campaign-heading { @apply relative z-10 lg:px-8 lg:pt-6; }
+  .auth-campaign-logo { @apply inline-flex text-primary no-underline; }
+  .brand-panel--campaign .brand-logo__image { @apply h-10 w-10 lg:h-12 lg:w-12; }
+  .brand-panel--campaign .brand-logo__name { @apply text-lg lg:text-xl; }
+  .brand-panel--campaign h2 { @apply mt-4 hidden max-w-none text-2xl leading-tight text-ink lg:block; }
   .form-panel { @apply grid place-items-center p-6 lg:p-12; }
   .form-card { @apply w-full min-w-0 max-w-md; }
   .form-card h1, .account-content h1 { @apply mb-8 text-3xl font-bold lg:text-4xl; }
@@ -1220,6 +1233,5 @@ section.reveal-item {
 .commerce-secondary-button { min-height: 44px; border: 1px solid var(--color-line); background: transparent; padding: 12px 20px; color: var(--color-ink); font-weight: 600; }
 .commerce-secondary-button:hover { background: var(--color-panel); }
 .commerce-product-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.commerce-compact-card .product-card__name { height: auto; min-height: 2.75rem; }
 @media (max-width: 639px) { .commerce-product-rail { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 12px; } .commerce-product-rail > div { flex: 0 0 65%; min-width: 0; scroll-snap-align: start; } }
 @media (max-width: 639px) { .commerce-dialog-body { padding: 24px 16px; } .commerce-dialog-footer { padding: 16px; } }

@@ -133,7 +133,7 @@ export function ProductCard({ product, index = 0, mode = 'default', source = 'ca
         <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.10em] text-muted">
           {product.brand.name}
         </p>
-        <h3 className="product-card__name mt-1.5 h-[2.75rem] font-sans text-[14px] font-semibold leading-snug text-ink" title={product.name}>
+        <h3 className="product-card__name mt-1.5 font-sans text-[14px] font-semibold leading-snug text-ink" title={product.name}>
           {product.name}
         </h3>
         {reviewCount > 0 ? (
