@@ -1,0 +1,2356 @@
+[
+  {
+    "parent": "p1",
+    "flows": [
+      {
+        "key": "f01",
+        "source": "1.1",
+        "target": "1.2",
+        "text": "Thông tin tài khoản,\nthông tin đăng nhập",
+        "a": [
+          747.0516882528102,
+          618.0
+        ],
+        "b": [
+          1712.9483117471898,
+          618.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f02",
+        "source": "1.2",
+        "target": "1.1",
+        "text": "Danh tính, điều kiện\ncập nhật đã xác minh",
+        "a": [
+          1712.9483117471898,
+          582.0
+        ],
+        "b": [
+          747.0516882528102,
+          582.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f03",
+        "source": "1.1",
+        "target": "1.3",
+        "text": "Địa chỉ email,\nmục đích xác minh / đặt lại",
+        "a": [
+          620.0,
+          685.0
+        ],
+        "b": [
+          620.0,
+          1615.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f04",
+        "source": "1.2--p1-google",
+        "target": "1.2",
+        "text": "Khóa công khai\nxác minh danh tính",
+        "a": [
+          1822.0,
+          250.0
+        ],
+        "b": [
+          1822.0,
+          515.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f03",
+        "parent_text": "Khóa công khai\nxác minh danh tính",
+        "parent_source": "p1-google",
+        "parent_target": "p1"
+      },
+      {
+        "key": "f05",
+        "source": "1.2",
+        "target": "1.2--p1-google",
+        "text": "Yêu cầu khóa\nxác minh danh tính",
+        "a": [
+          1858.0,
+          515.8187360091297
+        ],
+        "b": [
+          1858.0,
+          250.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f04",
+        "parent_text": "Yêu cầu khóa\nxác minh danh tính",
+        "parent_source": "p1",
+        "parent_target": "p1-google"
+      },
+      {
+        "key": "f06",
+        "source": "1.2",
+        "target": "1.2--p1-buyer",
+        "text": "Kết quả xác thực,\nthông tin tài khoản",
+        "a": [
+          1840.0,
+          685.0
+        ],
+        "b": [
+          1840.0,
+          950.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f02",
+        "parent_text": "Kết quả xác thực,\nthông tin tài khoản",
+        "parent_source": "p1",
+        "parent_target": "p1-buyer"
+      },
+      {
+        "key": "f07",
+        "source": "1.2--p1-account",
+        "target": "1.2",
+        "text": "Danh tính, quyền,\nhồ sơ đã lưu",
+        "a": [
+          2185.0,
+          600.0
+        ],
+        "b": [
+          1970.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f07",
+        "parent_text": "Danh tính, quyền,\nhồ sơ đã lưu",
+        "parent_source": "p1-account",
+        "parent_target": "p1"
+      },
+      {
+        "key": "f08",
+        "source": "1.2",
+        "target": "1.2--p3",
+        "text": "Danh tính khách hàng,\nthông tin địa chỉ",
+        "a": [
+          1758.69758811685,
+          533.6743482005882
+        ],
+        "b": [
+          1527.4193548387098,
+          345.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f54",
+        "parent_text": "Danh tính khách hàng,\nthông tin địa chỉ",
+        "parent_source": "p1",
+        "parent_target": "p3"
+      },
+      {
+        "key": "f09",
+        "source": "1.3--p1-mail",
+        "target": "1.3",
+        "text": "Kết quả tiếp nhận\nthư điện tử",
+        "a": [
+          638.0,
+          2050.0
+        ],
+        "b": [
+          638.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f05",
+        "parent_text": "Kết quả tiếp nhận\nthư điện tử",
+        "parent_source": "p1-mail",
+        "parent_target": "p1"
+      },
+      {
+        "key": "f10",
+        "source": "1.3",
+        "target": "1.3--p1-mail",
+        "text": "Địa chỉ, nội dung\nthư xác minh / đặt lại",
+        "a": [
+          602.0,
+          1784.1812639908703
+        ],
+        "b": [
+          602.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f06",
+        "parent_text": "Địa chỉ, nội dung\nthư xác minh / đặt lại",
+        "parent_source": "p1",
+        "parent_target": "p1-mail"
+      },
+      {
+        "key": "f11",
+        "source": "1.4--p1-admin",
+        "target": "1.4",
+        "text": "Thông tin quản lý\ntài khoản, quyền",
+        "a": [
+          1822.0,
+          1350.0
+        ],
+        "b": [
+          1822.0,
+          1615.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f09",
+        "parent_text": "Thông tin quản lý\ntài khoản, quyền",
+        "parent_source": "p1-admin",
+        "parent_target": "p1"
+      },
+      {
+        "key": "f12",
+        "source": "1.4",
+        "target": "1.4--p1-admin",
+        "text": "Danh sách, trạng thái\ntài khoản",
+        "a": [
+          1858.0,
+          1615.8187360091297
+        ],
+        "b": [
+          1858.0,
+          1350.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f10",
+        "parent_text": "Danh sách, trạng thái\ntài khoản",
+        "parent_source": "p1",
+        "parent_target": "p1-admin"
+      },
+      {
+        "key": "f13",
+        "source": "1.1--p1-buyer",
+        "target": "1.1",
+        "text": "Thông tin đăng ký,\nđăng nhập, hồ sơ",
+        "a": [
+          620.0,
+          250.0
+        ],
+        "b": [
+          620.0,
+          515.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f01",
+        "parent_text": "Thông tin đăng ký,\nđăng nhập, hồ sơ",
+        "parent_source": "p1-buyer",
+        "parent_target": "p1"
+      },
+      {
+        "key": "f14",
+        "source": "1.1",
+        "target": "1.1--p1-account",
+        "text": "Hồ sơ, thông tin\nxác thực cập nhật",
+        "a": [
+          490.0,
+          600.0
+        ],
+        "b": [
+          275.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f08",
+        "parent_text": "Hồ sơ, thông tin\nxác thực cập nhật",
+        "parent_source": "p1",
+        "parent_target": "p1-account"
+      },
+      {
+        "key": "f15",
+        "source": "1.3--p1-account",
+        "target": "1.3",
+        "text": "Thông tin tài khoản,\nyêu cầu xác minh đã lưu",
+        "a": [
+          275.0,
+          1718.0
+        ],
+        "b": [
+          492.9483117471898,
+          1718.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f16",
+        "source": "1.3",
+        "target": "1.3--p1-account",
+        "text": "Token xác minh / đặt lại\nvà trạng thái sử dụng",
+        "a": [
+          492.9483117471898,
+          1682.0
+        ],
+        "b": [
+          275.0,
+          1682.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f17",
+        "source": "1.4--p1-account",
+        "target": "1.4",
+        "text": "Danh sách tài khoản,\nquyền và trạng thái",
+        "a": [
+          1858.0,
+          2050.0
+        ],
+        "b": [
+          1858.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f18",
+        "source": "1.4",
+        "target": "1.4--p1-account",
+        "text": "Quyền, trạng thái\nvà lịch sử cập nhật",
+        "a": [
+          1822.0,
+          1784.1812639908703
+        ],
+        "b": [
+          1822.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      }
+    ]
+  },
+  {
+    "parent": "p2",
+    "flows": [
+      {
+        "key": "f01",
+        "source": "2.2",
+        "target": "2.3",
+        "text": "Ảnh và tham chiếu\nsản phẩm cần quản lý",
+        "a": [
+          1822.0,
+          684.1812639908703
+        ],
+        "b": [
+          1822.0,
+          1615.8187360091297
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f02",
+        "source": "2.3",
+        "target": "2.2",
+        "text": "Địa chỉ ảnh,\ntham chiếu tài nguyên",
+        "a": [
+          1858.0,
+          1615.8187360091297
+        ],
+        "b": [
+          1858.0,
+          684.1812639908703
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f03",
+        "source": "2.2",
+        "target": "2.4",
+        "text": "Thông tin biến thể,\nyêu cầu điều chỉnh kho",
+        "a": [
+          1763.6821564265344,
+          668.811170435092
+        ],
+        "b": [
+          696.3178435734656,
+          1631.188829564908
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f04",
+        "source": "2.1--p2-buyer",
+        "target": "2.1",
+        "text": "Tiêu chí tra cứu,\nsản phẩm cần xem",
+        "a": [
+          602.0,
+          250.0
+        ],
+        "b": [
+          602.0,
+          515.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f11",
+        "parent_text": "Tiêu chí tra cứu,\nsản phẩm cần xem",
+        "parent_source": "p2-buyer",
+        "parent_target": "p2"
+      },
+      {
+        "key": "f05",
+        "source": "2.1",
+        "target": "2.1--p2-buyer",
+        "text": "Danh sách, chi tiết\nsản phẩm",
+        "a": [
+          638.0,
+          515.8187360091297
+        ],
+        "b": [
+          638.0,
+          250.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f12",
+        "parent_text": "Danh sách, chi tiết\nsản phẩm",
+        "parent_source": "p2",
+        "parent_target": "p2-buyer"
+      },
+      {
+        "key": "f06",
+        "source": "2.1--p2-catalog",
+        "target": "2.1",
+        "text": "Thông tin hàng hóa,\ngiá, lượng khả dụng",
+        "a": [
+          620.0,
+          950.0
+        ],
+        "b": [
+          620.0,
+          685.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f17",
+        "parent_text": "Thông tin hàng hóa,\ngiá, lượng khả dụng",
+        "parent_source": "p2-catalog",
+        "parent_target": "p2"
+      },
+      {
+        "key": "f07",
+        "source": "2.1",
+        "target": "2.1--p6",
+        "text": "Thuộc tính sản phẩm,\ngiá, khả năng bán",
+        "a": [
+          490.0,
+          600.0
+        ],
+        "b": [
+          275.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f55",
+        "parent_text": "Thuộc tính sản phẩm,\ngiá, khả năng bán",
+        "parent_source": "p2",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f08",
+        "source": "2.2--p2-admin",
+        "target": "2.2",
+        "text": "Dữ liệu danh mục,\nsản phẩm và biến thể",
+        "a": [
+          1822.0,
+          250.0
+        ],
+        "b": [
+          1822.0,
+          515.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f13",
+        "parent_text": "Dữ liệu hàng hóa,\nđiều chỉnh tồn kho",
+        "parent_source": "p2-admin",
+        "parent_target": "p2"
+      },
+      {
+        "key": "f09",
+        "source": "2.2",
+        "target": "2.2--p2-admin",
+        "text": "Thông tin hàng hóa,\nkết quả quản lý sản phẩm",
+        "a": [
+          1858.0,
+          515.8187360091297
+        ],
+        "b": [
+          1858.0,
+          250.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f14",
+        "parent_text": "Thông tin hàng hóa,\nsố lượng tồn",
+        "parent_source": "p2",
+        "parent_target": "p2-admin"
+      },
+      {
+        "key": "f10",
+        "source": "2.4--p2-admin",
+        "target": "2.4",
+        "text": "Yêu cầu điều chỉnh\nsố lượng tồn kho",
+        "a": [
+          602.0,
+          1350.0
+        ],
+        "b": [
+          602.0,
+          1615.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f13",
+        "parent_text": "Dữ liệu hàng hóa,\nđiều chỉnh tồn kho",
+        "parent_source": "p2-admin",
+        "parent_target": "p2"
+      },
+      {
+        "key": "f11",
+        "source": "2.4",
+        "target": "2.4--p2-admin",
+        "text": "Số lượng tồn,\nkết quả điều chỉnh kho",
+        "a": [
+          638.0,
+          1615.8187360091297
+        ],
+        "b": [
+          638.0,
+          1350.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f14",
+        "parent_text": "Thông tin hàng hóa,\nsố lượng tồn",
+        "parent_source": "p2",
+        "parent_target": "p2-admin"
+      },
+      {
+        "key": "f12",
+        "source": "2.3--p2-cloud",
+        "target": "2.3",
+        "text": "Địa chỉ, kết quả\nlưu / xóa ảnh",
+        "a": [
+          1858.0,
+          2050.0
+        ],
+        "b": [
+          1858.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f15",
+        "parent_text": "Địa chỉ, kết quả\nlưu / xóa ảnh",
+        "parent_source": "p2-cloud",
+        "parent_target": "p2"
+      },
+      {
+        "key": "f13",
+        "source": "2.3",
+        "target": "2.3--p2-cloud",
+        "text": "Ảnh, thông tin\nlưu / xóa ảnh",
+        "a": [
+          1822.0,
+          1784.1812639908703
+        ],
+        "b": [
+          1822.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f16",
+        "parent_text": "Ảnh, thông tin\nlưu / xóa ảnh",
+        "parent_source": "p2",
+        "parent_target": "p2-cloud"
+      },
+      {
+        "key": "f14",
+        "source": "2.2",
+        "target": "2.2--p2-catalog",
+        "text": "Danh mục, biến thể,\nảnh, tồn kho cập nhật",
+        "a": [
+          1712.9483117471898,
+          582.0
+        ],
+        "b": [
+          1495.0,
+          582.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f18",
+        "parent_text": "Danh mục, biến thể,\nảnh, tồn kho cập nhật",
+        "parent_source": "p2",
+        "parent_target": "p2-catalog"
+      },
+      {
+        "key": "f15",
+        "source": "2.2--p2-catalog",
+        "target": "2.2",
+        "text": "Danh mục, thương hiệu,\nbiến thể hiện có",
+        "a": [
+          1495.0,
+          618.0
+        ],
+        "b": [
+          1712.9483117471898,
+          618.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f16",
+        "source": "2.3--p2-catalog",
+        "target": "2.3",
+        "text": "Thông tin ảnh,\nsản phẩm liên quan",
+        "a": [
+          1495.0,
+          1718.0
+        ],
+        "b": [
+          1712.9483117471898,
+          1718.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f17",
+        "source": "2.3",
+        "target": "2.3--p2-catalog",
+        "text": "Địa chỉ ảnh,\nthứ tự và ảnh đại diện",
+        "a": [
+          1712.9483117471898,
+          1682.0
+        ],
+        "b": [
+          1495.0,
+          1682.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f18",
+        "source": "2.4--p2-catalog",
+        "target": "2.4",
+        "text": "Số lượng thực tế,\nsố lượng đang giữ",
+        "a": [
+          638.0,
+          2050.0
+        ],
+        "b": [
+          638.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f19",
+        "source": "2.4",
+        "target": "2.4--p2-catalog",
+        "text": "Số lượng và ngưỡng\ncảnh báo cập nhật",
+        "a": [
+          602.0,
+          1784.1812639908703
+        ],
+        "b": [
+          602.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      }
+    ]
+  },
+  {
+    "parent": "p3",
+    "flows": [
+      {
+        "key": "f01",
+        "source": "3.1",
+        "target": "3.2",
+        "text": "Nội dung giỏ, địa chỉ,\nthông tin đặt hàng",
+        "a": [
+          750.0,
+          600.0
+        ],
+        "b": [
+          1710.0,
+          600.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f02",
+        "source": "3.2",
+        "target": "3.3",
+        "text": "Biến thể, số lượng,\ngiá đã kiểm tra",
+        "a": [
+          1840.0,
+          685.0
+        ],
+        "b": [
+          1840.0,
+          1615.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f03",
+        "source": "3.3",
+        "target": "3.4",
+        "text": "Dữ liệu giữ hàng,\ngiảm giá và tổng tiền",
+        "a": [
+          1710.0,
+          1700.0
+        ],
+        "b": [
+          750.0,
+          1700.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f04",
+        "source": "3.1",
+        "target": "3.4",
+        "text": "Thông tin giỏ,\nkết quả cập nhật giỏ",
+        "a": [
+          620.0,
+          685.0
+        ],
+        "b": [
+          620.0,
+          1615.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f05",
+        "source": "3.4--p3-mail",
+        "target": "3.4",
+        "text": "Kết quả tiếp nhận\nthư điện tử",
+        "a": [
+          638.0,
+          2050.0
+        ],
+        "b": [
+          638.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f36",
+        "parent_text": "Kết quả tiếp nhận\nthư điện tử",
+        "parent_source": "p3-mail",
+        "parent_target": "p3"
+      },
+      {
+        "key": "f06",
+        "source": "3.4",
+        "target": "3.4--p3-mail",
+        "text": "Địa chỉ, nội dung\nthư đơn hàng",
+        "a": [
+          602.0,
+          1784.1812639908703
+        ],
+        "b": [
+          602.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f37",
+        "parent_text": "Địa chỉ, nội dung\nthư đơn hàng",
+        "parent_source": "p3",
+        "parent_target": "p3-mail"
+      },
+      {
+        "key": "f07",
+        "source": "3.4",
+        "target": "3.4--p3-buyer",
+        "text": "Thông tin giỏ,\nkết quả đặt hàng",
+        "a": [
+          490.0,
+          1700.0
+        ],
+        "b": [
+          275.0,
+          1700.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f28",
+        "parent_text": "Thông tin giỏ,\nkết quả đặt hàng",
+        "parent_source": "p3",
+        "parent_target": "p3-buyer"
+      },
+      {
+        "key": "f08",
+        "source": "3.4",
+        "target": "3.4--p3-orders",
+        "text": "Đơn, chi tiết,\nbản chụp giao dịch",
+        "a": [
+          538.6975881168499,
+          1633.6743482005882
+        ],
+        "b": [
+          289.0322580645161,
+          1430.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f31",
+        "parent_text": "Đơn, chi tiết,\nbản chụp giao dịch",
+        "parent_source": "p3",
+        "parent_target": "p3-orders"
+      },
+      {
+        "key": "f09",
+        "source": "3.4",
+        "target": "3.4--p4",
+        "text": "Mã đơn, phương thức,\nsố tiền thanh toán",
+        "a": [
+          701.3024118831501,
+          1633.6743482005882
+        ],
+        "b": [
+          932.5806451612904,
+          1445.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f56",
+        "parent_text": "Mã đơn, phương thức,\nsố tiền thanh toán",
+        "parent_source": "p3",
+        "parent_target": "p4"
+      },
+      {
+        "key": "f10",
+        "source": "3.4",
+        "target": "3.4--p3-cart",
+        "text": "Nội dung giỏ\nsau khi tạo đơn",
+        "a": [
+          538.6975881168499,
+          1766.3256517994118
+        ],
+        "b": [
+          289.0322580645161,
+          1970.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f11",
+        "source": "3.1--p3-cart",
+        "target": "3.1",
+        "text": "Sản phẩm, biến thể,\nsố lượng đã chọn",
+        "a": [
+          602.0,
+          250.0
+        ],
+        "b": [
+          602.0,
+          515.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f29",
+        "parent_text": "Sản phẩm, biến thể,\nsố lượng đã chọn",
+        "parent_source": "p3-cart",
+        "parent_target": "p3"
+      },
+      {
+        "key": "f12",
+        "source": "3.1",
+        "target": "3.1--p3-cart",
+        "text": "Giỏ, danh sách\nyêu thích cập nhật",
+        "a": [
+          638.0,
+          515.8187360091297
+        ],
+        "b": [
+          638.0,
+          250.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f30",
+        "parent_text": "Giỏ, danh sách\nyêu thích cập nhật",
+        "parent_source": "p3",
+        "parent_target": "p3-cart"
+      },
+      {
+        "key": "f13",
+        "source": "3.3--p3-coupon",
+        "target": "3.3",
+        "text": "Điều kiện, lượt mã\ncòn sử dụng",
+        "a": [
+          1858.0,
+          2050.0
+        ],
+        "b": [
+          1858.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f34",
+        "parent_text": "Điều kiện, lượt mã\ncòn sử dụng",
+        "parent_source": "p3-coupon",
+        "parent_target": "p3"
+      },
+      {
+        "key": "f14",
+        "source": "3.3",
+        "target": "3.3--p3-coupon",
+        "text": "Lượt dùng mã\nđã ghi nhận",
+        "a": [
+          1822.0,
+          1784.1812639908703
+        ],
+        "b": [
+          1822.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f35",
+        "parent_text": "Lượt dùng mã\nđã ghi nhận",
+        "parent_source": "p3",
+        "parent_target": "p3-coupon"
+      },
+      {
+        "key": "f15",
+        "source": "3.1--p3-buyer",
+        "target": "3.1",
+        "text": "Giỏ, địa chỉ chọn,\nthông tin đặt hàng",
+        "a": [
+          275.0,
+          600.0
+        ],
+        "b": [
+          490.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f27",
+        "parent_text": "Giỏ, địa chỉ chọn,\nthông tin đặt hàng",
+        "parent_source": "p3-buyer",
+        "parent_target": "p3"
+      },
+      {
+        "key": "f16",
+        "source": "3.2--p3-catalog",
+        "target": "3.2",
+        "text": "Giá, trạng thái bán,\nlượng khả dụng",
+        "a": [
+          1840.0,
+          250.0
+        ],
+        "b": [
+          1840.0,
+          515.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f32",
+        "parent_text": "Giá, trạng thái bán,\nlượng khả dụng",
+        "parent_source": "p3-catalog",
+        "parent_target": "p3"
+      },
+      {
+        "key": "f17",
+        "source": "3.3",
+        "target": "3.3--p3-catalog",
+        "text": "Số lượng\nđang giữ cập nhật",
+        "a": [
+          1970.0,
+          1700.0
+        ],
+        "b": [
+          2185.0,
+          1700.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f33",
+        "parent_text": "Số lượng\nđang giữ cập nhật",
+        "parent_source": "p3",
+        "parent_target": "p3-catalog"
+      },
+      {
+        "key": "f18",
+        "source": "3.2--p1",
+        "target": "3.2",
+        "text": "Danh tính khách hàng,\nthông tin địa chỉ",
+        "a": [
+          2185.0,
+          600.0
+        ],
+        "b": [
+          1970.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f54",
+        "parent_text": "Danh tính khách hàng,\nthông tin địa chỉ",
+        "parent_source": "p1",
+        "parent_target": "p3"
+      }
+    ]
+  },
+  {
+    "parent": "p4",
+    "flows": [
+      {
+        "key": "f01",
+        "source": "4.1",
+        "target": "4.2",
+        "text": "Tham chiếu giao dịch,\nsố tiền cần đối chiếu",
+        "a": [
+          750.0,
+          600.0
+        ],
+        "b": [
+          1710.0,
+          600.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f02",
+        "source": "4.2",
+        "target": "4.4",
+        "text": "Kết quả đã xác minh,\nthông tin giao dịch",
+        "a": [
+          1840.0,
+          685.0
+        ],
+        "b": [
+          1840.0,
+          1615.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f03",
+        "source": "4.3",
+        "target": "4.4",
+        "text": "Đường dẫn tiếp tục\nthanh toán",
+        "a": [
+          750.0,
+          1700.0
+        ],
+        "b": [
+          1710.0,
+          1700.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f04",
+        "source": "4.3",
+        "target": "4.2",
+        "text": "Kết quả tra soát\ncần xác minh",
+        "a": [
+          696.3178435734656,
+          1631.188829564908
+        ],
+        "b": [
+          1763.6821564265344,
+          668.811170435092
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f05",
+        "source": "4.1--p4-gateway",
+        "target": "4.1",
+        "text": "Kết quả khởi tạo\ngiao dịch",
+        "a": [
+          602.0,
+          250.0
+        ],
+        "b": [
+          602.0,
+          515.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f42",
+        "parent_text": "Kết quả khởi tạo,\ncallback / tra soát",
+        "parent_source": "p4-gateway",
+        "parent_target": "p4"
+      },
+      {
+        "key": "f06",
+        "source": "4.1",
+        "target": "4.1--p4-gateway",
+        "text": "Thông tin khởi tạo\ngiao dịch",
+        "a": [
+          638.0,
+          515.8187360091297
+        ],
+        "b": [
+          638.0,
+          250.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f43",
+        "parent_text": "Thông tin giao dịch,\ndữ liệu tra soát",
+        "parent_source": "p4",
+        "parent_target": "p4-gateway"
+      },
+      {
+        "key": "f07",
+        "source": "4.3--p4-gateway",
+        "target": "4.3",
+        "text": "Kết quả tra soát\ngiao dịch",
+        "a": [
+          602.0,
+          1350.0
+        ],
+        "b": [
+          602.0,
+          1615.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f42",
+        "parent_text": "Kết quả khởi tạo,\ncallback / tra soát",
+        "parent_source": "p4-gateway",
+        "parent_target": "p4"
+      },
+      {
+        "key": "f08",
+        "source": "4.3",
+        "target": "4.3--p4-gateway",
+        "text": "Thông tin tra soát\ngiao dịch",
+        "a": [
+          638.0,
+          1615.8187360091297
+        ],
+        "b": [
+          638.0,
+          1350.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f43",
+        "parent_text": "Thông tin giao dịch,\ndữ liệu tra soát",
+        "parent_source": "p4",
+        "parent_target": "p4-gateway"
+      },
+      {
+        "key": "f09",
+        "source": "4.1--p4-orders",
+        "target": "4.1",
+        "text": "Thông tin đơn,\ngiao dịch hiện có",
+        "a": [
+          638.0,
+          950.0
+        ],
+        "b": [
+          638.0,
+          684.1812639908703
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f38",
+        "parent_text": "Thông tin đơn,\ngiao dịch hiện có",
+        "parent_source": "p4-orders",
+        "parent_target": "p4"
+      },
+      {
+        "key": "f10",
+        "source": "4.1",
+        "target": "4.1--p4-orders",
+        "text": "Tham chiếu và\nthông tin giao dịch tạo mới",
+        "a": [
+          602.0,
+          684.1812639908703
+        ],
+        "b": [
+          602.0,
+          950.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f11",
+        "source": "4.4",
+        "target": "4.4--p4-orders",
+        "text": "Kết quả, trạng thái\ngiao dịch",
+        "a": [
+          1840.0,
+          1785.0
+        ],
+        "b": [
+          1840.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f39",
+        "parent_text": "Kết quả, trạng thái\ngiao dịch",
+        "parent_source": "p4",
+        "parent_target": "p4-orders"
+      },
+      {
+        "key": "f12",
+        "source": "4.3--p4-buyer",
+        "target": "4.3",
+        "text": "Thông tin tiếp tục /\nkiểm tra thanh toán",
+        "a": [
+          620.0,
+          2050.0
+        ],
+        "b": [
+          620.0,
+          1785.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f40",
+        "parent_text": "Thông tin tiếp tục /\nkiểm tra thanh toán",
+        "parent_source": "p4-buyer",
+        "parent_target": "p4"
+      },
+      {
+        "key": "f13",
+        "source": "4.4",
+        "target": "4.4--p4-buyer",
+        "text": "Đường dẫn, kết quả\nthanh toán",
+        "a": [
+          1970.0,
+          1700.0
+        ],
+        "b": [
+          2185.0,
+          1700.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f41",
+        "parent_text": "Đường dẫn, kết quả\nthanh toán",
+        "parent_source": "p4",
+        "parent_target": "p4-buyer"
+      },
+      {
+        "key": "f14",
+        "source": "4.1--p3",
+        "target": "4.1",
+        "text": "Mã đơn, phương thức,\nsố tiền thanh toán",
+        "a": [
+          275.0,
+          600.0
+        ],
+        "b": [
+          490.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f56",
+        "parent_text": "Mã đơn, phương thức,\nsố tiền thanh toán",
+        "parent_source": "p3",
+        "parent_target": "p4"
+      },
+      {
+        "key": "f15",
+        "source": "4.4",
+        "target": "4.4--p5",
+        "text": "Kết quả thanh toán\nđã xác minh",
+        "a": [
+          1758.69758811685,
+          1633.6743482005882
+        ],
+        "b": [
+          1527.4193548387098,
+          1445.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f57",
+        "parent_text": "Kết quả thanh toán\nđã xác minh",
+        "parent_source": "p4",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f16",
+        "source": "4.3--p4-orders",
+        "target": "4.3",
+        "text": "Giao dịch chờ,\nđường dẫn thanh toán",
+        "a": [
+          275.0,
+          1700.0
+        ],
+        "b": [
+          490.0,
+          1700.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f17",
+        "source": "4.2--p4-gateway",
+        "target": "4.2",
+        "text": "Dữ liệu callback\nthanh toán",
+        "a": [
+          1840.0,
+          250.0
+        ],
+        "b": [
+          1840.0,
+          515.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f42",
+        "parent_text": "Kết quả khởi tạo,\ncallback / tra soát",
+        "parent_source": "p4-gateway",
+        "parent_target": "p4"
+      },
+      {
+        "key": "f18",
+        "source": "4.2--p4-orders",
+        "target": "4.2",
+        "text": "Tham chiếu, số tiền,\ntrạng thái hiện tại",
+        "a": [
+          2185.0,
+          600.0
+        ],
+        "b": [
+          1970.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "store_detail"
+      }
+    ]
+  },
+  {
+    "parent": "p5",
+    "flows": [
+      {
+        "key": "f01",
+        "source": "5.1",
+        "target": "5.2",
+        "text": "Thông tin đơn,\nyêu cầu xử lý / hủy",
+        "a": [
+          750.0,
+          600.0
+        ],
+        "b": [
+          1710.0,
+          600.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f02",
+        "source": "5.1",
+        "target": "5.4",
+        "text": "Thông tin đánh giá,\nđơn và người mua",
+        "a": [
+          620.0,
+          685.0
+        ],
+        "b": [
+          620.0,
+          1615.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f03",
+        "source": "5.2",
+        "target": "5.3",
+        "text": "Thông tin đơn đã giao,\ntrạng thái thanh toán",
+        "a": [
+          1970.0,
+          600.0
+        ],
+        "b": [
+          2930.0,
+          600.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f04",
+        "source": "5.2",
+        "target": "5.5",
+        "text": "Trạng thái đơn,\ndữ liệu mua hàng",
+        "a": [
+          1840.0,
+          685.0
+        ],
+        "b": [
+          1840.0,
+          1615.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f05",
+        "source": "5.4",
+        "target": "5.5",
+        "text": "Đánh giá hợp lệ,\nkết quả kiểm duyệt",
+        "a": [
+          750.0,
+          1700.0
+        ],
+        "b": [
+          1710.0,
+          1700.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f06",
+        "source": "5.5--p5-admin",
+        "target": "5.5",
+        "text": "Tiêu chí thống kê\nvà theo dõi nghiệp vụ",
+        "a": [
+          1858.0,
+          2050.0
+        ],
+        "b": [
+          1858.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f46",
+        "parent_text": "Quyết định xử lý,\ntiêu chí thống kê",
+        "parent_source": "p5-admin",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f07",
+        "source": "5.5",
+        "target": "5.5--p5-admin",
+        "text": "Đơn, yêu cầu sau mua,\nbáo cáo, thông báo",
+        "a": [
+          1822.0,
+          1784.1812639908703
+        ],
+        "b": [
+          1822.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f47",
+        "parent_text": "Đơn, yêu cầu sau mua,\nbáo cáo, thông báo",
+        "parent_source": "p5",
+        "parent_target": "p5-admin"
+      },
+      {
+        "key": "f08",
+        "source": "5.3--p5-aftersale",
+        "target": "5.3",
+        "text": "Hồ sơ trả hàng,\nbiên nhận đã lưu",
+        "a": [
+          3042.0,
+          250.0
+        ],
+        "b": [
+          3042.0,
+          515.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f48",
+        "parent_text": "Hồ sơ, trạng thái\nsau mua đã lưu",
+        "parent_source": "p5-aftersale",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f09",
+        "source": "5.3",
+        "target": "5.3--p5-aftersale",
+        "text": "Hồ sơ trả, biên nhận,\nquyết định cập nhật",
+        "a": [
+          3078.0,
+          515.8187360091297
+        ],
+        "b": [
+          3078.0,
+          250.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f49",
+        "parent_text": "Hồ sơ trả, biên nhận,\nđánh giá cập nhật",
+        "parent_source": "p5",
+        "parent_target": "p5-aftersale"
+      },
+      {
+        "key": "f10",
+        "source": "5.2--p5-buyer",
+        "target": "5.2",
+        "text": "Yêu cầu hủy đơn",
+        "a": [
+          1840.0,
+          250.0
+        ],
+        "b": [
+          1840.0,
+          515.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f44",
+        "parent_text": "Tra cứu, hủy đơn,\ntrả hàng, đánh giá",
+        "parent_source": "p5-buyer",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f11",
+        "source": "5.3--p5-buyer",
+        "target": "5.3",
+        "text": "Yêu cầu trả hàng,\nlý do và tham chiếu đơn",
+        "a": [
+          3060.0,
+          950.0
+        ],
+        "b": [
+          3060.0,
+          685.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f44",
+        "parent_text": "Tra cứu, hủy đơn,\ntrả hàng, đánh giá",
+        "parent_source": "p5-buyer",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f12",
+        "source": "5.5",
+        "target": "5.5--p5-buyer",
+        "text": "Trạng thái đơn,\nkết quả sau mua",
+        "a": [
+          1970.0,
+          1700.0
+        ],
+        "b": [
+          2185.0,
+          1700.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f45",
+        "parent_text": "Trạng thái đơn,\nkết quả sau mua",
+        "parent_source": "p5",
+        "parent_target": "p5-buyer"
+      },
+      {
+        "key": "f13",
+        "source": "5.2--p5-admin",
+        "target": "5.2",
+        "text": "Quyết định xử lý\ntrạng thái / hủy đơn",
+        "a": [
+          1509.032258064516,
+          330.0
+        ],
+        "b": [
+          1758.69758811685,
+          533.6743482005882
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f46",
+        "parent_text": "Quyết định xử lý,\ntiêu chí thống kê",
+        "parent_source": "p5-admin",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f14",
+        "source": "5.3--p5-admin",
+        "target": "5.3",
+        "text": "Quyết định xét duyệt\nyêu cầu trả hàng",
+        "a": [
+          3405.0,
+          600.0
+        ],
+        "b": [
+          3190.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f46",
+        "parent_text": "Quyết định xử lý,\ntiêu chí thống kê",
+        "parent_source": "p5-admin",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f15",
+        "source": "5.2",
+        "target": "5.2--p5-catalog",
+        "text": "Số lượng giao /\ngiải phóng lượng giữ",
+        "a": [
+          1921.30241188315,
+          533.6743482005882
+        ],
+        "b": [
+          2170.967741935484,
+          330.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f50",
+        "parent_text": "Số lượng giao / trả,\nđánh giá tổng hợp",
+        "parent_source": "p5",
+        "parent_target": "p5-catalog"
+      },
+      {
+        "key": "f16",
+        "source": "5.3",
+        "target": "5.3--p5-catalog",
+        "text": "Số lượng hoàn kho\ntheo hồ sơ đã duyệt",
+        "a": [
+          2978.69758811685,
+          533.6743482005882
+        ],
+        "b": [
+          2729.032258064516,
+          330.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f50",
+        "parent_text": "Số lượng giao / trả,\nđánh giá tổng hợp",
+        "parent_source": "p5",
+        "parent_target": "p5-catalog"
+      },
+      {
+        "key": "f17",
+        "source": "5.2",
+        "target": "5.2--p5-coupon",
+        "text": "Lượt dùng mã hoàn lại\nkhi hủy đơn",
+        "a": [
+          1758.69758811685,
+          666.3256517994118
+        ],
+        "b": [
+          1509.032258064516,
+          870.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f51",
+        "parent_text": "Lượt dùng mã hoàn lại\nkhi hủy / duyệt trả",
+        "parent_source": "p5",
+        "parent_target": "p5-coupon"
+      },
+      {
+        "key": "f18",
+        "source": "5.3",
+        "target": "5.3--p5-coupon",
+        "text": "Lượt dùng mã hoàn lại\nkhi duyệt trả",
+        "a": [
+          3141.30241188315,
+          533.6743482005882
+        ],
+        "b": [
+          3390.967741935484,
+          330.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f51",
+        "parent_text": "Lượt dùng mã hoàn lại\nkhi hủy / duyệt trả",
+        "parent_source": "p5",
+        "parent_target": "p5-coupon"
+      },
+      {
+        "key": "f19",
+        "source": "5.5",
+        "target": "5.5--p5-orders",
+        "text": "Trạng thái,\nlịch sử xử lý đơn",
+        "a": [
+          1777.2317137234127,
+          1625.5644404549623
+        ],
+        "b": [
+          1537.5075609076523,
+          1430.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f53",
+        "parent_text": "Trạng thái,\nlịch sử xử lý đơn",
+        "parent_source": "p5",
+        "parent_target": "p5-orders"
+      },
+      {
+        "key": "f20",
+        "source": "5.5--p5-orders",
+        "target": "5.5",
+        "text": "Thông tin đơn,\nlịch sử và thanh toán",
+        "a": [
+          1480.55695522138,
+          1430.0
+        ],
+        "b": [
+          1742.5561484912305,
+          1643.736183983299
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f21",
+        "source": "5.2--p4",
+        "target": "5.2",
+        "text": "Kết quả thanh toán\nđã xác minh",
+        "a": [
+          2152.5806451612902,
+          855.0
+        ],
+        "b": [
+          1921.30241188315,
+          666.3256517994118
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f57",
+        "parent_text": "Kết quả thanh toán\nđã xác minh",
+        "parent_source": "p4",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f22",
+        "source": "5.5",
+        "target": "5.5--p6",
+        "text": "Dữ liệu mua hàng,\nđánh giá hợp lệ",
+        "a": [
+          1921.30241188315,
+          1633.6743482005882
+        ],
+        "b": [
+          2152.5806451612902,
+          1445.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f58",
+        "parent_text": "Dữ liệu mua hàng,\nđánh giá hợp lệ",
+        "parent_source": "p5",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f23",
+        "source": "5.5--p5-aftersale",
+        "target": "5.5",
+        "text": "Hồ sơ trả, biên nhận,\nđánh giá và kết quả xử lý",
+        "a": [
+          1509.032258064516,
+          1970.0
+        ],
+        "b": [
+          1758.69758811685,
+          1766.3256517994118
+        ],
+        "main": false,
+        "scope": "store_detail"
+      },
+      {
+        "key": "f24",
+        "source": "5.4--p5-aftersale",
+        "target": "5.4",
+        "text": "Đánh giá đã có,\ntrạng thái kiểm duyệt",
+        "a": [
+          638.0,
+          2050.0
+        ],
+        "b": [
+          638.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f48",
+        "parent_text": "Hồ sơ, trạng thái\nsau mua đã lưu",
+        "parent_source": "p5-aftersale",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f25",
+        "source": "5.4",
+        "target": "5.4--p5-aftersale",
+        "text": "Nội dung và trạng thái\nđánh giá cập nhật",
+        "a": [
+          602.0,
+          1784.1812639908703
+        ],
+        "b": [
+          602.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f49",
+        "parent_text": "Hồ sơ trả, biên nhận,\nđánh giá cập nhật",
+        "parent_source": "p5",
+        "parent_target": "p5-aftersale"
+      },
+      {
+        "key": "f26",
+        "source": "5.4--p5-buyer",
+        "target": "5.4",
+        "text": "Thông tin đánh giá,\nđơn và sản phẩm",
+        "a": [
+          275.0,
+          1700.0
+        ],
+        "b": [
+          490.0,
+          1700.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f44",
+        "parent_text": "Tra cứu, hủy đơn,\ntrả hàng, đánh giá",
+        "parent_source": "p5-buyer",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f27",
+        "source": "5.4--p5-admin",
+        "target": "5.4",
+        "text": "Quyết định kiểm duyệt\nđánh giá",
+        "a": [
+          289.0322580645161,
+          1430.0
+        ],
+        "b": [
+          538.6975881168499,
+          1633.6743482005882
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f46",
+        "parent_text": "Quyết định xử lý,\ntiêu chí thống kê",
+        "parent_source": "p5-admin",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f28",
+        "source": "5.4",
+        "target": "5.4--p5-catalog",
+        "text": "Điểm và số lượt\nđánh giá hợp lệ",
+        "a": [
+          701.3024118831501,
+          1633.6743482005882
+        ],
+        "b": [
+          950.9677419354839,
+          1430.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f50",
+        "parent_text": "Số lượng giao / trả,\nđánh giá tổng hợp",
+        "parent_source": "p5",
+        "parent_target": "p5-catalog"
+      },
+      {
+        "key": "f29",
+        "source": "5.1--p5-buyer",
+        "target": "5.1",
+        "text": "Thông tin tra cứu\nđơn hàng",
+        "a": [
+          620.0,
+          250.0
+        ],
+        "b": [
+          620.0,
+          515.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f44",
+        "parent_text": "Tra cứu, hủy đơn,\ntrả hàng, đánh giá",
+        "parent_source": "p5-buyer",
+        "parent_target": "p5"
+      },
+      {
+        "key": "f30",
+        "source": "5.1--p5-orders",
+        "target": "5.1",
+        "text": "Đơn, lịch sử,\nthông tin thanh toán",
+        "a": [
+          275.0,
+          600.0
+        ],
+        "b": [
+          490.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f52",
+        "parent_text": "Đơn, lịch sử,\nthông tin thanh toán",
+        "parent_source": "p5-orders",
+        "parent_target": "p5"
+      }
+    ]
+  },
+  {
+    "parent": "p6",
+    "flows": [
+      {
+        "key": "f01",
+        "source": "6.1",
+        "target": "6.2",
+        "text": "Hành vi hợp lệ\nđến thời điểm tính",
+        "a": [
+          750.0,
+          600.0
+        ],
+        "b": [
+          1710.0,
+          600.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f02",
+        "source": "6.2",
+        "target": "6.3",
+        "text": "Sở thích danh mục,\nthương hiệu và giá",
+        "a": [
+          1970.0,
+          600.0
+        ],
+        "b": [
+          2930.0,
+          600.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f03",
+        "source": "6.3",
+        "target": "6.4",
+        "text": "Ứng viên cá nhân\nhoặc nguồn dự phòng",
+        "a": [
+          3060.0,
+          685.0
+        ],
+        "b": [
+          3060.0,
+          1615.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f04",
+        "source": "6.4",
+        "target": "6.5",
+        "text": "Thông tin lần gợi ý,\nnguồn và vị trí hiển thị",
+        "a": [
+          2930.0,
+          1700.0
+        ],
+        "b": [
+          1970.0,
+          1700.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f05",
+        "source": "6.5",
+        "target": "6.6",
+        "text": "Dữ liệu đo lường\nđã kiểm tra",
+        "a": [
+          1710.0,
+          1700.0
+        ],
+        "b": [
+          750.0,
+          1700.0
+        ],
+        "main": true,
+        "scope": "internal"
+      },
+      {
+        "key": "f06",
+        "source": "6.4--p6-buyer",
+        "target": "6.4",
+        "text": "Ngữ cảnh phiên,\nsản phẩm và giỏ hàng",
+        "a": [
+          3078.0,
+          2050.0
+        ],
+        "b": [
+          3078.0,
+          1784.1812639908703
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f19",
+        "parent_text": "Ngữ cảnh, hành vi,\ntương tác hiển thị",
+        "parent_source": "p6-buyer",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f07",
+        "source": "6.4",
+        "target": "6.4--p6-buyer",
+        "text": "Danh sách\nsản phẩm gợi ý",
+        "a": [
+          3042.0,
+          1784.1812639908703
+        ],
+        "b": [
+          3042.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f20",
+        "parent_text": "Danh sách\nsản phẩm gợi ý",
+        "parent_source": "p6",
+        "parent_target": "p6-buyer"
+      },
+      {
+        "key": "f08",
+        "source": "6.1--p6-buyer",
+        "target": "6.1",
+        "text": "Dữ liệu hành vi\nngười dùng",
+        "a": [
+          620.0,
+          250.0
+        ],
+        "b": [
+          620.0,
+          515.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f19",
+        "parent_text": "Ngữ cảnh, hành vi,\ntương tác hiển thị",
+        "parent_source": "p6-buyer",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f09",
+        "source": "6.4--p6-events",
+        "target": "6.4",
+        "text": "Lịch sử mua\nvà tương tác liên quan",
+        "a": [
+          3405.0,
+          1700.0
+        ],
+        "b": [
+          3190.0,
+          1700.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f25",
+        "parent_text": "Lịch sử\ntương tác",
+        "parent_source": "p6-events",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f10",
+        "source": "6.1",
+        "target": "6.1--p6-events",
+        "text": "Sự kiện hành vi\nđã kiểm tra",
+        "a": [
+          620.0,
+          685.0
+        ],
+        "b": [
+          620.0,
+          950.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f26",
+        "parent_text": "Sự kiện hành vi\nđã kiểm tra",
+        "parent_source": "p6",
+        "parent_target": "p6-events"
+      },
+      {
+        "key": "f11",
+        "source": "6.4--p2",
+        "target": "6.4",
+        "text": "Trạng thái bán,\nkhả năng còn hàng",
+        "a": [
+          2747.4193548387098,
+          1445.0
+        ],
+        "b": [
+          2978.69758811685,
+          1633.6743482005882
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f55",
+        "parent_text": "Thuộc tính sản phẩm,\ngiá, khả năng bán",
+        "parent_source": "p2",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f12",
+        "source": "6.1--p5",
+        "target": "6.1",
+        "text": "Dữ liệu mua hàng,\nđánh giá hợp lệ",
+        "a": [
+          275.0,
+          600.0
+        ],
+        "b": [
+          490.0,
+          600.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f58",
+        "parent_text": "Dữ liệu mua hàng,\nđánh giá hợp lệ",
+        "parent_source": "p5",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f13",
+        "source": "6.6--p6-admin",
+        "target": "6.6",
+        "text": "Tiêu chí thống kê\nhiệu quả gợi ý",
+        "a": [
+          602.0,
+          1350.0
+        ],
+        "b": [
+          602.0,
+          1615.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f21",
+        "parent_text": "Tiêu chí thống kê\nhiệu quả gợi ý",
+        "parent_source": "p6-admin",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f14",
+        "source": "6.6",
+        "target": "6.6--p6-admin",
+        "text": "Số liệu hiển thị,\nnhấp, độ bao phủ",
+        "a": [
+          638.0,
+          1615.8187360091297
+        ],
+        "b": [
+          638.0,
+          1350.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f22",
+        "parent_text": "Số liệu hiển thị,\nnhấp, độ bao phủ",
+        "parent_source": "p6",
+        "parent_target": "p6-admin"
+      },
+      {
+        "key": "f15",
+        "source": "6.2--p6-profile",
+        "target": "6.2",
+        "text": "Hồ sơ sở thích\nđã lưu",
+        "a": [
+          1822.0,
+          250.0
+        ],
+        "b": [
+          1822.0,
+          515.8187360091297
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f23",
+        "parent_text": "Hồ sơ, dữ liệu\nđo lường đã lưu",
+        "parent_source": "p6-profile",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f16",
+        "source": "6.2",
+        "target": "6.2--p6-profile",
+        "text": "Hồ sơ sở thích\nđã tổng hợp",
+        "a": [
+          1858.0,
+          515.8187360091297
+        ],
+        "b": [
+          1858.0,
+          250.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f24",
+        "parent_text": "Hồ sơ tổng hợp,\nbản ghi đo lường",
+        "parent_source": "p6",
+        "parent_target": "p6-profile"
+      },
+      {
+        "key": "f17",
+        "source": "6.5--p6-buyer",
+        "target": "6.5",
+        "text": "Dữ liệu hiển thị\nvà nhấp sản phẩm",
+        "a": [
+          1840.0,
+          1350.0
+        ],
+        "b": [
+          1840.0,
+          1615.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f19",
+        "parent_text": "Ngữ cảnh, hành vi,\ntương tác hiển thị",
+        "parent_source": "p6-buyer",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f18",
+        "source": "6.6--p6-profile",
+        "target": "6.6",
+        "text": "Hồ sơ và dữ liệu\nđo lường đã lưu",
+        "a": [
+          620.0,
+          2050.0
+        ],
+        "b": [
+          620.0,
+          1785.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f23",
+        "parent_text": "Hồ sơ, dữ liệu\nđo lường đã lưu",
+        "parent_source": "p6-profile",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f19",
+        "source": "6.5",
+        "target": "6.5--p6-profile",
+        "text": "Bản ghi đo lường\nđã kiểm tra",
+        "a": [
+          1840.0,
+          1785.0
+        ],
+        "b": [
+          1840.0,
+          2050.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f24",
+        "parent_text": "Hồ sơ tổng hợp,\nbản ghi đo lường",
+        "parent_source": "p6",
+        "parent_target": "p6-profile"
+      },
+      {
+        "key": "f20",
+        "source": "6.2--p6-events",
+        "target": "6.2",
+        "text": "Lịch sử tương tác\nđến thời điểm tính",
+        "a": [
+          1840.0,
+          950.0
+        ],
+        "b": [
+          1840.0,
+          685.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f25",
+        "parent_text": "Lịch sử\ntương tác",
+        "parent_source": "p6-events",
+        "parent_target": "p6"
+      },
+      {
+        "key": "f21",
+        "source": "6.3--p2",
+        "target": "6.3",
+        "text": "Thuộc tính sản phẩm,\ngiá và đánh giá",
+        "a": [
+          3060.0,
+          265.0
+        ],
+        "b": [
+          3060.0,
+          515.0
+        ],
+        "main": false,
+        "scope": "parent",
+        "parent_flow": "f55",
+        "parent_text": "Thuộc tính sản phẩm,\ngiá, khả năng bán",
+        "parent_source": "p2",
+        "parent_target": "p6"
+      }
+    ]
+  }
+]

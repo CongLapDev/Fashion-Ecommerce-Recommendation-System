@@ -114,6 +114,8 @@ scripts/crawled_data/images/
 *.swp
 *.swo
 .cache/
+__pycache__/
+*.py[cod]
 
 node_modules/
 
