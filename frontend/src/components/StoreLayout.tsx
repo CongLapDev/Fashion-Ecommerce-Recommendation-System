@@ -7,6 +7,7 @@ import { CartContext } from '../cart/cart-context';
 import { useContext } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { StoreFooter } from './StoreFooter';
+import { ChatWidget } from './ChatWidget';
 
 /* ── Nội dung announcement bar ────────────────────────────── */
 const MESSAGES = [
@@ -287,6 +288,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
       {/* ── Footer ─────────────────────────────────────────── */}
       <StoreFooter />
+      <ChatWidget />
 
 
     </div>

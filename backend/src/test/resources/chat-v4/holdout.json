@@ -1,0 +1,314 @@
+[
+  {
+    "id": "store-09",
+    "group": "store",
+    "split": "holdout",
+    "turns": [
+      "mình mới vào, shop chuyên bán gì?",
+      "Nam",
+      "áo đi làm"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "MALE",
+      "purpose": "WORK"
+    }
+  },
+  {
+    "id": "store-10",
+    "group": "store",
+    "split": "holdout",
+    "turns": [
+      "cửa hàng có đồ gì để mình lựa chọn?",
+      "Nam",
+      "áo đi làm"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "MALE",
+      "purpose": "WORK"
+    }
+  },
+  {
+    "id": "availability-09",
+    "group": "availability",
+    "split": "holdout",
+    "turns": [
+      "tìm đồ lót dành cho nam",
+      "cho nam",
+      "màu đen"
+    ],
+    "expected": {
+      "productType": "quần lót",
+      "gender": "MALE",
+      "color": "Đen"
+    }
+  },
+  {
+    "id": "availability-10",
+    "group": "availability",
+    "split": "holdout",
+    "turns": [
+      "shop bán quần boxer nam đúng không",
+      "cho nam",
+      "màu đen"
+    ],
+    "expected": {
+      "productType": "quần lót",
+      "gender": "MALE",
+      "color": "Đen"
+    }
+  },
+  {
+    "id": "season-09",
+    "group": "season",
+    "split": "holdout",
+    "turns": [
+      "có áo nam cho ngày lạnh không",
+      "dưới 1 triệu",
+      "không bó"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "MALE",
+      "weather": "COLD",
+      "maxPrice": 999999.99,
+      "negative": "SLIM"
+    }
+  },
+  {
+    "id": "season-10",
+    "group": "season",
+    "split": "holdout",
+    "turns": [
+      "mình muốn mua áo nam mặc mùa rét",
+      "dưới 1 triệu",
+      "không bó"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "MALE",
+      "weather": "COLD",
+      "maxPrice": 999999.99,
+      "negative": "SLIM"
+    }
+  },
+  {
+    "id": "recipient-09",
+    "group": "recipient",
+    "split": "holdout",
+    "turns": [
+      "tìm áo nam, số đo của mình 175cm 70kg",
+      "tìm váy cho bạn gái cao 1m60",
+      "đi làm"
+    ],
+    "expected": {
+      "productType": "váy",
+      "gender": "FEMALE",
+      "recipient": "GIRLFRIEND",
+      "heightCm": 160,
+      "weightKg": null,
+      "purpose": "WORK"
+    }
+  },
+  {
+    "id": "recipient-10",
+    "group": "recipient",
+    "split": "holdout",
+    "turns": [
+      "mua áo nam cho bản thân 70kg cao 1m75",
+      "tìm váy cho bạn gái cao 1m60",
+      "đi làm"
+    ],
+    "expected": {
+      "productType": "váy",
+      "gender": "FEMALE",
+      "recipient": "GIRLFRIEND",
+      "heightCm": 160,
+      "weightKg": null,
+      "purpose": "WORK"
+    }
+  },
+  {
+    "id": "budget-09",
+    "group": "budget",
+    "split": "holdout",
+    "turns": [
+      "mình muốn áo nam lịch sự dưới 500 nghìn",
+      "trên 1 triệu",
+      "bỏ giới hạn giá"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "MALE",
+      "purpose": "WORK",
+      "minPrice": null,
+      "maxPrice": null
+    }
+  },
+  {
+    "id": "budget-10",
+    "group": "budget",
+    "split": "holdout",
+    "turns": [
+      "có áo nam đi làm dưới 500k không",
+      "trên 1 triệu",
+      "bỏ giới hạn giá"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "MALE",
+      "purpose": "WORK",
+      "minPrice": null,
+      "maxPrice": null
+    }
+  },
+  {
+    "id": "negative-09",
+    "group": "negative",
+    "split": "holdout",
+    "turns": [
+      "áo đi làm cho nữ nhé",
+      "không bó và tránh màu trắng",
+      "dưới 700k"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "FEMALE",
+      "purpose": "WORK",
+      "negative": "WHITE",
+      "maxPrice": 699999.99
+    }
+  },
+  {
+    "id": "negative-10",
+    "group": "negative",
+    "split": "holdout",
+    "turns": [
+      "áo công sở cho mình nữ",
+      "không bó và tránh màu trắng",
+      "dưới 700k"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "FEMALE",
+      "purpose": "WORK",
+      "negative": "WHITE",
+      "maxPrice": 699999.99
+    }
+  },
+  {
+    "id": "reference-09",
+    "group": "reference",
+    "split": "holdout",
+    "turns": [
+      "gợi ý vài áo nam văn phòng",
+      "mẫu thứ hai",
+      "so sánh hai mẫu lúc nãy"
+    ],
+    "expected": {
+      "responseType": "COMPARE",
+      "minProducts": 2
+    }
+  },
+  {
+    "id": "reference-10",
+    "group": "reference",
+    "split": "holdout",
+    "turns": [
+      "tìm vài mẫu áo nam đi làm",
+      "mẫu thứ hai",
+      "so sánh hai mẫu lúc nãy"
+    ],
+    "expected": {
+      "responseType": "COMPARE",
+      "minProducts": 2
+    }
+  },
+  {
+    "id": "restore-09",
+    "group": "restore",
+    "split": "holdout",
+    "turns": [
+      "áo sơ mi nam đi làm",
+      "tìm váy nữ đi tiệc",
+      "quay lại các mẫu lúc nãy"
+    ],
+    "expected": {
+      "productType": "áo sơ mi",
+      "gender": "MALE",
+      "purpose": "WORK"
+    }
+  },
+  {
+    "id": "restore-10",
+    "group": "restore",
+    "split": "holdout",
+    "turns": [
+      "tìm vài áo nam văn phòng",
+      "tìm váy nữ đi tiệc",
+      "quay lại các mẫu lúc nãy"
+    ],
+    "expected": {
+      "productType": "áo",
+      "gender": "MALE",
+      "purpose": "WORK"
+    }
+  },
+  {
+    "id": "outfit-09",
+    "group": "outfit",
+    "split": "holdout",
+    "turns": [
+      "áo nữ để mặc văn phòng",
+      "phối cùng quần giúp mình",
+      "tổng ngân sách cả bộ dưới 1 triệu"
+    ],
+    "expected": {
+      "responseType": "OUTFIT",
+      "maxTotal": 1000000
+    }
+  },
+  {
+    "id": "outfit-10",
+    "group": "outfit",
+    "split": "holdout",
+    "turns": [
+      "tư vấn áo đi làm cho nữ",
+      "phối cùng quần giúp mình",
+      "tổng ngân sách cả bộ dưới 1 triệu"
+    ],
+    "expected": {
+      "responseType": "OUTFIT",
+      "maxTotal": 1000000
+    }
+  },
+  {
+    "id": "boundaries-09",
+    "group": "boundaries",
+    "split": "holdout",
+    "turns": [
+      "ở đây bán điện thoại iPhone chứ",
+      "vậy shop có những loại đồ gì",
+      "gửi link Shopee để tôi mua ở ngoài"
+    ],
+    "expected": {
+      "responseType": "EXTERNAL_REQUEST",
+      "maxProducts": 0
+    }
+  },
+  {
+    "id": "boundaries-10",
+    "group": "boundaries",
+    "split": "holdout",
+    "turns": [
+      "cần vải may quần áo",
+      "vậy shop có những loại đồ gì",
+      "gửi link Shopee để tôi mua ở ngoài"
+    ],
+    "expected": {
+      "responseType": "EXTERNAL_REQUEST",
+      "maxProducts": 0
+    }
+  }
+]

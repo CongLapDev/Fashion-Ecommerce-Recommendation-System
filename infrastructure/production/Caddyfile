@@ -8,8 +8,8 @@
 	}
 
 	# Spring's context path is /api. Preserve it when forwarding SSE.
-	@admin_sse path /api/v1/admin/notifications/stream
-	handle @admin_sse {
+	@sse_streams path /api/v1/admin/notifications/stream /api/v1/chat/stream
+	handle @sse_streams {
 		# Bypass compression and flush each event immediately. Backend supplies
 		# Cache-Control: no-cache, no-transform and X-Accel-Buffering: no.
 		reverse_proxy backend:8080 {

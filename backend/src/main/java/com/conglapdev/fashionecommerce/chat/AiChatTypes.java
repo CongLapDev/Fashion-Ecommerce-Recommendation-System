@@ -1,0 +1,104 @@
+package com.conglapdev.fashionecommerce.chat;
+
+import com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Gender;
+import java.math.BigDecimal;
+import java.util.*;
+
+/** Public reasoning contracts contain meanings and evidence, never customer-facing model prose. */
+public final class AiChatTypes {
+    private AiChatTypes() {}
+    public enum Intent { GREETING, SEARCH, DISCOVER, STORE_OVERVIEW, AVAILABILITY_CHECK, OUTSIDE_CATALOG, EXTERNAL_REQUEST, ADVICE, COMPARE, OUTFIT, RESTORE }
+    public enum Operation { NEW_SEARCH, REFINE, CLEAR_FILTER, EXPAND_MORE, CHANGE_RECIPIENT }
+    public enum ProductType { ANY, TOP, SHIRT, TEE, POLO, TANK, JACKET, SWEATER, PANTS, JEANS, CHINO, SKIRT, DRESS, FOOTWEAR, ATHLETIC, SANDAL, BELT, UNDERWEAR, OTHER }
+    public enum Field { PRODUCT_TYPE, GENDER, SIZE, COLOR, BRAND, MIN_PRICE, MAX_PRICE, OUTFIT_MIN_PRICE, OUTFIT_MAX_PRICE, PURPOSE, WEATHER, FIT, HEIGHT_CM, WEIGHT_KG, NEGATIVES, BODY_PROFILE, REQUIRED_ATTRIBUTE, ASKED_ATTRIBUTE }
+    public enum Attribute { WATERPROOF, STRETCH, WARMTH, MATERIAL, STYLE, SIZE_CHART, FIT }
+    public enum PatchOp { SET, REMOVE }
+    public enum Scope { NEED, ANCHOR, OUTFIT }
+    public enum BoundOperator { GT, GTE, LT, LTE }
+    public enum PredicateOp { NOT_IN }
+    public enum FactField { CATEGORY, TYPE, GENDER, PRICE, SIZE, COLOR, BRAND, MATERIAL, STYLE, TAG }
+    public enum Reason { TYPE_MATCH, WITHIN_BUDGET, AVAILABLE_SIZE, AVAILABLE_COLOR, WORK_CATEGORY, COMPLEMENT }
+    public enum ComparisonOperator { PRICE, SIZES, COLORS, MATERIAL }
+    public enum Unknown { FIT_UNVERIFIED, MATERIAL_MISSING, SIZE_CHART_MISSING, TYPE_UNVERIFIED, AUDIENCE_CONFLICT, COLOR_UNKNOWN, OUTFIT_INCOMPLETE, SEARCH_LIMITED, ATTRIBUTE_UNVERIFIED }
+    public enum SourceKind { VERIFIED_FIELD, DERIVED_PROOF }
+    public enum UsageDecision { SUITABLE, UNCERTAIN, UNSUITABLE }
+    public record Bound(BigDecimal amount, boolean inclusive) {
+        public Bound { if (amount == null || amount.signum()<0 || amount.compareTo(new BigDecimal("1000000000"))>0 || amount.scale()>2) throw invalid(); }
+    }
+    public record Source(String quotedText, Integer startUtf16, Integer endUtf16) {}
+    public record Update(Field field, PatchOp op, String value, Boolean inclusive, Source source,Scope scope,BoundOperator comparator) {
+        public Update(Field field,PatchOp op,String value,Boolean inclusive,Source source){this(field,op,value,inclusive,source,Scope.NEED,priceOperator(field,inclusive));}
+        public Update(Field field,PatchOp op,String value,Boolean inclusive,Source source,Scope scope){this(field,op,value,inclusive,source,scope,priceOperator(field,inclusive));}
+        private static BoundOperator priceOperator(Field f,Boolean inclusive){return switch(f){case MIN_PRICE,OUTFIT_MIN_PRICE->Boolean.TRUE.equals(inclusive)?BoundOperator.GTE:BoundOperator.GT;case MAX_PRICE,OUTFIT_MAX_PRICE->Boolean.TRUE.equals(inclusive)?BoundOperator.LTE:BoundOperator.LT;default->null;};}
+    }
+    public record Negative(Field field, PredicateOp operator, List<String> values, Source source) {
+        public Negative { values=copy(values,12); }
+    }
+    public record Reference(String viewId, Integer ordinal, UUID productId, UUID variantId,List<Integer> ordinals) {
+        public Reference {ordinals=copy(ordinals,5);}
+        public Reference(String viewId,Integer ordinal,UUID productId,UUID variantId){this(viewId,ordinal,productId,variantId,List.of());}
+    }
+    public record Patch(long expectedRevision, Intent intent, Operation operation, String recipient,
+                        List<Update> updates, List<Negative> negativeConstraints, Reference reference,
+                        boolean fittingQuestion, List<ProductType> outfitPieces, String questionCode) {
+        public Patch { updates=copy(updates,24); negativeConstraints=copy(negativeConstraints,12); outfitPieces=copy(outfitPieces,5); }
+    }
+    public record Profile(String recipient, Gender gender, Double heightCm, Double weightKg) {}
+    public record Need(String recipient, ProductType productType, Gender gender, boolean audienceKnown,
+                       String size, String color, String brand, Bound minPrice, Bound maxPrice,
+                       Bound outfitMinPrice, Bound outfitMaxPrice, String purpose, String weather, String fit,
+                       List<Negative> negatives, List<UUID> anchors, UUID anchoredVariantId,
+                       List<ProductType> outfitPieces, boolean fittingQuestion,List<Attribute> requiredAttributes,List<Attribute> askedAttributes,List<Field> anchorScopedFields,boolean outfitMode,UUID anchoredVariantProductId,List<UUID> anchorConstraintProductIds) {
+        public Need { negatives=copy(negatives,12); anchors=copy(anchors,5); outfitPieces=copy(outfitPieces,5);requiredAttributes=copy(requiredAttributes,8);askedAttributes=copy(askedAttributes,8);anchorScopedFields=copy(anchorScopedFields,8);anchorConstraintProductIds=copy(anchorConstraintProductIds,5); }
+        public Need(String recipient,ProductType type,Gender gender,boolean known,String size,String color,String brand,Bound min,Bound max,Bound outfitMin,Bound outfitMax,String purpose,String weather,String fit,List<Negative> negatives,List<UUID> anchors,UUID variant,List<ProductType> pieces,boolean fitting) {
+            this(recipient,type,gender,known,size,color,brand,min,max,outfitMin,outfitMax,purpose,weather,fit,negatives,anchors,variant,pieces,fitting,List.of(),List.of(),List.of(),false,null,List.of());
+        }
+        public static Need empty(String recipient) { return new Need(recipient,ProductType.ANY,null,false,null,null,null,null,null,null,null,null,null,null,List.of(),List.of(),null,List.of(),false); }
+        public boolean outfit() { return outfitMode || outfitMinPrice!=null || outfitMaxPrice!=null; }
+    }
+    public record Provenance(Field field, PatchOp op, String value, Source source) {}
+    public record DisplayedVariant(UUID productId,UUID variantId) {}
+    public record View(String id, Need need, List<UUID> products,List<DisplayedVariant> variants) {
+        public View {products=copy(products,5);variants=copy(variants,5);}
+        public View(String id,Need need,List<UUID> products){this(id,need,products,List.of());}
+    }
+    public record State(int schemaVersion, long revision, Need need, List<Profile> profiles,
+                        List<View> views, List<Provenance> provenance, List<UUID> shown,
+                        String pendingQuestion, Intent lastIntent, Response lastResponse) {
+        public State { need=need==null?Need.empty("SELF"):need; profiles=copy(profiles,8); views=copy(views,6); provenance=copy(provenance,100); shown=copy(shown,250); }
+        public State(int version,long revision,Need need,List<Profile> profiles,List<View> views,List<Provenance> provenance,List<UUID> shown,String pending,Intent intent) {
+            this(version,revision,need,profiles,views,provenance,shown,pending,intent,null);
+        }
+        public static State empty() { return new State(5,0,Need.empty("SELF"),List.of(),List.of(),List.of(),List.of(),"NONE",Intent.GREETING,null); }
+    }
+    public record Fact(String id, UUID productId, UUID variantId, FactField field, String value, SourceKind sourceKind) {}
+    public record Choice(UUID variantId, List<Reason> reasonCodes, List<String> matchedFactIds) {
+        public Choice { reasonCodes=copy(reasonCodes,3,"reasonCodes"); matchedFactIds=copy(matchedFactIds,12,"matchedFactIds"); }
+    }
+    public record Comparison(UUID leftVariantId, UUID rightVariantId, ComparisonOperator operator, List<String> factIds) {
+        public Comparison { factIds=copy(factIds,6); }
+    }
+    public record OutfitItem(UUID variantId, int quantity, ProductType role) {}
+    public record Outfit(List<OutfitItem> items, List<UUID> anchorProductIds) {
+        public Outfit { items=copy(items,5); anchorProductIds=copy(anchorProductIds,5); }
+    }
+    public record Usage(UUID variantId, UsageDecision decision, Reason rationaleCode, List<String> evidenceIds) {
+        public Usage { evidenceIds=copy(evidenceIds,8); }
+    }
+    public record Response(List<Choice> selectedChoices, List<Comparison> comparisonPoints, Outfit outfitPlan,
+                           List<Usage> usageAssessments, List<Unknown> unknowns, ChatContracts.Outcome outcome,
+                           String nextQuestionCode, List<String> suggestedActions, List<String> contentOrder) {
+        public Response { selectedChoices=copy(selectedChoices,5); comparisonPoints=copy(comparisonPoints,3); usageAssessments=copy(usageAssessments,5); unknowns=copy(unknowns,8); suggestedActions=copy(suggestedActions,4); contentOrder=copy(contentOrder,6); }
+    }
+    public record Search(List<String> keywords, List<String> categorySlugs, String cursor) {
+        public Search { keywords=copy(keywords,12); categorySlugs=copy(categorySlugs,24); }
+    }
+    public record Details(List<UUID> productIds) { public Details { productIds=copy(productIds,6); } }
+    static <T> List<T> copy(List<T> values,int max) { return copy(values,max,"list"); }
+    static <T> List<T> copy(List<T> values,int max,String field) { var result=values==null?List.<T>of():List.copyOf(values); if(result.size()>max)throw invalid(field+" exceeds maximum "+max); return result; }
+    static IllegalStateException invalid() { return invalid("Invalid model response"); }
+    static IllegalStateException invalid(String code) { return new InvalidResponseException(code); }
+    static final class InvalidResponseException extends IllegalStateException {
+        InvalidResponseException(String code){super(code);}
+    }
+}

@@ -23,6 +23,14 @@ import org.springframework.http.MediaType;
 @Import(TestMessagingConfig.class)
 class SecurityConfigTest {
 
+    @Test
+    void guestCanReachChatValidationWithoutAuthentication() throws Exception {
+        mockMvc.perform(post("/v1/chat/stream").header("X-Chat-Token", java.util.UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sessionId\":\"" + java.util.UUID.randomUUID() + "\",\"turnId\":\"" + java.util.UUID.randomUUID() + "\",\"message\":\"\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Autowired
     private MockMvc mockMvc;
 
