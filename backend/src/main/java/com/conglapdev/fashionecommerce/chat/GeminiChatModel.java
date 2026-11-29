@@ -154,7 +154,7 @@ public class GeminiChatModel implements ChatModel {
             int generations;
             Map<String,Integer> usage=Map.of();
             public List<Call> next(List<String> allowed) {
-                check();if(++generations>5)throw new IllegalStateException("Tool budget exceeded");
+                check();if(++generations>5)throw AiChatTypes.invalid("Tool budget exceeded");
                 var declarations=allowed.stream().map(name->{if(!AiSchemas.TOOLS.containsKey(name))throw AiChatTypes.invalid();
                     return FunctionDeclaration.builder().name(name).description(description(name)).parametersJsonSchema(AiSchemas.schema(AiSchemas.TOOLS.get(name))).build();}).toList();
                 long remaining=Math.max(1,Math.min(18000,(deadline-System.nanoTime())/1_000_000));

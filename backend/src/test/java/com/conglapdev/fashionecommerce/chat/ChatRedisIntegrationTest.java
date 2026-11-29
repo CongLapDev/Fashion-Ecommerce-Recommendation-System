@@ -3,7 +3,6 @@ package com.conglapdev.fashionecommerce.chat;
 import static org.assertj.core.api.Assertions.*;
 import static com.conglapdev.fashionecommerce.chat.ChatContracts.*;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
-import com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.UUID;
@@ -34,7 +33,7 @@ class ChatRedisIntegrationTest {
         assertThatThrownBy(() -> store.begin(null, secret, new Request(request.sessionId(), UUID.randomUUID(), "áo khác", null), UUID.randomUUID().toString()))
                 .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.code()).isEqualTo("CHAT_BUSY"));
         var result = new Result(request.sessionId(), request.turnId(), "Đã kiểm tra", List.of(), List.of());
-        store.finish(lease, request, result, Criteria.empty());
+        store.finish(lease, request, result, Session.empty());
         store.fail(lease, request); // A lost response must not destroy an already committed answer.
         store.release(lease);
         var retry = store.begin(null, secret, request, UUID.randomUUID().toString());
@@ -48,7 +47,7 @@ class ChatRedisIntegrationTest {
         var lease = store.begin(null, secret, request, UUID.randomUUID().toString());
         redis.opsForValue().set(lease.sessionKey() + ":lock", "another-owner");
         assertThatThrownBy(() -> store.finish(lease, request,
-                new Result(request.sessionId(), request.turnId(), "No", List.of(), List.of()), Criteria.empty()))
+                new Result(request.sessionId(), request.turnId(), "No", List.of(), List.of()), Session.empty()))
                 .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.code()).isEqualTo("CHAT_TURN_CONFLICT"));
         String ip = UUID.randomUUID().toString();
         for (int i = 0; i < 12; i++) {
@@ -61,7 +60,7 @@ class ChatRedisIntegrationTest {
     @Test void guestSecretAndUserIdentityIsolateSessionsAndRejectAlteredRetries() {
         String ip = UUID.randomUUID().toString();
         var guest = store.begin(null, secret, request, ip);
-        store.finish(guest, request, new Result(request.sessionId(), request.turnId(), "Hello", List.of(), List.of()), Criteria.empty());
+        store.finish(guest, request, new Result(request.sessionId(), request.turnId(), "Hello", List.of(), List.of()), Session.empty());
         store.release(guest);
         var stranger = store.begin(null, UUID.randomUUID(), request, ip);
         assertThat(stranger.existing()).isNull();
@@ -74,23 +73,22 @@ class ChatRedisIntegrationTest {
                 new Request(request.sessionId(), request.turnId(), "changed", null), ip))
                 .isInstanceOfSatisfying(AppException.class, e -> assertThat(e.code()).isEqualTo("CHAT_TURN_CONFLICT"));
     }
-    @Test void preservesV2BodyGenderShownProductsAndPendingQuestionAcrossRedisRoundTrip() {
+    @Test void preservesCurrentStateAndIgnoresObsoleteSessionFields() throws Exception {
         var lease = store.begin(null, secret, request, UUID.randomUUID().toString());
-        var criteria = new com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria(null, null, null, null, null, null,
-                com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Gender.MALE, List.of("shirts"), List.of("Office"), List.of(),
-                com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Purpose.WORK);
-        var body = new BodyProfile(175.0, 70.0);
-        var shown = List.of(UUID.randomUUID());
-        var state = new Session(criteria, List.of(), List.of(), List.of(), body, true, shown, QuestionCode.ASK_COLOR, "Áo đi làm");
-        var result = new Result(request.sessionId(), request.turnId(), "Bạn muốn màu nào?", List.of(), List.of());
-        store.finish(lease, request, result, state); store.release(lease);
+        var state = new Session(List.of(), List.of(new Action("ASK_COLOR", "Color")), AiChatTypes.State.empty());
+        var result = new Result(request.sessionId(), request.turnId(), "Choose a color", List.of(), state.actions());
+        store.finish(lease, request, result, state);
+        store.release(lease);
+        var json = new ObjectMapper().findAndRegisterModules();
+        var saved = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(redis.opsForValue().get(lease.sessionKey()));
+        saved.putObject("criteria").put("query", "obsolete");
+        saved.putObject("bodyProfile").put("weightKg", 70);
+        redis.opsForValue().set(lease.sessionKey(), saved.toString());
         var loaded = store.begin(null, secret, request, UUID.randomUUID().toString());
-        assertThat(loaded.session().bodyProfile()).isEqualTo(body);
-        assertThat(loaded.session().genderConfirmed()).isTrue();
-        assertThat(loaded.session().shownProductIds()).isEqualTo(shown);
-        assertThat(loaded.session().pendingQuestion()).isEqualTo(QuestionCode.ASK_COLOR);
-        assertThat(loaded.session().searchMessage()).isEqualTo("Áo đi làm");
-        assertThat(loaded.existing().bodyProfile()).isEqualTo(body);
+        assertThat(loaded.session().aiState()).isEqualTo(state.aiState());
+        assertThat(loaded.session().actions()).isEqualTo(state.actions());
+        assertThat(loaded.existing().aiState()).isEqualTo(state.aiState());
+        assertThat(loaded.session().messages()).hasSize(2);
         store.release(loaded);
     }
 }

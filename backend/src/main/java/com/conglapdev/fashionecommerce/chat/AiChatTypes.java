@@ -26,10 +26,8 @@ public final class AiChatTypes {
         public Bound { if (amount == null || amount.signum()<0 || amount.compareTo(new BigDecimal("1000000000"))>0 || amount.scale()>2) throw invalid(); }
     }
     public record Source(String quotedText, Integer startUtf16, Integer endUtf16) {}
-    public record Update(Field field, PatchOp op, String value, Boolean inclusive, Source source,Scope scope,BoundOperator comparator) {
-        public Update(Field field,PatchOp op,String value,Boolean inclusive,Source source){this(field,op,value,inclusive,source,Scope.NEED,priceOperator(field,inclusive));}
-        public Update(Field field,PatchOp op,String value,Boolean inclusive,Source source,Scope scope){this(field,op,value,inclusive,source,scope,priceOperator(field,inclusive));}
-        private static BoundOperator priceOperator(Field f,Boolean inclusive){return switch(f){case MIN_PRICE,OUTFIT_MIN_PRICE->Boolean.TRUE.equals(inclusive)?BoundOperator.GTE:BoundOperator.GT;case MAX_PRICE,OUTFIT_MAX_PRICE->Boolean.TRUE.equals(inclusive)?BoundOperator.LTE:BoundOperator.LT;default->null;};}
+    public record Update(Field field, PatchOp op, String value, Source source,Scope scope,BoundOperator comparator) {
+        public Update(Field field,PatchOp op,String value,Source source){this(field,op,value,source,Scope.NEED,null);}
     }
     public record Negative(Field field, PredicateOp operator, List<String> values, Source source) {
         public Negative { values=copy(values,12); }
@@ -40,7 +38,7 @@ public final class AiChatTypes {
     }
     public record Patch(long expectedRevision, Intent intent, Operation operation, String recipient,
                         List<Update> updates, List<Negative> negativeConstraints, Reference reference,
-                        boolean fittingQuestion, List<ProductType> outfitPieces, String questionCode) {
+                        List<ProductType> outfitPieces, String questionCode) {
         public Patch { updates=copy(updates,24); negativeConstraints=copy(negativeConstraints,12); outfitPieces=copy(outfitPieces,5); }
     }
     public record Profile(String recipient, Gender gender, Double heightCm, Double weightKg) {}

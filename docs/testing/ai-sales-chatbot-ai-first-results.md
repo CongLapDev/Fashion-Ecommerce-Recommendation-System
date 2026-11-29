@@ -1,5 +1,13 @@
 # AI-First v5 — kết quả kiểm tra và điểm tiếp tục
 
+## Sau rà soát cleanup ngày 30/11/2026
+
+Đã xóa engine/harness v1–v4, gộp service chuyển tiếp, bỏ state/metadata/field đầu vào thừa và giữ luồng AI-First. Xem [biên bản cleanup](ai-sales-chatbot-cleanup-review.md).
+
+Kiểm chứng cuối: **140 tests, 139 qua, 0 failures/errors, 1 test Gemini live opt-in được bỏ qua**; 7 tests Python freeze gate qua. Snapshot sạch xác nhận không còn engine/DTO legacy; schema tool Gemini không đổi. Receipt: `backend/target/chat-v5-retire-legacy/20261130-031328/retirement-chat-suite.log`.
+
+**Cleanup đã được kiểm chứng offline; nghiệm thu AI thật vẫn chưa hoàn tất.** Source đã đổi nên 4 dialogue từng qua trước cleanup chỉ còn là bằng chứng lịch sử. Không gọi Gemini hoặc mở hold-out trong lượt cleanup. Cần chạy lại đủ 24 dialogue trên source mới trước khi freeze; [trạng thái hiện tại](chat-v5-current-development-status.json) lưu hash mới và giữ nguyên bằng chứng cũ trong mục lịch sử. Các mốc phía dưới không phải chứng nhận source sau cleanup.
+
 ## Trạng thái bàn giao 30/11/2026, 01:26 +07
 
 **Chưa hoàn tất bước 7, chưa đóng băng, chưa mở hold-out.** Key mới đã được dùng từ cấu hình local bị Git bỏ qua; provider hiện trả 429 với giới hạn 500 request/ngày cho `gemini-3.5-flash-lite`. Đã dừng gọi live; không có suite đang chạy ngầm. Các mốc bên dưới phần này là lịch sử triển khai/calibration, không phải chứng nhận nguồn hiện tại.

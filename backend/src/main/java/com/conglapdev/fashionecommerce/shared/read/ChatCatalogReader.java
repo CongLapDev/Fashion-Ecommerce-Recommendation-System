@@ -26,11 +26,6 @@ public interface ChatCatalogReader {
     }
     record CategoryOption(String slug, String name, String parentSlug) {}
     record StockOption(String categorySlug, Gender gender, List<String> sizes, List<String> colors) {}
-    /** Reference-only retrieval evidence; these fields are not confirmed functional product attributes. */
-    record SearchSignals(boolean advertisedUnisex, List<String> terms) {
-        public SearchSignals { terms = terms == null ? List.of() : List.copyOf(terms); }
-        public static SearchSignals empty() { return new SearchSignals(false, List.of()); }
-    }
     record Facets(List<CategoryOption> categories, List<String> styles, List<StockOption> stockOptions) {
         public Facets {
             categories = categories == null ? List.of() : List.copyOf(categories);
@@ -40,30 +35,23 @@ public interface ChatCatalogReader {
         public Facets(List<CategoryOption> categories, List<String> styles) { this(categories, styles, List.of()); }
         public static Facets empty() { return new Facets(List.of(), List.of()); }
     }
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     record Variant(UUID variantId, UUID productId, String name, String slug, String imageUrl,
                    String size, String color, BigDecimal price, String material, BigDecimal avgRating,
                    String categorySlug, String categoryName, String style, Gender gender, List<String> availableSizes,
                    List<String> tags, @com.fasterxml.jackson.annotation.JsonIgnore String referenceDescription, Long totalSold,
-                   List<String> availableColors, SearchSignals searchSignals, String brandName) {
+                   List<String> availableColors, String brandName) {
         public Variant {
             availableSizes = availableSizes == null ? List.of() : List.copyOf(availableSizes);
             tags = tags == null ? List.of() : List.copyOf(tags);
             availableColors = availableColors == null ? List.of() : List.copyOf(availableColors);
-            searchSignals = searchSignals == null ? SearchSignals.empty() : searchSignals;
-        }
-        public Variant(UUID variantId, UUID productId, String name, String slug, String imageUrl,
-                       String size, String color, BigDecimal price, String material, BigDecimal avgRating,
-                       String categorySlug, String categoryName, String style, Gender gender, List<String> availableSizes,
-                       List<String> tags, String referenceDescription, Long totalSold, List<String> availableColors, SearchSignals searchSignals) {
-            this(variantId,productId,name,slug,imageUrl,size,color,price,material,avgRating,categorySlug,categoryName,style,gender,
-                    availableSizes,tags,referenceDescription,totalSold,availableColors,searchSignals,null);
         }
         public Variant(UUID variantId, UUID productId, String name, String slug, String imageUrl,
                        String size, String color, BigDecimal price, String material, BigDecimal avgRating,
                        String categorySlug, String categoryName, String style, Gender gender, List<String> availableSizes,
                        List<String> tags, String referenceDescription, Long totalSold) {
             this(variantId, productId, name, slug, imageUrl, size, color, price, material, avgRating,
-                    categorySlug, categoryName, style, gender, availableSizes, tags, referenceDescription, totalSold, List.of(), SearchSignals.empty());
+                    categorySlug, categoryName, style, gender, availableSizes, tags, referenceDescription, totalSold, List.of(), null);
         }
         public Variant(UUID variantId, UUID productId, String name, String slug, String imageUrl,
                        String size, String color, BigDecimal price, String material, BigDecimal avgRating,

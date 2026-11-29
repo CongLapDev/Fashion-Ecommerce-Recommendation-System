@@ -24,9 +24,7 @@ public class AiVerifiedRenderer {
         else if(state.lastIntent()==Intent.GREETING)parts.add("Chào bạn! Bạn đang muốn tìm trang phục cho dịp nào?");
         else if(state.lastIntent()==Intent.ADVICE) {
             if(!need.askedAttributes().isEmpty()) {
-                var attribute=need.askedAttributes().getFirst();
-                var values=products.stream().map(p->attribute==Attribute.MATERIAL?p.material():attribute==Attribute.STYLE?p.style():null).filter(Objects::nonNull).filter(s->!s.isBlank()).distinct().toList();
-                parts.add(values.isEmpty()?attributeNotice(attribute):"Thông tin shop ghi nhận là "+String.join(", ",values)+".");
+                parts.add(attributeAnswer(products,need.askedAttributes().getFirst()));
             }else parts.add(need.fittingQuestion()?fitNotice():"Bạn có thể chọn một màu chủ đạo rồi phối cùng màu trung tính. Bạn muốn phối cùng mẫu nào trong shop?");
         }
         else if(!products.isEmpty()) {

@@ -64,7 +64,7 @@ class AiV5HttpIntegrationTest {
             public List<ChatModel.Call> next(List<String> allowed){
                 generation.incrementAndGet();Object args;String name;
                 if(allowed.contains("understand_turn")) {
-                    args=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(new Update(Field.PRODUCT_TYPE,PatchOp.SET,"FOOTWEAR",null,new Source("tìm giày nam",null,null)),new Update(Field.GENDER,PatchOp.SET,"MALE",null,new Source("tìm giày nam",null,null))),List.of(),null,false,List.of(),"NONE");name="understand_turn";
+                    args=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(new Update(Field.PRODUCT_TYPE,PatchOp.SET,"FOOTWEAR",new Source("tìm giày nam",null,null)),new Update(Field.GENDER,PatchOp.SET,"MALE",new Source("tìm giày nam",null,null))),List.of(),null,List.of(),"NONE");name="understand_turn";
                 }else if(page==null){args=new Search(List.of(),List.of(),null);name="search_products";}
                 else {var c=page.products().getFirst();var choice=new Choice(c.variant().variantId(),List.of(Reason.TYPE_MATCH),c.facts().stream().filter(f->f.field()==FactField.CATEGORY||f.field()==FactField.PRICE).map(Fact::id).toList());args=new Response(List.of(choice),List.of(),null,List.of(),List.of(),ChatContracts.Outcome.FOUND,"NONE",List.of(),List.of());name="finish_consultation";}
                 return List.of(new ChatModel.Call("call-"+generation.get(),name,json.valueToTree(args)));

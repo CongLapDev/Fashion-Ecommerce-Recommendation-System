@@ -20,11 +20,6 @@ final class ChatFailure {
             if (cause instanceof InterruptedIOException || cause instanceof HttpTimeoutException) return "CHAT_TIMEOUT";
             if (cause instanceof AiChatTypes.InvalidResponseException) return "CHAT_INVALID_RESPONSE";
         }
-        if (failure instanceof IllegalStateException && java.util.Set.of("Invalid plan", "Invalid model response",
-                "Invalid response plan", "Invalid selected choice", "Invalid suggested action", "Unexpected tool",
-                "Invalid consultation step", "Unknown catalog filters", "Non-candidate detail request",
-                "Tool budget exceeded", "Expected one controlled tool call").contains(java.util.Objects.toString(failure.getMessage(), "")))
-            return "CHAT_INVALID_RESPONSE";
         return "CHAT_UNAVAILABLE";
     }
     static Integer providerStatus(Throwable failure) {

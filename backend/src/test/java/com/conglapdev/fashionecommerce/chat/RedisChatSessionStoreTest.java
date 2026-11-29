@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 import static com.conglapdev.fashionecommerce.chat.ChatContracts.*;
 import com.conglapdev.fashionecommerce.shared.exception.AppException;
-import com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.*;

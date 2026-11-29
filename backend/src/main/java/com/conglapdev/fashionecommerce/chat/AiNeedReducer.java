@@ -97,7 +97,7 @@ public class AiNeedReducer {
         }
         data.put("negatives",negatives); data.put("recipient",recipient);
         var asked=(List<?>)data.get("askedAttributes");
-        data.put("fittingQuestion",patch.fittingQuestion()||asked.stream().anyMatch(a->Set.of("FIT","SIZE_CHART").contains(a.toString())));
+        data.put("fittingQuestion",asked.stream().anyMatch(a->Set.of("FIT","SIZE_CHART").contains(a.toString())));
         data.put("anchorScopedFields",List.copyOf(anchorFields));
         if(patch.intent()==Intent.OUTFIT) {
             data.put("outfitMode",true);

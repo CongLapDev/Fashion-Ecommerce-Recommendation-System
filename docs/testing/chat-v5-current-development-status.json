@@ -1,5 +1,7 @@
 {
-  "sourceSha256": "81688fb851f8cdcc04c39e2c45f35f38d3c95913106977d31c4177fa86b005cd",
+  "recordedAt": "2026-11-29T20:17:20.231253+00:00",
+  "status": "CLEANUP_OFFLINE_VERIFIED_REQUIRES_LIVE_REEVALUATION",
+  "sourceSha256": "399bf9c5a0ea87382dada37ec71a7d0005b01777ee9712cef940ee852a6141d0",
   "policySha256": "8ed8930aa6e8a489afcac953e2417cf61efdc40cba73ee882cee681f45a7f96d",
   "schemaSha256": "a11620ef171148bc9673448bdf4022d9b94e595def3c4cf1d411ec1db34519ab",
   "generationConfigSha256": "74864697e693289851fe151c7201a93879f257f7c2d25df57d887738bde130ed",
@@ -8,30 +10,24 @@
       "consultation": "HIGH",
       "understand": "HIGH"
     },
-    "temperature": "PROVIDER_DEFAULT",
+    "providerAttempts": 1,
     "maxOutputTokens": 8192,
-    "providerAttempts": 1
+    "temperature": "PROVIDER_DEFAULT"
   },
   "model": "gemini-3.5-flash-lite",
-  "corpusSha256": "e10afd5df0e976cbf255b2cd2346f38dcc9511ad9955d24bb18d3f2cfb15d0fe",
-  "catalogSha256": "4c4db8307076e5f35aeee691ae7d9d0cb32590fcc3f9bd1772b39e729dc70274",
-  "recordedAt": "2026-11-29T18:25:54.750254+00:00",
-  "status": "BLOCKED_PROVIDER_DAILY_QUOTA_NOT_FROZEN",
   "split": "development",
-  "acceptedDialogues": 4,
+  "acceptedDialogues": 0,
   "requiredDialogues": 24,
-  "acceptedIds": [
+  "acceptedIds": [],
+  "remainingIds": [
     "DEV-01",
     "DEV-02",
-    "DEV-08",
-    "DEV-19"
-  ],
-  "remainingIds": [
     "DEV-03",
     "DEV-04",
     "DEV-05",
     "DEV-06",
     "DEV-07",
+    "DEV-08",
     "DEV-09",
     "DEV-10",
     "DEV-11",
@@ -42,87 +38,158 @@
     "DEV-16",
     "DEV-17",
     "DEV-18",
+    "DEV-19",
     "DEV-20",
     "DEV-21",
     "DEV-22",
     "DEV-23",
     "DEV-24"
   ],
-  "currentSourceGenerationRequests": 48,
+  "catalogSha256": null,
+  "catalogStatus": "NOT_QUERIED_IN_CLEANUP",
   "offline": {
-    "passed": 124,
+    "tests": 140,
+    "passed": 139,
     "failures": 0,
     "errors": 0,
-    "skips": 0,
-    "receipt": "backend/target/chat-v5-full/v5-complete-capture-gates.log",
-    "freezeGateTestsPassed": 7
+    "skips": 1,
+    "receipt": "backend/target/chat-v5-retire-legacy/20261130-031328/retirement-chat-suite.log",
+    "freezeGateTestsPassed": 7,
+    "freshProductionClassesVerified": true,
+    "toolSchemaUnchanged": true,
+    "legacyEnginesRemoved": true,
+    "currentDeterministicScenarios": 60
   },
-  "receipts": [
-    {
-      "path": "backend/target/chat-v5-full/target/evaluation-capture-focus.json",
-      "sha256": "0d720c720c671365741c7e1575e191d36a60c24c4a66788378c10544f7f0302c",
-      "finishedAt": "2026-11-29T18:19:57.934906300Z"
-    },
-    {
-      "path": "backend/target/chat-v5-full/target/evaluation-capture-current24.json",
-      "sha256": "ad1bcf0bb61dd5f5b806b6d886a1c42e28b417073dab70dd71b6b642d1b89aeb",
-      "finishedAt": "2026-11-29T18:24:30.091396900Z"
-    }
-  ],
-  "latestCases": [
-    {
-      "id": "DEV-01",
-      "status": "PASSED",
-      "completedTurns": 3,
-      "generationRequests": 7,
-      "failure": ""
-    },
-    {
-      "id": "DEV-02",
-      "status": "PASSED",
-      "completedTurns": 3,
-      "generationRequests": 7,
-      "failure": ""
-    },
-    {
-      "id": "DEV-03",
-      "status": "API_FAILURE",
-      "completedTurns": 2,
-      "generationRequests": 9,
-      "failure": "ServerException:503 503 UNAVAILABLE. This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try ag at com.conglapdev.fashionecommerce.chat.GeminiChatModel$1.next(GeminiChatModel.java:167)"
-    },
-    {
-      "id": "DEV-04",
-      "status": "API_FAILURE",
-      "completedTurns": 2,
-      "generationRequests": 9,
-      "failure": "ClientException:429 429 RESOURCE_EXHAUSTED. You exceeded your current quota, please check your plan and billing details. For more informatio at com.conglapdev.fashionecommerce.chat.GeminiChatModel$1.next(GeminiChatModel.java:167) quota=* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits."
-    },
-    {
-      "id": "DEV-05",
-      "status": "API_FAILURE",
-      "completedTurns": 0,
-      "generationRequests": 2,
-      "failure": "ClientException:429 429 RESOURCE_EXHAUSTED. You exceeded your current quota, please check your plan and billing details. For more informatio at com.conglapdev.fashionecommerce.chat.GeminiChatModel$1.next(GeminiChatModel.java:167) quota=* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits."
-    },
-    {
-      "id": "DEV-08",
-      "status": "PASSED",
-      "completedTurns": 3,
-      "generationRequests": 9,
-      "failure": ""
-    },
-    {
-      "id": "DEV-19",
-      "status": "PASSED",
-      "completedTurns": 3,
-      "generationRequests": 5,
-      "failure": ""
-    }
-  ],
   "holdoutOpened": false,
   "frozen": false,
   "humanRubricScores": "PENDING_INDEPENDENT_REVIEW",
-  "resumeCommand": "powershell -NoProfile -File tools/run_chat_v5_evaluation.ps1 -Split development -CaseIds DEV-03,DEV-04,DEV-05,DEV-06,DEV-07,DEV-09,DEV-10,DEV-11,DEV-12,DEV-13,DEV-14,DEV-15,DEV-16,DEV-17,DEV-18,DEV-20,DEV-21,DEV-22,DEV-23,DEV-24 -MaxRequests 250",
-  "resumeCondition": "Same source/config and catalog fingerprint; if catalog changes, rerun all 24 on one new snapshot."
+  "resumeCommand": "powershell -NoProfile -File tools/run_chat_v5_evaluation.ps1 -Split development -MaxRequests 400",
+  "historicalDevelopmentBeforeCleanup": {
+    "sourceSha256": "81688fb851f8cdcc04c39e2c45f35f38d3c95913106977d31c4177fa86b005cd",
+    "policySha256": "8ed8930aa6e8a489afcac953e2417cf61efdc40cba73ee882cee681f45a7f96d",
+    "schemaSha256": "a11620ef171148bc9673448bdf4022d9b94e595def3c4cf1d411ec1db34519ab",
+    "generationConfigSha256": "74864697e693289851fe151c7201a93879f257f7c2d25df57d887738bde130ed",
+    "generationConfig": {
+      "thinkingByPhase": {
+        "consultation": "HIGH",
+        "understand": "HIGH"
+      },
+      "temperature": "PROVIDER_DEFAULT",
+      "maxOutputTokens": 8192,
+      "providerAttempts": 1
+    },
+    "model": "gemini-3.5-flash-lite",
+    "corpusSha256": "e10afd5df0e976cbf255b2cd2346f38dcc9511ad9955d24bb18d3f2cfb15d0fe",
+    "catalogSha256": "4c4db8307076e5f35aeee691ae7d9d0cb32590fcc3f9bd1772b39e729dc70274",
+    "recordedAt": "2026-11-29T18:25:54.750254+00:00",
+    "status": "BLOCKED_PROVIDER_DAILY_QUOTA_NOT_FROZEN",
+    "split": "development",
+    "acceptedDialogues": 4,
+    "requiredDialogues": 24,
+    "acceptedIds": [
+      "DEV-01",
+      "DEV-02",
+      "DEV-08",
+      "DEV-19"
+    ],
+    "remainingIds": [
+      "DEV-03",
+      "DEV-04",
+      "DEV-05",
+      "DEV-06",
+      "DEV-07",
+      "DEV-09",
+      "DEV-10",
+      "DEV-11",
+      "DEV-12",
+      "DEV-13",
+      "DEV-14",
+      "DEV-15",
+      "DEV-16",
+      "DEV-17",
+      "DEV-18",
+      "DEV-20",
+      "DEV-21",
+      "DEV-22",
+      "DEV-23",
+      "DEV-24"
+    ],
+    "currentSourceGenerationRequests": 48,
+    "offline": {
+      "passed": 124,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "receipt": "backend/target/chat-v5-full/v5-complete-capture-gates.log",
+      "freezeGateTestsPassed": 7
+    },
+    "receipts": [
+      {
+        "path": "backend/target/chat-v5-full/target/evaluation-capture-focus.json",
+        "sha256": "0d720c720c671365741c7e1575e191d36a60c24c4a66788378c10544f7f0302c",
+        "finishedAt": "2026-11-29T18:19:57.934906300Z"
+      },
+      {
+        "path": "backend/target/chat-v5-full/target/evaluation-capture-current24.json",
+        "sha256": "ad1bcf0bb61dd5f5b806b6d886a1c42e28b417073dab70dd71b6b642d1b89aeb",
+        "finishedAt": "2026-11-29T18:24:30.091396900Z"
+      }
+    ],
+    "latestCases": [
+      {
+        "id": "DEV-01",
+        "status": "PASSED",
+        "completedTurns": 3,
+        "generationRequests": 7,
+        "failure": ""
+      },
+      {
+        "id": "DEV-02",
+        "status": "PASSED",
+        "completedTurns": 3,
+        "generationRequests": 7,
+        "failure": ""
+      },
+      {
+        "id": "DEV-03",
+        "status": "API_FAILURE",
+        "completedTurns": 2,
+        "generationRequests": 9,
+        "failure": "ServerException:503 503 UNAVAILABLE. This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try ag at com.conglapdev.fashionecommerce.chat.GeminiChatModel$1.next(GeminiChatModel.java:167)"
+      },
+      {
+        "id": "DEV-04",
+        "status": "API_FAILURE",
+        "completedTurns": 2,
+        "generationRequests": 9,
+        "failure": "ClientException:429 429 RESOURCE_EXHAUSTED. You exceeded your current quota, please check your plan and billing details. For more informatio at com.conglapdev.fashionecommerce.chat.GeminiChatModel$1.next(GeminiChatModel.java:167) quota=* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits."
+      },
+      {
+        "id": "DEV-05",
+        "status": "API_FAILURE",
+        "completedTurns": 0,
+        "generationRequests": 2,
+        "failure": "ClientException:429 429 RESOURCE_EXHAUSTED. You exceeded your current quota, please check your plan and billing details. For more informatio at com.conglapdev.fashionecommerce.chat.GeminiChatModel$1.next(GeminiChatModel.java:167) quota=* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits."
+      },
+      {
+        "id": "DEV-08",
+        "status": "PASSED",
+        "completedTurns": 3,
+        "generationRequests": 9,
+        "failure": ""
+      },
+      {
+        "id": "DEV-19",
+        "status": "PASSED",
+        "completedTurns": 3,
+        "generationRequests": 5,
+        "failure": ""
+      }
+    ],
+    "holdoutOpened": false,
+    "frozen": false,
+    "humanRubricScores": "PENDING_INDEPENDENT_REVIEW",
+    "resumeCommand": "powershell -NoProfile -File tools/run_chat_v5_evaluation.ps1 -Split development -CaseIds DEV-03,DEV-04,DEV-05,DEV-06,DEV-07,DEV-09,DEV-10,DEV-11,DEV-12,DEV-13,DEV-14,DEV-15,DEV-16,DEV-17,DEV-18,DEV-20,DEV-21,DEV-22,DEV-23,DEV-24 -MaxRequests 250",
+    "resumeCondition": "Same source/config and catalog fingerprint; if catalog changes, rerun all 24 on one new snapshot."
+  }
 }

@@ -34,22 +34,8 @@ public class RedisChatSessionStore {
             """, Long.class);
     private final StringRedisTemplate redis;
     private final ObjectMapper json;
-    public record StoredTurn(String fingerprint, String state, Result result,
-                             com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria criteria, BodyProfile bodyProfile, UserNeed userNeed, AiChatTypes.State aiState) {
-        public StoredTurn {
-            bodyProfile = bodyProfile == null ? BodyProfile.empty() : bodyProfile;
-            userNeed = userNeed == null ? UserNeed.from(criteria == null ? com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria.empty() : criteria, bodyProfile, true) : userNeed;
-        }
-        public StoredTurn(String fingerprint, String state, Result result, com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria criteria, BodyProfile body) {
-            this(fingerprint, state, result, criteria, body, null);
-        }
-        public StoredTurn(String fingerprint,String state,Result result,com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria criteria,BodyProfile body,UserNeed need) {
-            this(fingerprint,state,result,criteria,body,need,null);
-        }
-        public StoredTurn(String fingerprint, String state, Result result, com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria criteria) {
-            this(fingerprint, state, result, criteria, BodyProfile.empty());
-        }
-    }
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record StoredTurn(String fingerprint, String state, Result result, AiChatTypes.State aiState) {}
     public record Lease(String sessionKey, String turnKey, String lockToken, Session session, StoredTurn existing) {}
     public RedisChatSessionStore(StringRedisTemplate redis, ObjectMapper json) { this.redis = redis; this.json = json; }
 
@@ -72,7 +58,7 @@ public class RedisChatSessionStore {
                 if (session == null) session = Session.empty();
                 if (existing == null) {
                     if (session.messages().size() >= 50) throw error(HttpStatus.CONFLICT, "CHAT_SESSION_LIMIT");
-                    write(turnKey, new StoredTurn(requestFingerprint(request), "RUNNING", null, session.criteria()));
+                    write(turnKey, new StoredTurn(requestFingerprint(request), "RUNNING", null, null));
                 }
                 return new Lease(sessionKey, turnKey, token, session, existing);
             } catch (RuntimeException failure) {
@@ -83,15 +69,9 @@ public class RedisChatSessionStore {
         catch (RuntimeException failure) { throw error(HttpStatus.SERVICE_UNAVAILABLE, "CHAT_UNAVAILABLE"); }
     }
 
-    public void finish(Lease lease, Request request, Result result,
-                       com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria criteria) {
-        var old = lease.session();
-        finish(lease, request, result, new Session(criteria, old.messages(), result.products(), result.suggestedActions(),
-                old.bodyProfile(), old.genderConfirmed(), old.shownProductIds(), old.pendingQuestion(), old.searchMessage()));
-    }
     public void finish(Lease lease, Request request, Result result, Session state) {
         var session = state.recordExchange(lease.session().messages(),request,result);
-        var turn = new StoredTurn(requestFingerprint(request), "DONE", result, state.criteria(), state.bodyProfile(), state.userNeed(),state.aiState());
+        var turn = new StoredTurn(requestFingerprint(request), "DONE", result, state.aiState());
         try {
             Long committed = redis.execute(COMMIT, List.of(lease.sessionKey() + ":lock", lease.sessionKey(), lease.turnKey()),
                     lease.lockToken(), json.writeValueAsString(session), json.writeValueAsString(turn));
@@ -101,7 +81,7 @@ public class RedisChatSessionStore {
     }
     public void fail(Lease lease, Request request) {
         try {
-            var failed = new StoredTurn(requestFingerprint(request), "FAILED", null, lease.session().criteria());
+            var failed = new StoredTurn(requestFingerprint(request), "FAILED", null, null);
             redis.execute(FAIL, List.of(lease.sessionKey() + ":lock", lease.turnKey()),
                     lease.lockToken(), json.writeValueAsString(failed));
         } catch (Exception failure) { throw error(HttpStatus.SERVICE_UNAVAILABLE, "CHAT_UNAVAILABLE"); }

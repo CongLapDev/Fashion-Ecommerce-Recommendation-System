@@ -86,10 +86,14 @@ class ChatCatalogIntegrationTest {
         var black = new ProductVariant(product, UUID.randomUUID().toString(), new BigDecimal("450000"));
         black.update(black.getSku(), "M", "Đen", "#000000", new BigDecimal("450000"), null, null, true);
         em.persist(black); em.flush(); stock(black, 2, 0);
-        var query = new ChatQueryService(catalog, inventory, (u,s) -> List.of());
-        var prefs = new ChatContracts.Preferences(null, null, List.of("COLOR:trang"), null, false, null);
-        var need = ChatContracts.UserNeed.from(Criteria.empty(), ChatContracts.BodyProfile.empty(), true).withPreferences(prefs);
-        var result = query.verifyNeed(need, List.of(black.getId(), small.getId()));
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var values = json.convertValue(AiChatTypes.Need.empty("SELF"), java.util.Map.class);
+        values.put("negatives", List.of(new AiChatTypes.Negative(AiChatTypes.Field.COLOR,
+                AiChatTypes.PredicateOp.NOT_IN, List.of("trang"), null)));
+        var need = json.convertValue(values, AiChatTypes.Need.class);
+        var state = new AiChatTypes.State(5, 0, need, List.of(), List.of(), List.of(), List.of(), "NONE", AiChatTypes.Intent.SEARCH);
+        var tools = new AiCatalogTools(catalog, inventory, state, List.of());
+        var result = tools.search(new AiChatTypes.Search(List.of(), List.of(), null)).products().stream().map(AiCatalogTools.Candidate::variant).toList();
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().availableSizes()).containsExactly("M");
         assertThat(result.getFirst().availableColors()).containsExactly("Đen");

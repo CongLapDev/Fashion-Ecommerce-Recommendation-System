@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static com.conglapdev.fashionecommerce.chat.ChatContracts.*;
 import com.conglapdev.fashionecommerce.shared.read.ClientIpReader;
-import com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Criteria;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.UUID;
@@ -29,7 +28,7 @@ class ChatControllerTest {
     @AfterEach void close() { controller.close(); }
     @Test void guestReceivesValidatedResultAndDoneInOneFiniteSseResponse() throws Exception {
         when(sessions.begin(null, secret, request, "127.0.0.1")).thenReturn(lease);
-        when(service.answer(any(), any(), any(), any(), any())).thenReturn(new ChatService.Answer(result, Criteria.empty()));
+        when(service.answer(any(), any(), any(), any(), any())).thenReturn(new ChatService.Answer(result, Session.empty()));
         var opened = mvc.perform(post("/v1/chat/stream").header("X-Chat-Token", secret).contentType(MediaType.APPLICATION_JSON)
                 .content(new ObjectMapper().writeValueAsString(request))).andExpect(request().asyncStarted()).andReturn();
         opened.getAsyncResult(5000);
@@ -52,7 +51,7 @@ class ChatControllerTest {
     }
     @Test void failedCommitEmitsErrorAndNeverPublishesResultOrDone() throws Exception {
         when(sessions.begin(null,secret,request,"127.0.0.1")).thenReturn(lease);
-        when(service.answer(any(),any(),any(),any(),any())).thenReturn(new ChatService.Answer(result,Criteria.empty()));
+        when(service.answer(any(),any(),any(),any(),any())).thenReturn(new ChatService.Answer(result,Session.empty()));
         doThrow(new IllegalStateException("commit failed")).when(sessions).finish(eq(lease),eq(request),eq(result),any(Session.class));
         var opened=mvc.perform(post("/v1/chat/stream").header("X-Chat-Token",secret).contentType(MediaType.APPLICATION_JSON).content(new ObjectMapper().writeValueAsString(request))).andReturn();
         opened.getAsyncResult(5000);

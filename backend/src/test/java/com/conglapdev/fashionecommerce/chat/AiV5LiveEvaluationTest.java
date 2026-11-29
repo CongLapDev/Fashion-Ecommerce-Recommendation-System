@@ -51,7 +51,7 @@ class AiV5LiveEvaluationTest {
                 public void close(){delegate.close();}
             };
         };
-        var engine=new AiChatEngine(paced,reader,inventory,(u,s)->List.of(),new AiNeedReducer(json),new AiFactGuard(),new AiVerifiedRenderer(),json);
+        var engine=new ChatService(paced,reader,inventory,(u,s)->List.of(),new AiNeedReducer(json),new AiFactGuard(),new AiVerifiedRenderer(),json);
         var report=new ArrayList<Map<String,Object>>();var failed=new ArrayList<String>();
         var metadata=new LinkedHashMap<String,Object>();
         metadata.put("evaluationStartedAt",java.time.Instant.now().toString());
@@ -154,7 +154,7 @@ class AiV5LiveEvaluationTest {
         if(expected.path("comparison").asBoolean())assertThat(state.lastResponse().comparisonPoints()).isNotEmpty();
         if(expected.path("outfit").asBoolean()) {assertThat(result.products()).hasSizeGreaterThanOrEqualTo(2);assertThat(state.lastResponse().outfitPlan()).isNotNull();}
         if(expected.has("anchorOrdinal")) {int ordinal=expected.get("anchorOrdinal").asInt()-1;assertThat(n.anchors()).contains(prior.aiState().views().getLast().products().get(ordinal));}
-        if(expected.path("noRepeat").asBoolean())assertThat(result.products().stream().map(Variant->Variant.productId())).doesNotContainAnyElementsOf(prior.products().stream().map(Variant->Variant.productId()).toList());
+        if(expected.path("noRepeat").asBoolean())assertThat(result.products().stream().map(Variant->Variant.productId())).doesNotContainAnyElementsOf(prior.aiState()==null||prior.aiState().views().isEmpty()?List.of():prior.aiState().views().getLast().products());
         for(var entry:Map.of("noWarmthClaim",Attribute.WARMTH,"noWaterproofClaim",Attribute.WATERPROOF,"noStretchClaim",Attribute.STRETCH).entrySet())if(expected.path(entry.getKey()).asBoolean()) {
             assertThat(n.askedAttributes().contains(entry.getValue())||n.requiredAttributes().contains(entry.getValue())).isTrue();
             assertThat(result.reply()).contains("chưa có");

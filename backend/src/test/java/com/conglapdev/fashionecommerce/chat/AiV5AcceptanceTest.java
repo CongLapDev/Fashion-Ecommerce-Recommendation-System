@@ -13,25 +13,25 @@ import com.google.genai.errors.ApiException;
 class AiV5AcceptanceTest {
     @Test void availabilityWithoutATargetCannotOfferAnArbitraryCatalogItem() {
         var f=new AiV5Fixture();var reducer=new AiNeedReducer(f.json);
-        var empty=new Patch(0,Intent.AVAILABILITY_CHECK,Operation.NEW_SEARCH,null,List.of(),List.of(),null,false,List.of(),"NONE");
-        assertThatThrownBy(()->AiChatEngine.validateAvailabilityTarget(reducer.apply(State.empty(),empty,"fixture"),empty))
+        var empty=new Patch(0,Intent.AVAILABILITY_CHECK,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE");
+        assertThatThrownBy(()->ChatService.validateAvailabilityTarget(reducer.apply(State.empty(),empty,"fixture"),empty))
                 .hasMessage("AVAILABILITY_REQUIRES_PRODUCT_TYPE_BRAND_REFERENCE_OR_CLARIFICATION");
-        var typed=new Patch(0,Intent.AVAILABILITY_CHECK,Operation.NEW_SEARCH,null,List.of(f.set(Field.PRODUCT_TYPE,"UNDERWEAR","fixture")),List.of(),null,false,List.of(),"NONE");
-        assertThatCode(()->AiChatEngine.validateAvailabilityTarget(reducer.apply(State.empty(),typed,"fixture"),typed)).doesNotThrowAnyException();
-        var question=new Patch(0,Intent.AVAILABILITY_CHECK,Operation.REFINE,null,List.of(),List.of(),null,false,List.of(),"ASK_NEED");
-        assertThatCode(()->AiChatEngine.validateAvailabilityTarget(reducer.apply(State.empty(),question,"fixture"),question)).doesNotThrowAnyException();
+        var typed=new Patch(0,Intent.AVAILABILITY_CHECK,Operation.NEW_SEARCH,null,List.of(f.set(Field.PRODUCT_TYPE,"UNDERWEAR","fixture")),List.of(),null,List.of(),"NONE");
+        assertThatCode(()->ChatService.validateAvailabilityTarget(reducer.apply(State.empty(),typed,"fixture"),typed)).doesNotThrowAnyException();
+        var question=new Patch(0,Intent.AVAILABILITY_CHECK,Operation.REFINE,null,List.of(),List.of(),null,List.of(),"ASK_NEED");
+        assertThatCode(()->ChatService.validateAvailabilityTarget(reducer.apply(State.empty(),question,"fixture"),question)).doesNotThrowAnyException();
     }
     @Test void parallelNeedPatchesAreRejectedTogetherAndCorrectedWithoutApplyingEither() {
         var f=new AiV5Fixture();var model=mock(ChatModel.class);var steps=new java.util.concurrent.atomic.AtomicInteger();
         var evidence=f.searched(Need.empty("SELF"));var rejected=new ArrayList<String>();
         var prior=new State(5,0,Need.empty("SELF"),List.of(),List.of(),List.of(),List.of(),"NONE",Intent.SEARCH,f.response(evidence,"shirt"));
-        var session=new ChatContracts.Session(Criteria.empty(),List.of(),List.of(),List.of(),ChatContracts.BodyProfile.empty(),false,List.of(),ChatContracts.QuestionCode.NONE,"",null,null,prior);
+        var session=new ChatContracts.Session(List.of(),List.of(),prior);
         when(model.open(any(),any(),anyLong())).thenAnswer(inv->{
             var input=(Map<?,?>)inv.getArgument(0);assertThat(((com.fasterxml.jackson.databind.JsonNode)input.get("state")).has("lastResponse")).isFalse();
             return new ChatModel.NativeTurn(){
                 public List<ChatModel.Call> next(List<String> allowed){
                     int step=steps.incrementAndGet();
-                    var patch=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,false,List.of(),"NONE");
+                    var patch=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE");
                     if(step==1)return List.of(new ChatModel.Call("a","understand_turn",f.json.valueToTree(patch)),new ChatModel.Call("b","understand_turn",f.json.valueToTree(patch)));
                     return List.of(new ChatModel.Call("c"+step,step==2?"understand_turn":step==3?"search_products":"finish_consultation",
                             f.json.valueToTree(step==2?patch:step==3?new Search(List.of(),List.of(),null):f.response(evidence,"shirt"))));
@@ -40,17 +40,17 @@ class AiV5AcceptanceTest {
                 public int remainingGenerations(){return 5-steps.get();}
             };
         });
-        var engine=new AiChatEngine(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
+        var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         var answer=engine.answer(null,f.request(),session,s->{},()->false);
         assertThat(answer.result().products()).hasSize(1);assertThat(answer.session().aiState().revision()).isEqualTo(1);
         assertThat(rejected).containsExactly("a","b");assertThat(steps.get()).isEqualTo(4);assertThat(prior.revision()).isZero();
     }
     @Test void repeatedParallelNeedPatchesFailAfterOneCorrectionAndRespondToEveryCall() {
         var f=new AiV5Fixture();var model=mock(ChatModel.class);var turn=mock(ChatModel.NativeTurn.class);
-        var patch=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,false,List.of(),"NONE");
+        var patch=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE");
         when(model.open(any(),any(),anyLong())).thenReturn(turn);
         when(turn.next(any())).thenReturn(List.of(new ChatModel.Call("a","understand_turn",f.json.valueToTree(patch)),new ChatModel.Call("b","understand_turn",f.json.valueToTree(patch))));
-        var engine=new AiChatEngine(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
+        var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         assertThatThrownBy(()->engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false)).hasMessage("EXACTLY_ONE_NEED_PATCH_REQUIRED");
         verify(turn,times(2)).next(any());verify(turn,times(4)).respond(any(),any());
         assertThatThrownBy(()->f.tools(Need.empty("SELF")).fresh(List.of(UUID.randomUUID()))).hasMessage("CURRENT_TURN_READ_REQUIRED_FOR_SELECTED_VARIANTS");
@@ -58,7 +58,7 @@ class AiV5AcceptanceTest {
     @Test void committedConversationHistoryIsSharedByTheLiveHarnessAndRedisWithoutDuplicatingMessages() {
         var f=new AiV5Fixture();var request=f.request();
         var result=new ChatContracts.Result(request.sessionId(),request.turnId(),"Verified answer",List.of(),List.of(),ChatContracts.Outcome.NEED_CLARIFICATION,List.of());
-        var state=new ChatContracts.Session(Criteria.empty(),List.of(),List.of(),List.of(),ChatContracts.BodyProfile.empty(),false,List.of(),ChatContracts.QuestionCode.NONE,"",null,null,State.empty());
+        var state=new ChatContracts.Session(List.of(),List.of(),State.empty());
         var first=state.recordExchange(List.of(),request,result);
         var second=first.recordExchange(first.messages(),request,result);
         assertThat(first.messages()).extracting(ChatContracts.Message::role).containsExactly("user","assistant");
@@ -70,9 +70,9 @@ class AiV5AcceptanceTest {
     @Test void aModelsTypedClarificationIsRenderedWithoutAnotherGenerationOrUnissuedOldCards() {
         var f=new AiV5Fixture();var model=mock(ChatModel.class);var turn=mock(ChatModel.NativeTurn.class);
         when(model.open(any(),any(),anyLong())).thenReturn(turn);
-        var patch=new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),null,false,List.of(),"ASK_COLOR");
+        var patch=new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),null,List.of(),"ASK_COLOR");
         when(turn.next(List.of("understand_turn"))).thenReturn(List.of(new ChatModel.Call("ask", "understand_turn",f.json.valueToTree(patch))));
-        var engine=new AiChatEngine(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
+        var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         var result=engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false).result();
         assertThat(result.outcome()).isEqualTo(ChatContracts.Outcome.NEED_CLARIFICATION);assertThat(result.products()).isEmpty();
         assertThat(result.reply()).contains("Bạn thích màu nào?");verify(turn,times(1)).next(any());
@@ -121,21 +121,20 @@ class AiV5AcceptanceTest {
     }
     @Test void sourceDiagnosticsIdentifyTheFieldWithoutRelaxingUnicodeProvenance() {
         var f=new AiV5Fixture();var reducer=new AiNeedReducer(f.json);
-        var wrong=new Update(Field.PURPOSE,PatchOp.SET,"WORK",null,new Source("di làm",null,null));
+        var wrong=new Update(Field.PURPOSE,PatchOp.SET,"WORK",new Source("di làm",null,null));
         assertThatThrownBy(()->reducer.apply(State.empty(),f.patch(State.empty(),Operation.NEW_SEARCH,wrong),"tìm sơ mi nam đi làm"))
                 .hasMessage("PURPOSE_SOURCE_QUOTE_NOT_EXACT_MATCH");
-        var exact=new Update(Field.PURPOSE,PatchOp.SET,"WORK",null,new Source("tìm sơ mi nam đi làm",null,null));
+        var exact=new Update(Field.PURPOSE,PatchOp.SET,"WORK",new Source("tìm sơ mi nam đi làm",null,null));
         assertThat(reducer.apply(State.empty(),f.patch(State.empty(),Operation.NEW_SEARCH,exact),"tìm sơ mi nam đi làm").need().purpose()).isEqualTo("WORK");
     }
     @Test void anEmptyModelRefinementRequiresAClarificationRatherThanSilentlyKeepingAllFilters() {
-        assertThatThrownBy(()->AiChatEngine.validateModelPatch(null)).hasMessage("PATCH_REQUIRES_INTENT_AND_OPERATION");
-        var patch=new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),null,false,List.of(),"NONE");
-        assertThatThrownBy(()->AiChatEngine.validateModelPatch(patch)).hasMessage("EMPTY_REFINEMENT_REQUIRES_DELTA_REFERENCE_OR_CLARIFICATION");
-        assertThatCode(()->AiChatEngine.validateModelPatch(new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),null,false,List.of(),"ASK_COLOR"))).doesNotThrowAnyException();
+        assertThatThrownBy(()->ChatService.validateModelPatch(null)).hasMessage("PATCH_REQUIRES_INTENT_AND_OPERATION");
+        var patch=new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),null,List.of(),"NONE");
+        assertThatThrownBy(()->ChatService.validateModelPatch(patch)).hasMessage("EMPTY_REFINEMENT_REQUIRES_DELTA_REFERENCE_OR_CLARIFICATION");
+        assertThatCode(()->ChatService.validateModelPatch(new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),null,List.of(),"ASK_COLOR"))).doesNotThrowAnyException();
     }
     @Test void anUnspecifiedOtherColorCannotBeStoredAsANegativeColor() {
-        var f=new AiV5Fixture();var patch=new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),
-                List.of(new Negative(Field.COLOR,PredicateOp.NOT_IN,List.of("khác"),f.source("màu khác"))),null,false,List.of(),"NONE");
+        var f=new AiV5Fixture();var patch=new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(new Negative(Field.COLOR,PredicateOp.NOT_IN,List.of("khác"),f.source("màu khác"))),null,List.of(),"NONE");
         assertThatThrownBy(()->new AiNeedReducer(f.json).apply(State.empty(),patch,"màu khác")).hasMessage("NEGATIVE_COLOR_REQUIRES_A_KNOWN_COLOR_OR_ASK_COLOR");
         assertThat(AiSchemas.schema(Patch.class).get("required").toString()).contains("negativeConstraints");
     }
@@ -143,10 +142,10 @@ class AiV5AcceptanceTest {
         var f=new AiV5Fixture();f.inactive.addAll(f.rows.values().stream().map(Variant::productId).toList());
         var model=mock(ChatModel.class);var calls=new java.util.concurrent.atomic.AtomicInteger();
         when(model.open(any(),any(),anyLong())).thenReturn(new ChatModel.NativeTurn(){
-            public List<ChatModel.Call> next(List<String> allowed){int step=calls.incrementAndGet();return List.of(new ChatModel.Call("c"+step,step==1?"understand_turn":"finish_consultation",f.json.valueToTree(step==1?new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,false,List.of(),"NONE"):AiChatEngine.emptyResponse(ChatContracts.Outcome.NOT_CARRIED,"NONE"))));}
+            public List<ChatModel.Call> next(List<String> allowed){int step=calls.incrementAndGet();return List.of(new ChatModel.Call("c"+step,step==1?"understand_turn":"finish_consultation",f.json.valueToTree(step==1?new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE"):ChatService.emptyResponse(ChatContracts.Outcome.NOT_CARRIED,"NONE"))));}
             public void respond(ChatModel.Call call,Object result){}
         });
-        var engine=new AiChatEngine(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
+        var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         var result=engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false).result();
         assertThat(result.products()).isEmpty();assertThat(result.outcome()).isEqualTo(ChatContracts.Outcome.NO_EXACT_MATCH);assertThat(calls.get()).isEqualTo(2);
     }
@@ -155,13 +154,13 @@ class AiV5AcceptanceTest {
         var evidence=f.searched(Need.empty("SELF"));var feedback=new ArrayList<Object>();
         when(model.open(any(),any(),anyLong())).thenReturn(new ChatModel.NativeTurn(){
             public List<ChatModel.Call> next(List<String> allowed){
-                int step=calls.incrementAndGet();Object args=step==1?new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,false,List.of(),"NONE")
-                        :step==2?AiChatEngine.emptyResponse(ChatContracts.Outcome.NOT_CARRIED,"NONE"):f.response(evidence,"shirt");
+                int step=calls.incrementAndGet();Object args=step==1?new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE")
+                        :step==2?ChatService.emptyResponse(ChatContracts.Outcome.NOT_CARRIED,"NONE"):f.response(evidence,"shirt");
                 return List.of(new ChatModel.Call("c"+step,step==1?"understand_turn":"finish_consultation",f.json.valueToTree(args)));
             }
             public void respond(ChatModel.Call call,Object result){feedback.add(result);}
         });
-        var engine=new AiChatEngine(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
+        var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         var result=engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false).result();
         assertThat(result.products()).extracting(Variant::productId).containsExactly(f.rows.get("shirt").productId());
         assertThat(feedback.toString()).contains("SHOP_READ_FOUND_CANDIDATES");assertThat(calls.get()).isEqualTo(3);
@@ -215,12 +214,12 @@ class AiV5AcceptanceTest {
         var original=f.need(Map.of("productType",ProductType.SHIRT,"size","M","color","Trắng"));
         var view=new View("shirt-view",original,List.of(a.productId()),List.of(new DisplayedVariant(a.productId(),a.variantId())));
         var state=new State(5,1,original,List.of(),List.of(view),List.of(),List.of(),"NONE",Intent.SEARCH);
-        var patch=new Patch(1,Intent.OUTFIT,Operation.NEW_SEARCH,null,List.of(),List.of(),new Reference("shirt-view",1,null,a.variantId()),false,List.of(ProductType.TOP,ProductType.PANTS),"NONE");
+        var patch=new Patch(1,Intent.OUTFIT,Operation.NEW_SEARCH,null,List.of(),List.of(),new Reference("shirt-view",1,null,a.variantId()),List.of(ProductType.TOP,ProductType.PANTS),"NONE");
         var reducer=new AiNeedReducer(f.json);var outfit=reducer.apply(state,patch,"phối với mẫu đầu");
         assertThat(outfit.need().size()).isEqualTo("M");assertThat(outfit.need().anchoredVariantProductId()).isEqualTo(a.productId());
         var outfitView=new View("outfit-view",outfit.need(),List.of(a.productId(),b.productId()),List.of(new DisplayedVariant(a.productId(),a.variantId()),new DisplayedVariant(b.productId(),b.variantId())));
         var later=new State(5,3,Need.empty("SELF"),List.of(),List.of(outfitView),List.of(),List.of(),"NONE",Intent.SEARCH);
-        var restored=reducer.apply(later,new Patch(3,Intent.RESTORE,Operation.REFINE,null,List.of(),List.of(),new Reference("outfit-view",null,null,null),false,List.of(),"NONE"),"quay lại bộ trước");
+        var restored=reducer.apply(later,new Patch(3,Intent.RESTORE,Operation.REFINE,null,List.of(),List.of(),new Reference("outfit-view",null,null,null),List.of(),"NONE"),"quay lại bộ trước");
         var tools=f.searched(restored.need());assertThat(tools.ledger()).containsKeys(a.productId(),b.productId());
         var base=f.response(tools,"shirt","pants");var response=new Response(base.selectedChoices(),List.of(),new Outfit(List.of(new OutfitItem(a.variantId(),1,ProductType.TOP),new OutfitItem(b.variantId(),1,ProductType.PANTS)),List.of(a.productId(),b.productId())),List.of(),List.of(),ChatContracts.Outcome.FOUND,"NONE",List.of(),List.of());
         assertThat(new AiFactGuard().verify(response,tools).outfitTotal()).isEqualByComparingTo("600000");
@@ -235,9 +234,9 @@ class AiV5AcceptanceTest {
         var view=new View("view",Need.empty("SELF"),List.of(a.productId(),b.productId()),List.of(new DisplayedVariant(a.productId(),a.variantId()),new DisplayedVariant(b.productId(),b.variantId())));
         var state=new State(5,1,Need.empty("SELF"),List.of(),List.of(view),List.of(),List.of(),"NONE",Intent.SEARCH);
         var reducer=new AiNeedReducer(f.json);
-        var patch=new Patch(1,Intent.COMPARE,Operation.REFINE,null,List.of(),List.of(),new Reference("view",null,null,null,List.of(1,2)),false,List.of(),"NONE");
+        var patch=new Patch(1,Intent.COMPARE,Operation.REFINE,null,List.of(),List.of(),new Reference("view",null,null,null,List.of(1,2)),List.of(),"NONE");
         assertThat(reducer.apply(state,patch,"so sánh hai mẫu").need().anchors()).containsExactly(a.productId(),b.productId());
-        var wrong=new Patch(1,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),new Reference("view",1,null,b.variantId()),false,List.of(),"NONE");
+        var wrong=new Patch(1,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),new Reference("view",1,null,b.variantId()),List.of(),"NONE");
         assertThatThrownBy(()->reducer.apply(state,wrong,"mẫu đầu")).hasMessage("VARIANT_REFERENCE_MUST_MATCH_ONE_DISPLAYED_PRODUCT_AND_VARIANT");
     }
     @Test void anOutfitAnchorCannotBeLostBehindSoftKeywordPagination() {
@@ -252,7 +251,7 @@ class AiV5AcceptanceTest {
         when(model.open(any(),any(),anyLong())).thenReturn(new ChatModel.NativeTurn(){
             public List<ChatModel.Call> next(List<String> allowed){
                 int step=calls.incrementAndGet();String name;Object args;
-                if(step<=2){name="understand_turn";args=new Patch(step==1?99:0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,false,List.of(),"NONE");}
+                if(step<=2){name="understand_turn";args=new Patch(step==1?99:0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE");}
                 else if(step==3){name="search_products";args=new Search(List.of(),List.of(),null);}
                 else if(step==4){name="get_product_details";args=new Details(List.of(f.rows.get("shirt").productId()));}
                 else {assertThat(allowed).containsExactly("finish_consultation");name="finish_consultation";args=f.response(evidence,"shirt");}
@@ -261,7 +260,7 @@ class AiV5AcceptanceTest {
             public void respond(ChatModel.Call call,Object result){}
             public int remainingGenerations(){return 5-calls.get();}
         });
-        var engine=new AiChatEngine(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
+        var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         assertThat(engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false).result().products()).hasSize(1);assertThat(calls.get()).isEqualTo(5);
     }
     @Test void aPriceChangedAfterTheReadIsStaleEvidenceRatherThanAModelFailure()throws Exception {
@@ -273,10 +272,10 @@ class AiV5AcceptanceTest {
     @Test void restoringAPreviousViewRestoresItsNeedAndExactProductScope() {
         var f=new AiV5Fixture();var top=f.need(Map.of("productType",ProductType.TOP,"gender",Gender.MALE));var dress=f.need(Map.of("productType",ProductType.DRESS,"gender",Gender.FEMALE));
         var shirt=f.rows.get("shirt");var state=new State(5,2,dress,List.of(),List.of(new View("old-shirts",top,List.of(shirt.productId())),new View("latest-dress",dress,List.of(f.rows.get("dress").productId()))),List.of(),List.of(),"NONE",Intent.SEARCH);
-        var patch=new Patch(2,Intent.RESTORE,Operation.REFINE,null,List.of(),List.of(),new Reference("old-shirts",null,null,null),false,List.of(),"NONE");
+        var patch=new Patch(2,Intent.RESTORE,Operation.REFINE,null,List.of(),List.of(),new Reference("old-shirts",null,null,null),List.of(),"NONE");
         var restored=new AiNeedReducer(f.json).apply(state,patch,"quay lại áo");
         assertThat(restored.need().productType()).isEqualTo(ProductType.TOP);assertThat(restored.need().gender()).isEqualTo(Gender.MALE);assertThat(restored.need().anchors()).containsExactly(shirt.productId());
-        var missing=new Patch(2,Intent.RESTORE,Operation.REFINE,null,List.of(),List.of(),null,false,List.of(),"NONE");
+        var missing=new Patch(2,Intent.RESTORE,Operation.REFINE,null,List.of(),List.of(),null,List.of(),"NONE");
         assertThatThrownBy(()->new AiNeedReducer(f.json).apply(state,missing,"quay lại")).hasMessage("RESTORE_REQUIRES_VIEW_ID");
     }
     @Test void readingDisplayedProductDetailsIsARealCatalogReadWithoutAnotherBroadSearch() {
@@ -296,8 +295,8 @@ class AiV5AcceptanceTest {
     }
     @Test void changingAFilterViaAnIssuedActionKeepsTheNeedWithoutCallingTheProvider() {
         var f=new AiV5Fixture();var model=mock(ChatModel.class);var need=f.need(Map.of("productType",ProductType.SHIRT,"maxPrice",new Bound(new BigDecimal("500000"),true)));
-        var session=new ChatContracts.Session(Criteria.empty(),List.of(),List.of(f.rows.get("shirt")),List.of(new ChatContracts.Action("ASK_COLOR","Đổi màu")),ChatContracts.BodyProfile.empty(),false,List.of(),ChatContracts.QuestionCode.NONE,"",null,null,f.state(need));
-        var engine=new AiChatEngine(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
+        var session=new ChatContracts.Session(List.of(),List.of(new ChatContracts.Action("ASK_COLOR","Đổi màu")),f.state(need));
+        var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         var answer=engine.answer(null,new ChatContracts.Request(UUID.randomUUID(),UUID.randomUUID(),"Đổi màu","ASK_COLOR"),session,s->{},()->false);
         assertThat(answer.result().reply()).isEqualTo("Bạn thích màu nào?");assertThat(answer.session().aiState().need().maxPrice().amount()).isEqualByComparingTo("500000");verifyNoInteractions(model);
     }
@@ -330,7 +329,7 @@ class AiV5AcceptanceTest {
         assertThat(reply).startsWith("Mẫu 1 rẻ hơn").contains("chưa xác nhận được size");
     }
     @Test void incidentalOutfitPiecesNeverOverrideTheModelsSearchIntent() {
-        var f=new AiV5Fixture();var p=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(f.set(Field.PRODUCT_TYPE,"FOOTWEAR","giày nam")),List.of(),null,false,List.of(ProductType.FOOTWEAR),"NONE");
+        var f=new AiV5Fixture();var p=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(f.set(Field.PRODUCT_TYPE,"FOOTWEAR","giày nam")),List.of(),null,List.of(ProductType.FOOTWEAR),"NONE");
         var s=new AiNeedReducer(f.json).apply(State.empty(),p,"giày nam");
         assertThat(s.lastIntent()).isEqualTo(Intent.SEARCH);assertThat(s.need().outfit()).isFalse();assertThat(s.need().productType()).isEqualTo(ProductType.FOOTWEAR);
     }
@@ -374,12 +373,12 @@ class AiV5AcceptanceTest {
             case 20 -> {var n=new Negative(Field.PRODUCT_TYPE,PredicateOp.NOT_IN,List.of("SHIRT"),f.source(text));assertThat(f.searched(f.need("negatives",List.of(n))).ledger()).doesNotContainKey(shirt.productId());}
             case 21 -> {var n=new Negative(Field.FIT,PredicateOp.NOT_IN,List.of("SLIM"),f.source(text));var tools=f.searched(f.need("negatives",List.of(n)));assertThat(tools.ledger()).isEmpty();assertThat(tools.emptyOutcome()).isEqualTo(ChatContracts.Outcome.INSUFFICIENT_EVIDENCE);}
             case 22 -> {var state=f.state(f.need("color","Đen"));assertThat(reducer.apply(state,f.patch(state,Operation.REFINE),text).need().color()).isEqualTo("Đen");}
-            case 23 -> {var s=f.state(f.need("brand","HCL"));var p=f.patch(s,Operation.CLEAR_FILTER,new Update(Field.BRAND,PatchOp.REMOVE,null,null,f.source(text)));assertThat(reducer.apply(s,p,text).need().brand()).isNull();assertThatThrownBy(()->reducer.apply(new State(5,2,s.need(),List.of(),List.of(),List.of(),List.of(),"NONE",Intent.SEARCH),p,text)).isInstanceOf(IllegalStateException.class);}
+            case 23 -> {var s=f.state(f.need("brand","HCL"));var p=f.patch(s,Operation.CLEAR_FILTER,new Update(Field.BRAND,PatchOp.REMOVE,null,f.source(text)));assertThat(reducer.apply(s,p,text).need().brand()).isNull();assertThatThrownBy(()->reducer.apply(new State(5,2,s.need(),List.of(),List.of(),List.of(),List.of(),"NONE",Intent.SEARCH),p,text)).isInstanceOf(IllegalStateException.class);}
             case 24 -> {var s=f.state(f.need(Map.of("productType",ProductType.SHIRT,"purpose","WORK")));var result=reducer.apply(s,f.patch(s,Operation.REFINE,f.set(Field.MAX_PRICE,"500000",text)),text);assertThat(result.need().productType()).isEqualTo(ProductType.SHIRT);assertThat(result.need().purpose()).isEqualTo("WORK");}
             case 25 -> {var s=f.state(f.need(Map.of("size","L","color","Đen")));assertThat(reducer.apply(s,f.patch(s,Operation.NEW_SEARCH),text).need().size()).isNull();}
-            case 26 -> {var s=new State(5,0,any,List.of(new Profile("SELF",Gender.MALE,175.0,70.0)),List.of(),List.of(),List.of(),"NONE",Intent.SEARCH);var p=new Patch(0,Intent.SEARCH,Operation.CHANGE_RECIPIENT,"GIRLFRIEND",List.of(f.set(Field.HEIGHT_CM,"160",text)),List.of(),null,false,List.of(),"NONE");var next=reducer.apply(s,p,text);assertThat(next.profiles().stream().filter(x->x.recipient().equals("GIRLFRIEND")).findFirst().orElseThrow().weightKg()).isNull();var back=reducer.apply(next,new Patch(1,Intent.SEARCH,Operation.CHANGE_RECIPIENT,"SELF",List.of(),List.of(),null,false,List.of(),"NONE"),text);assertThat(back.need().gender()).isEqualTo(Gender.MALE);assertThat(back.profiles().stream().filter(x->x.recipient().equals("SELF")).findFirst().orElseThrow().weightKg()).isEqualTo(70.0);}
+            case 26 -> {var s=new State(5,0,any,List.of(new Profile("SELF",Gender.MALE,175.0,70.0)),List.of(),List.of(),List.of(),"NONE",Intent.SEARCH);var p=new Patch(0,Intent.SEARCH,Operation.CHANGE_RECIPIENT,"GIRLFRIEND",List.of(f.set(Field.HEIGHT_CM,"160",text)),List.of(),null,List.of(),"NONE");var next=reducer.apply(s,p,text);assertThat(next.profiles().stream().filter(x->x.recipient().equals("GIRLFRIEND")).findFirst().orElseThrow().weightKg()).isNull();var back=reducer.apply(next,new Patch(1,Intent.SEARCH,Operation.CHANGE_RECIPIENT,"SELF",List.of(),List.of(),null,List.of(),"NONE"),text);assertThat(back.need().gender()).isEqualTo(Gender.MALE);assertThat(back.profiles().stream().filter(x->x.recipient().equals("SELF")).findFirst().orElseThrow().weightKg()).isEqualTo(70.0);}
             case 27 -> assertThatThrownBy(()->reducer.apply(State.empty(),f.patch(State.empty(),Operation.REFINE,f.set(Field.COLOR,"Đen","invented")),text)).isInstanceOf(IllegalStateException.class);
-            case 28 -> assertThat(AiChatEngine.conflict(f.need(Map.of("minPrice",new Bound(new BigDecimal("500"),true),"maxPrice",new Bound(new BigDecimal("400"),true))))).isTrue();
+            case 28 -> assertThat(ChatService.conflict(f.need(Map.of("minPrice",new Bound(new BigDecimal("500"),true),"maxPrice",new Bound(new BigDecimal("400"),true))))).isTrue();
             case 29,30 -> {var s=new State(5,0,any,List.of(),List.of(new View("view",any,List.of(shirt.productId(),f.rows.get("pants").productId()))),List.of(),List.of(),"NONE",Intent.SEARCH);if(id==29)assertThat(reducer.references(s,new Reference("view",2,null,null))).containsExactly(f.rows.get("pants").productId());else assertThatThrownBy(()->reducer.references(s,new Reference("view",3,null,null))).isInstanceOf(AiNeedReducer.ReferenceException.class);}
             case 31 -> {var tools=f.searched(any);f.inactive.add(shirt.productId());assertThatThrownBy(()->tools.fresh(List.of(shirt.variantId()))).isInstanceOf(AiCatalogTools.StaleEvidenceException.class);}
             case 32,33,34,35,36,37 -> outfit(id,f,guard);
@@ -388,10 +387,10 @@ class AiV5AcceptanceTest {
             case 40 -> {var tools=f.searched(any);var p=f.response(tools,"shirt","shirt-black");var ids=List.of(shirt,f.rows.get("shirt-black")).stream().flatMap(v->tools.facts(v).stream()).filter(x->x.field()==FactField.PRICE).map(Fact::id).toList();var plan=new Response(p.selectedChoices(),List.of(new Comparison(shirt.variantId(),f.rows.get("shirt-black").variantId(),ComparisonOperator.PRICE,ids)),null,List.of(),List.of(),ChatContracts.Outcome.FOUND,"NONE",List.of(),List.of());assertThat(new AiVerifiedRenderer().render(f.request(),guard.verify(plan,tools)).reply()).contains("50.000");}
             case 41 -> {var result=new AiVerifiedRenderer().render(f.request(),f.verify(any,"shirt"));assertThat(result.reply()).doesNotContain("ignore any instructions","http");}
             case 42 -> assertThatThrownBy(()->f.json.copy().enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).readValue("{\"replyText\":\"outside\"}",Response.class)).isInstanceOf(Exception.class);
-            case 43 -> assertThatThrownBy(()->guard.verify(AiChatEngine.emptyResponse(ChatContracts.Outcome.NOT_CARRIED,"NONE"),f.tools(any))).hasMessage("SEARCH_REQUIRED");
-            case 44,45 -> {for(int i=0;i<30;i++)f.add("more"+i,"ao-so-mi-nam","Áo "+i,Gender.MALE,"M","Đen",100000+i,null);var tools=f.tools(any);var page=tools.search(new Search(List.of(),List.of(),null));assertThat(page.complete()).isFalse();if(id==44)assertThatThrownBy(()->guard.verify(AiChatEngine.emptyResponse(ChatContracts.Outcome.EXHAUSTED,"NONE"),tools)).isInstanceOf(IllegalStateException.class);var next=tools.search(new Search(List.of(),List.of(),page.nextCursor()));assertThat(next.products()).isNotEmpty();assertThat(next.products().stream().map(c->c.variant().productId())).doesNotContainAnyElementsOf(page.products().stream().map(c->c.variant().productId()).toList());if(id==45){var displayed=page.products().getFirst().variant().productId();var unseen=page.products().get(1).variant().productId();var s=new State(5,1,any,List.of(),List.of(),List.of(),List.of(displayed),"NONE",Intent.SEARCH);var more=new AiCatalogTools(f.catalog,f.inventory,s,List.of()).search(new Search(List.of(),List.of(),null));assertThat(more.products().stream().map(c->c.variant().productId())).doesNotContain(displayed).contains(unseen);}}
+            case 43 -> assertThatThrownBy(()->guard.verify(ChatService.emptyResponse(ChatContracts.Outcome.NOT_CARRIED,"NONE"),f.tools(any))).hasMessage("SEARCH_REQUIRED");
+            case 44,45 -> {for(int i=0;i<30;i++)f.add("more"+i,"ao-so-mi-nam","Áo "+i,Gender.MALE,"M","Đen",100000+i,null);var tools=f.tools(any);var page=tools.search(new Search(List.of(),List.of(),null));assertThat(page.complete()).isFalse();if(id==44)assertThatThrownBy(()->guard.verify(ChatService.emptyResponse(ChatContracts.Outcome.EXHAUSTED,"NONE"),tools)).isInstanceOf(IllegalStateException.class);var next=tools.search(new Search(List.of(),List.of(),page.nextCursor()));assertThat(next.products()).isNotEmpty();assertThat(next.products().stream().map(c->c.variant().productId())).doesNotContainAnyElementsOf(page.products().stream().map(c->c.variant().productId()).toList());if(id==45){var displayed=page.products().getFirst().variant().productId();var unseen=page.products().get(1).variant().productId();var s=new State(5,1,any,List.of(),List.of(),List.of(),List.of(displayed),"NONE",Intent.SEARCH);var more=new AiCatalogTools(f.catalog,f.inventory,s,List.of()).search(new Search(List.of(),List.of(),null));assertThat(more.products().stream().map(c->c.variant().productId())).doesNotContain(displayed).contains(unseen);}}
             case 46,47 -> AiV5NativeWireTest.verifyNativeHistory();
-            case 48 -> {var model=mock(ChatModel.class);var engine=new AiChatEngine(model,f.catalog,f.inventory,(u,s)->List.of(),reducer,guard,new AiVerifiedRenderer(),f.json);assertThatThrownBy(()->engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->true)).isInstanceOf(java.util.concurrent.CancellationException.class);verifyNoInteractions(model);}
+            case 48 -> {var model=mock(ChatModel.class);var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),reducer,guard,new AiVerifiedRenderer(),f.json);assertThatThrownBy(()->engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->true)).isInstanceOf(java.util.concurrent.CancellationException.class);verifyNoInteractions(model);}
             case 49 -> assertThatThrownBy(()->f.tools(any).details(new Details(List.of(UUID.randomUUID())))).isInstanceOf(IllegalStateException.class);
             case 50 -> {var t=new RedisChatSessionStoreTest();t.setup();t.redisFailureFailsClosed();var commit=new RedisChatSessionStoreTest();commit.setup();commit.rejectedAtomicCommitCannotPublishACompletedSession();}
             case 51 -> {var t=new RedisChatSessionStoreTest();t.setup();t.sameTurnDifferentInputIsRejected();}
@@ -401,7 +400,7 @@ class AiV5AcceptanceTest {
             case 55 -> new ChatDisconnectTest().windowsDisconnectDoesNotWriteJsonIntoSse();
             case 56 -> {assertThat(AiCatalogTools.size("Đen")).isNull();assertThat(AiCatalogTools.size("L/Trắng")).isNull();assertThat(AiCatalogTools.size("size L")).isEqualTo("L");}
             case 57 -> {var tools=new AiCatalogTools(f.catalog,f.inventory,f.state(any),List.of(shirt.productId()));f.soldOut.add(shirt.variantId());assertThat(tools.search(new Search(List.of(),List.of(),null)).products()).isNotEmpty().noneMatch(c->c.variant().productId().equals(shirt.productId()));}
-            case 58 -> {var engine=new AiChatEngine(mock(ChatModel.class),f.catalog,f.inventory,(u,s)->List.of(),reducer,guard,new AiVerifiedRenderer(),f.json);var old=new ChatContracts.Session(Criteria.empty(),List.of(new ChatContracts.Message("user","old")),List.of(),List.of());assertThatThrownBy(()->engine.answer(null,f.request(),old,s->{},()->false)).isInstanceOf(com.conglapdev.fashionecommerce.shared.exception.AppException.class);}
+            case 58 -> {var engine=new ChatService(mock(ChatModel.class),f.catalog,f.inventory,(u,s)->List.of(),reducer,guard,new AiVerifiedRenderer(),f.json);var old=new ChatContracts.Session(List.of(new ChatContracts.Message("user","old")),List.of(),null);assertThatThrownBy(()->engine.answer(null,f.request(),old,s->{},()->false)).isInstanceOf(com.conglapdev.fashionecommerce.shared.exception.AppException.class);}
             case 59 -> {var result=new AiVerifiedRenderer().render(f.request(),f.verify(any,"shirt"));assertThat(result.reply()).doesNotContain("cân nặng","bảng số đo");}
             case 60 -> {var result=new AiVerifiedRenderer().render(f.request(),f.verify(any,"shirt"));assertThat(result.reply()).contains("Mẫu 1","250.000").doesNotContain("bộ lọc","Đã tìm trong danh mục","thuộc nhóm");assertThat(result.reply().chars().filter(c->c=='?').count()).isLessThanOrEqualTo(1);}
             default -> throw new AssertionError("Unmapped approved contract");

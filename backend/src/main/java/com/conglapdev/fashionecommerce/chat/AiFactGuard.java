@@ -8,9 +8,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class AiFactGuard {
-    public record Verified(Response plan,State state,List<Variant> products,BigDecimal outfitTotal,Map<String,Fact> facts,List<ProductType> storeGroups,boolean moreAvailable) {
-        public Verified(Response plan,State state,List<Variant> products,BigDecimal total,Map<String,Fact> facts,List<ProductType> groups){this(plan,state,products,total,facts,groups,false);}
-    }
+    public record Verified(Response plan,State state,List<Variant> products,BigDecimal outfitTotal,List<ProductType> storeGroups,boolean moreAvailable) {}
     public Verified verify(Response response,AiCatalogTools tools) {
         if(response==null||response.outcome()==null)throw invalid();
         String question=Objects.toString(response.nextQuestionCode(),"NONE");
@@ -56,12 +54,12 @@ public class AiFactGuard {
         var outcome=response.outcome();
         if(!products.isEmpty())outcome=ChatContracts.Outcome.FOUND;
         else if(outcome==ChatContracts.Outcome.FOUND)outcome=tools.emptyOutcome();
-        if(products.isEmpty()&&Set.of(ChatContracts.Outcome.NOT_CARRIED,ChatContracts.Outcome.EXHAUSTED,ChatContracts.Outcome.VARIANT_UNAVAILABLE).contains(outcome)) {
+        if(products.isEmpty()&&state.lastIntent()!=Intent.OUTSIDE_CATALOG&&Set.of(ChatContracts.Outcome.NOT_CARRIED,ChatContracts.Outcome.EXHAUSTED,ChatContracts.Outcome.VARIANT_UNAVAILABLE).contains(outcome)) {
             if(outcome==ChatContracts.Outcome.EXHAUSTED&&(!tools.exhaustive()||!state.shown().isEmpty()&&tools.emptyOutcome()==ChatContracts.Outcome.INSUFFICIENT_EVIDENCE))throw invalid();
             if(outcome!=ChatContracts.Outcome.EXHAUSTED&&outcome!=tools.emptyOutcome())outcome=tools.emptyOutcome();
         }
         var checked=new Response(checkedChoices,checkedComparisons,response.outfitPlan(),response.usageAssessments(),response.unknowns(),outcome,response.nextQuestionCode(),response.suggestedActions(),response.contentOrder());
-        return new Verified(checked,state,List.copyOf(products),total,Map.copyOf(facts),state.lastIntent()==Intent.STORE_OVERVIEW?tools.overviewGroups():List.of(),tools.hasMoreThan(products.size()));
+        return new Verified(checked,state,List.copyOf(products),total,state.lastIntent()==Intent.STORE_OVERVIEW?tools.overviewGroups():List.of(),tools.hasMoreThan(products.size()));
     }
     private String comparisonError(Comparison point,List<UUID> selected,Map<String,Fact> facts,Set<String> currentFacts) {
         if(point.operator()==null||point.leftVariantId()==null||point.rightVariantId()==null)return "COMPARISON_REQUIRES_OPERATOR_AND_TWO_SUBJECTS";

@@ -85,7 +85,7 @@ public class ChatCatalogAdapter implements ChatCatalogReader {
                 row.getString("size"), row.getString("color"), row.getBigDecimal("price"), row.getString("material"), row.getBigDecimal("avg_rating"),
                 row.getString("category_slug"), row.getString("category_name"), row.getString("style"),
                 row.getString("gender") == null ? null : Gender.valueOf(row.getString("gender")), List.of(), List.of(),
-                row.getString("reference_description"), row.getLong("total_sold"),List.of(),SearchSignals.empty(),row.getString("brand_name")));
+                row.getString("reference_description"), row.getLong("total_sold"),List.of(),row.getString("brand_name")));
         if (rows.isEmpty()) return rows;
         var tags = new HashMap<UUID, List<String>>();
         jdbc.query("SELECT pt.product_id,t.name FROM product_tags pt JOIN tags t ON t.id=pt.tag_id WHERE pt.product_id IN (:ids) ORDER BY t.name",
@@ -95,7 +95,7 @@ public class ChatCatalogAdapter implements ChatCatalogReader {
         return rows.stream().map(v -> new Variant(v.variantId(), v.productId(), v.name(), v.slug(), v.imageUrl(),
                 v.size(), v.color(), v.price(), v.material(), v.avgRating(), v.categorySlug(), v.categoryName(), v.style(), v.gender(),
                 v.availableSizes(), tags.getOrDefault(v.productId(), List.of()), v.referenceDescription(), v.totalSold(),
-                List.of(), signals(v, tags.getOrDefault(v.productId(), List.of())),v.brandName())).toList();
+                List.of(), v.brandName())).toList();
     }
 
     @Override public List<TypeOption> typeOptions() {
@@ -107,16 +107,6 @@ public class ChatCatalogAdapter implements ChatCatalogReader {
                 new TypeOption("FOOTWEAR",List.of("giay-the-thao-nam","giay-the-thao-nu","giay-sandals-nu")),
                 new TypeOption("ATHLETIC",List.of("giay-the-thao-nam","giay-the-thao-nu")),
                 new TypeOption("SANDAL",List.of("giay-sandals-nu")),new TypeOption("BELT",List.of("that-lung-day-nit-nam")));
-    }
-
-    private SearchSignals signals(Variant v, List<String> tags) {
-        String text = normalize(v.name() + " " + Objects.toString(v.referenceDescription(), "") + " " + String.join(" ", tags));
-        var terms = new LinkedHashSet<>(tags);
-        if (text.matches(".*\\b(mua dong|giu am|giu nhiet|ao len|ao ni|ao khoac|hoodie|sweater)\\b.*")) terms.add("COLD_REFERENCE");
-        if (text.matches(".*\\b(mua he|mac mat|thoang mat|coolmax|cotton|linen)\\b.*")) terms.add("HOT_REFERENCE");
-        if (text.matches(".*\\b(slim|dang om|form om|body)\\b.*")) terms.add("SLIM_REFERENCE");
-        if (text.matches(".*\\b(oversize|form rong|dang rong|loose)\\b.*")) terms.add("LOOSE_REFERENCE");
-        return new SearchSignals(normalize(v.name()).matches(".*\\bunisex\\b.*"), List.copyOf(terms));
     }
 
     private String matches(String field, String key) {

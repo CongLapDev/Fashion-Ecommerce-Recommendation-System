@@ -29,8 +29,6 @@ final class AiSchemas {
         if(c.isEnum())return Map.of("type","string","enum",Arrays.stream(c.getEnumConstants()).map(Object::toString).toList());
         var fields=new LinkedHashMap<String,Object>();var required=new ArrayList<String>();
         if(c!=Void.class)for(var component:c.getRecordComponents()) {
-            if(c==Update.class&&component.getName().equals("inclusive"))continue;
-            if(c==Patch.class&&component.getName().equals("fittingQuestion"))continue;
             Object property=schema(component.getGenericType());
             if(c==Choice.class&&component.getName().equals("reasonCodes"))property=Map.of("type","array","items",schema(Reason.class),"maxItems",3);
             if(c==Response.class&&component.getName().equals("selectedChoices"))property=Map.of("type","array","items",schema(Choice.class),"maxItems",5);

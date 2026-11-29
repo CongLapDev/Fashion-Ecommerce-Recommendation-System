@@ -196,7 +196,7 @@ public final class AiCatalogTools {
     }
     private Variant display(Variant v,List<Variant> rows) {
         return new Variant(v.variantId(),v.productId(),v.name(),v.slug(),v.imageUrl(),state.need().size()==null||!applies(state.need(),v,Field.SIZE)?null:v.size(),state.need().color()==null||!applies(state.need(),v,Field.COLOR)?null:v.color(),v.price(),v.material(),v.avgRating(),v.categorySlug(),v.categoryName(),v.style(),v.gender(),
-                rows.stream().map(p->size(p.size())).filter(Objects::nonNull).distinct().sorted().toList(),v.tags(),null,v.totalSold(),rows.stream().map(Variant::color).filter(Objects::nonNull).distinct().sorted().toList(),v.searchSignals(),v.brandName());
+                rows.stream().map(p->size(p.size())).filter(Objects::nonNull).distinct().sorted().toList(),v.tags(),null,v.totalSold(),rows.stream().map(Variant::color).filter(Objects::nonNull).distinct().sorted().toList(),v.brandName());
     }
     private List<Unknown> unknowns(Need n,Variant v) {
         var result=new ArrayList<Unknown>();
