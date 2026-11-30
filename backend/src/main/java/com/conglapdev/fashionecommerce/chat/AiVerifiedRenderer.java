@@ -68,7 +68,10 @@ public class AiVerifiedRenderer {
         }
         if("ASK_GENDER".equals(plan.nextQuestionCode()))actions.addAll(List.of(new ChatContracts.Action("GENDER_MALE","Nam"),new ChatContracts.Action("GENDER_FEMALE","Nữ"),new ChatContracts.Action("GENDER_ALL","Tất cả")));
         actions.add(new ChatContracts.Action("ASK_NEED","Đổi nhu cầu"));
-        return new ChatContracts.Result(request.sessionId(),request.turnId(),String.join(" ",parts.stream().distinct().toList()),products,actions.stream().limit(4).toList(),plan.outcome(),List.of());
+        String reply=plan.narrative()==null?String.join(" ",parts.stream().distinct().toList()):plan.narrative().text();
+        if(plan.narrative()!=null&&!sections.get("UNKNOWN").isEmpty())reply+=" "+String.join(" ",sections.get("UNKNOWN"));
+        if(plan.narrative()!=null&&verified.outfitTotal()!=null)reply+=" Tổng giá cả bộ là "+money(verified.outfitTotal())+".";
+        return new ChatContracts.Result(request.sessionId(),request.turnId(),reply,products,actions.stream().limit(4).toList(),plan.outcome(),List.of());
     }
     private void reasons(AiFactGuard.Verified v,List<String> parts) {
         if(!v.plan().comparisonPoints().isEmpty())return;

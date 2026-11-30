@@ -23,6 +23,10 @@ public class AiFactGuard {
         if(!tools.searched()&&!referenceRead&&!clarification&&response.outcome()!=ChatContracts.Outcome.CONFLICT&&Set.of(Intent.SEARCH,Intent.DISCOVER,Intent.AVAILABILITY_CHECK,Intent.OUTFIT).contains(state.lastIntent()))throw invalid("SEARCH_REQUIRED");
         var facts=new HashMap<String,Fact>();tools.ledger().values().forEach(c->c.facts().forEach(f->facts.put(f.id(),f)));
         var products=tools.fresh(selected);
+        if(!products.isEmpty()&&need.sort()!=Sort.RELEVANCE&&Set.of(Intent.SEARCH,Intent.DISCOVER,Intent.AVAILABILITY_CHECK).contains(state.lastIntent())) {
+            if(!tools.searched())throw invalid("RANKING_REQUIRES_SCOPED_SEARCH");
+            if(!selected.contains(tools.extremeVariantId()))throw invalid("RANKING_MUST_INCLUDE_SCOPED_EXTREMUM");
+        }
         var currentFacts=new HashSet<String>();selected.forEach(id->tools.facts(tools.issued().get(id)).forEach(f->currentFacts.add(f.id())));
         var checkedChoices=new ArrayList<Choice>();
         for(var choice:response.selectedChoices()) {
@@ -58,7 +62,11 @@ public class AiFactGuard {
             if(outcome==ChatContracts.Outcome.EXHAUSTED&&(!tools.exhaustive()||!state.shown().isEmpty()&&tools.emptyOutcome()==ChatContracts.Outcome.INSUFFICIENT_EVIDENCE))throw invalid();
             if(outcome!=ChatContracts.Outcome.EXHAUSTED&&outcome!=tools.emptyOutcome())outcome=tools.emptyOutcome();
         }
-        var checked=new Response(checkedChoices,checkedComparisons,response.outfitPlan(),response.usageAssessments(),response.unknowns(),outcome,response.nextQuestionCode(),response.suggestedActions(),response.contentOrder());
+        Narrative narrative=null;
+        if(response.narrative()!=null&&state.lastIntent()==Intent.STORE_OVERVIEW&&!tools.overviewRead())throw invalid("STORE_OVERVIEW_REQUIRES_SHOP_READ");
+        if(Set.of(ChatContracts.Outcome.FOUND,ChatContracts.Outcome.NEED_CLARIFICATION).contains(outcome))
+            narrative=AiNarrativeGuard.verify(response.narrative(),products,facts,currentFacts,tools,total);
+        var checked=new Response(checkedChoices,checkedComparisons,response.outfitPlan(),response.usageAssessments(),response.unknowns(),outcome,response.nextQuestionCode(),response.suggestedActions(),response.contentOrder(),narrative);
         return new Verified(checked,state,List.copyOf(products),total,state.lastIntent()==Intent.STORE_OVERVIEW?tools.overviewGroups():List.of(),tools.hasMoreThan(products.size()));
     }
     private String comparisonError(Comparison point,List<UUID> selected,Map<String,Fact> facts,Set<String> currentFacts) {

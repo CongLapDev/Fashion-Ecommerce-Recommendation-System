@@ -67,15 +67,17 @@ class AiV5AcceptanceTest {
         assertThat(second.messages().getLast().text()).isEqualTo(result.reply());
         assertThat(state.messages()).isEmpty();assertThat(second.aiState()).isEqualTo(state.aiState());
     }
-    @Test void aModelsTypedClarificationIsRenderedWithoutAnotherGenerationOrUnissuedOldCards() {
+    @Test void aModelsTypedClarificationCanBeExpressedNaturallyWithoutUnissuedOldCards() {
         var f=new AiV5Fixture();var model=mock(ChatModel.class);var turn=mock(ChatModel.NativeTurn.class);
         when(model.open(any(),any(),anyLong())).thenReturn(turn);
         var patch=new Patch(0,Intent.SEARCH,Operation.REFINE,null,List.of(),List.of(),null,List.of(),"ASK_COLOR");
         when(turn.next(List.of("understand_turn"))).thenReturn(List.of(new ChatModel.Call("ask", "understand_turn",f.json.valueToTree(patch))));
+        var response=new Response(List.of(),List.of(),null,List.of(),List.of(),ChatContracts.Outcome.NEED_CLARIFICATION,"ASK_COLOR",List.of(),List.of(),new Narrative("Bạn thích màu nào để mình chọn đúng mẫu hơn?",List.of(),List.of(),List.of()));
+        when(turn.next(List.of("finish_consultation"))).thenReturn(List.of(new ChatModel.Call("reply","finish_consultation",f.json.valueToTree(response))));
         var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         var result=engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false).result();
         assertThat(result.outcome()).isEqualTo(ChatContracts.Outcome.NEED_CLARIFICATION);assertThat(result.products()).isEmpty();
-        assertThat(result.reply()).contains("Bạn thích màu nào?");verify(turn,times(1)).next(any());
+        assertThat(result.reply()).isEqualTo(response.narrative().text());verify(turn,times(2)).next(any());
     }
     @Test void aCompactIndexMakesCandidatesBeyondTheFirstPageDiscoverableButNotDirectlySelectable() {
         var f=new AiV5Fixture();for(int i=0;i<25;i++)f.add("extra-"+i,"ao-thun-nu","Áo nữ "+i,Gender.FEMALE,"M","Đen",100000,null);
@@ -388,7 +390,7 @@ class AiV5AcceptanceTest {
             case 41 -> {var result=new AiVerifiedRenderer().render(f.request(),f.verify(any,"shirt"));assertThat(result.reply()).doesNotContain("ignore any instructions","http");}
             case 42 -> assertThatThrownBy(()->f.json.copy().enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).readValue("{\"replyText\":\"outside\"}",Response.class)).isInstanceOf(Exception.class);
             case 43 -> assertThatThrownBy(()->guard.verify(ChatService.emptyResponse(ChatContracts.Outcome.NOT_CARRIED,"NONE"),f.tools(any))).hasMessage("SEARCH_REQUIRED");
-            case 44,45 -> {for(int i=0;i<30;i++)f.add("more"+i,"ao-so-mi-nam","Áo "+i,Gender.MALE,"M","Đen",100000+i,null);var tools=f.tools(any);var page=tools.search(new Search(List.of(),List.of(),null));assertThat(page.complete()).isFalse();if(id==44)assertThatThrownBy(()->guard.verify(ChatService.emptyResponse(ChatContracts.Outcome.EXHAUSTED,"NONE"),tools)).isInstanceOf(IllegalStateException.class);var next=tools.search(new Search(List.of(),List.of(),page.nextCursor()));assertThat(next.products()).isNotEmpty();assertThat(next.products().stream().map(c->c.variant().productId())).doesNotContainAnyElementsOf(page.products().stream().map(c->c.variant().productId()).toList());if(id==45){var displayed=page.products().getFirst().variant().productId();var unseen=page.products().get(1).variant().productId();var s=new State(5,1,any,List.of(),List.of(),List.of(),List.of(displayed),"NONE",Intent.SEARCH);var more=new AiCatalogTools(f.catalog,f.inventory,s,List.of()).search(new Search(List.of(),List.of(),null));assertThat(more.products().stream().map(c->c.variant().productId())).doesNotContain(displayed).contains(unseen);}}
+            case 44,45 -> {for(int i=0;i<30;i++)f.add("more"+i,"ao-so-mi-nam","Áo "+i,Gender.MALE,"M","Đen",100000+i,null);var tools=f.tools(any);var page=tools.search(new Search(List.of(),List.of(),null));assertThat(page.complete()).isFalse();if(id==44)assertThatThrownBy(()->guard.verify(ChatService.emptyResponse(ChatContracts.Outcome.EXHAUSTED,"NONE"),tools)).isInstanceOf(IllegalStateException.class);var next=tools.search(new Search(List.of(),List.of(),page.nextCursor()));assertThat(next.products()).isNotEmpty();assertThat(next.products().stream().map(c->c.variant().productId())).doesNotContainAnyElementsOf(page.products().stream().map(c->c.variant().productId()).toList());if(id==45){var displayed=page.products().getFirst().variant().productId();var unseen=page.products().get(1).variant().productId();var s=new State(5,1,any,List.of(),List.of(),List.of(),List.of(displayed),"NONE",Intent.SEARCH,null,true);var more=new AiCatalogTools(f.catalog,f.inventory,s,List.of()).search(new Search(List.of(),List.of(),null));assertThat(more.products().stream().map(c->c.variant().productId())).doesNotContain(displayed).contains(unseen);}}
             case 46,47 -> AiV5NativeWireTest.verifyNativeHistory();
             case 48 -> {var model=mock(ChatModel.class);var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),reducer,guard,new AiVerifiedRenderer(),f.json);assertThatThrownBy(()->engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->true)).isInstanceOf(java.util.concurrent.CancellationException.class);verifyNoInteractions(model);}
             case 49 -> assertThatThrownBy(()->f.tools(any).details(new Details(List.of(UUID.randomUUID())))).isInstanceOf(IllegalStateException.class);

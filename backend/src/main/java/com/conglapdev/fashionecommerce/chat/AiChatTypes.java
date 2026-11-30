@@ -4,14 +4,21 @@ import com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.Gender;
 import java.math.BigDecimal;
 import java.util.*;
 
-/** Public reasoning contracts contain meanings and evidence, never customer-facing model prose. */
+/** Model decisions, sourced search requirements and grounded customer-facing language. */
 public final class AiChatTypes {
     private AiChatTypes() {}
     public enum Intent { GREETING, SEARCH, DISCOVER, STORE_OVERVIEW, AVAILABILITY_CHECK, OUTSIDE_CATALOG, EXTERNAL_REQUEST, ADVICE, COMPARE, OUTFIT, RESTORE }
     public enum Operation { NEW_SEARCH, REFINE, CLEAR_FILTER, EXPAND_MORE, CHANGE_RECIPIENT }
     public enum ProductType { ANY, TOP, SHIRT, TEE, POLO, TANK, JACKET, SWEATER, PANTS, JEANS, CHINO, SKIRT, DRESS, FOOTWEAR, ATHLETIC, SANDAL, BELT, UNDERWEAR, OTHER }
-    public enum Field { PRODUCT_TYPE, GENDER, SIZE, COLOR, BRAND, MIN_PRICE, MAX_PRICE, OUTFIT_MIN_PRICE, OUTFIT_MAX_PRICE, PURPOSE, WEATHER, FIT, HEIGHT_CM, WEIGHT_KG, NEGATIVES, BODY_PROFILE, REQUIRED_ATTRIBUTE, ASKED_ATTRIBUTE }
+    public enum Field { PRODUCT_TYPE, GENDER, SIZE, COLOR, BRAND, MIN_PRICE, MAX_PRICE, OUTFIT_MIN_PRICE, OUTFIT_MAX_PRICE, PURPOSE, WEATHER, FIT, HEIGHT_CM, WEIGHT_KG, NEGATIVES, BODY_PROFILE, REQUIRED_ATTRIBUTE, ASKED_ATTRIBUTE, SORT, RESULT_SCOPE, TEXT_REQUIREMENTS }
     public enum Attribute { WATERPROOF, STRETCH, WARMTH, MATERIAL, STYLE, SIZE_CHART, FIT }
+    public enum Sort { RELEVANCE, PRICE_ASC, PRICE_DESC }
+    public enum ResultScope { CATALOG, LAST_RESULTS }
+    public enum RequirementStrength { REQUIRED, PREFERRED }
+    public record TextRequirement(String key, List<String> anyOf, List<String> noneOf,
+                                  RequirementStrength strength, Source source) {
+        public TextRequirement { anyOf=copy(anyOf,8); noneOf=copy(noneOf,8); }
+    }
     public enum PatchOp { SET, REMOVE }
     public enum Scope { NEED, ANCHOR, OUTFIT }
     public enum BoundOperator { GT, GTE, LT, LTE }
@@ -38,16 +45,21 @@ public final class AiChatTypes {
     }
     public record Patch(long expectedRevision, Intent intent, Operation operation, String recipient,
                         List<Update> updates, List<Negative> negativeConstraints, Reference reference,
-                        List<ProductType> outfitPieces, String questionCode) {
-        public Patch { updates=copy(updates,24); negativeConstraints=copy(negativeConstraints,12); outfitPieces=copy(outfitPieces,5); }
+                        List<ProductType> outfitPieces, String questionCode, List<TextRequirement> textRequirements) {
+        public Patch(long revision,Intent intent,Operation operation,String recipient,List<Update> updates,List<Negative> negatives,Reference reference,List<ProductType> pieces,String question) { this(revision,intent,operation,recipient,updates,negatives,reference,pieces,question,List.of()); }
+        public Patch { textRequirements=copy(textRequirements,12); updates=copy(updates,24); negativeConstraints=copy(negativeConstraints,12); outfitPieces=copy(outfitPieces,5); }
     }
     public record Profile(String recipient, Gender gender, Double heightCm, Double weightKg) {}
     public record Need(String recipient, ProductType productType, Gender gender, boolean audienceKnown,
                        String size, String color, String brand, Bound minPrice, Bound maxPrice,
                        Bound outfitMinPrice, Bound outfitMaxPrice, String purpose, String weather, String fit,
                        List<Negative> negatives, List<UUID> anchors, UUID anchoredVariantId,
-                       List<ProductType> outfitPieces, boolean fittingQuestion,List<Attribute> requiredAttributes,List<Attribute> askedAttributes,List<Field> anchorScopedFields,boolean outfitMode,UUID anchoredVariantProductId,List<UUID> anchorConstraintProductIds) {
-        public Need { negatives=copy(negatives,12); anchors=copy(anchors,5); outfitPieces=copy(outfitPieces,5);requiredAttributes=copy(requiredAttributes,8);askedAttributes=copy(askedAttributes,8);anchorScopedFields=copy(anchorScopedFields,8);anchorConstraintProductIds=copy(anchorConstraintProductIds,5); }
+                       List<ProductType> outfitPieces, boolean fittingQuestion,List<Attribute> requiredAttributes,List<Attribute> askedAttributes,List<Field> anchorScopedFields,boolean outfitMode,UUID anchoredVariantProductId,List<UUID> anchorConstraintProductIds,
+                       Sort sort, ResultScope resultScope, List<TextRequirement> textRequirements) {
+        public Need(String recipient,ProductType type,Gender gender,boolean known,String size,String color,String brand,Bound min,Bound max,Bound outfitMin,Bound outfitMax,String purpose,String weather,String fit,List<Negative> negatives,List<UUID> anchors,UUID variant,List<ProductType> pieces,boolean fitting,List<Attribute> required,List<Attribute> asked,List<Field> scoped,boolean outfit,UUID variantProduct,List<UUID> constraintProducts) {
+            this(recipient,type,gender,known,size,color,brand,min,max,outfitMin,outfitMax,purpose,weather,fit,negatives,anchors,variant,pieces,fitting,required,asked,scoped,outfit,variantProduct,constraintProducts,Sort.RELEVANCE,ResultScope.CATALOG,List.of());
+        }
+        public Need { sort=sort==null?Sort.RELEVANCE:sort; resultScope=resultScope==null?ResultScope.CATALOG:resultScope; textRequirements=copy(textRequirements,12); negatives=copy(negatives,12); anchors=copy(anchors,5); outfitPieces=copy(outfitPieces,5);requiredAttributes=copy(requiredAttributes,8);askedAttributes=copy(askedAttributes,8);anchorScopedFields=copy(anchorScopedFields,8);anchorConstraintProductIds=copy(anchorConstraintProductIds,5); }
         public Need(String recipient,ProductType type,Gender gender,boolean known,String size,String color,String brand,Bound min,Bound max,Bound outfitMin,Bound outfitMax,String purpose,String weather,String fit,List<Negative> negatives,List<UUID> anchors,UUID variant,List<ProductType> pieces,boolean fitting) {
             this(recipient,type,gender,known,size,color,brand,min,max,outfitMin,outfitMax,purpose,weather,fit,negatives,anchors,variant,pieces,fitting,List.of(),List.of(),List.of(),false,null,List.of());
         }
@@ -56,14 +68,19 @@ public final class AiChatTypes {
     }
     public record Provenance(Field field, PatchOp op, String value, Source source) {}
     public record DisplayedVariant(UUID productId,UUID variantId) {}
-    public record View(String id, Need need, List<UUID> products,List<DisplayedVariant> variants) {
-        public View {products=copy(products,5);variants=copy(variants,5);}
+    public record ProductReference(UUID productId,String name,String categoryName) {}
+    public record View(String id, Need need, List<UUID> products,List<DisplayedVariant> variants,List<ProductReference> productRefs) {
+        public View {products=copy(products,5);variants=copy(variants,5);productRefs=copy(productRefs,5);}
+        public View(String id,Need need,List<UUID> products,List<DisplayedVariant> variants){this(id,need,products,variants,List.of());}
         public View(String id,Need need,List<UUID> products){this(id,need,products,List.of());}
     }
     public record State(int schemaVersion, long revision, Need need, List<Profile> profiles,
                         List<View> views, List<Provenance> provenance, List<UUID> shown,
-                        String pendingQuestion, Intent lastIntent, Response lastResponse) {
+                        String pendingQuestion, Intent lastIntent, Response lastResponse, boolean expanding) {
         public State { need=need==null?Need.empty("SELF"):need; profiles=copy(profiles,8); views=copy(views,6); provenance=copy(provenance,100); shown=copy(shown,250); }
+        public State(int version,long revision,Need need,List<Profile> profiles,List<View> views,List<Provenance> provenance,List<UUID> shown,String pending,Intent intent,Response response) {
+            this(version,revision,need,profiles,views,provenance,shown,pending,intent,response,false);
+        }
         public State(int version,long revision,Need need,List<Profile> profiles,List<View> views,List<Provenance> provenance,List<UUID> shown,String pending,Intent intent) {
             this(version,revision,need,profiles,views,provenance,shown,pending,intent,null);
         }
@@ -83,9 +100,14 @@ public final class AiChatTypes {
     public record Usage(UUID variantId, UsageDecision decision, Reason rationaleCode, List<String> evidenceIds) {
         public Usage { evidenceIds=copy(evidenceIds,8); }
     }
+    public record ReferenceQuote(UUID productId, String quote) {}
+    public record Narrative(String text, List<UUID> productIds, List<String> factIds, List<ReferenceQuote> referenceQuotes) {
+        public Narrative { productIds=copy(productIds,5); factIds=copy(factIds,40); referenceQuotes=copy(referenceQuotes,12); }
+    }
     public record Response(List<Choice> selectedChoices, List<Comparison> comparisonPoints, Outfit outfitPlan,
                            List<Usage> usageAssessments, List<Unknown> unknowns, ChatContracts.Outcome outcome,
-                           String nextQuestionCode, List<String> suggestedActions, List<String> contentOrder) {
+                           String nextQuestionCode, List<String> suggestedActions, List<String> contentOrder, Narrative narrative) {
+        public Response(List<Choice> choices,List<Comparison> comparisons,Outfit outfit,List<Usage> usage,List<Unknown> unknowns,ChatContracts.Outcome outcome,String question,List<String> actions,List<String> order) { this(choices,comparisons,outfit,usage,unknowns,outcome,question,actions,order,null); }
         public Response { selectedChoices=copy(selectedChoices,5); comparisonPoints=copy(comparisonPoints,3); usageAssessments=copy(usageAssessments,5); unknowns=copy(unknowns,8); suggestedActions=copy(suggestedActions,4); contentOrder=copy(contentOrder,6); }
     }
     public record Search(List<String> keywords, List<String> categorySlugs, String cursor) {

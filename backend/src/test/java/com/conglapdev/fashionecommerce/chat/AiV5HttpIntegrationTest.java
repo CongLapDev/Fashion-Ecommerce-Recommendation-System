@@ -66,7 +66,7 @@ class AiV5HttpIntegrationTest {
                 if(allowed.contains("understand_turn")) {
                     args=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(new Update(Field.PRODUCT_TYPE,PatchOp.SET,"FOOTWEAR",new Source("tìm giày nam",null,null)),new Update(Field.GENDER,PatchOp.SET,"MALE",new Source("tìm giày nam",null,null))),List.of(),null,List.of(),"NONE");name="understand_turn";
                 }else if(page==null){args=new Search(List.of(),List.of(),null);name="search_products";}
-                else {var c=page.products().getFirst();var choice=new Choice(c.variant().variantId(),List.of(Reason.TYPE_MATCH),c.facts().stream().filter(f->f.field()==FactField.CATEGORY||f.field()==FactField.PRICE).map(Fact::id).toList());args=new Response(List.of(choice),List.of(),null,List.of(),List.of(),ChatContracts.Outcome.FOUND,"NONE",List.of(),List.of());name="finish_consultation";}
+                else {var c=page.products().getFirst();var choice=new Choice(c.variant().variantId(),List.of(Reason.TYPE_MATCH),c.facts().stream().filter(f->f.field()==FactField.CATEGORY||f.field()==FactField.PRICE).map(Fact::id).toList());args=new Response(List.of(choice),List.of(),null,List.of(),List.of(),ChatContracts.Outcome.FOUND,"NONE",List.of(),List.of(),new Narrative("Mình có mẫu giày này để bạn cân nhắc.",List.of(c.variant().productId()),choice.matchedFactIds(),List.of()));name="finish_consultation";}
                 return List.of(new ChatModel.Call("call-"+generation.get(),name,json.valueToTree(args)));
             }
             public void respond(ChatModel.Call call,Object response){if(response instanceof Map<?,?> m&&m.get("data") instanceof AiCatalogTools.Page p)page=p;}
@@ -75,6 +75,7 @@ class AiV5HttpIntegrationTest {
         var request=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/v1/chat/stream")).header("X-Chat-Token",token.toString()).header("Content-Type","application/json").timeout(Duration.ofSeconds(20))
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(new ChatContracts.Request(session,turn,"tìm giày nam",null)))).build();
         var http=HttpClient.newHttpClient();var first=http.send(request,HttpResponse.BodyHandlers.ofString());
+        assertThat(first.body()).contains("Mình có mẫu giày này để bạn cân nhắc.");
         assertThat(first.statusCode()).isEqualTo(200);assertThat(first.body()).contains("event:result","event:done","450000").doesNotContain("event:error");
         int calls=generation.get();assertThat(calls).isEqualTo(3);
         String sessionKey="chat:session:guest:"+RedisChatSessionStore.fingerprint(token.toString())+":"+session;

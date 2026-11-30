@@ -20,6 +20,7 @@ public class AiNeedReducer {
         boolean changed=!recipient.equals(previous.need().recipient());
         boolean fresh=changed||patch.operation()==Operation.NEW_SEARCH;
         var data=map(fresh?Need.empty(recipient):previous.need());
+        if(patch.operation()==Operation.EXPAND_MORE)data.put("resultScope",ResultScope.CATALOG);
         data.put("askedAttributes",List.of());
         var profiles=new ArrayList<>(previous.profiles());
         Profile profile=profiles.stream().filter(p->p.recipient().equals(recipient)).findFirst().orElse(new Profile(recipient,null,null,null));
@@ -66,6 +67,9 @@ public class AiNeedReducer {
                 },remove?null:bound(update));
                 case PURPOSE -> data.put("purpose",remove?null:allowed(value,Set.of("WORK","HOME","SPORT","BEACH","PARTY","CASUAL")));
                 case WEATHER -> data.put("weather",remove?null:allowed(value,Set.of("COLD","HOT","RAIN","ANY")));
+                case SORT -> data.put("sort",remove?Sort.RELEVANCE:Sort.valueOf(value));
+                case RESULT_SCOPE -> data.put("resultScope",remove?ResultScope.CATALOG:ResultScope.valueOf(value));
+                case TEXT_REQUIREMENTS -> { if(!remove)throw invalid("USE_textRequirements_TO_ADD");data.put("textRequirements",List.of()); }
                 case FIT -> data.put("fit",remove?null:allowed(value,Set.of("LOOSE","SLIM","REGULAR")));
                 case HEIGHT_CM -> height=remove?null:measurement(value,50,250);
                 case WEIGHT_KG -> weight=remove?null:measurement(value,10,400);
@@ -95,6 +99,15 @@ public class AiNeedReducer {
             }
             negatives.add(new Negative(n.field(),n.operator(),n.values(),src));
         }
+        var requirements=new ArrayList<TextRequirement>(Arrays.asList(json.convertValue(data.get("textRequirements"),TextRequirement[].class)));
+        for(var requirement:patch.textRequirements()) {
+            if(requirement==null||requirement.key()==null||!requirement.key().matches("[a-z_]{1,40}")||requirement.strength()==null||requirement.anyOf().isEmpty())throw invalid("INVALID_TEXT_REQUIREMENT");
+            var src=source(requirement.source(),message);
+            for(var term:java.util.stream.Stream.concat(requirement.anyOf().stream(),requirement.noneOf().stream()).toList())required(term);
+            requirements.removeIf(r->r.key().equals(requirement.key()));
+            requirements.add(new TextRequirement(requirement.key(),requirement.anyOf(),requirement.noneOf(),requirement.strength(),src));
+        }
+        data.put("textRequirements",requirements);
         data.put("negatives",negatives); data.put("recipient",recipient);
         var asked=(List<?>)data.get("askedAttributes");
         data.put("fittingQuestion",asked.stream().anyMatch(a->Set.of("FIT","SIZE_CHART").contains(a.toString())));

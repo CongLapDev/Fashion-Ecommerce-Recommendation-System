@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class ChatService {
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(ChatService.class);
     public record Answer(ChatContracts.Result result, ChatContracts.Session session) {}
     private final ChatModel model;
     private final ChatCatalogReader catalog;
@@ -35,7 +36,8 @@ public class ChatService {
             return finish(request,session,state,new AiCatalogTools(catalog,inventory,state,List.of()),emptyResponse(ChatContracts.Outcome.NEED_CLARIFICATION,command.questionCode()));
         }
         State prepared=command==null?old:reducer.apply(old,command,request.message());
-        try(var turn=model.open(Map.of("state",modelState(prepared),"understoodByServer",command!=null,"message",request.message(),"conversation",session.messages(),"supportedTypes",catalog.typeOptions()),cancelled,deadline)) {
+        if(command!=null&&command.operation()==Operation.EXPAND_MORE)prepared=moreState(prepared);
+        try(var turn=model.open(Map.of("state",modelState(prepared),"understoodByServer",command!=null,"message",request.message(),"conversation",session.messages(),"supportedTypes",catalog.typeOptions(),"presentationMode","GROUNDED_NATURAL_LANGUAGE"),cancelled,deadline)) {
             State state;
             if(command!=null)state=prepared;
             else {
@@ -47,11 +49,10 @@ public class ChatService {
             var ranking=List.<UUID>of();
             if(state.lastIntent()==Intent.DISCOVER&&state.need().productType()==ProductType.ANY)try{ranking=Objects.requireNonNullElse(recommendation.discover(userId,request.sessionId()),List.of());}catch(RuntimeException unavailable){ranking=List.of();}
             var tools=new AiCatalogTools(catalog,inventory,state,ranking);
+            log.info("Chat need turnId={} revision={} intent={} type={} audience={} sort={} scope={} requirementKeys={}",request.turnId(),state.revision(),state.lastIntent(),state.need().productType(),state.need().gender(),state.need().sort(),state.need().resultScope(),state.need().textRequirements().stream().map(TextRequirement::key).toList());
             if(conflict(state.need()))return finish(request,session,state,tools,emptyResponse(ChatContracts.Outcome.CONFLICT,"ASK_NEED"));
-            if(Set.of(Intent.GREETING,Intent.STORE_OVERVIEW,Intent.OUTSIDE_CATALOG,Intent.EXTERNAL_REQUEST).contains(state.lastIntent())||state.lastIntent()==Intent.ADVICE&&state.need().askedAttributes().isEmpty())
+            if(Set.of(Intent.OUTSIDE_CATALOG,Intent.EXTERNAL_REQUEST).contains(state.lastIntent()))
                 return finish(request,session,state,tools,emptyResponse(state.lastIntent()==Intent.OUTSIDE_CATALOG?ChatContracts.Outcome.NOT_CARRIED:state.lastIntent()==Intent.EXTERNAL_REQUEST?ChatContracts.Outcome.UNSUPPORTED:ChatContracts.Outcome.NEED_CLARIFICATION,"NONE"));
-            if(state.pendingQuestion()!=null&&!state.pendingQuestion().equals("NONE"))
-                return finish(request,session,state,tools,emptyResponse(ChatContracts.Outcome.NEED_CLARIFICATION,state.pendingQuestion()));
             int reads=0,repairs=0;
             for(int round=0;round<4;round++) {
                 check(cancelled);
@@ -64,8 +65,9 @@ public class ChatService {
                 }
                 for(var call:calls) {
                     if(call.name().equals("finish_consultation")) {
+                        Response response=null;
                         try {
-                            var response=decode(call,Response.class);
+                            response=decode(call,Response.class);
                             if(!tools.searched()&&!tools.detailsRead()&&response.selectedChoices().isEmpty()
                                     &&Set.of(Intent.SEARCH,Intent.DISCOVER,Intent.AVAILABILITY_CHECK,Intent.OUTFIT).contains(state.lastIntent())
                                     &&response.outcome()!=ChatContracts.Outcome.CONFLICT&&response.outcome()!=ChatContracts.Outcome.NEED_CLARIFICATION) {
@@ -80,7 +82,12 @@ public class ChatService {
                         }
                         catch(AiCatalogTools.StaleEvidenceException changed){return unavailable(request,session,state);}
                         catch(IllegalStateException invalid) {
-                            if(++repairs>1||round==3)throw invalid;
+                            log.info("Chat correction turnId={} reason={}",request.turnId(),invalid.getMessage());
+                            if(++repairs>1||round==3) {
+                                if(invalid instanceof AiNarrativeGuard.RejectedNarrative&&response!=null)
+                                    return finish(request,session,state,tools,withoutNarrative(response));
+                                throw invalid;
+                            }
                             turn.respond(call,Map.of("error",Objects.toString(invalid.getMessage(),"INVALID_EVIDENCE"),"availableFacts",tools.ledger().values().stream().flatMap(c->c.facts().stream()).filter(f->f.field()==FactField.PRICE||f.field()==FactField.CATEGORY).toList(),"instruction","Use variant IDs and their own facts issued in THIS turn. CURRENT_TURN_READ_REQUIRED means read search/details first; previous views are references, not fresh evidence. For outfits include anchor AND complementary items; compare their SUM with total bounds. An unsuccessful outfit has EMPTY selectedChoices and no outfitPlan. Both comparison subjects must be selected with their own facts. EXHAUSTED requires an exhaustive read; otherwise return NO_EXACT_MATCH or read another page. SEARCH_REQUIRED means call search_products before concluding. Respect list limits. Correct within remaining budget."));
                         }
                     } else {
@@ -92,6 +99,7 @@ public class ChatService {
                                 case "get_product_details" -> tools.details(decode(call,Details.class));
                                 default -> throw invalid();
                             };
+                            if(result instanceof AiCatalogTools.Page page)log.info("Chat read turnId={} tool={} eligibleProducts={} returned={} order={} scope={}",request.turnId(),call.name(),page.eligibleProducts(),page.products().stream().map(c->c.variant().productId()).toList(),page.order(),page.scope());
                             check(cancelled);turn.respond(call,Map.of("data",result,"remainingReadTools",Math.max(0,Math.min(3-reads,turn.remainingGenerations()-1)),"appliedNeedRevision",state.revision(),
                                     "evidenceGuidance","Product names/reference descriptions MAY support tentative occasion/style suitability. They do NOT verify physical attributes or fit. Review additionalCandidates and read details of promising product IDs before concluding absence. Known taxonomy is already in the input; prefer details over another overview."));
                         } catch(IllegalStateException|IllegalArgumentException badRequest) {
@@ -117,6 +125,7 @@ public class ChatService {
             try {
                 var patch=decode(call,Patch.class);validateModelPatch(patch);
                 var state=reducer.apply(old,patch,message);
+                if(patch.operation()==Operation.EXPAND_MORE)state=moreState(state);
                 validateAvailabilityTarget(state,patch);
                 turn.respond(call,Map.of("accepted",true,"state",state,"remainingReadTools",Math.max(0,Math.min(3,turn.remainingGenerations()-1))));return state;
             } catch(AiNeedReducer.ReferenceException reference){throw reference;}
@@ -126,6 +135,9 @@ public class ChatService {
             }
         }
         throw invalid();
+    }
+    private static State moreState(State s) {
+        return new State(s.schemaVersion(),s.revision(),s.need(),s.profiles(),s.views(),s.provenance(),s.shown(),s.pendingQuestion(),s.lastIntent(),s.lastResponse(),true);
     }
     private JsonNode modelState(State state) {
         var input=json.<com.fasterxml.jackson.databind.node.ObjectNode>valueToTree(state);
@@ -142,18 +154,19 @@ public class ChatService {
         if(patch==null||patch.intent()==null||patch.operation()==null)throw invalid("PATCH_REQUIRES_INTENT_AND_OPERATION");
         if(patch.operation()==Operation.REFINE&&Set.of(Intent.SEARCH,Intent.OUTFIT).contains(patch.intent())
                 &&patch.updates().isEmpty()&&patch.negativeConstraints().isEmpty()&&patch.reference()==null
-                &&patch.outfitPieces().isEmpty()&&patch.recipient()==null
+                &&patch.outfitPieces().isEmpty()&&patch.textRequirements().isEmpty()&&patch.recipient()==null
                 &&(patch.questionCode()==null||patch.questionCode().equals("NONE")))
             throw invalid("EMPTY_REFINEMENT_REQUIRES_DELTA_REFERENCE_OR_CLARIFICATION");
     }
     private ChatService.Answer finish(ChatContracts.Request request,ChatContracts.Session session,State state,AiCatalogTools tools,Response response) {
         var verified=guard.verify(response,tools);
+        log.info("Chat result turnId={} outcome={} products={} groundedNarrative={} searched={} exhaustive={}",request.turnId(),verified.plan().outcome(),verified.products().stream().map(ChatCatalogReader.Variant::productId).toList(),verified.plan().narrative()!=null,tools.searched(),tools.exhaustive());
         var result=renderer.render(request,verified);
         return persist(request,session,state,verified.plan(),result);
     }
     private ChatService.Answer persist(ChatContracts.Request request,ChatContracts.Session session,State state,Response response,ChatContracts.Result result) {
         var views=new ArrayList<>(state.views());
-        if(!result.products().isEmpty())views.add(new View(request.turnId().toString(),state.need(),result.products().stream().map(ChatCatalogReader.Variant::productId).toList(),result.products().stream().map(p->new DisplayedVariant(p.productId(),p.variantId())).toList()));
+        if(!result.products().isEmpty())views.add(new View(request.turnId().toString(),state.need(),result.products().stream().map(ChatCatalogReader.Variant::productId).toList(),result.products().stream().map(p->new DisplayedVariant(p.productId(),p.variantId())).toList(),result.products().stream().map(p->new ProductReference(p.productId(),p.name(),p.categoryName())).toList()));
         var shown=new LinkedHashSet<>(state.shown());result.products().forEach(p->shown.add(p.productId()));
         var next=new State(5,state.revision(),state.need(),state.profiles(),views.stream().skip(Math.max(0,views.size()-6)).toList(),state.provenance(),List.copyOf(shown),response.nextQuestionCode(),state.lastIntent(),response);
         var projected=new ChatContracts.Session(session.messages(),result.suggestedActions(),next);
@@ -168,12 +181,13 @@ public class ChatService {
         if(stored.aiState()==null)throw RedisChatSessionStore.error(HttpStatus.CONFLICT,"CHAT_SESSION_UPGRADE_REQUIRED");
         if(stored.result().products().isEmpty())return stored.result();
         var state=stored.aiState();var tools=new AiCatalogTools(catalog,inventory,state,List.of());
+        if(state.need().sort()!=Sort.RELEVANCE)tools.search(new Search(List.of(),List.of(),null));
         tools.details(new Details(stored.result().products().stream().map(ChatCatalogReader.Variant::productId).toList()));
         try {
             var previous=state.lastResponse();if(previous==null)throw invalid();
             var choices=previous.selectedChoices().stream().map(c->new Choice(c.variantId(),c.reasonCodes(),tools.facts(tools.issued().get(c.variantId())).stream().filter(f->f.field()==FactField.PRICE||f.field()==FactField.CATEGORY).map(Fact::id).toList())).toList();
             var comparisons=previous.comparisonPoints().stream().map(p->new Comparison(p.leftVariantId(),p.rightVariantId(),p.operator(),comparisonFacts(p,tools))).toList();
-            var refreshed=new Response(choices,comparisons,previous.outfitPlan(),List.of(),previous.unknowns(),ChatContracts.Outcome.FOUND,"NONE",previous.suggestedActions(),previous.contentOrder());
+            var refreshed=new Response(choices,comparisons,previous.outfitPlan(),List.of(),previous.unknowns(),ChatContracts.Outcome.FOUND,"NONE",previous.suggestedActions(),previous.contentOrder(),previous.narrative());
             // Replay reuses a completed search decision, never another provider request.
             tools.markReplayedSearch();return renderer.render(request,guard.verify(refreshed,tools));
         } catch(RuntimeException changed) {return unavailable(request,ChatContracts.Session.empty(),state).result();}
@@ -200,6 +214,7 @@ public class ChatService {
     static boolean conflict(Need n) {return conflict(n.minPrice(),n.maxPrice())||conflict(n.outfitMinPrice(),n.outfitMaxPrice())||n.color()!=null&&n.negatives().stream().filter(x->x.field()==Field.COLOR).anyMatch(x->x.values().stream().anyMatch(c->AiCatalogTools.norm(c).equals(AiCatalogTools.norm(n.color()))));}
     private static boolean conflict(Bound min,Bound max){return min!=null&&max!=null&&(min.amount().compareTo(max.amount())>0||min.amount().compareTo(max.amount())==0&&(!min.inclusive()||!max.inclusive()));}
     static Response emptyResponse(ChatContracts.Outcome outcome,String question){return new Response(List.of(),List.of(),null,List.of(),List.of(),outcome,question,List.of(),List.of());}
+    private static Response withoutNarrative(Response p){return new Response(p.selectedChoices(),p.comparisonPoints(),p.outfitPlan(),p.usageAssessments(),p.unknowns(),p.outcome(),p.nextQuestionCode(),p.suggestedActions(),p.contentOrder());}
     private <T>T decode(ChatModel.Call call,Class<T> type){
         try{return json.treeToValue(call.arguments(),type);}
         catch(Exception bad){

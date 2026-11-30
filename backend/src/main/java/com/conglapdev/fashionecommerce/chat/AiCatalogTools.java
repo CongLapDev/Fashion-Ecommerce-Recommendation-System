@@ -26,7 +26,7 @@ public final class AiCatalogTools {
         }
     }
     public record CandidateIndex(UUID productId,String name,String categorySlug) {}
-    public record Page(List<Candidate> products,boolean complete,boolean truncated,String nextCursor,int eligibleProducts,ChatContracts.Outcome emptyOutcome,long appliedNeedRevision,List<UUID> unavailableAnchorIds,List<CandidateIndex> additionalCandidates) {}
+    public record Page(List<Candidate> products,boolean complete,boolean truncated,String nextCursor,int eligibleProducts,ChatContracts.Outcome emptyOutcome,long appliedNeedRevision,List<UUID> unavailableAnchorIds,List<CandidateIndex> additionalCandidates, Sort order, ResultScope scope, String priceBasis) {}
     private final ChatCatalogReader catalog;
     private final ChatInventoryReader inventory;
     private final State state;
@@ -36,14 +36,15 @@ public final class AiCatalogTools {
     private final Map<UUID,Variant> issuedVariants=new HashMap<>();
     private final Set<UUID> indexedProducts=new LinkedHashSet<>();
     private final List<UUID> discoveryRanking;
-    private boolean searched,exhaustive,detailsRead;
+    private boolean searched,exhaustive,detailsRead,overviewRead;
     private int eligibleProducts;
+    private UUID extremeVariantId;
     private ChatContracts.Outcome emptyOutcome=ChatContracts.Outcome.NO_EXACT_MATCH;
     public AiCatalogTools(ChatCatalogReader catalog,ChatInventoryReader inventory,State state,List<UUID> ranking) {
         this.catalog=catalog;this.inventory=inventory;this.state=state;this.discoveryRanking=ranking==null?List.of():ranking;
         this.viewIds=new HashSet<>();state.views().forEach(v->viewIds.addAll(v.products()));
     }
-    public Object overview() {return Map.of("facets",catalog.facets(),"stockedGroups",overviewGroups(),"types",catalog.typeOptions(),"verifiedFields",List.of("category","gender","variantPrice","size","color","brand","materialIfPresent","styleIfPresent"));}
+    public Object overview() {overviewRead=true;return Map.of("facets",catalog.facets(),"stockedGroups",overviewGroups(),"types",catalog.typeOptions(),"verifiedFields",List.of("category","gender","variantPrice","size","color","brand","materialIfPresent","styleIfPresent"));}
     public List<ProductType> overviewGroups() {
         var rows=scan(null);var available=inventory.availableVariants(rows.stream().map(Variant::variantId).toList());
         var groups=new LinkedHashSet<ProductType>();
@@ -66,7 +67,8 @@ public final class AiCatalogTools {
             if(available.contains(v.variantId())&&typeMatches(need.productType(),v)==Verdict.TRUE)hasStock=true;
             if(!available.contains(v.variantId()))continue;
             if(!need.outfit()&&!need.anchors().isEmpty()&&!need.anchors().contains(v.productId()))continue;
-            if(state.shown().contains(v.productId())&&!need.anchors().contains(v.productId())&&state.lastIntent()!=Intent.COMPARE&&state.lastIntent()!=Intent.RESTORE)continue;
+            if(state.expanding()&&state.shown().contains(v.productId())&&!need.anchors().contains(v.productId())&&state.lastIntent()!=Intent.COMPARE&&state.lastIntent()!=Intent.RESTORE)continue;
+            if(need.resultScope()==ResultScope.LAST_RESULTS&&(state.views().isEmpty()||!state.views().getLast().products().contains(v.productId())))continue;
             Verdict verdict=eligible(need,v,need.outfit());
             if(verdict==Verdict.TRUE)eligible.add(v);
             else if(verdict==Verdict.UNKNOWN) {
@@ -80,11 +82,15 @@ public final class AiCatalogTools {
         var ordered=new ArrayList<>(groups.values());
         eligibleProducts=ordered.size();
         var relevance=relevance(ordered,plan);
-        ordered.sort(Comparator.comparingDouble((List<Variant> rows)->need.anchors().contains(rows.getFirst().productId())?Double.MAX_VALUE:relevance.get(rows.getFirst().productId())).reversed().thenComparing(rows->rows.getFirst().productId()));
+        for(var rows:ordered)rows.sort(need.sort()==Sort.PRICE_DESC?Comparator.comparing(Variant::price).reversed().thenComparing(Variant::variantId):Comparator.comparing(Variant::price).thenComparing(Variant::variantId));
+        Comparator<List<Variant>> order=Comparator.comparingDouble((List<Variant> rows)->need.anchors().contains(rows.getFirst().productId())?Double.MAX_VALUE:relevance.get(rows.getFirst().productId())).reversed();
+        if(need.sort()==Sort.PRICE_ASC)order=Comparator.comparing(rows->rows.getFirst().price());
+        if(need.sort()==Sort.PRICE_DESC)order=Comparator.comparing((List<Variant> rows)->rows.getFirst().price()).reversed();
+        ordered.sort(order.thenComparing(rows->rows.getFirst().productId()));
+        extremeVariantId=ordered.isEmpty()?null:ordered.getFirst().getFirst().variantId();
         if(offset>ordered.size())throw invalid();
         var result=new ArrayList<Candidate>();
         for(var rows:ordered.subList(offset,Math.min(offset+12,ordered.size()))) {
-            rows.sort(Comparator.comparing(Variant::price).thenComparing(Variant::variantId));
             var representative=rows.getFirst();
             issuedVariants.put(representative.variantId(),representative);
             var c=candidate(representative,rows,false);result.add(c);ledger.put(c.variant().productId(),c);
@@ -100,7 +106,7 @@ public final class AiCatalogTools {
         var additional=ordered.stream().map(List::getFirst).filter(v->!ledger.containsKey(v.productId())).limit(60)
                 .map(v->new CandidateIndex(v.productId(),v.name(),v.categorySlug())).toList();
         additional.forEach(v->indexedProducts.add(v.productId()));
-        return new Page(result,complete,false,cursor,ordered.size(),emptyOutcome,state.revision(),missingAnchors,additional);
+        return new Page(result,complete,false,cursor,ordered.size(),emptyOutcome,state.revision(),missingAnchors,additional,need.sort(),need.resultScope(),need.sort()==Sort.PRICE_DESC?"HIGHEST_AVAILABLE_VARIANT":"LOWEST_AVAILABLE_VARIANT");
     }
     public List<Candidate> details(Details details) {
         if(details==null||details.productIds().isEmpty())throw invalid();
@@ -146,6 +152,7 @@ public final class AiCatalogTools {
         if(!within(v.price(),applies(n,v,Field.MIN_PRICE)?n.minPrice():null,applies(n,v,Field.MAX_PRICE)?n.maxPrice():null))return Verdict.FALSE;
         if(applies(n,v,Field.SIZE)&&n.size()!=null) {String actual=size(v.size());if(actual==null)return Verdict.UNKNOWN;if(!actual.equals(size(n.size())))return Verdict.FALSE;}
         if(applies(n,v,Field.COLOR)&&n.color()!=null) {var actual=colors(v.color());if(actual.isEmpty())return Verdict.UNKNOWN;if(!actual.equals(colors(n.color())))return Verdict.FALSE;}
+        for(var requirement:n.textRequirements())if(requirement.strength()==RequirementStrength.REQUIRED&&!textMatches(requirement,v))return Verdict.FALSE;
         if(n.fit()!=null)return Verdict.UNKNOWN;
         for(var attribute:n.requiredAttributes()) {
             if(attribute==Attribute.MATERIAL&&v.material()!=null&&!v.material().isBlank())continue;
@@ -195,7 +202,8 @@ public final class AiCatalogTools {
         return new Candidate(display(v,rows),facts,types,v.referenceDescription(),unknowns(state.need(),v),issued.stream().map(p->new Tuple(p.variantId(),size(p.size()),p.color(),p.price())).toList());
     }
     private Variant display(Variant v,List<Variant> rows) {
-        return new Variant(v.variantId(),v.productId(),v.name(),v.slug(),v.imageUrl(),state.need().size()==null||!applies(state.need(),v,Field.SIZE)?null:v.size(),state.need().color()==null||!applies(state.need(),v,Field.COLOR)?null:v.color(),v.price(),v.material(),v.avgRating(),v.categorySlug(),v.categoryName(),v.style(),v.gender(),
+        boolean pricedVariant=rows.stream().map(Variant::price).distinct().count()>1;
+        return new Variant(v.variantId(),v.productId(),v.name(),v.slug(),v.imageUrl(),pricedVariant?v.size():state.need().size()==null||!applies(state.need(),v,Field.SIZE)?null:v.size(),pricedVariant?v.color():state.need().color()==null||!applies(state.need(),v,Field.COLOR)?null:v.color(),v.price(),v.material(),v.avgRating(),v.categorySlug(),v.categoryName(),v.style(),v.gender(),
                 rows.stream().map(p->size(p.size())).filter(Objects::nonNull).distinct().sorted().toList(),v.tags(),null,v.totalSold(),rows.stream().map(Variant::color).filter(Objects::nonNull).distinct().sorted().toList(),v.brandName());
     }
     private List<Unknown> unknowns(Need n,Variant v) {
@@ -222,6 +230,7 @@ public final class AiCatalogTools {
         for(var rows:groups) {
             var v=rows.getFirst();double score=plan.categorySlugs().contains(v.categorySlug())?.5:0;
             if(discoveryRanking.contains(v.productId()))score+=.1;
+            for(var requirement:state.need().textRequirements())if(textMatches(requirement,v))score+=2;
             scores.put(v.productId(),score);
         }
         // Inverse document frequency stops generic terms from drowning out a useful feature or phrase.
@@ -231,6 +240,16 @@ public final class AiCatalogTools {
             texts.forEach((id,text)->{if(text.contains(term))scores.merge(id,weight,Double::sum);});
         }
         return scores;
+    }
+    private static boolean textMatches(TextRequirement requirement,Variant variant) {
+        String text=" "+norm(variant.name()+" "+Objects.toString(variant.referenceDescription(),"")+" "+String.join(" ",variant.tags())).replaceAll("[^a-z0-9]+"," ").trim()+" ";
+        return requirement.anyOf().stream().anyMatch(term->text.contains(" "+norm(term).replaceAll("[^a-z0-9]+"," ").trim()+" "))
+                &&requirement.noneOf().stream().noneMatch(term->text.contains(" "+norm(term).replaceAll("[^a-z0-9]+"," ").trim()+" "));
+    }
+    public String referenceText(UUID productId) {
+        var candidate=ledger.get(productId);if(candidate==null)return "";
+        var v=candidate.variant();String description=candidate.referenceDescription();
+        return v.name()+"\n"+(description==null?"":description.substring(0,Math.min(320,description.length())))+"\n"+String.join("\n",v.tags().stream().limit(8).toList());
     }
     private List<Variant> scan(List<UUID> scope) {
         var result=new ArrayList<Variant>();
@@ -245,11 +264,13 @@ public final class AiCatalogTools {
     public Map<UUID,Variant> issued(){return Collections.unmodifiableMap(issuedVariants);}
     public boolean searched(){return searched;}
     public boolean detailsRead(){return detailsRead;}
+    public boolean overviewRead(){return overviewRead;}
     public boolean hasMoreThan(int selected){return searched&&eligibleProducts>selected;}
     void markReplayedSearch(){searched=true;}
     public boolean exhaustive(){return exhaustive;}
     public ChatContracts.Outcome emptyOutcome(){return emptyOutcome;}
     public State state(){return state;}
+    public UUID extremeVariantId(){return extremeVariantId;}
     public static boolean within(BigDecimal value,Bound min,Bound max) {
         return (min==null||value.compareTo(min.amount())>(min.inclusive()?-1:0))&&(max==null||value.compareTo(max.amount())<(max.inclusive()?1:0));
     }

@@ -16,6 +16,9 @@ final class AiSchemas {
             Map.entry(Outfit.class,Set.of("items","anchorProductIds")),
             Map.entry(Usage.class,Set.of("variantId","decision","rationaleCode","evidenceIds")),
             Map.entry(Response.class,Set.of("selectedChoices","outcome","nextQuestionCode")),
+            Map.entry(Narrative.class,Set.of("text","productIds","factIds","referenceQuotes")),
+            Map.entry(ReferenceQuote.class,Set.of("productId","quote")),
+            Map.entry(TextRequirement.class,Set.of("key","anyOf","noneOf","strength","source")),
             Map.entry(Details.class,Set.of("productIds")));
     static final Map<String,Class<?>> TOOLS=Map.of("understand_turn",Patch.class,"browse_catalog_overview",Void.class,
             "search_products",Search.class,"get_product_details",Details.class,"finish_consultation",Response.class);
@@ -33,6 +36,10 @@ final class AiSchemas {
             if(c==Choice.class&&component.getName().equals("reasonCodes"))property=Map.of("type","array","items",schema(Reason.class),"maxItems",3);
             if(c==Response.class&&component.getName().equals("selectedChoices"))property=Map.of("type","array","items",schema(Choice.class),"maxItems",5);
             if(c==Update.class&&component.getName().equals("value"))property=Map.of("type","string","description","Canonical value for SET, required. Use an empty string for REMOVE.");
+            if(c==Response.class&&component.getName().equals("narrative")) {
+                var described=new LinkedHashMap<>((Map<String,Object>)property);
+                described.put("description","Your natural Vietnamese reply grounded in current selected products and exact shop evidence. No external products or links. Required for normal successful consultation; omitted for controlled failure outcomes.");property=described;
+            }
             if(c==Search.class&&component.getName().equals("keywords"))property=Map.of("type","array","items",Map.of("type","string"),"maxItems",12,"description","Discriminative garment features or complete phrases supporting the occasion: collar, polo, formal, basic, layering, etc. Use Vietnamese synonyms supported by shop text. Do not split a phrase into generic words or repeat already enforced type/gender.");
             if(c==Patch.class&&component.getName().equals("negativeConstraints")) {
                 var described=new LinkedHashMap<>((Map<String,Object>)property);

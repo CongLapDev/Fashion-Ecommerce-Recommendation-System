@@ -2,21 +2,23 @@
 
 Ngày 29/11/2026. Nhánh `feature/ai-sales-chatbot`. Người dùng đã duyệt thiết kế/hợp đồng và làm rõ phạm vi: **hoàn tất bước 1–7, đủ 60 tình huống xác định + 24 hội thoại development Gemini thật; đóng băng code/prompt/schema và báo hash. Người dùng cung cấp hold-out riêng để chạy bước 8 sau.** Không merge/deploy hoặc sửa catalog bình thường. Người dùng đã cho phép commit/push cleanup lên nhánh feature ngày 30/11/2026.
 
+Cập nhật 30/11/2026: người dùng duyệt chuyển từ Mức A thuần template sang Gemini tư vấn tự nhiên có trích dẫn. [Thiết kế mới và giới hạn](docs/testing/ai-sales-chatbot-grounded-advisory.md). Chính sách kiểm thử hiện tại là offline; người dùng tự dùng Gemini thật và gửi feedback.
+
 ## Trạng thái công việc
 
 - [x] Xóa engine/regex/harness v1–v4 sau rà soát; lịch sử nằm tại commit `790bf6c`. Giữ đủ 60 tình huống xác định và các regression của v5.
 - [x] Native Content/FunctionResponse, giữ parts/signature/call ID, giới hạn tool/generation/deadline.
 - [x] NeedPatch/reducer/provenance, recipient profiles, strict bounds, negative constraints và anchor scope.
 - [x] Catalog owner taxonomy, ledger/facts, active/stock/variant checks, broad retrieval; không lọc hoàn cảnh bằng regex.
-- [x] FactGuard và verified rendering; các trường thiếu không biến thành tính năng đã xác nhận.
+- [x] FactGuard cho dữ kiện + lời tư vấn tự nhiên của Gemini có nguồn; kiểm tra trích dẫn, link và số tiền. Không coi kiểm tra citation là chứng minh mọi câu văn đúng ngữ nghĩa.
 - [x] Harness external-file và corpus development 24 × 3 lượt; pacing và phân loại API/application/quality riêng.
 - [ ] Hoàn tất calibration và chạy đủ 24 hội thoại development; xử lý nguyên nhân chung, không vá từng câu bằng regex.
-- [x] Regression sau cleanup: toàn package chatbot 140 tests, 139 qua, 0 lỗi, 1 live opt-in skip; 7 freeze-gate tests qua. Receipt: `backend/target/chat-v5-retire-legacy/20261130-031328/retirement-chat-suite.log`.
+- [x] Regression sau grounded advisory: 168 tests, 167 qua, 0 lỗi, 1 live opt-in skip; 7 freeze-gate tests qua. Receipt: `backend/target/chat-grounded/20261130-164142/grounded-chat-suite-final.log`.
 - [ ] Đủ development trên nguồn cuối, tạo manifest đóng băng SHA-256 rồi chờ hold-out của người dùng.
 
 ## Bằng chứng đã có (không phải chứng nhận bản cuối)
 
-Rà soát cleanup đã hoàn tất và được kiểm chứng offline. [Biên bản cleanup](docs/testing/ai-sales-chatbot-cleanup-review.md) mô tả DTO/regex legacy được chuyển sang test, field model cũ bị xóa, phân loại lỗi theo kiểu exception, và sửa outcome ngoài danh mục. Source đã đổi; các kết quả live trước cleanup bên dưới chỉ còn là lịch sử. Trạng thái [development hiện tại](docs/testing/chat-v5-current-development-status.json) yêu cầu chạy lại đủ 24 dialogue, không coi 4 kết quả nguồn cũ là pass nguồn mới.
+Rà soát cleanup đã hoàn tất và được kiểm chứng offline. [Biên bản cleanup](docs/testing/ai-sales-chatbot-cleanup-review.md) mô tả engine/DTO/regex legacy đã xóa, field model cũ bị xóa, phân loại lỗi theo kiểu exception, và sửa outcome ngoài danh mục. Source đã đổi; các kết quả live trước cleanup bên dưới chỉ còn là lịch sử. Trạng thái [development hiện tại](docs/testing/chat-v5-current-development-status.json) yêu cầu chạy lại đủ 24 dialogue, không coi 4 kết quả nguồn cũ là pass nguồn mới.
 
 Mốc 30/11/2026, 01:26: nguồn `81688fb851f8cdcc04c39e2c45f35f38d3c95913106977d31c4177fa86b005cd` qua 124 backend tests + 7 freeze-gate tests. Bốn development dialogue DEV-01/02/08/19 qua trên cùng nguồn; còn 20 chưa đạt/chưa chạy do API 503 và quota 429 giới hạn ngày 500. Harness đã dừng, receipt đã kết thúc và catalog không đổi. Đã sửa discovery index, suy luận HIGH/HIGH, typed clarification, lịch sử dùng chung với Redis, correction cho parallel need patches và target bắt buộc cho availability. Chưa đóng băng hoặc mở hold-out. Các mốc 29/11 dưới đây là lịch sử; kết quả mới nhất ở [báo cáo kiểm thử](docs/testing/ai-sales-chatbot-ai-first-results.md) và [checkpoint development](docs/testing/chat-v5-current-development-status.json).
 

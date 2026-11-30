@@ -1,5 +1,13 @@
 # AI-First v5 — kết quả kiểm tra và điểm tiếp tục
 
+## Gemini tư vấn tự nhiên — 30/11/2026
+
+Theo phê duyệt mới, đầu ra chính chuyển sang lời tư vấn Gemini có trích dẫn. Xem [thiết kế và giới hạn](ai-sales-chatbot-grounded-advisory.md). Backend giữ kiểm tra dữ kiện và lời dự phòng; không dùng câu mẫu làm đầu ra mặc định cho tư vấn thành công.
+
+Kiểm chứng offline: **168 tests, 167 qua, 0 failures/errors, 1 test live bỏ qua**; trong đó 28 kiểm thử grounded consultation mới và 60 tình huống xác định đã giữ lại. 7/7 freeze-gate tests qua. Receipt: `backend/target/chat-grounded/20261130-164142/grounded-chat-suite-final.log`. Snapshot Java khớp source hiện tại.
+
+**Không gọi Gemini thật, chưa nghiệm thu chất lượng ngữ nghĩa, chưa freeze và chưa mở hold-out.** Người dùng tự test; không chạy suite live khi chưa có chỉ dẫn mới. Các kết quả cleanup/Mức A bên dưới là lịch sử, không đại diện đầu ra mới.
+
 ## Sau rà soát cleanup ngày 30/11/2026
 
 Đã xóa engine/harness v1–v4, gộp service chuyển tiếp, bỏ state/metadata/field đầu vào thừa và giữ luồng AI-First. Xem [biên bản cleanup](ai-sales-chatbot-cleanup-review.md).
