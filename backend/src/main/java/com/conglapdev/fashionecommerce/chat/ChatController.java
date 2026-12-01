@@ -61,6 +61,7 @@ public class ChatController {
                 try {
                     Result result;
                     if (lease.existing() != null) {
+                        send(emitter, "status", Map.of("message", "Mình đang kiểm tra lại kết quả cho bạn…"), cancelled);
                         result = service.replay(request, lease.existing());
                     } else {
                         var answer = service.answer(userId, request, lease.session(),

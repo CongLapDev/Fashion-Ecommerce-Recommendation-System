@@ -77,6 +77,8 @@ class AiV5HttpIntegrationTest {
         var http=HttpClient.newHttpClient();var first=http.send(request,HttpResponse.BodyHandlers.ofString());
         assertThat(first.body()).contains("Mình có mẫu giày này để bạn cân nhắc.");
         assertThat(first.statusCode()).isEqualTo(200);assertThat(first.body()).contains("event:result","event:done","450000").doesNotContain("event:error");
+        assertThat(first.body()).contains("Mình đang xem yêu cầu của bạn…","Mình đang tìm sản phẩm phù hợp…","Mình đang chuẩn bị lời tư vấn cho bạn…","Mình đang kiểm tra giá và tình trạng hàng…");
+        assertThat(first.body().indexOf("Mình đang kiểm tra giá và tình trạng hàng…")).isLessThan(first.body().indexOf("event:result"));
         int calls=generation.get();assertThat(calls).isEqualTo(3);
         String sessionKey="chat:session:guest:"+RedisChatSessionStore.fingerprint(token.toString())+":"+session;
         assertThat(redis.getExpire(sessionKey)).isBetween(7100L,7200L);

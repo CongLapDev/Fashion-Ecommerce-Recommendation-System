@@ -39,7 +39,9 @@ class GroundedConsultationTest {
             public int remainingGenerations(){return 5-decisions.get();}
         };
         var service=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),guard,new AiVerifiedRenderer(),f.json);
-        var answer=service.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false);
+        var statuses=new ArrayList<String>();
+        var answer=service.answer(null,f.request(),ChatContracts.Session.empty(),statuses::add,()->false);
+        assertThat(statuses).containsExactly("Mình đang xem yêu cầu của bạn…","Mình đang tìm sản phẩm phù hợp…","Mình đang chuẩn bị lời tư vấn cho bạn…","Mình đang kiểm tra giá và tình trạng hàng…");
         assertThat(answer.result().reply()).isEqualTo(text);
         assertThat(answer.result().products()).extracting(Variant::productId).containsExactly(f.rows.get("shirt").productId());
         assertThat(answer.session().aiState().views().getLast().productRefs()).containsExactly(new ProductReference(f.rows.get("shirt").productId(),f.rows.get("shirt").name(),f.rows.get("shirt").categoryName()));

@@ -26,7 +26,7 @@ public class ChatService {
         this.reducer=reducer;this.guard=guard;this.renderer=renderer;this.json=json.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     }
     public ChatService.Answer answer(UUID userId,ChatContracts.Request request,ChatContracts.Session session,Consumer<String> status,BooleanSupplier cancelled) {
-        check(cancelled);status.accept("Mình đang chọn mẫu phù hợp...");
+        check(cancelled);status.accept("Mình đang xem yêu cầu của bạn…");
         if(session.aiState()==null&&!session.messages().isEmpty())throw RedisChatSessionStore.error(HttpStatus.CONFLICT,"CHAT_SESSION_UPGRADE_REQUIRED");
         State old=session.aiState()==null?State.empty():session.aiState();
         long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(50);
@@ -47,7 +47,11 @@ public class ChatService {
                 }
             }
             var ranking=List.<UUID>of();
-            if(state.lastIntent()==Intent.DISCOVER&&state.need().productType()==ProductType.ANY)try{ranking=Objects.requireNonNullElse(recommendation.discover(userId,request.sessionId()),List.of());}catch(RuntimeException unavailable){ranking=List.of();}
+            if(state.lastIntent()==Intent.DISCOVER&&state.need().productType()==ProductType.ANY) {
+                status.accept("Mình đang tìm gợi ý cho bạn…");
+                try {ranking=Objects.requireNonNullElse(recommendation.discover(userId,request.sessionId()),List.of());}
+                catch(RuntimeException unavailable){ranking=List.of();}
+            }
             var tools=new AiCatalogTools(catalog,inventory,state,ranking);
             log.info("Chat need turnId={} revision={} intent={} type={} audience={} sort={} scope={} requirementKeys={}",request.turnId(),state.revision(),state.lastIntent(),state.need().productType(),state.need().gender(),state.need().sort(),state.need().resultScope(),state.need().textRequirements().stream().map(TextRequirement::key).toList());
             if(conflict(state.need()))return finish(request,session,state,tools,emptyResponse(ChatContracts.Outcome.CONFLICT,"ASK_NEED"));
@@ -57,6 +61,7 @@ public class ChatService {
             for(int round=0;round<4;round++) {
                 check(cancelled);
                 var allowed=reads>=3||turn.remainingGenerations()<=1?List.of("finish_consultation"):List.of("browse_catalog_overview","search_products","get_product_details","finish_consultation");
+                if(reads>0)status.accept("Mình đang chuẩn bị lời tư vấn cho bạn…");
                 var calls=turn.next(allowed);
                 long actualReads=calls.stream().filter(c->!c.name().equals("finish_consultation")).count();
                 if(actualReads+reads>3||calls.stream().anyMatch(c->c.name().equals("finish_consultation"))&&calls.size()>1) {
@@ -72,12 +77,14 @@ public class ChatService {
                                     &&Set.of(Intent.SEARCH,Intent.DISCOVER,Intent.AVAILABILITY_CHECK,Intent.OUTFIT).contains(state.lastIntent())
                                     &&response.outcome()!=ChatContracts.Outcome.CONFLICT&&response.outcome()!=ChatContracts.Outcome.NEED_CLARIFICATION) {
                                 // A terminal availability claim still needs an authoritative shop read.
+                                status.accept("Mình đang tìm sản phẩm phù hợp…");
                                 var page=tools.search(new Search(List.of(),List.of(),null));reads++;
                                 if(page.products().isEmpty())return finish(request,session,state,tools,emptyResponse(tools.emptyOutcome(),"NONE"));
                                 turn.respond(call,Map.of("error","SHOP_READ_FOUND_CANDIDATES","data",page,
                                         "instruction","These candidates satisfy hard constraints. Evaluate their relevance and finish using their issued IDs and facts, or ask a necessary clarification. Do not claim absence."));
                                 continue;
                             }
+                            status.accept(response.selectedChoices().isEmpty()?"Mình đang hoàn thiện câu trả lời…":"Mình đang kiểm tra giá và tình trạng hàng…");
                             return finish(request,session,state,tools,response);
                         }
                         catch(AiCatalogTools.StaleEvidenceException changed){return unavailable(request,session,state);}
@@ -93,6 +100,12 @@ public class ChatService {
                     } else {
                         reads++;
                         try {
+                            status.accept(switch(call.name()) {
+                                case "browse_catalog_overview" -> "Mình đang xem các nhóm hàng của shop…";
+                                case "search_products" -> "Mình đang tìm sản phẩm phù hợp…";
+                                case "get_product_details" -> "Mình đang xem kỹ thông tin sản phẩm…";
+                                default -> throw invalid();
+                            });
                             Object result=switch(call.name()) {
                                 case "browse_catalog_overview" -> tools.overview();
                                 case "search_products" -> tools.search(decode(call,Search.class));

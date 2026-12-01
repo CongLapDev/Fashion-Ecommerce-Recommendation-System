@@ -10,6 +10,7 @@ const vite = spawn(process.execPath, [path.join(root, 'frontend/node_modules/vit
   env: { ...process.env, VITE_API_URL: base + '/api', VITE_GOOGLE_CLIENT_ID: '' }, stdio: 'ignore',
 });
 let browser;
+let chatRequests = 0;
 const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 (async () => {
   try {
@@ -23,11 +24,13 @@ const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n
     const failures = [];
     page.on('pageerror', error => failures.push(error.message));
     page.setDefaultTimeout(10000);
+    page.setDefaultNavigationTimeout(30000);
     await page.setRequestInterception(true);
     page.on('request', request => {
       const route = new URL(request.url()).pathname;
       if (!route.startsWith('/api/')) { void request.continue(); return; }
       if (route === '/api/v1/chat/stream') {
+        chatRequests++;
         assert.equal(request.method(), 'POST');
         assert.match(request.headers()['x-chat-token'], /^[0-9a-f-]{36}$/);
         const turn = JSON.parse(request.postData());
@@ -45,13 +48,17 @@ const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n
       void request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data }) });
     });
     fs.mkdirSync(path.join(root, '.local'), { recursive: true });
-    for (const width of [1440, 390, 320]) {
-      await page.setViewport({ width, height: 900 });
-      await page.goto(base + '/products', { waitUntil: 'networkidle0' });
+    for (const [width, height] of [[1440, 900], [390, 844], [320, 640]]) {
+      await page.setViewport({ width, height });
+      await page.goto(base + '/products', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.chat-launcher');
       const baselineWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       await page.click('.chat-launcher');
       await page.waitForSelector('#chat-message');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'chat-message');
+      assert.equal(await page.$eval('#chat-title', el => el.textContent), 'Tư vấn');
+      assert.equal(await page.$('.chat-toolbar'), null);
+      await page.screenshot({ path: path.join(root, `.local/chatbot-welcome-${width}.png`) });
       await page.type('#chat-message', 'Áo trắng dưới 500 nghìn');
       await page.click('.chat-compose button[type="submit"]');
       await page.waitForSelector('.chat-product');
@@ -77,10 +84,40 @@ const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n
       const explicit = await page.evaluate(() => document.querySelector('.chat-turn:last-of-type .chat-product')?.textContent);
       assert.match(explicit, /Size L/);
       assert.doesNotMatch(explicit, /Còn size:/);
+      const beforeContact = chatRequests;
+      await page.click('.chat-contact-trigger');
+      await page.waitForSelector('.chat-contact');
+      const contact = await page.evaluate(() => ({
+        links: [...document.querySelectorAll('.chat-contact-links a')].map(a => a.getAttribute('href')),
+        bottom: document.querySelector('.chat-contact-trigger').getBoundingClientRect().bottom,
+        height: innerHeight,
+        width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+      }));
+      assert.deepEqual(contact.links, ['tel:0967317150', 'https://zalo.me/0967317150', 'https://t.me/Lapdzvll']);
+      assert.ok(contact.bottom <= contact.height, JSON.stringify(contact));
+      assert.ok(contact.scrollWidth <= Math.max(baselineWidth, contact.width), JSON.stringify(contact));
+      assert.equal(chatRequests, beforeContact);
+      await page.screenshot({ path: path.join(root, `.local/chatbot-contact-${width}.png`) });
+      await page.keyboard.press('Escape');
+      assert.equal(await page.$('.chat-contact'), null);
+      assert.notEqual(await page.$('.chat-panel'), null);
       await page.keyboard.press('Escape');
       await page.waitForSelector('.chat-panel', { hidden: true });
       assert.equal(await page.$('.chat-panel'), null);
       assert.equal(await page.evaluate(() => document.activeElement.className), 'chat-launcher');
+      await page.click('.chat-launcher');
+      assert.equal(await page.$$eval('.chat-turn', els => els.length), 3);
+      await page.click('[aria-label="Tùy chọn tư vấn"]');
+      await page.waitForSelector('.chat-options');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.$('.chat-options'), null);
+      assert.notEqual(await page.$('.chat-panel'), null);
+      await page.click('[aria-label="Tùy chọn tư vấn"]');
+      await page.click('.chat-options button');
+      await page.waitForSelector('.chat-welcome');
+      assert.equal(await page.$$eval('.chat-turn', els => els.length), 0);
+      assert.equal(chatRequests, beforeContact);
+      await page.keyboard.press('Escape');
     }
     assert.deepEqual(failures, []);
     console.log(JSON.stringify({ passed: true, widths: [1440, 390, 320], provider: 'mock HTTP', screenshots: '.local/chatbot-*.png' }));

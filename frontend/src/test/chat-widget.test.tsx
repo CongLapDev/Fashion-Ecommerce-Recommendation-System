@@ -13,7 +13,7 @@ function setup(turns: ChatTurn[] = []) {
   const state = { turns, busy: false, status: '', error: '', send: vi.fn(), stop: vi.fn(), reset: vi.fn(), canRetry: false, retryLabel: 'Thử lại', retry: vi.fn() }
   vi.mocked(useChatbot).mockReturnValue(state)
   render(<MemoryRouter><ChatWidget /></MemoryRouter>)
-  const launcher = screen.getByRole('button', { name: 'Mở tư vấn HCL' })
+  const launcher = screen.getByRole('button', { name: 'Mở tư vấn' })
   fireEvent.click(launcher)
   return { state, launcher }
 }
@@ -77,4 +77,62 @@ it('accepts older result cards without availableSizes and never invents a select
   setup([turn(legacy)])
   expect(screen.getByText('Trắng')).toBeInTheDocument()
   expect(screen.queryByText(/Còn size:|^Size /)).not.toBeInTheDocument()
+})
+
+it('keeps restart in options and resets only when explicitly requested', () => {
+  const { state } = setup([turn(product)])
+  expect(screen.getByRole('heading', { name: 'Tư vấn' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Bắt đầu lại' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Cuộc trò chuyện mới' })).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Tin nhắn tư vấn'), { target: { value: 'Đang soạn' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Tùy chọn tư vấn' }))
+  expect(state.reset).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Cuộc trò chuyện mới' }))
+  expect(state.reset).toHaveBeenCalledOnce()
+  expect(screen.getByLabelText('Tin nhắn tư vấn')).toHaveValue('')
+  expect(screen.getByLabelText('Tin nhắn tư vấn')).toHaveFocus()
+})
+
+it('shows user-provided contact links without sending a chat request', () => {
+  const { state } = setup()
+  fireEvent.click(screen.getByRole('button', { name: 'Liên hệ quản trị viên' }))
+  expect(screen.getByText('0967317150')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Gọi điện/ })).toHaveAttribute('href', 'tel:0967317150')
+  expect(screen.getByRole('link', { name: /Gọi điện/ })).toHaveFocus()
+  expect(screen.getByRole('link', { name: /Zalo/ })).toHaveAttribute('href', 'https://zalo.me/0967317150')
+  expect(screen.getByRole('link', { name: /Telegram/ })).toHaveAttribute('href', 'https://t.me/Lapdzvll')
+  for (const name of [/Zalo/, /Telegram/]) {
+    const link = screen.getByRole('link', { name })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  }
+  expect(state.send).not.toHaveBeenCalled()
+  expect(state.reset).not.toHaveBeenCalled()
+})
+
+it('closes options and contact with Escape before closing the conversation', () => {
+  setup()
+  const dialog = screen.getByRole('dialog')
+  const toggle = screen.getByRole('button', { name: 'Tùy chọn tư vấn' })
+  fireEvent.click(toggle)
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  expect(toggle).toHaveFocus()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  const contact = screen.getByRole('button', { name: 'Liên hệ quản trị viên' })
+  fireEvent.click(contact)
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  expect(screen.queryByRole('region', { name: 'Liên hệ quản trị viên' })).not.toBeInTheDocument()
+  expect(contact).toHaveFocus()
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+})
+
+it('preserves existing conversation and draft when closed and reopened', () => {
+  const { state, launcher } = setup([turn(product)])
+  fireEvent.change(screen.getByLabelText('Tin nhắn tư vấn'), { target: { value: 'Đang soạn' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng tư vấn' }))
+  fireEvent.click(launcher)
+  expect(screen.getByText(product.name)).toBeInTheDocument()
+  expect(screen.getByLabelText('Tin nhắn tư vấn')).toHaveValue('Đang soạn')
+  expect(state.reset).not.toHaveBeenCalled()
 })

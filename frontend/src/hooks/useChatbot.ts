@@ -54,7 +54,7 @@ export function useChatbot(identity: string) {
     if (controller.current) return
     const active = new AbortController(); controller.current = active
     const version = ++generation.current
-    pending.current = request; setBusy(true); setError(''); setStatus('Mình đang chọn mẫu phù hợp…')
+    pending.current = request; setBusy(true); setError(''); setStatus('Đang gửi tin nhắn…')
     retryMode.current = 'recover'
     let staged: ChatResult | undefined, completed = false
     let terminalError = false
