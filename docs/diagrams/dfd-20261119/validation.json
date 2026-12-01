@@ -1,6 +1,6 @@
 {
-  "processes": 6,
-  "flows": 58,
+  "processes": 7,
+  "flows": 67,
   "logical_stores": [
     "D1",
     "D2",
@@ -9,9 +9,13 @@
     "D5",
     "D6",
     "D7",
-    "D8"
+    "D8",
+    "D9"
   ],
   "edge_node_collisions": [],
   "label_node_collisions": [],
-  "label_overlaps": []
+  "label_overlaps": [],
+  "new_edge_label_collisions": [],
+  "original_processes_and_flows_unchanged": true,
+  "chat_catalog_read_only": true
 }

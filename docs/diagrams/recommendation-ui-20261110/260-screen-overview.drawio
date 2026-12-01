@@ -1,10 +1,18 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" type="device">
   <diagram id="260-screen-overview" name="2.6 · Phân luồng màn hình thống nhất">
-    <mxGraphModel dx="4630" dy="2250" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="4630" pageHeight="2250" math="0" shadow="0" background="#ffffff">
+    <mxGraphModel dx="4630" dy="2290" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="4630" pageHeight="2290" math="0" shadow="0" background="#ffffff">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
+        <mxCell id="chat-product" edge="1" parent="1" source="g-chat" target="g-detail" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=block;endFill=1;startFill=0;endSize=9;exitPerimeter=0;exitDx=0;exitDy=0;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.5;entryX=1;entryY=0.3;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;" value="Xem sản phẩm đề xuất">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points"><mxPoint x="846" y="515" /><mxPoint x="846" y="1300" /><mxPoint x="810" y="1389" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="chat-open" edge="1" parent="1" source="g-home" target="g-chat" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=block;endFill=1;startFill=0;endSize=9;exitPerimeter=0;exitDx=0;exitDy=0;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;exitX=0.4;exitY=1;entryX=0.4;entryY=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;" value="Guest / Customer">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" /></mxGeometry>
+        </mxCell>
         <mxCell id="link-0" edge="1" parent="1" source="guest" target="g-home" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=block;endFill=1;startFill=0;endSize=9;exitX=1;exitY=0.5;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0;entryY=0.14;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;">
           <mxGeometry as="geometry" relative="1">
             <Array as="points">
@@ -301,14 +309,9 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="link-32" edge="1" parent="1" source="g-home" target="c-rec" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=0.86;exitY=1;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" value="Có hồ sơ cá nhân">
+        <mxCell id="link-32" edge="1" parent="1" source="g-home" target="c-rec" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitPerimeter=0;exitDx=0;exitDy=0;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;exitX=0.95;exitY=1;entryX=1;entryY=0.5;" value="Có hồ sơ cá nhân">
           <mxGeometry as="geometry" relative="1">
-            <Array as="points">
-              <mxPoint x="1395.8" y="322" />
-              <mxPoint x="1395.8" y="730" />
-              <mxPoint x="1205.0" y="730" />
-            </Array>
-          </mxGeometry>
+            <Array as="points"><mxPoint x="1550" y="350" /><mxPoint x="1550" y="815" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="link-33" edge="1" parent="1" source="c-rec" target="g-detail" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=block;endFill=1;startFill=0;endSize=9;exitX=0;exitY=0.5;exitPerimeter=0;exitDx=0;exitDy=0;entryX=1;entryY=0.14;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" value="Chọn sản phẩm">
           <mxGeometry as="geometry" relative="1">
@@ -417,7 +420,7 @@
           <mxGeometry as="geometry" x="3740" y="1650" width="530" height="130" />
         </mxCell>
         <mxCell id="legend" value="CHÚ GIẢI" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=1;align=center;verticalAlign=middle;shadow=0;spacing=6;verticalAlign=top;spacingTop=8;align=left;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="80" y="1910" width="4470" height="300" />
+          <mxGeometry as="geometry" x="80" y="1910" width="4470" height="335" />
         </mxCell>
         <mxCell id="legend-guest" value="GUEST · KHÁCH VÃNG LAI" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=20;fontColor=#0f172a;fontStyle=1;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="110.0" y="1970" width="1435.0" height="75" />
@@ -428,10 +431,14 @@
         <mxCell id="legend-admin" value="ADMIN · QUẢN TRỊ VIÊN" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=20;fontColor=#0f172a;fontStyle=1;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="3050.0" y="1970" width="1435.0" height="75" />
         </mxCell>
-        <mxCell id="legend-explanation" value="Xanh dương: chức năng công khai cho Guest, Customer và Admin. Vàng: chức năng bổ sung sau đăng nhập cho Customer và Admin. Xanh lá: chỉ Admin.&#10;Mũi tên liền: điều hướng / thao tác chính; nét đứt: chuyển hướng có điều kiện hoặc quay về. Trang chủ, sản phẩm và giỏ hàng chỉ vẽ một lần để dùng chung.&#10;Guest phải đăng nhập trước khi đặt hàng; đăng ký và xác minh email chưa tạo phiên đăng nhập. Có quyền Admin mới mở khu quản trị. Hủy / Trả / Đánh giá cần đủ điều kiện." style="text;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=19;fontColor=#0f172a;fontStyle=0;align=left;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="110" y="2065" width="4410" height="115" />
+        <mxCell id="legend-explanation" value="Xanh dương: chức năng công khai cho Guest, Customer và Admin. Vàng: chức năng bổ sung sau đăng nhập cho Customer và Admin. Xanh lá: chỉ Admin.&#10;Mũi tên liền: điều hướng / thao tác chính; nét đứt: chuyển hướng có điều kiện hoặc quay về. Trang chủ, sản phẩm và giỏ hàng chỉ vẽ một lần để dùng chung.&#10;Guest phải đăng nhập trước khi đặt hàng; đăng ký và xác minh email chưa tạo phiên đăng nhập. Có quyền Admin mới mở khu quản trị. Hủy / Trả / Đánh giá cần đủ điều kiện.&#10;Chatbot dùng chung cho Guest và Customer; có thể mở chi tiết sản phẩm từ kết quả tư vấn, không đặt hàng trực tiếp trong hội thoại." style="text;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=19;fontColor=#0f172a;fontStyle=0;align=left;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="110" y="2065" width="4410" height="150" />
         </mxCell>
-      </root>
+      <mxCell id="g-chat" value="Chatbot tư vấn mua sắm&#10;Nhập nhu cầu · Xem sản phẩm đề xuất" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=19;fontColor=#0f172a;fontStyle=1;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1" screenKind="SCREEN" allowedRoles="ADMIN,CUSTOMER,GUEST" screenRoutes="/">
+          <mxGeometry as="geometry" x="940" y="450" width="530" height="130" />
+        </mxCell>
+        </root>
     </mxGraphModel>
   </diagram>
+
 </mxfile>
