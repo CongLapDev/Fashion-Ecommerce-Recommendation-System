@@ -15,11 +15,11 @@ export function AdminOrdersPage() {
   const bare = !['queue', 'status', 'paymentMethod', 'paymentStatus', 'search'].some(key => params.has(key))
   const status = bare ? 'PENDING' : params.get('status') ?? '', method = bare ? 'COD' : params.get('paymentMethod') ?? ''
   const tab = workTabs.find(item => item.status === status && item.method === method)?.key
-  const oldest = bare || params.get('oldestFirst') === 'true', disabled = !!data.busyId || data.loading
+  const oldest = params.get('oldestFirst') === 'true', disabled = !!data.busyId || data.loading
   function filters(values: Record<string, string>) {
     setParams(previous => {
       const p = new URLSearchParams(previous)
-      if (bare) { p.set('status', 'PENDING'); p.set('paymentMethod', 'COD'); p.set('oldestFirst', 'true') }
+      if (bare) { p.set('status', 'PENDING'); p.set('paymentMethod', 'COD') }
       p.set('queue', 'custom'); p.delete('page')
       for (const [key, value] of Object.entries(values)) { if (value) p.set(key, value); else p.delete(key) }
       return p
@@ -41,7 +41,7 @@ export function AdminOrdersPage() {
       <div className="text-right"><button type="button" disabled={disabled} onClick={() => void data.refresh()} className="rounded-md border border-line bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50">{data.loading ? 'Đang tải…' : 'Làm mới'}</button><p className="mt-2 text-xs text-muted">{data.pollError ? 'Chưa kết nối được. Đang giữ dữ liệu gần nhất.' : data.updatedAt ? `Kiểm tra đơn mới lúc ${data.updatedAt.toLocaleTimeString('vi-VN')}` : 'Đang kết nối…'}</p></div>
     </header>
     <div className="mb-5 grid grid-cols-2 gap-2 lg:grid-cols-5" aria-label="Hàng đợi công việc">{workTabs.map(item => <button key={item.key} data-queue={item.key} type="button" aria-pressed={tab === item.key} disabled={!!data.busyId}
-      onClick={() => filters({ status: item.status, paymentMethod: item.method, paymentStatus: '', oldestFirst: item.key === 'all' ? '' : 'true' })}
+      onClick={() => filters({ status: item.status, paymentMethod: item.method, paymentStatus: '', oldestFirst: '' })}
       className={`flex items-center justify-between gap-2 rounded-md border px-4 py-4 text-left text-sm font-semibold transition-colors disabled:opacity-50 ${tab === item.key ? 'border-primary bg-primary text-white' : 'border-line bg-white hover:bg-primary-soft'}`}>
       <span>{item.label}</span><span className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${tab === item.key ? 'bg-white/20' : 'bg-panel text-muted'}`}>{data.queue ? data.queue[item.count] : '—'}</span></button>)}</div>
     {data.newOrders && <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary-soft px-4 py-3 text-sm"><span className="font-semibold text-primary">Có đơn hàng mới. Danh sách hiện tại được giữ nguyên để bạn tiếp tục xử lý.</span><button type="button" disabled={disabled} onClick={() => void data.refresh()} className="font-bold text-primary underline disabled:opacity-50">Cập nhật danh sách</button></div>}
