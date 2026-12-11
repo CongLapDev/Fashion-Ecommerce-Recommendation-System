@@ -8,12 +8,14 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class AiFactGuard {
-    public record Verified(Response plan,State state,List<Variant> products,BigDecimal outfitTotal,List<ProductType> storeGroups,boolean moreAvailable) {}
+    public record Verified(Response plan,State state,List<Variant> products,BigDecimal outfitTotal,List<ProductType> storeGroups,boolean moreAvailable,Map<String,Long> rejections) {
+        public Verified(Response plan,State state,List<Variant> products,BigDecimal total,List<ProductType> groups,boolean more){this(plan,state,products,total,groups,more,Map.of());}
+    }
     public Verified verify(Response response,AiCatalogTools tools) {
         if(response==null||response.outcome()==null)throw invalid();
         String question=Objects.toString(response.nextQuestionCode(),"NONE");
         if(Arrays.stream(ChatContracts.QuestionCode.values()).noneMatch(q->q.name().equals(question)))throw invalid();
-        if(!Set.of("EXPAND_MORE","COMPARE","ASK_NEED","ASK_GENDER","ASK_SIZE","ASK_COLOR","ASK_BUDGET").containsAll(response.suggestedActions()))throw invalid();
+        if(!Set.of("EXPAND_MORE","COMPARE","ASK_NEED","ASK_GENDER","ASK_SIZE","ASK_COLOR","ASK_BUDGET","CONTACT_ADMIN").containsAll(response.suggestedActions()))throw invalid();
         if(!Set.of("INTRO","REASONS","COMPARISON","OUTFIT","UNKNOWN","QUESTION").containsAll(response.contentOrder()))throw invalid();
         var state=tools.state();var need=state.need();
         var selected=response.selectedChoices().stream().map(Choice::variantId).toList();
@@ -23,6 +25,8 @@ public class AiFactGuard {
         if(!tools.searched()&&!referenceRead&&!clarification&&response.outcome()!=ChatContracts.Outcome.CONFLICT&&Set.of(Intent.SEARCH,Intent.DISCOVER,Intent.AVAILABILITY_CHECK,Intent.OUTFIT).contains(state.lastIntent()))throw invalid("SEARCH_REQUIRED");
         var facts=new HashMap<String,Fact>();tools.ledger().values().forEach(c->c.facts().forEach(f->facts.put(f.id(),f)));
         var products=tools.fresh(selected);
+        if(state.expanding()&&products.stream().anyMatch(p->state.shown().contains(p.productId())&&!need.anchors().contains(p.productId()))
+                &&state.lastIntent()!=Intent.COMPARE&&state.lastIntent()!=Intent.RESTORE)throw invalid("EXPAND_MORE_MUST_EXCLUDE_SHOWN_PRODUCTS");
         if(!products.isEmpty()&&need.sort()!=Sort.RELEVANCE&&Set.of(Intent.SEARCH,Intent.DISCOVER,Intent.AVAILABILITY_CHECK).contains(state.lastIntent())) {
             if(!tools.searched())throw invalid("RANKING_REQUIRES_SCOPED_SEARCH");
             if(!selected.contains(tools.extremeVariantId()))throw invalid("RANKING_MUST_INCLUDE_SCOPED_EXTREMUM");
@@ -57,7 +61,7 @@ public class AiFactGuard {
         if(state.lastIntent()==Intent.OUTFIT||need.outfit()&&!Set.of(Intent.COMPARE,Intent.ADVICE).contains(state.lastIntent()))total=outfit(response,tools,products);
         var outcome=response.outcome();
         if(!products.isEmpty())outcome=ChatContracts.Outcome.FOUND;
-        else if(outcome==ChatContracts.Outcome.FOUND)outcome=tools.emptyOutcome();
+        else if(outcome==ChatContracts.Outcome.FOUND)outcome=Set.of(Intent.STORE_OVERVIEW,Intent.GREETING,Intent.ADVICE).contains(state.lastIntent())?ChatContracts.Outcome.NEED_CLARIFICATION:tools.emptyOutcome();
         if(products.isEmpty()&&state.lastIntent()!=Intent.OUTSIDE_CATALOG&&Set.of(ChatContracts.Outcome.NOT_CARRIED,ChatContracts.Outcome.EXHAUSTED,ChatContracts.Outcome.VARIANT_UNAVAILABLE).contains(outcome)) {
             if(outcome==ChatContracts.Outcome.EXHAUSTED&&(!tools.exhaustive()||!state.shown().isEmpty()&&tools.emptyOutcome()==ChatContracts.Outcome.INSUFFICIENT_EVIDENCE))throw invalid();
             if(outcome!=ChatContracts.Outcome.EXHAUSTED&&outcome!=tools.emptyOutcome())outcome=tools.emptyOutcome();
@@ -66,8 +70,14 @@ public class AiFactGuard {
         if(response.narrative()!=null&&state.lastIntent()==Intent.STORE_OVERVIEW&&!tools.overviewRead())throw invalid("STORE_OVERVIEW_REQUIRES_SHOP_READ");
         if(Set.of(ChatContracts.Outcome.FOUND,ChatContracts.Outcome.NEED_CLARIFICATION).contains(outcome))
             narrative=AiNarrativeGuard.verify(response.narrative(),products,facts,currentFacts,tools,total);
-        var checked=new Response(checkedChoices,checkedComparisons,response.outfitPlan(),response.usageAssessments(),response.unknowns(),outcome,response.nextQuestionCode(),response.suggestedActions(),response.contentOrder(),narrative);
-        return new Verified(checked,state,List.copyOf(products),total,state.lastIntent()==Intent.STORE_OVERVIEW?tools.overviewGroups():List.of(),tools.hasMoreThan(products.size()));
+        String nextQuestion=response.nextQuestionCode();
+        if(products.isEmpty()&&"ASK_NEED".equals(nextQuestion)&&(state.catalogQuery()!=null||need.productType()!=ProductType.ANY||!need.anchors().isEmpty()))
+            nextQuestion=need.minPrice()==null&&need.maxPrice()==null?"ASK_BUDGET":need.color()==null?"ASK_COLOR":"ASK_STYLE";
+        if(products.isEmpty()&&question.equals("NONE")&&Set.of(Intent.SEARCH,Intent.DISCOVER,Intent.AVAILABILITY_CHECK).contains(state.lastIntent())
+                &&Set.of(ChatContracts.Outcome.NO_EXACT_MATCH,ChatContracts.Outcome.INSUFFICIENT_EVIDENCE,ChatContracts.Outcome.VARIANT_UNAVAILABLE,ChatContracts.Outcome.EXHAUSTED,ChatContracts.Outcome.NOT_CARRIED).contains(outcome))
+            nextQuestion=need.size()!=null?"ASK_SIZE":need.color()!=null?"ASK_COLOR":need.minPrice()!=null||need.maxPrice()!=null?"ASK_BUDGET":outcome==ChatContracts.Outcome.NOT_CARRIED?"ASK_NEED":"ASK_STYLE";
+        var checked=new Response(checkedChoices,checkedComparisons,response.outfitPlan(),response.usageAssessments(),response.unknowns(),outcome,nextQuestion,response.suggestedActions(),response.contentOrder(),narrative);
+        return new Verified(checked,state,List.copyOf(products),total,state.lastIntent()==Intent.STORE_OVERVIEW?tools.overviewGroups():List.of(),tools.hasMoreThan(products.size()),tools.rejections());
     }
     private String comparisonError(Comparison point,List<UUID> selected,Map<String,Fact> facts,Set<String> currentFacts) {
         if(point.operator()==null||point.leftVariantId()==null||point.rightVariantId()==null)return "COMPARISON_REQUIRES_OPERATOR_AND_TWO_SUBJECTS";
@@ -96,5 +106,5 @@ public class AiFactGuard {
         if(!AiCatalogTools.within(total,need.outfitMinPrice(),need.outfitMaxPrice()))throw invalid();
         return total;
     }
-    static ProductType family(ProductType type){return switch(type){case SHIRT,TEE,POLO,TANK,JACKET,SWEATER->ProductType.TOP;case JEANS,CHINO->ProductType.PANTS;case ATHLETIC,SANDAL->ProductType.FOOTWEAR;default->type;};}
+    static ProductType family(ProductType type){return switch(type){case SHIRT,TEE,POLO,TANK,JACKET,SWEATER->ProductType.TOP;case JEANS,CHINO,SHORTS->ProductType.PANTS;case ATHLETIC,SANDAL->ProductType.FOOTWEAR;default->type;};}
 }

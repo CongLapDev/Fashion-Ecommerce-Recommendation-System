@@ -27,7 +27,7 @@ final class AiV5Fixture {
     }
     final ChatCatalogReader catalog=new ChatCatalogReader(){
         public Facets facets(){return new Facets(rows.values().stream().map(v->new CategoryOption(v.categorySlug(),v.categoryName(),null)).distinct().toList(),List.of());}
-        public List<TypeOption> typeOptions(){return List.of(new TypeOption("TOP",List.of("ao-so-mi-nam","ao-thun-nu")),new TypeOption("SHIRT",List.of("ao-so-mi-nam")),new TypeOption("PANTS",List.of("quan-jeans-nam")),new TypeOption("JEANS",List.of("quan-jeans-nam")),new TypeOption("FOOTWEAR",List.of("giay-the-thao-nam")),new TypeOption("ATHLETIC",List.of("giay-the-thao-nam")),new TypeOption("DRESS",List.of("dam-nu")));}
+        public List<TypeOption> typeOptions(){return List.of(new TypeOption("TOP",List.of("ao-so-mi-nam","ao-thun-nu")),new TypeOption("SHIRT",List.of("ao-so-mi-nam")),new TypeOption("PANTS",List.of("quan-jeans-nam","quan-nu")),new TypeOption("JEANS",List.of("quan-jeans-nam")),new TypeOption("FOOTWEAR",List.of("giay-the-thao-nam")),new TypeOption("ATHLETIC",List.of("giay-the-thao-nam")),new TypeOption("DRESS",List.of("dam-nu")),new TypeOption("SKIRT",List.of("chan-vay")));}
         public List<Variant> search(Criteria c,List<UUID> variants,List<UUID> products,int limit,int offset){return rows.values().stream().filter(v->!inactive.contains(v.productId())&&!inactiveVariants.contains(v.variantId())&&!inactiveCategories.contains(v.categorySlug())&&!inactiveBrands.contains(v.brandName())).filter(v->variants==null||variants.contains(v.variantId())).filter(v->products==null||products.contains(v.productId())).skip(offset).limit(limit).toList();}
     };
     final Map<UUID,Long> quantities=new HashMap<>();
@@ -47,7 +47,8 @@ final class AiV5Fixture {
         var choices=Arrays.stream(keys).map(rows::get).map(v->new Choice(v.variantId(),List.of(Reason.TYPE_MATCH),tools.facts(v).stream().filter(f->f.field()==FactField.PRICE||f.field()==FactField.CATEGORY).map(Fact::id).toList())).toList();
         return new Response(choices,List.of(),null,List.of(),List.of(),choices.isEmpty()?ChatContracts.Outcome.NO_EXACT_MATCH:ChatContracts.Outcome.FOUND,"NONE",List.of(),List.of());
     }
-    AiCatalogTools searched(Need n){var tools=tools(n);tools.search(new Search(List.of(),List.of(),null));return tools;}
+    // Guard fixtures issue the complete eligible set; pagination tests explicitly read individual pages.
+    AiCatalogTools searched(Need n){var tools=tools(n);var page=tools.search(new Search(List.of(),List.of(),null));while(page.nextCursor()!=null)page=tools.search(new Search(List.of(),List.of(),page.nextCursor()));return tools;}
     AiFactGuard.Verified verify(Need need,String...keys){var tools=searched(need);return new AiFactGuard().verify(response(tools,keys),tools);}
     ChatContracts.Request request(){return new ChatContracts.Request(UUID.randomUUID(),UUID.randomUUID(),"fixture",null);}
 }

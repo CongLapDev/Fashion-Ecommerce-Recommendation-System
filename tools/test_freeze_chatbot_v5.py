@@ -59,6 +59,15 @@ class FreezeGateTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'DEV-01'):
             self.check([later, first])
 
+    def test_safe_degraded_product_delivery_is_not_a_live_ai_quality_pass(self):
+        path = self.receipt()
+        report = json.loads(path.read_text())
+        report['cases'][0]['status'] = 'DEGRADED'
+        report['cases'][0]['turns'][0]['degraded'] = True
+        path.write_text(json.dumps(report))
+        with self.assertRaisesRegex(ValueError, 'DEV-01'):
+            self.check([path])
+
     def test_catalog_drift_between_batches_is_rejected(self):
         with self.assertRaisesRegex(ValueError, 'different catalog'):
             self.check([self.receipt(), self.receipt('later', catalogSha256='changed')])
@@ -71,6 +80,32 @@ class FreezeGateTest(unittest.TestCase):
         for changes in ({'evaluationFinishedAt': None}, {'catalogUnchanged': False}, {'catalogSha256After': 'changed'}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.check([self.receipt(**changes)])
+
+    def test_non_gemini_receipt_requires_explicit_matching_provider_and_model(self):
+        path = self.receipt(provider='groq', model='openai/gpt-oss-120b')
+        with self.assertRaisesRegex(ValueError, 'different'):
+            self.check([path])
+        result = validate_development([path], 'source', 'policy', 'schema', self.corpus, 'config',
+                                      provider='groq', model='openai/gpt-oss-120b')
+        self.assertEqual(result['provider'], 'groq')
+
+    def test_same_model_from_different_provider_cannot_be_mixed(self):
+        first = self.receipt(provider='groq', model='shared-model')
+        later = self.receipt('later', provider='openrouter', model='shared-model')
+        with self.assertRaisesRegex(ValueError, 'different'):
+            validate_development([first, later], 'source', 'policy', 'schema', self.corpus, 'config',
+                                 provider='groq', model='shared-model')
+
+    def test_different_generation_profiles_rejected_even_without_expected_hash(self):
+        first = self.receipt()
+        later = self.receipt('later', generationConfigSha256='other-config')
+        with self.assertRaisesRegex(ValueError, 'different generation'):
+            validate_development([first, later], 'source', 'policy', 'schema', self.corpus)
+
+    def test_generation_configuration_payload_must_match_its_digest(self):
+        path = self.receipt(generationConfig={'provider': 'gemini', 'model': 'different'})
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            self.check([path])
 
 
 if __name__ == '__main__':

@@ -36,6 +36,14 @@ public class ChatCatalogAdapter implements ChatCatalogReader {
 
     @Override
     public List<Variant> search(Criteria criteria, List<UUID> variantIds, List<UUID> productIds, int limit, int offset) {
+        return search(criteria,variantIds,productIds,limit,offset,null);
+    }
+
+    @Override public List<Variant> searchCatalogText(Criteria criteria, TextQuery text, List<UUID> productIds, int limit, int offset) {
+        return search(criteria,null,productIds,limit,offset,text);
+    }
+
+    private List<Variant> search(Criteria criteria, List<UUID> variantIds, List<UUID> productIds, int limit, int offset, TextQuery text) {
         if (variantIds != null && variantIds.isEmpty() || productIds != null && productIds.isEmpty()) return List.of();
         var sql = new StringBuilder("""
                 SELECT pv.id, p.id AS product_id, p.name, p.slug,
@@ -78,6 +86,25 @@ public class ChatCatalogAdapter implements ChatCatalogReader {
             }
         }
         if (variantIds != null) { sql.append(" AND pv.id IN (:variants)"); params.addValue("variants", variantIds); }
+        if (text != null) {
+            int index=0;
+            boolean identity=true;
+            for (var group:text.requiredGroups()) {
+                sql.append(" AND (");
+                for (int i=0;i<group.size();i++) {
+                    if(i>0)sql.append(" OR ");
+                    String key="cg"+index++;
+                    sql.append(phrasePredicate(key,identity));params.addValue(key,TextQuery.words(group.get(i)));
+                }
+                sql.append(")");
+                identity=false;
+            }
+            for (String excluded:text.excludedPhrases()) {
+                String key="cx"+index++;
+                sql.append(" AND NOT (").append(phrasePredicate(key,false)).append(")");
+                params.addValue(key,TextQuery.words(excluded));
+            }
+        }
         if (productIds != null) { sql.append(" AND p.id IN (:products)"); params.addValue("products", productIds); }
         sql.append(" ORDER BY p.total_sold DESC,p.avg_rating DESC,p.id,pv.price,pv.id LIMIT :limit OFFSET :offset");
         var rows = jdbc.query(sql.toString(), params, (row, index) -> new Variant(row.getObject("id", UUID.class),
@@ -100,9 +127,13 @@ public class ChatCatalogAdapter implements ChatCatalogReader {
 
     @Override public List<TypeOption> typeOptions() {
         return List.of(new TypeOption("TOP",List.of("ao-so-mi-nam","ao-thun-nam","ao-thun-nu")),
-                new TypeOption("SHIRT",List.of("ao-so-mi-nam")),
+                new TypeOption("SHIRT",List.of("ao-so-mi-nam","ao-thun-nu"),
+                        Map.of("ao-thun-nu",List.of("áo sơ mi","áo somi","button up shirt","button down shirt"))),
                 new TypeOption("PANTS",List.of("quan-jeans-nam","quan-kaki-nam-dai","quan-nu")),
-                new TypeOption("JEANS",List.of("quan-jeans-nam")),new TypeOption("CHINO",List.of("quan-kaki-nam-dai")),
+                new TypeOption("JEANS",List.of("quan-jeans-nam","quan-nu"),Map.of("quan-nu",List.of("quần jean","quần jeans","quần denim","quần bò","quần nữ jean","quần nữ jeans","quần nữ denim","quần nữ bò"))),
+                new TypeOption("CHINO",List.of("quan-kaki-nam-dai","quan-nu"),Map.of("quan-nu",List.of("quần kaki","quần khaki","quần chino","quần nữ kaki","quần nữ khaki","quần nữ chino"))),
+                new TypeOption("SHORTS",List.of("quan-jeans-nam","quan-kaki-nam-dai","quan-nu"),
+                        Map.of("quan-jeans-nam",List.of("quần đùi","quần short","shorts"),"quan-kaki-nam-dai",List.of("quần đùi","quần short","shorts"),"quan-nu",List.of("quần đùi","quần short","shorts"))),
                 new TypeOption("SKIRT",List.of("chan-vay")),new TypeOption("DRESS",List.of("dam-nu")),
                 new TypeOption("FOOTWEAR",List.of("giay-the-thao-nam","giay-the-thao-nu","giay-sandals-nu")),
                 new TypeOption("ATHLETIC",List.of("giay-the-thao-nam","giay-the-thao-nu")),
@@ -112,6 +143,15 @@ public class ChatCatalogAdapter implements ChatCatalogReader {
     private String matches(String field, String key) {
         return postgres ? "LOWER(unaccent(" + field + ")) ~* :" + key
                 : "REGEXP_LIKE(LOWER(unaccent(" + field + ")),:" + key + ")";
+    }
+    private String phrasePredicate(String key,boolean identity) {
+        var fields=identity?List.of("p.name","c.name"):List.of("p.name","c.name","p.style","p.material");
+        return fields.stream().map(field->phraseContains(field,key)).collect(java.util.stream.Collectors.joining(" OR "))
+                +(identity?"":" OR EXISTS (SELECT 1 FROM product_tags pt JOIN tags t ON t.id=pt.tag_id WHERE pt.product_id=p.id AND "+phraseContains("t.name",key)+")");
+    }
+    private String phraseContains(String field,String key) {
+        // Position uses bound literal phrases, so %, _, quotes and regex operators have no special meaning.
+        return "POSITION(:"+key+" IN (' ' || TRIM(REGEXP_REPLACE(LOWER(unaccent(COALESCE("+field+",''))), '[^a-z0-9]+', ' ', 'g')) || ' ')) > 0";
     }
     private String word(String token) {
         // User/model terms are literals, never arbitrary regex programs.

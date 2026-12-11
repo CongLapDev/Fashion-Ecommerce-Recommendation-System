@@ -13,10 +13,11 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 class AiV5ContractExportTest {
     @Test void exportRuntimeContracts() throws Exception {
         Path directory=Path.of("target/ai-first-contracts");Files.createDirectories(directory);
-        Files.writeString(directory.resolve("policy.txt"),GeminiChatModel.POLICY,StandardCharsets.UTF_8);
+        Files.writeString(directory.resolve("policy.txt"),ChatPolicy.SYSTEM,StandardCharsets.UTF_8);
         var schemas=new TreeMap<String,Object>();
         AiSchemas.TOOLS.forEach((name,type)->schemas.put(name,AiSchemas.schema(type)));
         new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(directory.resolve("tools.json").toFile(),schemas);
-        new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(directory.resolve("generation-config.json").toFile(),GeminiChatModel.generationProfile());
+        new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(directory.resolve("generation-config.json").toFile(),ChatProviderConfiguration.generationProfile(System.getenv()::get));
+        new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(directory.resolve("identity.json").toFile(),ChatProviderConfiguration.configuredIdentity(System.getenv()::get));
     }
 }

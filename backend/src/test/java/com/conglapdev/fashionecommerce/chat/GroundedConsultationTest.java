@@ -11,6 +11,29 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class GroundedConsultationTest {
+    @Test void garmentSpecificRequirementsDoNotExcludeOtherOutfitRoles() {
+        var fixture=new AiV5Fixture();
+        var top=fixture.add("long-shirt","ao-so-mi-nam","Áo sơ mi tay dài",Gender.MALE,"L","Đen",200000,null);
+        var requirement=new TextRequirement("sleeve",List.of("tay dài"),List.of(),RequirementStrength.REQUIRED,fixture.source("fixture"),ProductType.TOP);
+        var need=fixture.need(Map.of("outfitPieces",List.of(ProductType.TOP,ProductType.PANTS),"textRequirements",List.of(requirement)));
+        var tools=fixture.tools(need);
+        assertThat(tools.eligible(need,top,true)).isEqualTo(AiCatalogTools.Verdict.TRUE);
+        assertThat(tools.eligible(need,fixture.rows.get("pants"),true)).isEqualTo(AiCatalogTools.Verdict.TRUE);
+        assertThat(tools.eligible(need,fixture.rows.get("shirt"),true)).isEqualTo(AiCatalogTools.Verdict.FALSE);
+        var patch=new Patch(0,Intent.OUTFIT,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(ProductType.TOP,ProductType.PANTS),"NONE",List.of(requirement));
+        assertThat(new AiNeedReducer(fixture.json).apply(State.empty(),patch,"fixture").need().textRequirements().getFirst().appliesTo()).isEqualTo(ProductType.TOP);
+    }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"Bạn rất phù hợp với size XL.","Bạn nên chọn cỡ M.","Chọn size 40 nhé.","Bạn mặc XL sẽ vừa."})
+    void bodyMetricsCannotBecomeAnUnrequestedSizeRecommendationInFreeText(String text) {
+        var fixture=new AiV5Fixture();var need=Need.empty("SELF");
+        var state=new State(5,1,need,List.of(new Profile("SELF",Gender.MALE,175.0,70.0)),List.of(),List.of(),List.of(),"NONE",Intent.SEARCH);
+        var tools=new AiCatalogTools(fixture.catalog,fixture.inventory,state,List.of());tools.search(new Search(List.of(),List.of(),null));
+        var product=fixture.rows.get("shirt");var old=fixture.response(tools,"shirt");
+        var textPlan=new Narrative(text,List.of(product.productId()),tools.facts(product).stream().map(Fact::id).toList(),List.of());
+        var plan=new Response(old.selectedChoices(),List.of(),null,List.of(),List.of(),ChatContracts.Outcome.FOUND,"NONE",List.of(),List.of(),textPlan);
+        assertThatThrownBy(()->new AiFactGuard().verify(plan,tools)).hasMessage("BODY_METRICS_DO_NOT_VERIFY_SIZE_USE_CARD_AVAILABILITY_ONLY");
+    }
     private final AiV5Fixture f=new AiV5Fixture();
     private final AiFactGuard guard=new AiFactGuard();
     private Narrative narrative(AiCatalogTools tools,String text,String key) {
@@ -135,7 +158,7 @@ class GroundedConsultationTest {
         assertThat(service.replay(f.request(),stored).reply()).doesNotContain("250.000");
     }
     @Test void repeatedInvalidNarrativeFallsBackToVerifiedCardsWithinTheSameBudget() {
-        var tools=f.searched(Need.empty("SELF"));var patch=f.patch(State.empty(),Operation.NEW_SEARCH);
+        var tools=f.searched(Need.empty("SELF"));var patch=f.patch(State.empty(),Operation.NEW_SEARCH,f.set(Field.PRODUCT_TYPE,"TOP","fixture"));
         var steps=new AtomicInteger();
         ChatModel model=(input,cancelled,deadline)->new ChatModel.NativeTurn() {
             public List<ChatModel.Call> next(List<String> allowed) {
@@ -157,6 +180,8 @@ class GroundedConsultationTest {
         var p=new Response(List.of(),List.of(),null,List.of(),List.of(),ChatContracts.Outcome.NEED_CLARIFICATION,"NONE",List.of(),List.of(),new Narrative("Bạn muốn xem nhóm trang phục nào?",List.of(),List.of(),List.of()));
         assertThatThrownBy(()->guard.verify(p,tools)).hasMessage("STORE_OVERVIEW_REQUIRES_SHOP_READ");
         tools.overview();assertThat(guard.verify(p,tools).plan().narrative()).isNotNull();
+        var found=new Response(p.selectedChoices(),p.comparisonPoints(),p.outfitPlan(),p.usageAssessments(),p.unknowns(),ChatContracts.Outcome.FOUND,p.nextQuestionCode(),p.suggestedActions(),p.contentOrder(),p.narrative());
+        assertThat(guard.verify(found,tools).plan().narrative()).isEqualTo(p.narrative());
     }
     @ParameterizedTest @ValueSource(strings={"GREETING","SEARCH"})
     void modelWritesGreetingsAndClarificationsInsteadOfBeingShortCircuited(String intent) {

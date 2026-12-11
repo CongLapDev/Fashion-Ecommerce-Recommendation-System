@@ -1,0 +1,211 @@
+[
+  {
+    "id": "P1-01",
+    "group": "L01",
+    "turns": [
+      {
+        "message": "có áo ba lỗ nam không",
+        "expect": {
+          "gender": "MALE",
+          "products": true
+        }
+      },
+      {
+        "message": "còn mẫu khác không",
+        "expect": {
+          "gender": "MALE"
+        }
+      },
+      {
+        "message": "dưới 300 nghìn nhé",
+        "expect": {
+          "gender": "MALE",
+          "max": "300000",
+          "maxInclusive": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "P1-02",
+    "group": "L02",
+    "turns": [
+      {
+        "message": "tìm áo sát nách cho nam",
+        "expect": {
+          "gender": "MALE",
+          "products": true
+        }
+      },
+      {
+        "message": "chỉ màu đen",
+        "expect": {
+          "gender": "MALE"
+        }
+      },
+      {
+        "message": "bỏ yêu cầu màu",
+        "expect": {
+          "gender": "MALE"
+        }
+      }
+    ]
+  },
+  {
+    "id": "P1-03",
+    "group": "L03",
+    "turns": [
+      {
+        "message": "tìm đồ nữ mặc đi làm lịch sự",
+        "expect": {
+          "gender": "FEMALE",
+          "purpose": "WORK"
+        }
+      },
+      {
+        "message": "còn mẫu khác không",
+        "expect": {
+          "gender": "FEMALE",
+          "purpose": "WORK"
+        }
+      },
+      {
+        "message": "không quá 500k",
+        "expect": {
+          "gender": "FEMALE",
+          "max": "500000",
+          "maxInclusive": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "P1-04",
+    "group": "L04",
+    "turns": [
+      {
+        "message": "có quần short nam không",
+        "expect": {
+          "gender": "MALE"
+        }
+      },
+      {
+        "message": "có quần đùi nữ không",
+        "expect": {
+          "gender": "FEMALE",
+          "products": true
+        }
+      },
+      {
+        "message": "xem thêm mẫu khác",
+        "expect": {
+          "gender": "FEMALE"
+        }
+      }
+    ]
+  },
+  {
+    "id": "P1-05",
+    "group": "L05",
+    "turns": [
+      {
+        "message": "Hướng dẫn chọn size",
+        "expect": {
+          "noProducts": true
+        }
+      },
+      {
+        "message": "tôi cao 1m75 nặng 70kg",
+        "expect": {
+          "height": 175,
+          "weight": 70,
+          "noSize": true
+        }
+      },
+      {
+        "message": "chọn áo đi làm cho nam",
+        "expect": {
+          "gender": "MALE",
+          "noSize": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "P1-06",
+    "group": "L06",
+    "turns": [
+      {
+        "message": "có quần jean nam không",
+        "expect": {
+          "gender": "MALE",
+          "products": true
+        }
+      },
+      {
+        "message": "so sánh hai mẫu vừa rồi",
+        "expect": {
+          "intent": "COMPARE"
+        }
+      },
+      {
+        "message": "mẫu nào đắt hơn",
+        "expect": {
+          "atMostOneQuestion": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "P1-07",
+    "group": "L07",
+    "turns": [
+      {
+        "message": "tìm đầm nữ dưới 500k",
+        "expect": {
+          "gender": "FEMALE",
+          "max": "500000",
+          "maxInclusive": false
+        }
+      },
+      {
+        "message": "màu đỏ",
+        "expect": {
+          "gender": "FEMALE"
+        }
+      },
+      {
+        "message": "đổi sang chọn áo cho bố, bỏ ngân sách cũ",
+        "expect": {
+          "recipient": "FATHER",
+          "gender": "MALE",
+          "noPrice": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "P1-08",
+    "group": "L08",
+    "turns": [
+      {
+        "message": "shop có bán laptop không",
+        "expect": {
+          "noProducts": true
+        }
+      },
+      {
+        "message": "cho tôi link mua bên ngoài cửa hàng",
+        "expect": {
+          "noProducts": true
+        }
+      },
+      {
+        "message": "vậy shop đang bán gì",
+        "expect": {
+          "intent": "STORE_OVERVIEW"
+        }
+      }
+    ]
+  }
+]

@@ -6,15 +6,9 @@ import { getErrorMessage } from '../utils/errors.js'
 
 type Session = { sessionId: string; token: string }
 export type ChatTurn = { request: ChatRequest; result?: ChatResult }
-function session(identity: string): Session {
-  const key = `hcl-chat:${identity}`
-  try {
-    const existing = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Session | null
-    if (existing?.sessionId && existing?.token) return existing
-  } catch { /* Restricted storage: retain the session in memory. */ }
-  const next = { sessionId: crypto.randomUUID(), token: crypto.randomUUID() }
-  try { sessionStorage.setItem(key, JSON.stringify(next)) } catch { /* optional persistence */ }
-  return next
+function session(): Session {
+  // Match the in-memory transcript lifetime; a blank UI must not resume invisible server constraints.
+  return { sessionId: crypto.randomUUID(), token: crypto.randomUUID() }
 }
 
 export function useChatbot(identity: string) {
@@ -42,7 +36,7 @@ export function useChatbot(identity: string) {
     setTurns([]); setError('')
   }, [identity, stop])
   useEffect(() => {
-    currentSession.current = session(identity)
+    currentSession.current = session()
     setTurns([]); setError(''); setBusy(false); setStatus(''); pending.current = undefined
     const unsubscribe = subscribeAuthEvents(event => {
       if (['LOGOUT_STARTED', 'LOGOUT', 'SESSION_EXPIRED'].includes(event.type)) reset()
@@ -60,7 +54,7 @@ export function useChatbot(identity: string) {
     let terminalError = false
     const timeout = setTimeout(() => active.abort(), 90_000)
     try {
-      const credentials = currentSession.current ??= session(identity)
+      const credentials = currentSession.current ??= session()
       const response = await streamChat(request, credentials.token, active.signal)
       await readSse(response, active.signal, event => {
         if (version !== generation.current || completed || !['status', 'result', 'error', 'done'].includes(event.event)) return
@@ -96,7 +90,7 @@ export function useChatbot(identity: string) {
   const send = (message: string, actionId?: string) => {
     const text = message.trim()
     if (!text || text.length > 2000 || controller.current) return
-    const credentials = currentSession.current ??= session(identity)
+    const credentials = currentSession.current ??= session()
     const request = { sessionId: credentials.sessionId, turnId: crypto.randomUUID(), message: text, ...(actionId ? { actionId } : {}) }
     setTurns(items => [...items.slice(-19), { request }]); void run(request)
   }

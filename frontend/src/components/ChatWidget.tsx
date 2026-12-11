@@ -79,6 +79,7 @@ function ChatPanel({ identity }: { identity: string }) {
     chat.send(message); setMessage(''); input.current?.focus()
   }
   function sendAction(text: string, actionId?: string) {
+    if (actionId === 'CONTACT_ADMIN') { setOptionsOpen(false); setContactOpen(true); return }
     chat.send(text, actionId); input.current?.focus()
   }
   return <>
@@ -102,7 +103,7 @@ function ChatPanel({ identity }: { identity: string }) {
           </div>
         </header>
         <div className="chat-messages" ref={messages} role="log" aria-label="Nội dung tư vấn" aria-live="polite" aria-relevant="additions text">
-          {!chat.turns.length && <div className="chat-welcome"><span className="chat-eyebrow">Cùng chọn đồ nhé</span><p>Bạn đang tìm trang phục nào?</p><p>Kể mình nghe dịp mặc, kiểu đồ hoặc ngân sách bạn muốn.</p><div className="chat-starters"><button onClick={() => sendAction('Tôi muốn tìm áo đi làm')}>Tìm áo đi làm <span aria-hidden="true">↗</span></button><button onClick={() => sendAction('Cửa hàng có những loại đồ nào?')}>Shop có gì? <span aria-hidden="true">↗</span></button><button onClick={() => sendAction('Hướng dẫn chọn size')}>Hướng dẫn chọn size <span aria-hidden="true">↗</span></button></div></div>}
+          {!chat.turns.length && <div className="chat-welcome"><span className="chat-eyebrow">Cùng chọn đồ nhé</span><p>Bạn đang tìm trang phục nào?</p><p>Kể mình nghe dịp mặc, kiểu đồ hoặc ngân sách bạn muốn.</p><div className="chat-starters"><button onClick={() => sendAction('Tôi muốn tìm áo đi làm')}>Tìm áo đi làm <span aria-hidden="true">↗</span></button><button onClick={() => sendAction('Cửa hàng có những loại đồ nào?')}>Shop có gì? <span aria-hidden="true">↗</span></button><button onClick={() => sendAction('Hướng dẫn chọn size', 'SIZE_GUIDE')}>Hướng dẫn chọn size <span aria-hidden="true">↗</span></button></div></div>}
           {chat.turns.map((turn, index) => <div className="chat-turn" key={turn.request.turnId}>
             <p className="chat-user"><span className="sr-only">Bạn: </span>{turn.request.message}</p>
             {turn.result && <div className="chat-answer"><p>{turn.result.reply}</p>

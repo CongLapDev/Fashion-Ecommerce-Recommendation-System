@@ -15,7 +15,7 @@ spring:
 
   # Support the root .env when starting from the repository or backend folder.
   config:
-    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+    import: "optional:file:.local/chatbot-secrets.properties,optional:file:../.local/chatbot-secrets.properties,optional:file:.env[.properties],optional:file:../.env[.properties]"
 
   # Active profile — override via environment variable or command-line arg:
   #   SPRING_PROFILES_ACTIVE=dev  (local development)
@@ -114,8 +114,45 @@ app:
     expiration-age: ${ORDER_EXPIRATION_AGE:PT15M}
     expiration-cron: ${ORDER_EXPIRATION_CRON:0 * * * * *}
   chat:
+    provider: ${CHAT_PROVIDER:gemini}
+    free-only: ${FREE_ONLY:true}
+    fallback-providers: ${CHAT_FALLBACK_PROVIDERS:}
     api-key: ${GEMINI_API_KEY:}
     model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    gemini:
+      free-plan-confirmed: ${GEMINI_FREE_PLAN_CONFIRMED:false}
+      verified-on: ${GEMINI_FREE_VERIFIED_ON:}
+      account-group: ${GEMINI_QUOTA_ACCOUNT_GROUP:default}
+      # Conservative fallback only. Set GEMINI_* to the actual verified project's limits in local env.
+      rpm: ${GEMINI_RPM:5}
+      tpm: ${GEMINI_TPM:100000}
+      rpd: ${GEMINI_RPD:20}
+      tpd: ${GEMINI_TPD:1000000}
+    groq:
+      api-key: ${GROQ_API_KEY:}
+      model: ${GROQ_MODEL:openai/gpt-oss-120b}
+      free-plan-confirmed: ${GROQ_FREE_PLAN_CONFIRMED:false}
+      verified-on: ${GROQ_FREE_VERIFIED_ON:}
+      account-group: ${GROQ_QUOTA_ACCOUNT_GROUP:default}
+      max-output-tokens: ${GROQ_MAX_OUTPUT_TOKENS:896}
+      rpm: ${GROQ_RPM:30}
+      tpm: ${GROQ_TPM:8000}
+      rpd: ${GROQ_RPD:1000}
+      tpd: ${GROQ_TPD:200000}
+    openrouter:
+      timeout-ms: ${OPENROUTER_TIMEOUT_MS:28000}
+      reasoning-enabled: ${OPENROUTER_REASONING_ENABLED:false}
+      api-key: ${OPENROUTER_API_KEY:}
+      model: ${OPENROUTER_MODEL:nvidia/nemotron-3.5-super-vl:free}
+      free-plan-confirmed: ${OPENROUTER_FREE_PLAN_CONFIRMED:false}
+      no-paid-features-confirmed: ${OPENROUTER_NO_PAID_FEATURES_CONFIRMED:false}
+      verified-on: ${OPENROUTER_FREE_VERIFIED_ON:}
+      account-group: ${OPENROUTER_QUOTA_ACCOUNT_GROUP:default}
+      max-output-tokens: ${OPENROUTER_MAX_OUTPUT_TOKENS:2048}
+      rpm: ${OPENROUTER_RPM:20}
+      tpm: ${OPENROUTER_TPM:100000}
+      rpd: ${OPENROUTER_RPD:50}
+      tpd: ${OPENROUTER_TPD:1000000}
   recommendation:
     purchase-backfill-enabled: ${PURCHASE_BACKFILL_ENABLED:false}
     scheduler:

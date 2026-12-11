@@ -10,6 +10,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -26,9 +28,10 @@ class ChatControllerTest {
     private final RedisChatSessionStore.Lease lease = new RedisChatSessionStore.Lease("session", "turn", "lock", Session.empty(), null);
     private final Result result = new Result(request.sessionId(), request.turnId(), "Đã kiểm tra", List.of(), List.of());
     @AfterEach void close() { controller.close(); }
-    @Test void guestReceivesValidatedResultAndDoneInOneFiniteSseResponse() throws Exception {
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void guestReceivesValidatedResultAndDoneInOneFiniteSseResponse(boolean degraded) throws Exception {
         when(sessions.begin(null, secret, request, "127.0.0.1")).thenReturn(lease);
-        when(service.answer(any(), any(), any(), any(), any())).thenReturn(new ChatService.Answer(result, Session.empty()));
+        when(service.answer(any(), any(), any(), any(), any())).thenReturn(new ChatService.Answer(result, Session.empty(),degraded));
         var opened = mvc.perform(post("/v1/chat/stream").header("X-Chat-Token", secret).contentType(MediaType.APPLICATION_JSON)
                 .content(new ObjectMapper().writeValueAsString(request))).andExpect(request().asyncStarted()).andReturn();
         opened.getAsyncResult(5000);

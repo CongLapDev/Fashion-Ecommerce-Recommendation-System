@@ -66,8 +66,52 @@ public interface ChatCatalogReader {
         }
     }
     Facets facets();
-    record TypeOption(String code, List<String> categorySlugs) {}
+    /** Mixed categories need product-title evidence before assigning a narrower garment type. */
+    record TypeOption(String code, List<String> categorySlugs, java.util.Map<String,List<String>> titleEvidenceByCategory) {
+        public TypeOption {
+            categorySlugs=List.copyOf(categorySlugs);
+            var evidence=new java.util.LinkedHashMap<String,List<String>>();
+            if(titleEvidenceByCategory!=null)titleEvidenceByCategory.forEach((key,terms)->evidence.put(key,List.copyOf(terms)));
+            titleEvidenceByCategory=java.util.Map.copyOf(evidence);
+        }
+        public TypeOption(String code,List<String> categories){this(code,categories,java.util.Map.of());}
+    }
     default List<TypeOption> typeOptions() { return List.of(); }
+    /** First group identifies the garment in its title/category; later groups constrain features. */
+    record TextQuery(List<List<String>> requiredGroups, List<String> excludedPhrases) {
+        public TextQuery {
+            requiredGroups = requiredGroups == null ? List.of() : requiredGroups.stream().map(List::copyOf).toList();
+            excludedPhrases = excludedPhrases == null ? List.of() : List.copyOf(excludedPhrases);
+        }
+        public boolean matches(Variant variant) {
+            return matchesIdentity(variant)&&matchesFeatures(variant)&&!excluded(variant);
+        }
+        public boolean matchesIdentity(Variant variant) {
+            var identity = java.util.stream.Stream.of(variant.name(),variant.categoryName()).filter(java.util.Objects::nonNull).map(TextQuery::words).toList();
+            return requiredGroups.isEmpty()||requiredGroups.getFirst().stream().anyMatch(term->contains(identity,term));
+        }
+        private List<String> featureTexts(Variant variant) {
+            var fields = new java.util.ArrayList<>(java.util.Arrays.asList(variant.name(), variant.categoryName(),
+                    variant.style(), variant.material()));
+            fields.addAll(variant.tags());
+            return fields.stream().filter(java.util.Objects::nonNull).map(TextQuery::words).toList();
+        }
+        public boolean matchesFeatures(Variant variant) {var texts=featureTexts(variant);return requiredGroups.stream().skip(1).allMatch(group->group.stream().anyMatch(term->contains(texts,term)));}
+        public boolean excluded(Variant variant) {var texts=featureTexts(variant);return excludedPhrases.stream().anyMatch(term->contains(texts,term));}
+        private static boolean contains(List<String> texts, String term) {
+            String phrase = words(term);
+            return !phrase.isBlank() && texts.stream().anyMatch(text -> text.contains(phrase));
+        }
+        public static String words(String value) {
+            return " " + java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "").replace('đ', 'd').replace('Đ', 'd').toLowerCase(java.util.Locale.ROOT)
+                    .replaceAll("[^a-z0-9]+", " ").trim() + " ";
+        }
+    }
+    default List<Variant> searchCatalogText(Criteria criteria, TextQuery text, List<UUID> productIds, int limit, int offset) {
+        // Test/read-port implementations can retain their existing scan. Eligibility checks repeat this predicate.
+        return search(criteria, null, productIds, limit, offset);
+    }
     default List<Variant> search(Criteria criteria, List<UUID> variantIds, List<UUID> productIds, int limit) {
         return search(criteria, variantIds, productIds, limit, 0);
     }

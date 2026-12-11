@@ -11,11 +11,38 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class AiV5NativeWireTest {
+    @Test void closedNativeTurnCannotBeUsedAgain() {
+        var client=Client.builder().apiKey("fixture-not-a-key").build();
+        try(var model=new GeminiChatModel(new ObjectMapper(),"gemini-3.5-flash-lite",client)) {
+            var turn=model.open(Map.of(),()->false,System.nanoTime()+20_000_000_000L);turn.close();
+            assertThatThrownBy(()->turn.next(List.of("understand_turn"))).isInstanceOf(java.util.concurrent.CancellationException.class);
+            assertThatThrownBy(()->turn.respond(new ChatModel.Call("old","understand_turn",new ObjectMapper().createObjectNode()),Map.of()))
+                    .isInstanceOf(java.util.concurrent.CancellationException.class);
+        }
+    }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"MALFORMED_FUNCTION_CALL","MAX_TOKENS","STOP"})
+    void missingFunctionCallRetainsSafeProviderFinishReason(String reason)throws Exception {
+        var server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/",exchange->{
+            exchange.getRequestBody().readAllBytes();
+            byte[] data=("{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"fixture text\"}]},\"finishReason\":\""+reason+"\"}]}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type","application/json");exchange.sendResponseHeaders(200,data.length);exchange.getResponseBody().write(data);exchange.close();
+        });server.start();
+        var client=Client.builder().apiKey("fixture-not-a-key").httpOptions(HttpOptions.builder().baseUrl("http://127.0.0.1:"+server.getAddress().getPort()).apiVersion("v1beta").build()).build();
+        var model=new GeminiChatModel(new ObjectMapper(),"gemini-3.5-flash-lite",client);
+        try(var turn=model.open(Map.of(),()->false,System.nanoTime()+20_000_000_000L)) {
+            assertThatThrownBy(()->turn.next(List.of("understand_turn"))).satisfies(error->{
+                assertThat(ChatFailure.code(error)).isEqualTo("CHAT_INVALID_RESPONSE");
+                assertThat(ChatFailure.diagnostic(error)).contains(reason);
+            });
+        } finally {model.close();server.stop(0);}
+    }
     @Test void parallelFunctionResponsesShareOneUserContentAndPreserveBothCallIds()throws Exception {
         var json=new ObjectMapper();var bodies=new ArrayList<String>();var server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.createContext("/",exchange->{
             bodies.add(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));
-            var parts=bodies.size()==1?List.of(Map.of("functionCall",Map.of("id","a","name","browse_catalog_overview","args",Map.of()),"thoughtSignature","c2ln"),Map.of("functionCall",Map.of("id","b","name","search_products","args",Map.of()))):List.of(Map.of("functionCall",Map.of("id","c","name","finish_consultation","args",Map.of())));
+            var parts=bodies.size()==1?List.of(Map.of("functionCall",Map.of("id","a","name","browse_catalog_overview","args",Map.of()),"thoughtSignature","c2ln"),Map.of("functionCall",Map.of("id","b","name","search_products","args",Map.of()))):List.of(Map.of("functionCall",Map.of("id","c","name","finish_consultation","args",Map.of("selectedChoices",List.of(),"outcome","NEED_CLARIFICATION","nextQuestionCode","NONE"))));
             var data=json.writeValueAsBytes(Map.of("candidates",List.of(Map.of("content",Map.of("role","model","parts",parts),"finishReason","STOP"))));
             exchange.getResponseHeaders().set("Content-Type","application/json");exchange.sendResponseHeaders(200,data.length);exchange.getResponseBody().write(data);exchange.close();
         });server.start();
@@ -51,16 +78,26 @@ class AiV5NativeWireTest {
         server.createContext("/",exchange->{
             bodies.add(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));
             String name=bodies.size()==1?"understand_turn":"search_products";
-            String body="{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"functionCall\":{\"id\":\"native-1\",\"name\":\""+name+"\",\"args\":{}},\"thoughtSignature\":\"c2ln\"},{\"text\":\"opaque internal part\",\"thought\":true}]},\"finishReason\":\"STOP\"}]}";
+            String args=name.equals("understand_turn")?"{\"expectedRevision\":0,\"intent\":\"GREETING\",\"operation\":\"NEW_SEARCH\",\"updates\":[],\"negativeConstraints\":[]}":"{}";
+            String body="{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"functionCall\":{\"id\":\"native-1\",\"name\":\""+name+"\",\"args\":"+args+"},\"thoughtSignature\":\"c2ln\"},{\"text\":\"opaque internal part\",\"thought\":true}]},\"finishReason\":\"STOP\"}]}";
             byte[] data=body.getBytes(StandardCharsets.UTF_8);exchange.getResponseHeaders().set("Content-Type","application/json");exchange.sendResponseHeaders(200,data.length);exchange.getResponseBody().write(data);exchange.close();
         });server.start();
         var client=Client.builder().apiKey("fixture-not-a-key").httpOptions(HttpOptions.builder().baseUrl("http://127.0.0.1:"+server.getAddress().getPort()).apiVersion("v1beta").build()).build();
         var model=new GeminiChatModel(json,"gemini-3.5-flash-lite",client);
-        try(var turn=model.open(Map.of("message","test"),()->false,System.nanoTime()+20_000_000_000L)) {
+        var conversation=java.util.stream.IntStream.range(0,12).mapToObj(n->Map.of("role","assistant","text","history ".repeat(100))).toList();
+        try(var turn=model.open(Map.of("message","test","conversation",conversation),()->false,System.nanoTime()+20_000_000_000L)) {
+            assertThat(turn.inputTokenEstimate(List.of("understand_turn"))).isPositive();
             var call=turn.next(List.of("understand_turn")).getFirst();turn.respond(call,Map.of("accepted",true));turn.next(List.of("search_products"));
+            assertThat(turn.inputTokenEstimate(List.of("finish_consultation"))).isPositive();
             var request=json.readTree(bodies.get(1));
-            assertThat(json.readTree(bodies.getFirst()).path("generationConfig").path("thinkingConfig").path("thinkingLevel").asText()).isEqualTo("HIGH");
-            assertThat(request.path("generationConfig").path("thinkingConfig").path("thinkingLevel").asText()).isEqualTo("HIGH");
+            var firstInput=json.readTree(json.readTree(bodies.getFirst()).path("contents").get(0).path("parts").get(0).path("text").asText());
+            assertThat(firstInput.path("conversation")).hasSize(2);
+            firstInput.path("conversation").forEach(row->assertThat(row.path("text").asText().length()).isLessThanOrEqualTo(240));
+            assertThat(conversation).hasSize(12);
+            assertThat(json.readTree(bodies.getFirst()).path("systemInstruction").toString()).contains("exactly ONE understand_turn");
+            assertThat(request.path("systemInstruction").toString()).doesNotContain("exactly ONE understand_turn");
+            assertThat(json.readTree(bodies.getFirst()).path("generationConfig").path("thinkingConfig").path("thinkingLevel").asText()).isEqualTo("LOW");
+            assertThat(request.path("generationConfig").path("thinkingConfig").path("thinkingLevel").asText()).isEqualTo("MEDIUM");
             assertThat(request.path("generationConfig").path("maxOutputTokens").asInt()).isEqualTo(8192);
             assertThat(request.path("generationConfig").hasNonNull("temperature")).isFalse();
             assertThat(request.path("contents").get(1).path("role").asText()).isEqualTo("model");

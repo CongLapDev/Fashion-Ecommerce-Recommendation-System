@@ -13,6 +13,24 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); tokens.clear('LOGOUT') })
 
+it('starts a fresh server session when the visible transcript is recreated after a remount', async () => {
+  sessionStorage.setItem('hcl-chat:guest', JSON.stringify({ sessionId: 'hidden-old-session', token: 'hidden-old-token' }))
+  const first = renderHook(() => useChatbot('guest'))
+  act(() => first.result.current.send('Tìm áo đi làm'))
+  await waitFor(() => expect(streamChat).toHaveBeenCalledTimes(1))
+  const original = vi.mocked(streamChat).mock.calls[0]
+  expect(original[0].sessionId).not.toBe('hidden-old-session')
+  first.unmount()
+  const second = renderHook(() => useChatbot('guest'))
+  expect(second.result.current.turns).toEqual([])
+  act(() => second.result.current.send('Tìm quần cho nữ'))
+  await waitFor(() => expect(streamChat).toHaveBeenCalledTimes(2))
+  const next = vi.mocked(streamChat).mock.calls[1]
+  expect(next[0].sessionId).not.toBe(original[0].sessionId)
+  expect(next[1]).not.toBe(original[1])
+  expect(original[2].aborted).toBe(true)
+})
+
 it('shows a result only after done, while status can update immediately', async () => {
   const { result } = renderHook(() => useChatbot('guest'))
   act(() => result.current.send('Áo trắng size L'))

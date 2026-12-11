@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 final class AiNarrativeGuard {
     private static final Pattern LINK = Pattern.compile("(?i)(https?://|www\\.|javascript:|data:|mailto:|\\]\\(|<[^>]+>|\\b[a-z0-9-]+\\.(com|vn|net|org|io|shop)\\b)");
     private static final Pattern MONEY = Pattern.compile("(?i)([0-9]+(?:[.,][0-9]+)*)\\s*(triệu|trieu|nghìn|nghin|ngàn|ngan|k\\b|₫|đ\\b|vnd\\b|đồng)");
+    private static final Pattern SIZE_LABEL = Pattern.compile("(?iu)\\b(?:size|cỡ|co)\\s*[:=-]?\\s*(?:[2-5]XL|XXXS|XXS|XXXL|XXL|XL|XS|S|M|L|[2-4][0-9])\\b|(?-i:\\b(?:[2-5]XL|XXXS|XXS|XXXL|XXL|XL|XS|S|M|L)\\b)");
 
     static Narrative verify(Narrative narrative, List<Variant> products, Map<String,Fact> facts,
                             Set<String> currentFacts, AiCatalogTools tools, BigDecimal outfitTotal) {
@@ -17,6 +18,9 @@ final class AiNarrativeGuard {
         String text=narrative.text();
         if(text==null||text.isBlank()||text.length()>1800||LINK.matcher(text).find()
                 ||text.chars().anyMatch(c->Character.isISOControl(c)&&c!='\n'&&c!='\t'))throw invalid("UNSAFE_NARRATIVE_TEXT");
+        var state=tools.state();
+        boolean bodyKnown=state.profiles().stream().filter(p->p.recipient().equals(state.need().recipient())).anyMatch(p->p.heightCm()!=null||p.weightKg()!=null);
+        if(bodyKnown&&state.need().size()==null&&SIZE_LABEL.matcher(text).find())throw invalid("BODY_METRICS_DO_NOT_VERIFY_SIZE_USE_CARD_AVAILABILITY_ONLY");
         var ids=new HashSet<UUID>();products.forEach(p->ids.add(p.productId()));
         if(!ids.equals(new HashSet<>(narrative.productIds())))throw invalid("NARRATIVE_MUST_CITE_SELECTED_PRODUCTS");
         for(String id:narrative.factIds()) {

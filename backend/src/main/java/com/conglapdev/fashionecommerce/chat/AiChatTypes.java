@@ -7,17 +7,18 @@ import java.util.*;
 /** Model decisions, sourced search requirements and grounded customer-facing language. */
 public final class AiChatTypes {
     private AiChatTypes() {}
-    public enum Intent { GREETING, SEARCH, DISCOVER, STORE_OVERVIEW, AVAILABILITY_CHECK, OUTSIDE_CATALOG, EXTERNAL_REQUEST, ADVICE, COMPARE, OUTFIT, RESTORE }
+    public enum Intent { GREETING, SEARCH, DISCOVER, STORE_OVERVIEW, AVAILABILITY_CHECK, OUTSIDE_CATALOG, EXTERNAL_REQUEST, ADVICE, SIZE_GUIDANCE, COMPARE, OUTFIT, RESTORE }
     public enum Operation { NEW_SEARCH, REFINE, CLEAR_FILTER, EXPAND_MORE, CHANGE_RECIPIENT }
-    public enum ProductType { ANY, TOP, SHIRT, TEE, POLO, TANK, JACKET, SWEATER, PANTS, JEANS, CHINO, SKIRT, DRESS, FOOTWEAR, ATHLETIC, SANDAL, BELT, UNDERWEAR, OTHER }
+    public enum ProductType { ANY, TOP, SHIRT, TEE, POLO, TANK, JACKET, SWEATER, PANTS, JEANS, CHINO, SHORTS, SKIRT, DRESS, FOOTWEAR, ATHLETIC, SANDAL, BELT, UNDERWEAR, OTHER }
     public enum Field { PRODUCT_TYPE, GENDER, SIZE, COLOR, BRAND, MIN_PRICE, MAX_PRICE, OUTFIT_MIN_PRICE, OUTFIT_MAX_PRICE, PURPOSE, WEATHER, FIT, HEIGHT_CM, WEIGHT_KG, NEGATIVES, BODY_PROFILE, REQUIRED_ATTRIBUTE, ASKED_ATTRIBUTE, SORT, RESULT_SCOPE, TEXT_REQUIREMENTS }
     public enum Attribute { WATERPROOF, STRETCH, WARMTH, MATERIAL, STYLE, SIZE_CHART, FIT }
     public enum Sort { RELEVANCE, PRICE_ASC, PRICE_DESC }
     public enum ResultScope { CATALOG, LAST_RESULTS }
     public enum RequirementStrength { REQUIRED, PREFERRED }
     public record TextRequirement(String key, List<String> anyOf, List<String> noneOf,
-                                  RequirementStrength strength, Source source) {
-        public TextRequirement { anyOf=copy(anyOf,8); noneOf=copy(noneOf,8); }
+                                  RequirementStrength strength, Source source, ProductType appliesTo) {
+        public TextRequirement(String key,List<String> anyOf,List<String> noneOf,RequirementStrength strength,Source source){this(key,anyOf,noneOf,strength,source,ProductType.ANY);}
+        public TextRequirement { anyOf=copy(anyOf,8); noneOf=copy(noneOf,8); appliesTo=appliesTo==null?ProductType.ANY:appliesTo; }
     }
     public enum PatchOp { SET, REMOVE }
     public enum Scope { NEED, ANCHOR, OUTFIT }
@@ -32,7 +33,10 @@ public final class AiChatTypes {
     public record Bound(BigDecimal amount, boolean inclusive) {
         public Bound { if (amount == null || amount.signum()<0 || amount.compareTo(new BigDecimal("1000000000"))>0 || amount.scale()>2) throw invalid(); }
     }
-    public record Source(String quotedText, Integer startUtf16, Integer endUtf16) {}
+    public record Source(String quotedText, Integer startUtf16, Integer endUtf16,
+                         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String sourceId) {
+        public Source(String quote,Integer start,Integer end){this(quote,start,end,null);}
+    }
     public record Update(Field field, PatchOp op, String value, Source source,Scope scope,BoundOperator comparator) {
         public Update(Field field,PatchOp op,String value,Source source){this(field,op,value,source,Scope.NEED,null);}
     }
@@ -45,9 +49,11 @@ public final class AiChatTypes {
     }
     public record Patch(long expectedRevision, Intent intent, Operation operation, String recipient,
                         List<Update> updates, List<Negative> negativeConstraints, Reference reference,
-                        List<ProductType> outfitPieces, String questionCode, List<TextRequirement> textRequirements) {
+                        List<ProductType> outfitPieces, String questionCode, List<TextRequirement> textRequirements, Search searchPlan, CatalogQuery catalogQuery) {
+        public Patch(long revision,Intent intent,Operation operation,String recipient,List<Update> updates,List<Negative> negatives,Reference reference,List<ProductType> pieces,String question,List<TextRequirement> requirements,Search searchPlan){this(revision,intent,operation,recipient,updates,negatives,reference,pieces,question,requirements,searchPlan,null);}
+        public Patch(long revision,Intent intent,Operation operation,String recipient,List<Update> updates,List<Negative> negatives,Reference reference,List<ProductType> pieces,String question,List<TextRequirement> requirements) {this(revision,intent,operation,recipient,updates,negatives,reference,pieces,question,requirements,null);}
         public Patch(long revision,Intent intent,Operation operation,String recipient,List<Update> updates,List<Negative> negatives,Reference reference,List<ProductType> pieces,String question) { this(revision,intent,operation,recipient,updates,negatives,reference,pieces,question,List.of()); }
-        public Patch { textRequirements=copy(textRequirements,12); updates=copy(updates,24); negativeConstraints=copy(negativeConstraints,12); outfitPieces=copy(outfitPieces,5); }
+        public Patch { questionCode=questionCode==null?"NONE":questionCode;textRequirements=copy(textRequirements,12); updates=copy(updates,24); negativeConstraints=copy(negativeConstraints,12); outfitPieces=copy(outfitPieces,5); }
     }
     public record Profile(String recipient, Gender gender, Double heightCm, Double weightKg) {}
     public record Need(String recipient, ProductType productType, Gender gender, boolean audienceKnown,
@@ -69,14 +75,26 @@ public final class AiChatTypes {
     public record Provenance(Field field, PatchOp op, String value, Source source) {}
     public record DisplayedVariant(UUID productId,UUID variantId) {}
     public record ProductReference(UUID productId,String name,String categoryName) {}
-    public record View(String id, Need need, List<UUID> products,List<DisplayedVariant> variants,List<ProductReference> productRefs) {
+    public record CatalogQuery(String text,List<List<String>> requiredGroups,List<String> excludedPhrases,List<String> preferredPhrases,String sourceId) {
+        public CatalogQuery {
+            if(text==null||text.isBlank()||text.length()>240)throw invalid("CATALOG_QUERY_TEXT_REQUIRED_MAX_240");
+            requiredGroups=copy(requiredGroups,8).stream().map(group->{var terms=copy(group,8);if(terms.isEmpty())throw invalid("CATALOG_QUERY_EMPTY_GROUP");return terms;}).toList();
+            excludedPhrases=copy(excludedPhrases,8);preferredPhrases=copy(preferredPhrases,12);
+            for(String phrase:java.util.stream.Stream.concat(requiredGroups.stream().flatMap(List::stream),java.util.stream.Stream.concat(excludedPhrases.stream(),preferredPhrases.stream())).toList())
+                if(phrase==null||phrase.isBlank()||phrase.length()>120||com.conglapdev.fashionecommerce.shared.read.ChatCatalogReader.TextQuery.words(phrase).isBlank())throw invalid("CATALOG_QUERY_PHRASE_MAX_120");
+        }
+    }
+    public record View(String id, Need need, List<UUID> products,List<DisplayedVariant> variants,List<ProductReference> productRefs,Search searchPlan,CatalogQuery catalogQuery) {
+        public View(String id,Need need,List<UUID> products,List<DisplayedVariant> variants,List<ProductReference> productRefs,Search searchPlan){this(id,need,products,variants,productRefs,searchPlan,null);}
+        public View(String id,Need need,List<UUID> products,List<DisplayedVariant> variants,List<ProductReference> productRefs){this(id,need,products,variants,productRefs,null);}
         public View {products=copy(products,5);variants=copy(variants,5);productRefs=copy(productRefs,5);}
         public View(String id,Need need,List<UUID> products,List<DisplayedVariant> variants){this(id,need,products,variants,List.of());}
         public View(String id,Need need,List<UUID> products){this(id,need,products,List.of());}
     }
     public record State(int schemaVersion, long revision, Need need, List<Profile> profiles,
                         List<View> views, List<Provenance> provenance, List<UUID> shown,
-                        String pendingQuestion, Intent lastIntent, Response lastResponse, boolean expanding) {
+                        String pendingQuestion, Intent lastIntent, Response lastResponse, boolean expanding,CatalogQuery catalogQuery) {
+        public State(int version,long revision,Need need,List<Profile> profiles,List<View> views,List<Provenance> provenance,List<UUID> shown,String pending,Intent intent,Response response,boolean expanding){this(version,revision,need,profiles,views,provenance,shown,pending,intent,response,expanding,null);}
         public State { need=need==null?Need.empty("SELF"):need; profiles=copy(profiles,8); views=copy(views,6); provenance=copy(provenance,100); shown=copy(shown,250); }
         public State(int version,long revision,Need need,List<Profile> profiles,List<View> views,List<Provenance> provenance,List<UUID> shown,String pending,Intent intent,Response response) {
             this(version,revision,need,profiles,views,provenance,shown,pending,intent,response,false);

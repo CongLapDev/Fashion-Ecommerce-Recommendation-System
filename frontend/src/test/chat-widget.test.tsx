@@ -37,6 +37,12 @@ it('submits a bounded plain text message and keeps an accessible empty state', (
   expect(input).toHaveValue('')
 })
 
+it('sends the size starter with its explicit topic instead of asking AI to infer the button purpose', () => {
+  const { state } = setup()
+  fireEvent.click(screen.getByRole('button', { name: 'Hướng dẫn chọn size' }))
+  expect(state.send).toHaveBeenCalledWith('Hướng dẫn chọn size', 'SIZE_GUIDE')
+})
+
 const product: ChatProduct = { variantId: 'variant', productId: 'product', name: 'Áo sơ mi HCL', slug: 'ao-so-mi-hcl',
   imageUrl: null, size: null, color: 'Trắng', price: 450000, material: null, availableSizes: ['M', 'L', 'XL'] }
 function turn(item: ChatProduct): ChatTurn {
@@ -106,6 +112,16 @@ it('shows user-provided contact links without sending a chat request', () => {
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   }
+  expect(state.send).not.toHaveBeenCalled()
+  expect(state.reset).not.toHaveBeenCalled()
+})
+
+it('opens a suggested administrator contact locally without spending an AI turn', () => {
+  const previous = turn(product)
+  previous.result!.suggestedActions = [{ id: 'CONTACT_ADMIN', label: 'Nhờ quản trị viên tư vấn' }]
+  const { state } = setup([previous])
+  fireEvent.click(screen.getByRole('button', { name: 'Nhờ quản trị viên tư vấn' }))
+  expect(screen.getByRole('link', { name: /Zalo/ })).toHaveAttribute('href', 'https://zalo.me/0967317150')
   expect(state.send).not.toHaveBeenCalled()
   expect(state.reset).not.toHaveBeenCalled()
 })

@@ -11,6 +11,10 @@ public interface ChatModel {
         void respond(Call call, Object result);
         default int remainingGenerations(){return 5;}
         default java.util.Map<String,Integer> lastUsage(){return java.util.Map.of();}
+        default ChatGeneration lastGeneration(){return ChatGeneration.unknown();}
+        /** Reservation estimate, not measured usage. Negative means unavailable. */
+        default long inputTokenEstimate(List<String> allowedFunctions){return -1;}
+        default void completed(boolean success) {}
         @Override default void close() {}
     }
     record Call(String id, String name, JsonNode arguments) {}

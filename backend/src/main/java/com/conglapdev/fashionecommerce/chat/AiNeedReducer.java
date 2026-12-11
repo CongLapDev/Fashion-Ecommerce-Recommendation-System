@@ -19,6 +19,11 @@ public class AiNeedReducer {
         if(!Set.of("SELF","GIRLFRIEND","BOYFRIEND","FATHER","MOTHER","OTHER").contains(recipient))throw invalid();
         boolean changed=!recipient.equals(previous.need().recipient());
         boolean fresh=changed||patch.operation()==Operation.NEW_SEARCH;
+        var catalogQuery=fresh?null:previous.catalogQuery();
+        if(patch.catalogQuery()!=null) {
+            ChatSources.resolve(patch.catalogQuery().sourceId(),message);
+            catalogQuery=patch.catalogQuery();
+        }
         var data=map(fresh?Need.empty(recipient):previous.need());
         if(patch.operation()==Operation.EXPAND_MORE)data.put("resultScope",ResultScope.CATALOG);
         data.put("askedAttributes",List.of());
@@ -65,12 +70,12 @@ public class AiNeedReducer {
                 case MIN_PRICE,MAX_PRICE,OUTFIT_MIN_PRICE,OUTFIT_MAX_PRICE -> data.put(switch(update.field()) {
                     case MIN_PRICE->"minPrice";case MAX_PRICE->"maxPrice";case OUTFIT_MIN_PRICE->"outfitMinPrice";default->"outfitMaxPrice";
                 },remove?null:bound(update));
-                case PURPOSE -> data.put("purpose",remove?null:allowed(value,Set.of("WORK","HOME","SPORT","BEACH","PARTY","CASUAL")));
-                case WEATHER -> data.put("weather",remove?null:allowed(value,Set.of("COLD","HOT","RAIN","ANY")));
+                case PURPOSE -> data.put("purpose",remove?null:allowed(value,Set.copyOf(ChatCanonicalValues.forField("PURPOSE"))));
+                case WEATHER -> data.put("weather",remove?null:allowed(value,Set.copyOf(ChatCanonicalValues.forField("WEATHER"))));
                 case SORT -> data.put("sort",remove?Sort.RELEVANCE:Sort.valueOf(value));
                 case RESULT_SCOPE -> data.put("resultScope",remove?ResultScope.CATALOG:ResultScope.valueOf(value));
                 case TEXT_REQUIREMENTS -> { if(!remove)throw invalid("USE_textRequirements_TO_ADD");data.put("textRequirements",List.of()); }
-                case FIT -> data.put("fit",remove?null:allowed(value,Set.of("LOOSE","SLIM","REGULAR")));
+                case FIT -> data.put("fit",remove?null:allowed(value,Set.copyOf(ChatCanonicalValues.forField("FIT"))));
                 case HEIGHT_CM -> height=remove?null:measurement(value,50,250);
                 case WEIGHT_KG -> weight=remove?null:measurement(value,10,400);
                 case BODY_PROFILE -> { if(!remove)throw invalid("BODY_PROFILE_IS_REMOVE_ONLY_USE_HEIGHT_CM_AND_WEIGHT_KG_TO_SET");height=null;weight=null; }
@@ -101,11 +106,20 @@ public class AiNeedReducer {
         }
         var requirements=new ArrayList<TextRequirement>(Arrays.asList(json.convertValue(data.get("textRequirements"),TextRequirement[].class)));
         for(var requirement:patch.textRequirements()) {
-            if(requirement==null||requirement.key()==null||!requirement.key().matches("[a-z_]{1,40}")||requirement.strength()==null||requirement.anyOf().isEmpty())throw invalid("INVALID_TEXT_REQUIREMENT");
+            if(requirement==null||requirement.strength()==null)throw invalid("TEXT_REQUIREMENT_STRENGTH_REQUIRED");
+            if(requirement.strength()==RequirementStrength.REQUIRED&&requirement.anyOf().isEmpty()&&requirement.noneOf().isEmpty())throw invalid("REQUIRED_TEXT_REQUIREMENT_NEEDS_PHRASES");
             var src=source(requirement.source(),message);
-            for(var term:java.util.stream.Stream.concat(requirement.anyOf().stream(),requirement.noneOf().stream()).toList())required(term);
-            requirements.removeIf(r->r.key().equals(requirement.key()));
-            requirements.add(new TextRequirement(requirement.key(),requirement.anyOf(),requirement.noneOf(),requirement.strength(),src));
+            for(var term:java.util.stream.Stream.concat(requirement.anyOf().stream(),requirement.noneOf().stream()).toList())
+                if(term==null||term.isBlank()||term.length()>120)throw invalid("TEXT_REQUIREMENT_PHRASE_MUST_BE_NONBLANK_MAX_120");
+            String requested=requirement.key();
+            if(requested!=null&&requested.length()>120)throw invalid("TEXT_REQUIREMENT_KEY_MAX_120");
+            // Internal naming is a server concern, not a language-understanding requirement.
+            String key=requested!=null&&requested.matches("[a-z_]{1,40}")?requested:requirements.stream()
+                    .filter(r->requested!=null&&requested.equals(r.key())).map(TextRequirement::key).findFirst()
+                    .orElseGet(()->"req_"+UUID.nameUUIDFromBytes((requirement.appliesTo()+":"+AiCatalogTools.norm(src.quotedText())
+                            +":"+requirement.anyOf()+":"+requirement.noneOf()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            requirements.removeIf(r->r.key().equals(key));
+            requirements.add(new TextRequirement(key,requirement.anyOf(),requirement.noneOf(),requirement.strength(),src,requirement.appliesTo()));
         }
         data.put("textRequirements",requirements);
         data.put("negatives",negatives); data.put("recipient",recipient);
@@ -127,16 +141,23 @@ public class AiNeedReducer {
             data.put("anchoredVariantProductId",patch.reference().variantId()==null?null:ids.getFirst());
         }
         Need need=json.convertValue(data,Need.class);
+        if(!fresh&&previous.catalogQuery()!=null&&patch.catalogQuery()==null&&need.productType()!=previous.need().productType()
+                &&patch.intent()!=Intent.RESTORE)
+            throw invalid("GARMENT_CHANGE_REQUIRES_COMPLETE_catalogQuery");
+        if(!fresh&&previous.catalogQuery()!=null&&patch.catalogQuery()==null&&need.gender()!=previous.need().gender()
+                &&patch.intent()!=Intent.RESTORE)
+            throw invalid("AUDIENCE_CHANGE_REQUIRES_COMPLETE_catalogQuery");
         if(patch.intent()==Intent.RESTORE) {
             var view=chooseView(previous,patch.reference());var restored=map(view.need());
             restored.put("anchors",references(previous,patch.reference()));
             need=json.convertValue(restored,Need.class);
+            catalogQuery=view.catalogQuery();
         }
         var finalGender=need.gender();
         profiles.removeIf(p->p.recipient().equals(recipient));profiles.add(new Profile(recipient,finalGender,height,weight));
-        boolean same=need.equals(previous.need());
-        return new State(5,previous.revision()+1,need,profiles,previous.views(),provenance.stream().skip(Math.max(0,provenance.size()-100)).toList(),
-                patch.operation()==Operation.EXPAND_MORE||same?previous.shown():List.of(),patch.questionCode(),patch.intent());
+        boolean same=need.equals(previous.need())&&Objects.equals(catalogQuery,previous.catalogQuery());
+        return new State(catalogQuery==null?5:6,previous.revision()+1,need,profiles,previous.views(),provenance.stream().skip(Math.max(0,provenance.size()-100)).toList(),
+                patch.operation()==Operation.EXPAND_MORE||same?previous.shown():List.of(),patch.questionCode(),patch.intent(),null,false,catalogQuery);
     }
     public List<UUID> references(State state,Reference reference) {
         var view=chooseView(state,reference);
@@ -165,6 +186,11 @@ public class AiNeedReducer {
         return state.views().getLast();
     }
     public static Source source(Source src,String message) {
+        if(src!=null&&src.sourceId()!=null) {
+            if(src.quotedText()!=null||src.startUtf16()!=null||src.endUtf16()!=null)throw invalid("SOURCE_ID_CANNOT_INCLUDE_QUOTE_OR_OFFSETS");
+            var trusted=ChatSources.resolve(src.sourceId(),message);
+            return new Source(trusted.quotedText(),trusted.startUtf16(),trusted.endUtf16());
+        }
         if(src==null||src.quotedText()==null||src.quotedText().isBlank()||src.quotedText().length()>500)throw invalid("SOURCE_QUOTE_REQUIRED_MAX_500");
         int start=src.startUtf16()==null?message.indexOf(src.quotedText()):src.startUtf16();
         int end=src.endUtf16()==null?start+src.quotedText().length():src.endUtf16();

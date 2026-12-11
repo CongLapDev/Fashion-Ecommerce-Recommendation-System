@@ -80,8 +80,8 @@ public class ChatController {
                     }
                 } catch (RuntimeException failure) {
                     String failureCode = ChatFailure.code(failure);
-                    if (!cancelled.get()) log.warn("Chat turn failed turnId={} code={} failureType={} providerStatus={}",
-                            request.turnId(), failureCode, failure.getClass().getSimpleName(),ChatFailure.providerStatus(failure));
+                    if (!cancelled.get()) log.warn("Chat turn failed turnId={} code={} failureType={} providerStatus={} reason={}",
+                            request.turnId(), failureCode, failure.getClass().getSimpleName(),ChatFailure.providerStatus(failure),ChatFailure.diagnostic(failure));
                     if (lease.existing() == null && !committed) {
                         try { sessions.fail(lease, request); } catch (RuntimeException unavailable) { /* Keep the RUNNING marker to prevent duplicate provider calls. */ }
                     }

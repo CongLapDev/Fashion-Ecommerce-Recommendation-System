@@ -31,8 +31,8 @@ class AiV5AcceptanceTest {
             return new ChatModel.NativeTurn(){
                 public List<ChatModel.Call> next(List<String> allowed){
                     int step=steps.incrementAndGet();
-                    var patch=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE");
-                    if(step==1)return List.of(new ChatModel.Call("a","understand_turn",f.json.valueToTree(patch)),new ChatModel.Call("b","understand_turn",f.json.valueToTree(patch)));
+                    var patch=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(f.set(Field.PRODUCT_TYPE,"TOP","fixture")),List.of(),null,List.of(),"NONE");
+                    if(step==1)return List.of(new ChatModel.Call("a","understand_turn",f.json.valueToTree(patch)),new ChatModel.Call("b","understand_turn",f.json.valueToTree(new Patch(0,Intent.GREETING,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE"))));
                     return List.of(new ChatModel.Call("c"+step,step==2?"understand_turn":step==3?"search_products":"finish_consultation",
                             f.json.valueToTree(step==2?patch:step==3?new Search(List.of(),List.of(),null):f.response(evidence,"shirt"))));
                 }
@@ -49,7 +49,7 @@ class AiV5AcceptanceTest {
         var f=new AiV5Fixture();var model=mock(ChatModel.class);var turn=mock(ChatModel.NativeTurn.class);
         var patch=new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE");
         when(model.open(any(),any(),anyLong())).thenReturn(turn);
-        when(turn.next(any())).thenReturn(List.of(new ChatModel.Call("a","understand_turn",f.json.valueToTree(patch)),new ChatModel.Call("b","understand_turn",f.json.valueToTree(patch))));
+        when(turn.next(any())).thenReturn(List.of(new ChatModel.Call("a","understand_turn",f.json.valueToTree(patch)),new ChatModel.Call("b","understand_turn",f.json.valueToTree(new Patch(0,Intent.GREETING,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE")))));
         var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         assertThatThrownBy(()->engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false)).hasMessage("EXACTLY_ONE_NEED_PATCH_REQUIRED");
         verify(turn,times(2)).next(any());verify(turn,times(4)).respond(any(),any());
@@ -149,14 +149,15 @@ class AiV5AcceptanceTest {
         });
         var engine=new ChatService(model,f.catalog,f.inventory,(u,s)->List.of(),new AiNeedReducer(f.json),new AiFactGuard(),new AiVerifiedRenderer(),f.json);
         var result=engine.answer(null,f.request(),ChatContracts.Session.empty(),s->{},()->false).result();
-        assertThat(result.products()).isEmpty();assertThat(result.outcome()).isEqualTo(ChatContracts.Outcome.NO_EXACT_MATCH);assertThat(calls.get()).isEqualTo(2);
+        // After the authoritative empty read, one bounded finish lets the advisor choose a useful follow-up.
+        assertThat(result.products()).isEmpty();assertThat(result.outcome()).isEqualTo(ChatContracts.Outcome.NO_EXACT_MATCH);assertThat(calls.get()).isEqualTo(3);
     }
     @Test void anEarlyAbsenceClaimWithAvailableProductsReturnsEvidenceToTheModelForSelection() {
         var f=new AiV5Fixture();var model=mock(ChatModel.class);var calls=new java.util.concurrent.atomic.AtomicInteger();
         var evidence=f.searched(Need.empty("SELF"));var feedback=new ArrayList<Object>();
         when(model.open(any(),any(),anyLong())).thenReturn(new ChatModel.NativeTurn(){
             public List<ChatModel.Call> next(List<String> allowed){
-                int step=calls.incrementAndGet();Object args=step==1?new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE")
+                int step=calls.incrementAndGet();Object args=step==1?new Patch(0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(f.set(Field.PRODUCT_TYPE,"TOP","fixture")),List.of(),null,List.of(),"NONE")
                         :step==2?ChatService.emptyResponse(ChatContracts.Outcome.NOT_CARRIED,"NONE"):f.response(evidence,"shirt");
                 return List.of(new ChatModel.Call("c"+step,step==1?"understand_turn":"finish_consultation",f.json.valueToTree(args)));
             }
@@ -200,7 +201,8 @@ class AiV5AcceptanceTest {
         var wire=f.json.valueToTree(c);
         assertThat(wire.path("productId").asText()).isEqualTo(c.variant().productId().toString());assertThat(wire.path("variantId").asText()).isEqualTo(c.variant().variantId().toString());
         assertThat(wire.has("imageUrl")).isFalse();assertThat(wire.has("slug")).isFalse();
-        assertThat(wire.path("facts").get(0).path("id").asText()).isEqualTo(c.facts().getFirst().id());assertThat(wire.path("facts").get(0).has("sourceKind")).isFalse();
+        assertThat(wire.path("factColumns").get(0).asText()).isEqualTo("id");
+        assertThat(wire.path("facts").get(0).get(0).asText()).isEqualTo(c.facts().getFirst().id());assertThat(wire.path("facts").get(0).has("sourceKind")).isFalse();
         assertThat(new AiFactGuard().verify(f.response(tools,"shirt"),tools).products().getFirst().slug()).isEqualTo("shirt");
     }
     @Test void foundAnswerIncludesTheNeedEvenWithoutAnOutfit() {
@@ -253,7 +255,7 @@ class AiV5AcceptanceTest {
         when(model.open(any(),any(),anyLong())).thenReturn(new ChatModel.NativeTurn(){
             public List<ChatModel.Call> next(List<String> allowed){
                 int step=calls.incrementAndGet();String name;Object args;
-                if(step<=2){name="understand_turn";args=new Patch(step==1?99:0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(),List.of(),null,List.of(),"NONE");}
+                if(step<=2){name="understand_turn";args=new Patch(step==1?99:0,Intent.SEARCH,Operation.NEW_SEARCH,null,List.of(f.set(Field.PRODUCT_TYPE,"TOP","fixture")),List.of(),null,List.of(),"NONE");}
                 else if(step==3){name="search_products";args=new Search(List.of(),List.of(),null);}
                 else if(step==4){name="get_product_details";args=new Details(List.of(f.rows.get("shirt").productId()));}
                 else {assertThat(allowed).containsExactly("finish_consultation");name="finish_consultation";args=f.response(evidence,"shirt");}
@@ -339,6 +341,7 @@ class AiV5AcceptanceTest {
         var f=new AiV5Fixture();var n=f.need("outfitPieces",List.of(ProductType.TOP,ProductType.PANTS));
         var state=new State(5,1,n,List.of(),List.of(),List.of(),List.of(),"NONE",Intent.COMPARE);
         var tools=new AiCatalogTools(f.catalog,f.inventory,state,List.of());tools.search(new Search(List.of(),List.of(),null));
+        tools.details(new Details(List.of(f.rows.get("shirt").productId(),f.rows.get("pants").productId())));
         assertThat(new AiFactGuard().verify(f.response(tools,"shirt","pants"),tools).products()).hasSize(2);
     }
     @Test void anchorSizeAndColorNeverBecomeThePantsSizeAndColor() {

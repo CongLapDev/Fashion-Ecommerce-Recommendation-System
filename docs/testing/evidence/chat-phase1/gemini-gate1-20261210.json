@@ -1,0 +1,63 @@
+{
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "scope": "FIRST_TURN_SMOKE_ONLY",
+  "readOnlyCatalog": true,
+  "generationBudget": 4,
+  "generationRequests": 2,
+  "catalogUnchanged": true,
+  "sourceSha256": "b286c4b098b249252a6253eee912964d270e0cd17702857a12b4292033669f73",
+  "schemaSha256": "0bb422670e9d8e15fe1c6342e6d5ea84775c1aa09df85142203552687b5d2fec",
+  "caseId": "P1-06",
+  "status": "PASSED",
+  "degraded": false,
+  "elapsedMs": 7976,
+  "outcome": "FOUND",
+  "returnedProducts": 2,
+  "generations": [
+    {
+      "allowed": [
+        "understand_turn"
+      ],
+      "generation": {
+        "provider": "gemini",
+        "requestedModel": "gemini-3.5-flash-lite",
+        "servedModel": "gemini-3.5-flash-lite",
+        "usage": {
+          "inputTokens": 4246,
+          "outputTokens": 245,
+          "reasoningTokens": null,
+          "cachedInputTokens": null,
+          "totalTokens": 4491
+        },
+        "finishReason": "STOP",
+        "requestId": "9cEaa8exJ6Xcvr0P3sTigAs"
+      },
+      "functions": [
+        "understand_turn"
+      ]
+    },
+    {
+      "allowed": [
+        "finish_consultation"
+      ],
+      "generation": {
+        "provider": "gemini",
+        "requestedModel": "gemini-3.5-flash-lite",
+        "servedModel": "gemini-3.5-flash-lite",
+        "usage": {
+          "inputTokens": 5243,
+          "outputTokens": 682,
+          "reasoningTokens": null,
+          "cachedInputTokens": null,
+          "totalTokens": 5925
+        },
+        "finishReason": "STOP",
+        "requestId": "-cEaa8jMHZi20-kPjqS4iQM"
+      },
+      "functions": [
+        "finish_consultation"
+      ]
+    }
+  ]
+}

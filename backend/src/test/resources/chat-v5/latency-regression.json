@@ -1,0 +1,35 @@
+[
+  {
+    "id": "LATENCY-01",
+    "group": "L02",
+    "turns": [
+      {
+        "message": "tìm váy cho nữ đi làm",
+        "expect": {
+          "type": "DRESS",
+          "gender": "FEMALE",
+          "products": true,
+          "noFabrication": true
+        }
+      },
+      {
+        "message": "có chân váy không",
+        "expect": {
+          "type": "SKIRT",
+          "gender": "FEMALE",
+          "products": true,
+          "noFabrication": true
+        }
+      },
+      {
+        "message": "có bán quần jean nữ không",
+        "expect": {
+          "type": "JEANS",
+          "gender": "FEMALE",
+          "products": true,
+          "noFabrication": true
+        }
+      }
+    ]
+  }
+]
