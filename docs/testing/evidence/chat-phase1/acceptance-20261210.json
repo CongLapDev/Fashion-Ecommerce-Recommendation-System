@@ -1,0 +1,30 @@
+{
+  "branch": "feature/chat-catalog-phase1",
+  "backend": {
+    "tests": 405,
+    "passed": 404,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "log": "backend/target/chat-phase1-regression-20261210/final-acceptance.log"
+  },
+  "catalogReadOnly": {
+    "passed": 1,
+    "aiRequests": 0,
+    "queries": 20
+  },
+  "frontend": {
+    "tests": 28,
+    "passed": 28,
+    "lint": "PASS",
+    "build": "PASS"
+  },
+  "geminiGate1": {
+    "requests": 2,
+    "cap": 4,
+    "status": "PASSED"
+  },
+  "fingerprint": {
+    "sourceSha256": "7d3c4eb902cd2e6789bf18a06141e0c5f89e7914bbb8371d064e6494aab75237"
+  }
+}

@@ -111,3 +111,7 @@ Script crawl/download/dry-run/seed trong scripts phục vụ chuẩn bị catalo
 Làm việc trên feature/[task-slug] hoặc fix/[task-slug], mở PR vào dev; không tự force-push/merge. [Git workflow](docs/git-workflow.md).
 
 Tác giả: **Hoàng Công Lập**. Đồ án tốt nghiệp.
+
+## Chatbot tư vấn bán hàng
+
+Thiết kế, quá trình triển khai, cấu hình provider, vận hành và nghiệm thu: [tài liệu chatbot](docs/ai-sales-chatbot.md).

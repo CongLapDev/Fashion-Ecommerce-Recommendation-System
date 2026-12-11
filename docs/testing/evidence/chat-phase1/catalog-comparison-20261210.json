@@ -1,0 +1,128 @@
+{
+  "aiRequests" : 0,
+  "catalogUnchanged" : true,
+  "catalogProducts" : 300,
+  "catalogVariants" : 2340,
+  "readOnly" : true,
+  "checks" : [ {
+    "checkedPages" : 3,
+    "checkedProducts" : 7,
+    "id" : "tank-male",
+    "passed" : true,
+    "eligibleProducts" : 7
+  }, {
+    "checkedPages" : 1,
+    "checkedProducts" : 0,
+    "id" : "shorts-male",
+    "passed" : true,
+    "eligibleProducts" : 0
+  }, {
+    "checkedPages" : 2,
+    "checkedProducts" : 6,
+    "id" : "shorts-female",
+    "passed" : true,
+    "eligibleProducts" : 6
+  }, {
+    "checkedPages" : 20,
+    "checkedProducts" : 60,
+    "id" : "office-female",
+    "passed" : true,
+    "eligibleProducts" : 150
+  }, {
+    "checkedPages" : 3,
+    "checkedProducts" : 7,
+    "id" : "jeans-female",
+    "passed" : true,
+    "eligibleProducts" : 7
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "jeans-male",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 15,
+    "checkedProducts" : 43,
+    "id" : "tops-not-tank",
+    "passed" : true,
+    "eligibleProducts" : 43
+  }, {
+    "checkedPages" : 1,
+    "checkedProducts" : 1,
+    "id" : "long-sleeve-female",
+    "passed" : true,
+    "eligibleProducts" : 1
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 26,
+    "id" : "category-8",
+    "passed" : true,
+    "eligibleProducts" : 26
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-9",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 26,
+    "id" : "category-10",
+    "passed" : true,
+    "eligibleProducts" : 26
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-11",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-12",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-13",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-14",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-15",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-16",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-17",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-18",
+    "passed" : true,
+    "eligibleProducts" : 25
+  }, {
+    "checkedPages" : 9,
+    "checkedProducts" : 25,
+    "id" : "category-19",
+    "passed" : true,
+    "eligibleProducts" : 25
+  } ]
+}

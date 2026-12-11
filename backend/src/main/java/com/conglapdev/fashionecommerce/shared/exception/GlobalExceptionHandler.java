@@ -100,6 +100,21 @@ public class GlobalExceptionHandler {
         log.debug("Async client connection closed");
     }
 
+    @ExceptionHandler(java.io.IOException.class)
+    public ResponseEntity<ErrorResponse> handleIo(java.io.IOException exception, HttpServletRequest request,
+                                                jakarta.servlet.http.HttpServletResponse response) {
+        boolean disconnected = org.springframework.web.util.DisconnectedClientHelper.isClientDisconnectedException(exception);
+        for (Throwable cause = exception; cause != null && !disconnected; cause = cause.getCause()) {
+            String message = java.util.Objects.toString(cause.getMessage(), "").toLowerCase(java.util.Locale.ROOT);
+            disconnected = message.contains("an established connection was aborted") || message.contains("forcibly closed by the remote host");
+        }
+        if (disconnected || response.isCommitted()) {
+            log.debug("Client response connection closed");
+            return null;
+        }
+        return handleUnexpected(exception, request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(
             Exception exception, HttpServletRequest request) {
@@ -109,6 +124,7 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ErrorResponse> error(
             HttpStatus status, String code, String message, HttpServletRequest request) {
-        return ResponseEntity.status(status).body(ErrorResponse.of(code, message, request.getRequestURI()));
+        return ResponseEntity.status(status).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(ErrorResponse.of(code, message, request.getRequestURI()));
     }
 }
