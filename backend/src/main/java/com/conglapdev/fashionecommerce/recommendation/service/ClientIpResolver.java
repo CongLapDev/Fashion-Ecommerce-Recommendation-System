@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
-public class ClientIpResolver {
+public class ClientIpResolver implements com.conglapdev.fashionecommerce.shared.read.ClientIpReader {
     private final Set<String> trustedProxies;
 
     public ClientIpResolver(@Value("${app.security.trusted-proxies:}") List<String> trustedProxies) {

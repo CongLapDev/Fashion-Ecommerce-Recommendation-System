@@ -4,9 +4,9 @@ File cần mở: **[2.2.1-dfd-muc-dinh.drawio](2.2.1-dfd-muc-dinh.drawio)**. M�
 
 ## Nội dung hình
 
-Sáu tiến trình: quản lý tài khoản; quản lý và tra cứu sản phẩm; quản lý giỏ hàng và đặt hàng; xử lý thanh toán; quản lý đơn hàng và sau mua; xử lý gợi ý sản phẩm.
+Bảy tiến trình: quản lý tài khoản; quản lý và tra cứu sản phẩm; quản lý giỏ hàng và đặt hàng; xử lý thanh toán; quản lý đơn hàng và sau mua; xử lý gợi ý sản phẩm; tư vấn mua sắm bằng hội thoại.
 
-Tám kho logic:
+Chín kho logic:
 
 | Mã | Nội dung |
 |---|---|
@@ -18,6 +18,7 @@ Tám kho logic:
 | D6 | Hồ sơ sở thích và đo lường gợi ý |
 | D7 | Trả hàng và đánh giá, gồm dữ liệu biên nhận liên quan |
 | D8 | Mã giảm giá |
+| D9 | Phiên tư vấn có thời hạn |
 
 Đây là các nhóm dữ liệu logic, không ánh xạ một-một với bảng hoặc máy chủ cơ sở dữ liệu. D3 có thể bao gồm dữ liệu giỏ cục bộ và dữ liệu tài khoản; không có nghĩa Guest được đọc kho tài khoản. Thông báo và báo cáo là các đầu ra tổng hợp ở mức đỉnh, chưa phân rã thành tiến trình con.
 
@@ -31,7 +32,7 @@ Tám kho logic:
 - Không đưa REST API, JWT, RabbitMQ, Redis hoặc thuật toán cụ thể thành các tác nhân/tiến trình kỹ thuật trong hình nghiệp vụ này.
 - Duyệt trả hàng dẫn đến dữ liệu hoàn kho/lượt mã; hình không ngụ ý đã có API hoàn tiền tự động.
 
-Tên “DFD mức đỉnh” được giữ theo yêu cầu giảng viên. Cách đánh số level 0/level 1 khác nhau giữa các tài liệu; phần chú thích báo cáo nên nói đây là bước phân rã tiến trình hệ thống của biểu đồ ngữ cảnh thành sáu tiến trình chính.
+Tên “DFD mức đỉnh” được giữ theo yêu cầu giảng viên. Cách đánh số level 0/level 1 khác nhau giữa các tài liệu; phần chú thích báo cáo nên nói đây là bước phân rã tiến trình hệ thống của biểu đồ ngữ cảnh thành bảy tiến trình chính.
 
 ## Nguồn tham khảo đã đọc ngày 19/11/2026
 
@@ -65,3 +66,7 @@ Biểu đồ ngữ cảnh đã có: `docs/diagrams/chapter-2/analysis/2.2.1-cont
 ## Import
 
 Trong diagrams.net: **File → Open From → Device**, chọn file `.drawio` ở trên. Nếu đưa vào tài liệu đang mở, dùng **File → Import From → Device**. Duyệt bố cục trước khi quyết định chèn vào báo cáo; các hình cũ và file Word chưa bị sửa.
+
+## Bổ sung ngày 30/11/2026
+
+Thêm 7.0 – Tư vấn mua sắm, E8 – Gemini và D9 – Phiên tư vấn. Người mua gửi nhu cầu và nhận kết quả; 7.0 đọc D2, đọc/ghi D9 và trao đổi với Gemini. Hai luồng 7.0 ↔ 6.0 phục vụ nhánh khám phá có sử dụng nguồn gợi ý. Không thêm luồng chatbot ghi hàng hóa, tạo đơn hoặc thanh toán. Sáu tiến trình cũ và 58 luồng cũ giữ nguyên. DFD dưới đỉnh chưa cập nhật ở lượt này.

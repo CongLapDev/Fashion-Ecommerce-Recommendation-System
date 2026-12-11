@@ -196,6 +196,28 @@ export async function apiStream(path: string, signal: AbortSignal): Promise<Resp
   return response
 }
 
+/** A POST stream may retry only a rejected 401, never an accepted chat turn. */
+export async function apiPostStream(path: string, body: unknown, signal: AbortSignal, headers: Record<string, string> = {}): Promise<Response> {
+  const init: RequestInit = { method: 'POST', body: JSON.stringify(body), signal, headers: { ...headers, Accept: 'text/event-stream' } }
+  const usedToken = tokens.access()
+  let response = await request(path, init)
+  if (response.status === 401 && usedToken && !signal.aborted) {
+    await response.body?.cancel()
+    if (tokens.access() === usedToken) await executeSingleFlightRefresh()
+    if (signal.aborted) throw new DOMException('Stream cancelled', 'AbortError')
+    if (tokens.access()) response = await request(path, init)
+  }
+  if (!response.ok) {
+    const error = await response.json().catch(() => null) as ApiErrorEnvelope | null
+    throw new ApiError(response.status, error?.errorCode ?? error?.error?.code ?? 'CHAT_UNAVAILABLE')
+  }
+  if (!response.headers.get('content-type')?.includes('text/event-stream') || !response.body) {
+    await response.body?.cancel()
+    throw new ApiError(502, 'CHAT_INVALID_RESPONSE')
+  }
+  return response
+}
+
 /**
  * Kiểm tra role từ mảng roles (lấy từ AuthState.roles).
  * Dùng trong component: const { roles } = useAuth(); hasRole('ROLE_ADMIN', roles)

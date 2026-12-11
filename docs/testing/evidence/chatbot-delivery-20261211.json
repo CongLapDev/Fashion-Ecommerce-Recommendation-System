@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-11",
+  "validatedIndexTree": "0e9a0e5c4db8ca6546e2121b331b4d6de6204f6f",
+  "sourceFingerprint": {
+    "sourceSha256": "9e56b83a250e45ef98e4e72973420b31148666d56ec819c57ca6069ba0836322"
+  },
+  "validationScope": "Exported staged Git index; unrelated dirty UI, deliverables and untracked thesis/performance work excluded",
+  "manualAcceptance": "User confirmed UI acceptance before cleanup",
+  "backend": {
+    "total": 951,
+    "passed": 940,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 11,
+    "skippedSuites": [
+      {
+        "suite": "com.conglapdev.fashionecommerce.catalog.controller.CatalogBrowserSmokeTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.catalog.service.AdminSearchPostgresIntegrationTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.chat.AiV5ContractExportTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.chat.AiV5LiveEvaluationTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.chat.ChatPhase1CatalogReadOnlyTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.notification.AdminNotificationPostgresIntegrationTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.payment.service.ZaloPaySandboxSmokeTest",
+        "count": 2
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.recommendation.CartExperiencePostgresIntegrationTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.recommendation.RecommendationComputeBenchmarkTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.recommendation.RecommendationFreshnessEvidenceTest",
+        "count": 1
+      }
+    ]
+  },
+  "frontend": {
+    "total": 295,
+    "passed": 295,
+    "lint": "PASS",
+    "build": "PASS"
+  },
+  "freezeToolTests": {
+    "total": 12,
+    "passed": 12
+  },
+  "liveAiRequests": 0,
+  "secretPatternScanFindings": 0,
+  "consolidatedMarkdownFiles": 39,
+  "archivedObsoleteJsonReports": 10,
+  "cleanup": [
+    "Remove unreachable outcome branch",
+    "Flatten contextual empty rendering branch",
+    "Remove unused test imports",
+    "Replace obsolete chatbot reports/plans with one Vietnamese document"
+  ],
+  "rawLogsLocation": ".local/chatbot-delivery-20261211 (not committed)"
+}

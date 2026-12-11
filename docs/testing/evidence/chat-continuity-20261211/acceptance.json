@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-11",
+  "branch": "feature/chat-catalog-phase1",
+  "sourceFingerprint": {
+    "sourceSha256": "9684d1eed9425f3e843744403ef8912192f12955825ec53432ce41e4e58e95c4"
+  },
+  "backend": {
+    "tests": 953,
+    "passed": 941,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 12,
+    "skippedSuites": [
+      {
+        "suite": "com.conglapdev.fashionecommerce.catalog.controller.CatalogBrowserSmokeTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.catalog.service.AdminSearchPostgresIntegrationTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.chat.AiV5ContractExportTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.chat.AiV5LiveEvaluationTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.chat.ChatPhase1CatalogReadOnlyTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.notification.AdminNotificationPostgresIntegrationTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.payment.service.ZaloPaySandboxSmokeTest",
+        "count": 2
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.performance.ThesisLoadEvidenceTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.recommendation.CartExperiencePostgresIntegrationTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.recommendation.RecommendationComputeBenchmarkTest",
+        "count": 1
+      },
+      {
+        "suite": "com.conglapdev.fashionecommerce.recommendation.RecommendationFreshnessEvidenceTest",
+        "count": 1
+      }
+    ],
+    "log": "backend/target/chat-continuity-20261211/backend-final.log"
+  },
+  "frontend": {
+    "tests": 295,
+    "passed": 295,
+    "files": 42,
+    "lint": "PASS",
+    "build": "PASS"
+  },
+  "understandInputReservationEstimates": {
+    "groq": [
+      5681,
+      5534,
+      5427,
+      5320,
+      5213,
+      5106,
+      4999,
+      4999
+    ],
+    "openrouter": [
+      7884,
+      7737,
+      7630,
+      7523,
+      7416,
+      7309,
+      7202,
+      7203
+    ]
+  },
+  "measurement": "Real adapter request byte estimator against localhost HTTP mock, not live tokenizer/API usage",
+  "liveAiRequests": 0,
+  "catalog": {
+    "tests": 1,
+    "passed": 1,
+    "readOnly": true,
+    "catalogUnchanged": true,
+    "products": 300,
+    "variants": 2340,
+    "comparisons": 20
+  },
+  "changedBackendFiles": [
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/AiCatalogTools.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/AiFactGuard.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/AiSchemas.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/AiVerifiedRenderer.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/ChatArgumentsValidator.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/ChatInputs.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/ChatPolicy.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/ChatRejectedToolCalls.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/ChatService.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/GeminiChatModel.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/chat/OpenAiCompatibleChatModel.java",
+    "backend/src/main/java/com/conglapdev/fashionecommerce/shared/read/ChatCatalogReader.java",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/chat/AiV5AcceptanceTest.java",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/chat/AiV5NativeWireTest.java",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/chat/ChatArgumentsValidatorTest.java",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/chat/ChatContinuityHardeningTest.java",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/chat/ChatGroqTurnBudgetIntegrationTest.java",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/chat/ChatLongConversationWireTest.java",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/chat/ChatPayloadBudgetTest.java",
+    "backend/src/test/java/com/conglapdev/fashionecommerce/chat/ChatWholeCatalogTest.java"
+  ]
+}

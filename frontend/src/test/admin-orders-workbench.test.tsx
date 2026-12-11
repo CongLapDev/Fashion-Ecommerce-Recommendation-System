@@ -22,10 +22,11 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
-it('opens the oldest COD queue by default and shows recipient, units and quick action', async () => {
+it('opens the newest COD queue by default and shows recipient, units and quick action', async () => {
   mount()
   expect(await screen.findByText(row.recipientName)).toBeInTheDocument()
-  expect(adminOrderApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING', paymentMethod: 'COD', oldestFirst: true }))
+  expect(adminOrderApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING', paymentMethod: 'COD', oldestFirst: false }))
+  expect(screen.getByRole('combobox', { name: 'Sắp xếp đơn hàng' })).toHaveValue('newest')
   expect(screen.getByRole('button', { name: 'Xác nhận đơn' })).toBeInTheDocument()
   expect(screen.getByText('2 sản phẩm')).toBeInTheDocument()
 })
@@ -102,7 +103,7 @@ it('switches work queue filters and keeps deep links to returned orders', async 
   await screen.findByText(row.recipientName)
   expect(adminOrderApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'RETURNED', paymentStatus: 'PAID' }))
   fireEvent.click(screen.getByRole('button', { name: /Chờ chuẩn bị/ }))
-  await waitFor(() => expect(adminOrderApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'CONFIRMED', paymentStatus: '', paymentMethod: '', oldestFirst: true })))
+  await waitFor(() => expect(adminOrderApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'CONFIRMED', paymentStatus: '', paymentMethod: '', oldestFirst: false })))
 })
 it('reports failed conflict recovery honestly without retrying the mutation', async () => {
   vi.mocked(adminOrderApi.updateStatus).mockRejectedValue(new ApiError(409, 'ORDER_STATUS_CONFLICT'))

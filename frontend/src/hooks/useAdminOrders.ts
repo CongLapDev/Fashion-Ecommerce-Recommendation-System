@@ -37,7 +37,7 @@ export function useAdminOrders(query: string) {
         paymentMethod: bare ? 'COD' : (['COD', 'ZALOPAY'].includes(p.get('paymentMethod') ?? '') ? p.get('paymentMethod') as PaymentMethod : ''),
         paymentStatus: ['PENDING', 'PAID', 'FAILED', 'REFUNDED'].includes(p.get('paymentStatus') ?? '') ? p.get('paymentStatus') as PaymentStatus : '',
         search: (p.get('search') ?? '').slice(0, 100), page: Math.max(0, Number(p.get('page')) || 0), size: 20,
-        oldestFirst: bare || p.get('oldestFirst') === 'true',
+        oldestFirst: p.get('oldestFirst') === 'true',
       })
       if (id === generation.current) { setResult(value); setError(''); return true }
     } catch (cause) {

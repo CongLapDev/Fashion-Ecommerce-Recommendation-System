@@ -868,5 +868,167 @@
       635.0
     ],
     "main": true
+  },
+  {
+    "key": "f59",
+    "source": "p7-buyer",
+    "target": "p7",
+    "text": "Nhu cầu tư vấn,\nđiều kiện lựa chọn",
+    "a": [
+      1395.0,
+      2568.0000000028
+    ],
+    "b": [
+      1592.948311756,
+      2567.999999993
+    ],
+    "main": false,
+    "points": []
+  },
+  {
+    "key": "f60",
+    "source": "p7",
+    "target": "p7-buyer",
+    "text": "Kết quả tư vấn,\nthông tin sản phẩm",
+    "a": [
+      1592.948311756,
+      2532.000000007
+    ],
+    "b": [
+      1395.0,
+      2531.9999999972
+    ],
+    "main": false,
+    "points": []
+  },
+  {
+    "key": "f61",
+    "source": "p7",
+    "target": "p7-gemini",
+    "text": "Nội dung, ngữ cảnh tư vấn,\ndữ liệu sản phẩm truy xuất",
+    "a": [
+      1737.999999992,
+      2465.818736014
+    ],
+    "b": [
+      1738.000000008,
+      2223.0
+    ],
+    "main": false,
+    "points": []
+  },
+  {
+    "key": "f62",
+    "source": "p7-gemini",
+    "target": "p7",
+    "text": "Yêu cầu gọi công cụ,\nnội dung phản hồi tư vấn",
+    "a": [
+      1701.999999992,
+      2223.0
+    ],
+    "b": [
+      1702.000000008,
+      2465.818736014
+    ],
+    "main": false,
+    "points": []
+  },
+  {
+    "key": "f63",
+    "source": "p7-catalog",
+    "target": "p7",
+    "text": "Thông tin sản phẩm, biến thể,\ngiá và lượng hàng có thể bán",
+    "a": [
+      1429.581349142,
+      2812.0
+    ],
+    "b": [
+      1657.616606148,
+      2624.573761365
+    ],
+    "main": false,
+    "points": []
+  },
+  {
+    "key": "f64",
+    "source": "p7-session",
+    "target": "p7",
+    "text": "Ngữ cảnh và kết quả\nhội thoại đã lưu",
+    "a": [
+      2067.114682477,
+      2812.0
+    ],
+    "b": [
+      1817.105723728,
+      2606.513184609
+    ],
+    "main": false,
+    "points": []
+  },
+  {
+    "key": "f65",
+    "source": "p7",
+    "target": "p7-session",
+    "text": "Ngữ cảnh, kết quả lượt\nvà trạng thái phiên cập nhật",
+    "a": [
+      1782.383393852,
+      2624.573761365
+    ],
+    "b": [
+      2010.418650858,
+      2812.0
+    ],
+    "main": false,
+    "points": []
+  },
+  {
+    "key": "f66",
+    "source": "p6",
+    "target": "p7",
+    "text": "Nguồn sản phẩm gợi ý\ncho yêu cầu khám phá",
+    "a": [
+      2974.0,
+      499.0
+    ],
+    "b": [
+      1847.051688244,
+      2567.999999993
+    ],
+    "main": true,
+    "points": [
+      [
+        3550,
+        360
+      ],
+      [
+        3550,
+        2568
+      ]
+    ]
+  },
+  {
+    "key": "f67",
+    "source": "p7",
+    "target": "p6",
+    "text": "Định danh, ngữ cảnh\nyêu cầu khám phá",
+    "a": [
+      1847.051688244,
+      2532.000000007
+    ],
+    "b": [
+      2984.4,
+      509.627236911
+    ],
+    "main": true,
+    "points": [
+      [
+        3490,
+        2532
+      ],
+      [
+        3490,
+        395
+      ]
+    ]
   }
 ]

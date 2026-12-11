@@ -5,6 +5,10 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
+        <mxCell id="chat-gemini" edge="1" parent="1" source="gemini" target="chat" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=none;endFill=1;startFill=0;endSize=9;exitPerimeter=0;exitDx=0;exitDy=0;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;exitX=0.5;exitY=0.4;entryX=0;entryY=0.5;" umlRelation="association" rationale="Tác nhân tham gia mục tiêu này.">
+          <mxGeometry as="geometry" relative="1" /></mxCell>
+        <mxCell id="chat-guest" edge="1" parent="1" source="guest" target="chat" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=none;endFill=1;startFill=0;endSize=9;exitPerimeter=0;exitDx=0;exitDy=0;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;exitX=0.5;exitY=0.4;entryX=0.15;entryY=0.1429285786;" umlRelation="association" rationale="Tác nhân tham gia mục tiêu này.">
+          <mxGeometry as="geometry" relative="1"><Array as="points"><mxPoint x="330" y="1310" /><mxPoint x="550" y="1510" /></Array></mxGeometry></mxCell>
         <mxCell id="link-0" edge="1" parent="1" source="guest" target="register" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=none;endFill=1;startFill=0;endSize=9;exitX=0.5;exitY=0.3888888888888889;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.36942689045202287;entryY=0.9826496276420109;entryPerimeter=0;entryDx=0;entryDy=0;jumpStyle=arc;jumpSize=8;" umlRelation="association" rationale="Tác nhân tham gia mục tiêu này.">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
@@ -181,7 +185,7 @@
         <mxCell id="link-44" edge="1" parent="1" source="review" target="track" style="edgeStyle=none;rounded=0;html=0;strokeColor=#475569;strokeWidth=1.5;startArrow=none;endArrow=open;endFill=1;startFill=0;endSize=9;dashed=1;dashPattern=5 4;exitX=0.3137472864070012;exitY=0.03598499304522018;exitPerimeter=0;exitDx=0;exitDy=0;entryX=0.6862527135929988;entryY=0.9640150069547798;entryPerimeter=0;entryDx=0;entryDy=0;fontFamily=Arial;fontSize=16;fontColor=#334155;labelBackgroundColor=#ffffff;spacing=5;jumpStyle=arc;jumpSize=8;" umlRelation="extend" rationale="Theo dõi đơn không bắt buộc hủy, trả hoặc đánh giá; mỗi tác vụ có điều kiện riêng." condition="chọn đánh giá và đủ điều kiện" extensionPoint="Tác vụ sau mua trên đơn">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="system" value="HCL FASHION" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=22;fontColor=#0f172a;fontStyle=1;align=center;verticalAlign=middle;shadow=0;spacing=6;verticalAlign=top;spacingTop=8;align=left;" vertex="1" parent="1">
+        <mxCell id="system" value="HỆ THỐNG THƯƠNG MẠI ĐIỆN TỬ THỜI TRANG" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=22;fontColor=#0f172a;fontStyle=1;align=center;verticalAlign=middle;shadow=0;spacing=6;verticalAlign=top;spacingTop=8;align=left;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="430" y="250" width="3520" height="3310" />
         </mxCell>
         <mxCell id="guest" value="" style="shape=umlActor;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=16;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;strokeColor=#475569;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
@@ -416,7 +420,17 @@
             <mxPoint as="offset" x="0" y="43.0" />
           </mxGeometry>
         </mxCell>
-      </root>
+      <mxCell id="chat" value="Tư vấn mua sắm qua chatbot" style="ellipse;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#64748b;strokeWidth=1.4;fontFamily=Arial;fontSize=21;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="system">
+          <mxGeometry as="geometry" x="180" y="1320" width="410" height="108" />
+        </mxCell>
+        <mxCell id="gemini" value="" style="shape=umlActor;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=16;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;strokeColor=#475569;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="140" y="1580" width="80" height="90" />
+        </mxCell>
+        <mxCell id="gemini-label" value="Dịch vụ AI&#10;(Gemini)" style="text;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;strokeWidth=1.4;fontFamily=Arial;fontSize=18;fontColor=#0f172a;fontStyle=0;align=center;verticalAlign=middle;shadow=0;spacing=6;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="65" y="1696" width="230" height="72" />
+        </mxCell>
+        </root>
     </mxGraphModel>
   </diagram>
+
 </mxfile>
